@@ -2243,7 +2243,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "58074318e267c06413ea4529c8bbffeb310c6ac2"
+                "reference": "a24a2c9464af5c8da74bd439b82694d48a11372f"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2286,10 +2286,13 @@
             "conflict": {
                 "symfony/doctrine-bridge": "<8.1.12",
                 "symfony/framework-bundle": "<8.1.12",
+                "symfony/html-sanitizer": "<8.1.12",
                 "symfony/http-client": "<8.1.12",
                 "symfony/http-kernel": "<8.1.12",
                 "symfony/mailer": "<8.1.12",
                 "symfony/routing": "<8.1.12",
+                "symfony/security-core": "<8.1.12",
+                "symfony/security-http": "<8.1.12",
                 "twig/twig": "<3.31.1"
             },
             "suggest": {
