@@ -4,6 +4,24 @@ Every release of Quire, newest first: what it brings, the security fixes, and wh
 
 <!-- Made from docs/releases/<version>.md by "php .github/feed.php --changelog > CHANGELOG.md": change those files, not this one. A test checks it's up to date. -->
 
+## [0.5.1] - 2026-11-28
+
+Quire requires the Symfony and Twig releases that fix the security flaws published from November 23 to 25, 2026.
+
+- **Quire's packages need Symfony 8.1.12 and Twig 3.31.1 or later:** quire/core conflicts with the earlier versions of the Symfony packages that had the flaws (doctrine-bridge, framework-bundle, html-sanitizer, http-client, http-kernel, mailer, routing, security-core and security-http) and of Twig. The flaws listed below reach Quire's own code. The others fixed in those releases need what Quire doesn't use, but a site's own code or an extension might: scoped or caching HTTP clients, `NoPrivateNetworkHttpClient`, inline fragments with forwarded headers, URLs generated from untrusted parameters or with host placeholders, routes whose first placeholder accepts `/`, a session cookie domain, the `unanimous` access decision strategy, Doctrine's remember-me token provider, `meta` elements allowed by the HTML sanitizer, the Twig sandbox, or HTTP workers under PHP's command line SAPI (FrankenPHP's worker mode, which Quire runs in, isn't one).
+
+### Security fixes
+
+- **CVE-2026-133755** (moderate, quire/core): A site's mail sent over STARTTLS trusted replies that a man in the middle injected right after STARTTLS, so it could skip signing in to the mail server or report a message as sent that the server had refused (Symfony Mailer before 8.1.12). Mail over implicit TLS (`smtps://`, port 465) wasn't affected.
+- **CVE-2026-133751** (low, quire/core): A site whose mail setting turns on `require_tls` (or uses `ses+smtp://`) could send a message unencrypted to a man in the middle who answered as an old mail server, its addresses and text readable, though not its password (Symfony Mailer before 8.1.12).
+- **CVE-2026-133771** (low, quire/core): A Twig template that imports macros as a name, and prints a variable of the same name elsewhere in the template, printed that variable's attributes without escaping them (Twig before 3.31.0). Quire's own templates don't; a site's or theme's own templates may.
+
+### Upgrading
+
+A patch release: sites on `^0.5` take it with their next update, with no new migrations and no change to the skeleton's files.
+- Sites run by Quire Server: `quire-server site:update <site> --to=0.5.1`.
+- Other sites: `composer update "quire/*" --with-all-dependencies`. Quire 0.5.1 can't be installed beside an affected Symfony or Twig version, so the update brings the fixed ones; without `--with-all-dependencies`, Composer refuses it and says which package holds it back.
+
 ## [0.5.0] - 2026-11-24
 
 Sites look as designed on the default theme, account pages and cookie choices included, and Quire speaks Macedonian.
@@ -372,6 +390,7 @@ The first release of Quire, the extensible CMS for PHP, built on Symfony.
 
 Start a site with `composer create-project quire/skeleton my-site` (see docs/docker.md).
 
+[0.5.1]: https://github.com/quirecms/framework/releases/tag/v0.5.1
 [0.5.0]: https://github.com/quirecms/framework/releases/tag/v0.5.0
 [0.5.0-rc.3]: https://github.com/quirecms/framework/releases/tag/v0.5.0-rc.3
 [0.5.0-rc.2]: https://github.com/quirecms/framework/releases/tag/v0.5.0-rc.2
