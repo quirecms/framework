@@ -57,10 +57,13 @@
     "conflict": {
         "symfony/doctrine-bridge": "<8.1.12",
         "symfony/framework-bundle": "<8.1.12",
+        "symfony/html-sanitizer": "<8.1.12",
         "symfony/http-client": "<8.1.12",
         "symfony/http-kernel": "<8.1.12",
         "symfony/mailer": "<8.1.12",
         "symfony/routing": "<8.1.12",
+        "symfony/security-core": "<8.1.12",
+        "symfony/security-http": "<8.1.12",
         "twig/twig": "<3.31.1"
     },
     "autoload": {
