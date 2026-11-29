@@ -114,7 +114,7 @@ final readonly class ViewAs
     }
 
     /**
-     * The abilities the target holds and the viewer doesn't, rules included (AUTHZ-05: roles alone missed
+     * The abilities the target holds and the viewer doesn't, rules included (roles alone miss
      * what a rule grants the target).
      *
      * @return list<string>

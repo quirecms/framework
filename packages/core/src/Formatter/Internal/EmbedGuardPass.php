@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 
 /**
- * Who may guard the embeds of trusted shortcodes (doc 20, condition C-B): core's default, which leaves
+ * Who may guard the embeds of trusted shortcodes: core's default, which leaves
  * them as they are, or quire/privacy's, which holds them until the visitor consents; and, whenever
  * quire/privacy's services' hosts are in the policy, only quire/privacy's. The site's policy
  * allows a service's hosts for every visitor, so another guard (one that does nothing) would let every

@@ -1,6 +1,6 @@
 /*
- * Two people editing one published item at once, each in a browser of their own, as the audit found the
- * lost update (C-1, D-41): what one publishes is never taken back by the other's older tab. Changes the
+ * Two people editing one published item at once, each in a browser of their own, the case of a
+ * lost update: what one publishes is never taken back by the other's older tab. Changes the
  * demo site, so it runs after the flows (playwright.config.mjs).
  */
 import { test, expect } from '@playwright/test';
@@ -98,7 +98,7 @@ test('two tabs of one editor never replace each other\'s changes unknowingly', a
         await typeAtTheEndOf(first, 'Line one.', ' From the first tab.');
         await expect(first.locator('[data-content-editor-target="status"]')).toHaveText(/^saved /, { timeout: 10_000 });
 
-        // The second tab was opened before those changes: its autosave doesn't replace them (H-9).
+        // The second tab was opened before those changes: its autosave doesn't replace them.
         await typeAtTheEndOf(second, 'Line three.', ' From the second tab.');
         await expect(second.locator('[data-content-editor-target="status"]')).toContainText('saved elsewhere meanwhile', { timeout: 10_000 });
 

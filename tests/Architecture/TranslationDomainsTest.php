@@ -11,7 +11,7 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * ADR-0009 (D-52): one translation domain per package, and a package's translations/ holds only its own.
+ * One translation domain per package, and a package's translations/ holds only its own.
  * Texts in another package's domain would be that package's texts, edited by whoever ships the file, and
  * a language artifact made for one package couldn't be told from one that reaches into another. Core
  * alone also holds Symfony's own domains, whose messages Quire words its way (e.g. a wrong password).

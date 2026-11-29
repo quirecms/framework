@@ -14,7 +14,7 @@ use Quire\Formatter\Internal\ExternalImages;
  * Images from other sites that the page's security policy blocks: visitors see a link to the image
  * rather than the image (the renderer's placeholder). A warning, not a block: copy the image into the
  * site to show it. Allowing the other site in the policy would send it every visitor's address, so
- * that's no owner's switch (default theme A4).
+ * that's no owner's switch.
  *
  * @internal
  */

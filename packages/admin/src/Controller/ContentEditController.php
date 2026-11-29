@@ -365,7 +365,7 @@ final readonly class ContentEditController
         // The version of the user's changes the editor has: empty when it was opened before they had any.
         $sent = $request->request->getString('pending_version');
         $pendingVersion = ctype_digit($sent) ? (int) $sent : null;
-        // The item's version the editor was opened at: its text is based on that one (D-41).
+        // The item's version the editor was opened at: its text is based on that one.
         $opened = $request->request->getInt('version', $item->version);
         $session = $request->getSession();
         \assert($session instanceof FlashBagAwareSessionInterface);
@@ -395,7 +395,7 @@ final readonly class ContentEditController
 
         try {
             // The user's first save: their changes start from the version the editor was opened at, so
-            // what was published since is kept when they're published, not taken back (C-1). Also when
+            // what was published since is kept when they're published, not taken back. Also when
             // the changes this editor saved before were published or discarded elsewhere meanwhile.
             $pending = $own ?? $this->pendingWriter->create($item->id, $this->users->get()?->id, baseVersion: $opened);
             /** @var array{title: string, slug: string, body: string, excerpt: ?string, parent_id: ?string, position: ?int, author_id?: ?string, fields: array<string, mixed>} $values */
@@ -754,7 +754,7 @@ final readonly class ContentEditController
             throw new NotFoundHttpException(\sprintf('There\'s no %s with the ID "%s" that you may edit.', strtolower($type->label), $id));
         }
 
-        // Rules decide on the item too (D-42): e.g. nobody edits a locked one
+        // Rules decide on the item too: e.g. nobody edits a locked one
         if (!$this->access->mayEdit($item)) {
             throw new AccessDeniedHttpException(\sprintf('You may not edit this %s.', strtolower($type->label)));
         }

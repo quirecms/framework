@@ -30,7 +30,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * Roles and what they may do (D-20): an overview, then a page per role with its abilities. Saving shows
+ * Roles and what they may do: an overview, then a page per role with its abilities. Saving shows
  * first what changes, for how many users, and what deserves a second look. "Check access" explains why a
  * user may or may not do something.
  *
@@ -114,7 +114,7 @@ final readonly class RolesController
             'everyone' => Role::GUEST === $role ? [] : $this->permissions->abilitiesOf(Role::GUEST),
             'changed' => [] !== array_diff($has, $defaults) || [] !== array_diff($defaults, $has),
             'problems' => $this->catalog->problems($role, $has),
-            // Nobody gives or takes away what they don't have (D-42)
+            // Nobody gives or takes away what they don't have
             'beyond' => $this->beyond(),
         ]));
     }
@@ -249,7 +249,7 @@ final readonly class RolesController
     {
         $this->assertAllowed();
         $label = $this->role($role);
-        // Its holders lose what it gives: only a role one could give (D-42)
+        // Its holders lose what it gives: only a role one could give
         $beyond = $this->rolesBeyond([$role]);
 
         if ([] !== $beyond) {

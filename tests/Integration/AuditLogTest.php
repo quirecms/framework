@@ -31,7 +31,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
- * The audit log (D-21): core's actions recorded from its events, with the console commands that do the
+ * The audit log: core's actions recorded from its events, with the console commands that do the
  * same, repeated saves in one entry, no secrets, and the API extensions use.
  */
 final class AuditLogTest extends KernelTestCase

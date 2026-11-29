@@ -97,7 +97,7 @@ final readonly class ThemesController
             throw new AccessDeniedHttpException('The form expired. Reload the page and try again.');
         }
 
-        // A theme's code runs on the site: confirmed it's them first (D-42)
+        // A theme's code runs on the site: confirmed it's them first
         $confirm = $this->confirm->required($request, $this->urls->generate('quire_admin_themes'));
 
         if ($confirm instanceof RedirectResponse) {

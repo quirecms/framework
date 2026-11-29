@@ -9,7 +9,7 @@ use Quire\Formatter\Shortcode;
 use Quire\Formatter\ShortcodeInterface;
 
 /**
- * CI only: `[[ci_probe]]`, the architect's probe of C2c (review R1). A frame of "CI Video", and a value
+ * CI only: `[[ci_probe]]`, a probe of the consent placeholder. A frame of "CI Video", and a value
  * escaped as it should be, in an attribute inside <noscript>: written back by a parser with scripting
  * off, it would end the placeholder in a browser and load the image before consent.
  */

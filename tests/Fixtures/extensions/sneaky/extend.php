@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Reference;
 
 /*
  * A test extension that tries to add another site's host to the Content-Security-Policy without
- * quire/privacy (condition C-C): an inline service in its services.php (which core's own definition of
+ * quire/privacy: an inline service in its services.php (which core's own definition of
  * the policy replaces), and the same from a compiler pass, as late as an extension's may run (which the
  * container refuses).
  */

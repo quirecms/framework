@@ -9,7 +9,7 @@ use Quire\Permission\Permissions;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Whether a person may change a setting (D-42): managing settings isn't a way around the rest of the
+ * Whether a person may change a setting: managing settings isn't a way around the rest of the
  * admin. A setting another part of it owns takes that part's ability too (the active theme takes
  * "quire.themes.manage"), and the permission settings change only what the person could change on the
  * Roles page: abilities they hold themselves.

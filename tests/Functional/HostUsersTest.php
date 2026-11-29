@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 /**
- * Quire inside an application that signs in its own users (D-13, D-14).
+ * Quire inside an application that signs in its own users.
  */
 final class HostUsersTest extends WebTestCase
 {

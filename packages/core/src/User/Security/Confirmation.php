@@ -13,7 +13,7 @@ use Symfony\Component\Security\Http\Authenticator\RememberMeAuthenticator;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
- * "Confirm it's you" (D-42): before someone changes another person's access, runs new code (an extension,
+ * "Confirm it's you": before someone changes another person's access, runs new code (an extension,
  * a theme) or rewrites settings wholesale, they show again that they're the person signed in, by their
  * password or, without one (single sign-on), by signing in again. It holds for a few minutes, as GitHub's
  * "sudo mode" does, so a session left open or taken over isn't enough on its own.

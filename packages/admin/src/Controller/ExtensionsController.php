@@ -122,7 +122,7 @@ final readonly class ExtensionsController
     {
         $this->assertAllowed();
         $manifest = $this->manifest($id);
-        // An extension's code runs on the site: confirmed it's them first (D-42)
+        // An extension's code runs on the site: confirmed it's them first
         $confirm = $this->confirmation->required($request);
 
         if ($confirm instanceof RedirectResponse) {

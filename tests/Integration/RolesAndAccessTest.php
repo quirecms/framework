@@ -17,7 +17,7 @@ use Quire\User\UserWriter;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Roles the site adds, giving a role a set of abilities at once, explaining access (D-20), the last
+ * Roles the site adds, giving a role a set of abilities at once, explaining access, the last
  * admin, and finding users.
  */
 final class RolesAndAccessTest extends KernelTestCase

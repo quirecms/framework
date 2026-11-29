@@ -18,7 +18,7 @@ use Twig\TwigFunction;
 use Twig\TwigTest;
 
 /**
- * ARC-0063: no HTML template prints a translation unescaped. A translation is text someone else
+ * No HTML template prints a translation unescaped. A translation is text someone else
  * wrote: `|trans|raw` would make it markup, and script, in every page that shows it. HTML in the
  * parameters goes through `quire_trans_html`, which escapes the text and takes only the code's markup.
  *

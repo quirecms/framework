@@ -179,7 +179,7 @@ final readonly class AuditController
                 $this->undo->undo($entry);
                 ++$undone;
             } catch (ActionDeniedException $e) {
-                // Undoing a change of who may do what is one too: confirmed first (D-42)
+                // Undoing a change of who may do what is one too: confirmed first
                 if (Confirmation::REFUSAL === $e->getMessage()) {
                     return new RedirectResponse($this->urls->generate('quire_admin_confirm', ['back' => $this->urls->generate('quire_admin_audit')]), Response::HTTP_SEE_OTHER);
                 }

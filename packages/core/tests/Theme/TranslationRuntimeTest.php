@@ -11,7 +11,7 @@ use Symfony\Component\Translation\Translator;
 use Twig\Markup;
 
 /**
- * ARC-0063: a translation is text, escaped like any; only the HTML the code made goes in as it is.
+ * A translation is text, escaped like any; only the HTML the code made goes in as it is.
  */
 final class TranslationRuntimeTest extends TestCase
 {

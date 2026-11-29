@@ -64,7 +64,7 @@ final readonly class IntentController
         $session = $request->getSession();
         \assert($session instanceof FlashBagAwareSessionInterface);
 
-        // Changes to who may do what, or new code: confirmed first, then back to try again (D-42)
+        // Changes to who may do what, or new code: confirmed first, then back to try again
         if ($intent instanceof \Quire\Admin\Intent\Intent && Confirmation::REFUSAL === $intent->denied) {
             return new RedirectResponse($this->urls->generate('quire_admin_confirm', ['back' => $this->urls->generate('quire_admin_find', ['q' => $words])]), Response::HTTP_SEE_OTHER);
         }

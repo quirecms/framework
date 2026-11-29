@@ -281,7 +281,7 @@ final class PendingRevisionsTest extends KernelTestCase
 
     public function testChangesStartFromTheVersionTheirAuthorSaw(): void
     {
-        // Bob opens the item; Alice publishes a fix to the second line meanwhile (C-1).
+        // Bob opens the item; Alice publishes a fix to the second line meanwhile.
         $post = $this->published();
         $opened = $post->version;
         $this->writer->update(new UpdateContent($post->id, $post->version)->body(str_replace('9 to 5', '9 to 6', self::BODY)));

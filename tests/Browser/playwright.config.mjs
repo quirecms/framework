@@ -42,7 +42,7 @@ export default defineConfig({
         // again on a fresh demo site.
         { name: 'flows', testMatch: /(^|\/)flows\.spec\.mjs$/, dependencies: ['light', 'dark', 'phone'], use: { viewport: { width: 1280, height: 900 }, colorScheme: 'light' } },
         { name: 'phone-flows', testMatch: /phone-flows\.spec\.mjs/, dependencies: ['flows'], use: { viewport: { width: 390, height: 844 }, colorScheme: 'light', isMobile: true, hasTouch: true } },
-        // Two people editing one item at once (D-41): it publishes, so after everything else.
+        // Two people editing one item at once: it publishes, so after everything else.
         { name: 'together', testMatch: /together\.spec\.mjs/, dependencies: ['phone-flows'], use: { viewport: { width: 1280, height: 900 }, colorScheme: 'light' } },
     ],
 });

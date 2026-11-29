@@ -34,7 +34,7 @@ use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
- * Conditions C-C and C-B (doc 20): other sites' hosts only from quire/privacy, core's own sources only
+ * Who fills the policy's slots: other sites' hosts only from quire/privacy, core's own sources only
  * from core, and embeds guarded only by quire/privacy; checked on the container as compiled, so
  * decorating a service doesn't get round it.
  */

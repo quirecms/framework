@@ -70,7 +70,7 @@ final class ViewAsListener implements ResetInterface
 
         $target = $this->users->find($ids['target']);
 
-        // Asked again on every request, as the viewer (M-01): a target given more since, or a viewer who
+        // Asked again on every request, as the viewer: a target given more since, or a viewer who
         // lost the ability, ends it, rather than showing what the viewer may not see
         $refusal = $target instanceof \Quire\User\User ? $this->viewAs->refusal($target) : null;
 

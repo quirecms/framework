@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * Who may do what with content: the abilities "content.<type>.<verb>". Every question about an item
  * passes the item, so a rule (Quire\Permission\AbilityRuleInterface) decides on it, e.g. "nobody edits a
- * locked item" (D-42, H-4). Questions about a type, such as "may they open its list?", have no item.
+ * locked item". Questions about a type, such as "may they open its list?", have no item.
  *
  * Content's actions and the admin ask here, so there's one place that passes the item.
  *

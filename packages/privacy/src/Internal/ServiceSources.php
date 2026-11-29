@@ -8,7 +8,7 @@ use Quire\Csp\ThirdPartySourcesInterface;
 use Quire\Privacy\Services;
 
 /**
- * Fills core's one slot for other sites' hosts in the Content-Security-Policy (doc 20, condition C-C)
+ * Fills core's one slot for other sites' hosts in the Content-Security-Policy
  * with those of every declared service. The policy is an allowlist, the same for every visitor: a host
  * in it may load, but a service's script runs only once the visitor allows it (the consent loader).
  * Core keeps them off pages with forms for passwords, consent or not.

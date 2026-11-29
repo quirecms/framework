@@ -9,7 +9,7 @@ use Quire\Privacy\Cookie;
 use Quire\Privacy\Extend\Privacy;
 
 /*
- * A test extension with services that visitors are asked about, none of them analytics (doc 20, A7):
+ * A test extension with services that visitors are asked about, none of them analytics:
  * an embedded video (marketing) and a font service (preferences); and a necessary one that reaches
  * another site, which the owner is asked to check (a form's spam check). It requires quire-privacy.
  */

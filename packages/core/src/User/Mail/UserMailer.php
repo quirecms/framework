@@ -73,7 +73,7 @@ final readonly class UserMailer
 
     /**
      * For a user someone who manages them asked to choose a new password: a link, so nobody else knows
-     * it (D-42). Their password keeps working until they choose another.
+     * it. Their password keeps working until they choose another.
      */
     public function sendPasswordChange(User $user, string $token, ?User $askedBy = null): void
     {

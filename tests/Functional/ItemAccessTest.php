@@ -19,10 +19,10 @@ use Quire\Testing\AdminTestCase;
 use Quire\Testing\TestInstallation;
 
 /**
- * Every check about an item passes the item, so a rule decides on it (D-42, H-4): the test app's rule
+ * Every check about an item passes the item, so a rule decides on it: the test app's rule
  * (tests/Fixtures/extensions/hello, LockedContentRule) refuses everything on items titled "Locked",
  * admins included, as the docs' own example "nobody edits a locked item" does. And restoring a version
- * takes what saving takes (M-02).
+ * takes what saving takes.
  */
 final class ItemAccessTest extends AdminTestCase
 {
@@ -116,7 +116,7 @@ final class ItemAccessTest extends AdminTestCase
 
     public function testRestoringAScheduledItemTakesTheRightToPublish(): void
     {
-        // M-02: someone who may edit but not publish changes what visitors will see, through the history
+        // Someone who may edit but not publish changes what visitors will see, through the history
         $this->service(SiteRoles::class)->create('writer', 'Writer');
         $this->service(Permissions::class)->grant('writer', ['quire.admin.access', 'content.post.view_drafts', 'content.post.edit_any']);
         $writer = $this->service(ContentWriter::class);

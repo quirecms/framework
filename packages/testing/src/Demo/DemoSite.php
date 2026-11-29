@@ -157,7 +157,7 @@ final class DemoSite
         $this->roles->create('translator', 'Translator', from: 'editor');
         $this->permissions->revoke('translator', ['content.post.publish', 'content.page.publish']);
         $this->people['grace'] = $this->users->setRoles($this->people['grace']->id, ['editor', 'translator']);
-        // Editors may write pages, but not publish them (D-20's example).
+        // Editors may write pages, but not publish them (the docs' example of a role).
         $this->permissions->revoke('editor', ['content.page.publish']);
 
         if ($full) {

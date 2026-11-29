@@ -97,7 +97,7 @@ final class TranslationsTest extends TestCase
 
     /**
      * Every message is valid ICU MessageFormat in its language, and every plural, select and
-     * selectordinal has its "other": a message ICU can't read throws where it's shown (ARC-0063's lint,
+     * selectordinal has its "other": a message ICU can't read throws where it's shown (the lint,
      * for every package, not only those a site has enabled, which "lint:translations" sees).
      */
     #[DataProvider('files')]

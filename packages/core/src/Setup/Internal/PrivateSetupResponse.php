@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * A page that showed its viewer the setup steps is theirs alone: private, never stored. A visitor's
- * version of the same page is left as it is (default theme A1: no Vary on cookies).
+ * version of the same page is left as it is (no Vary on cookies).
  *
  * @internal
  */

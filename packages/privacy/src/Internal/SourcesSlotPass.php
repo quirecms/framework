@@ -11,8 +11,8 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * Fills core's one slot for other sites' hosts with the services' (condition C-C), and its slot for
- * holding trusted shortcodes' embeds until consent (C-B). A pass, because core sets its defaults after
+ * Fills core's one slot for other sites' hosts with the services', and its slot for
+ * holding trusted shortcodes' embeds until consent. A pass, because core sets its defaults after
  * extensions load their service files. Core's own check runs later and
  * accepts this class only from the installed quire/privacy.
  *

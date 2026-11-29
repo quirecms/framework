@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   # A version tag reaches Packagist from here, so it's split only when it's signed by a key in
-  # .github/release-signers (ADR-0010): checked in a job of its own, which never sees the GitHub App's
+  # .github/release-signers: checked in a job of its own, which never sees the GitHub App's
   # credentials. Main's pushes have nothing to check.
   signed:
     name: Signed by a release signer

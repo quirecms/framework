@@ -420,7 +420,7 @@ final readonly class ContentLists
         foreach ($this->extensions($type, 'action') as $id => $action) {
             \assert($action instanceof ContentActionInterface);
 
-            // An extension's action changes the item: only on items they may change (D-42), and when it says so
+            // An extension's action changes the item: only on items they may change, and when it says so
             if ($this->access->mayEdit($item) && $action->isAvailable($item)) {
                 $actions['extension:'.$id] = $action->label();
             }

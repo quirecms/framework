@@ -15,13 +15,13 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Signing in with a password takes the same work whether the account exists or not (D-44): the password
+ * Signing in with a password takes the same work whether the account exists or not: the password
  * typed for an account that doesn't exist, or has no password (single sign-on only), is checked against
  * a dummy hash made with the site's own hasher settings. Without it, the answer came back without
  * hashing for those, many times faster than for a real account with a wrong password. The dummy hash is
  * kept in the cache: made in the request, it would make the first such answer slower instead.
  *
- * As Spring Security and Django do. A fix in the frozen core (D-29): identity moves to YorvoID, whose
+ * As Spring Security and Django do. A fix in the frozen core: identity moves to YorvoID, whose
  * flows have their own equal-work rule.
  *
  * @internal

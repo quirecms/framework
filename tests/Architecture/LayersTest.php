@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Parts of core that must stay independent of the rest (doc 20, the architect's review of 11 Nov 2026):
+ * Parts of core that must stay independent of the rest:
  * each may use only the core modules listed here, besides PHP, Symfony and PSR, so that core doesn't
  * grow more cycles between its modules.
  */

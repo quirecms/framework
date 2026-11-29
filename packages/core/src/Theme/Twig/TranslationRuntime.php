@@ -11,7 +11,7 @@ use Twig\Extension\RuntimeExtensionInterface;
 use Twig\Markup;
 
 /**
- * A translated message with HTML in its parameters, never in its text (ARC-0063): the translation is
+ * A translated message with HTML in its parameters, never in its text: the translation is
  * escaped like any text, and only the parameters the code made as HTML (a Markup, such as the
  * `<time>` of `quire_admin_when`) go in as they are; any other parameter is escaped too. A translation
  * is someone else's text: with `|trans|raw`, one that's careless or compromised would be markup, and

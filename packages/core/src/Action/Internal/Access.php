@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * For core's actions that take one of the site management abilities, e.g. "quire.users.manage": and,
  * for those that change who may do what or run new code, that the actor holds what they give or act
- * on, and confirmed it's them (D-42).
+ * on, and confirmed it's them.
  *
  * @internal
  */

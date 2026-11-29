@@ -13,7 +13,7 @@
 {% block content %}
     <section class="sign-in account">
         {% block account %}
-            {#- One page for every answer of a flow, whether the address has an account or not (D-44) -#}
+            {#- One page for every answer of a flow, whether the address has an account or not -#}
             {% set flow = flow ?? 'reset' %}
             {% block account_heading %}
                 <h1>{{ 'Check your inbox'|quire_trans({}, 'quire') }}</h1>

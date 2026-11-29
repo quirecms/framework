@@ -108,7 +108,7 @@ jobs:
           cp extend.php "$RUNNER_TEMP/extend.php"
           cp tests/Accessibility/consent-site/extend.php extend.php
           cp -r tests/Accessibility/consent-site/assets/ci-consent assets/
-          # [[ci_video]], a trusted shortcode embedding the video, and [[ci_probe]], the C2c probe, on a page of their own.
+          # [[ci_video]], a trusted shortcode embedding the video, and [[ci_probe]], the probe of an escaped value in <noscript>, on a page of their own.
           mkdir -p src/Ci && cp tests/Accessibility/consent-site/src/*.php src/Ci/
           docker compose exec -T php bin/console cache:clear
           docker compose exec -T php bin/console quire:content:create page "Embed" --body "$(printf 'A video:\n\n[[ci_video]]\n\nA probe:\n\n[[ci_probe]]\n\n[[ci_event]]')" --publish

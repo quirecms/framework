@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
- * Who may add other sites' hosts to the policy (doc 20, condition C-C): `quire/privacy` through
+ * Who may add other sites' hosts to the policy: `quire/privacy` through
  * {@see ThirdPartySourcesInterface}, and core's own parts through {@see FirstPartySourcesInterface}.
  * Anything else stops the container from being built, with the reason: a host added elsewhere would
  * load before the visitor's consent, and be missing from the privacy page.

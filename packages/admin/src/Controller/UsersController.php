@@ -237,7 +237,7 @@ final readonly class UsersController
 
         $this->assertToken($request);
         $values = $this->submitted($request) + $values;
-        // Nobody chooses another person's password (D-42): they're invited to choose it
+        // Nobody chooses another person's password: they're invited to choose it
         $values['password_mode'] = 'invite' === $values['password_mode'] ? 'invite' : 'none';
         $beyond = $this->rolesBeyond($values['roles']);
 
@@ -275,7 +275,7 @@ final readonly class UsersController
         $user = $this->user($id);
         $values = ['display_name' => $user->displayName, 'email' => (string) $user->email, 'username' => $user->username, 'roles' => $user->roles];
         $self = $this->isSelf($user);
-        // Nobody manages someone who can do things they can't (D-42)
+        // Nobody manages someone who can do things they can't
         $locked = $self ? null : $this->outranks($user);
 
         // Someone else's account, or one's own sent: confirmed first, so an open session isn't enough
@@ -466,7 +466,7 @@ final readonly class UsersController
             'self' => $user instanceof User && $this->isSelf($user),
             'view_as_refusal' => $user instanceof User ? $this->viewAs->refusal($user) : null,
             'view_as_admin' => $user instanceof User && $this->access->for($user)->allows(AdminAccessListener::ABILITY),
-            // Why the person can't manage them, or null; and the roles they can't give or take away (D-42)
+            // Why the person can't manage them, or null; and the roles they can't give or take away
             'locked' => $locked,
             'roles_beyond' => array_keys($this->rolesBeyond(array_keys($this->assignableRoles()))),
             'timezone' => $this->settings->getString('site.timezone'),

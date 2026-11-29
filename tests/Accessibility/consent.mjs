@@ -365,16 +365,16 @@ await check('the visitor\'s choice shows beside "Cookie settings" once made, fro
     const { context, page } = await fresh();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     const state = page.locator('[data-consent-state]');
-    // Before a choice: nothing (R13.3)
+    // Before a choice: nothing
     expect((await state.textContent()) === '' && !(await state.isVisible()), `Shown before a choice: "${await state.textContent()}"`);
-    expect((await state.getAttribute('role')) === null && (await state.getAttribute('aria-live')) === null, 'A live region (R13.4).');
+    expect((await state.getAttribute('role')) === null && (await state.getAttribute('aria-live')) === null, 'A live region.');
 
     await page.locator('[data-consent-banner] [data-consent-reject]').click();
     const refused = (await state.textContent()) ?? '';
     expect(await state.isVisible(), 'Hidden after "Reject all".');
     expect(refused.split(' · ').every((part) => / off$/.test(part)) && refused.length > 0, `After "Reject all": "${refused}"`);
 
-    // Changed in the dialog: it follows at once, from the same choice (R13.2)
+    // Changed in the dialog: it follows at once, from the same choice
     await page.locator('.consent__opener').click();
     await page.locator('[data-consent-dialog] [data-consent-accept]').click();
     const allowed = (await state.textContent()) ?? '';
