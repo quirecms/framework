@@ -6,6 +6,9 @@ services:
     build:
       context: .
       target: frankenphp_dev
+      # >>> development only: what this project leaves on a shared workstation's Docker is found by it
+      labels: {org.yorvolabs.project: quire}
+      # <<< development only
     volumes:
       - ./:/app
       - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
@@ -32,6 +35,9 @@ services:
       # Ensure that host.docker.internal is correctly defined on Linux
       - host.docker.internal:host-gateway
     tty: true
+    # >>> development only
+    labels: {org.yorvolabs.project: quire}
+    # <<< development only
     healthcheck:
       # The first start installs the dependencies, which can take minutes on a slow connection. The
       # image's check still runs; failures only start to count after this.
@@ -42,8 +48,14 @@ services:
     build:
       context: .
       target: frankenphp_dev
+      # >>> development only: what this project leaves on a shared workstation's Docker is found by it
+      labels: {org.yorvolabs.project: quire}
+      # <<< development only
     # Restarts every 5 minutes, so it runs code you changed; or run "docker compose restart worker".
     command: ["php", "bin/console", "messenger:consume", "quire", "--time-limit=300", "--memory-limit=256M"]
+    # >>> development only
+    labels: {org.yorvolabs.project: quire}
+    # <<< development only
     volumes:
       - ./:/app
       - /app/var
@@ -58,11 +70,17 @@ services:
   database:
     ports:
       - "5432"
+    # >>> development only
+    labels: {org.yorvolabs.project: quire}
+    # <<< development only
 ###< doctrine/doctrine-bundle ###
 
 ###> symfony/mailer ###
   mailer:
     image: axllent/mailpit
+    # >>> development only
+    labels: {org.yorvolabs.project: quire}
+    # <<< development only
     ports:
       - "1025"
       - "8025"
@@ -77,6 +95,7 @@ services:
   s3:
     image: chrislusf/seaweedfs:4.48
     command: server -s3 -dir=/data
+    labels: {org.yorvolabs.project: quire}
     ports:
       - "8333"
     healthcheck:
@@ -85,3 +104,15 @@ services:
       timeout: 2s
       retries: 30
   # <<< development only
+# >>> development only: the volumes and the network too
+
+volumes:
+  caddy_data: {labels: {org.yorvolabs.project: quire}}
+  caddy_config: {labels: {org.yorvolabs.project: quire}}
+  storage_data: {labels: {org.yorvolabs.project: quire}}
+  database_data: {labels: {org.yorvolabs.project: quire}}
+
+networks:
+  default:
+    labels: {org.yorvolabs.project: quire}
+# <<< development only
