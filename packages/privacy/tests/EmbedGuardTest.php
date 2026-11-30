@@ -16,7 +16,7 @@ use Twig\Environment;
 
 /**
  * What trusted shortcodes embed from a service visitors are asked about waits in a placeholder until
- * they allow it (doc 20, C-B). The guard fails closed: what it can't tell is held too.
+ * they allow it. The guard fails closed: what it can't tell is held too.
  */
 final class EmbedGuardTest extends PrivacyTestCase
 {
@@ -51,10 +51,10 @@ final class EmbedGuardTest extends PrivacyTestCase
         yield 'styles that load' => ['<style>.a { background: url(https://thumbs.video.example/a.png) }</style>', ''];
         yield 'a host that isn\'t one' => ['<iframe src="https://%zz.video.example/embed"></iframe>', ''];
         yield 'an unknown scheme' => ['<iframe src="ftp://player.video.example/x"></iframe>', ''];
-        // The architect's probe (C2c review, R1): escaped as printed, but a parser with scripting off
+        // Escaped as printed, but a parser with scripting off
         // writes the attribute back unescaped, and a browser reads <noscript> as text.
         yield 'an escaped value in <noscript>' => ['<iframe src="https://player.video.example/1"></iframe><noscript><p title="&lt;/noscript&gt;&lt;/template&gt;&lt;img src=https://thumbs.video.example/leak.jpg&gt;">x</p></noscript>', ''];
-        // R2: browsers and the parser read <noscript> differently, however it's written.
+        // Browsers and the parser read <noscript> differently, however it's written.
         yield 'markup in a <noscript> attribute' => ['<noscript><p title="</noscript><img src=https://thumbs.video.example/a.png>"></p></noscript>', ''];
         yield 'any <noscript>' => ['<noscript><p>Turn on JavaScript to see the video.</p></noscript>', ''];
     }

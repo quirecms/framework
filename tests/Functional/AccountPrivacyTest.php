@@ -20,7 +20,7 @@ use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
 /**
- * Nobody finds out who has an account from how long an answer takes (D-44): signing in, and registering,
+ * Nobody finds out who has an account from how long an answer takes: signing in, and registering,
  * do the same password work whatever the address. Counted, not timed: a hasher that counts what it does.
  */
 final class AccountPrivacyTest extends WebTestCase

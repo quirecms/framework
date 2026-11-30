@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Sends someone to "Confirm it's you" before a page or a form that changes who may do what, or runs new
- * code (D-42), and back to the page afterwards. Pages ask it when they open, so a form isn't lost; the
+ * code, and back to the page afterwards. Pages ask it when they open, so a form isn't lost; the
  * form asks again when it's sent, in case the confirmation ran out meanwhile.
  *
  * @internal

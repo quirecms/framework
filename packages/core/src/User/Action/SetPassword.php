@@ -41,7 +41,7 @@ final readonly class SetPassword implements ActionInterface
     public function denied(Arguments $arguments): string
     {
         // Nobody sets another person's password in the admin, so nobody knows it: they get a link to
-        // choose one (D-42). The command line still can.
+        // choose one. The command line still can.
         return $this->access->denied(Access::USERS) ?? 'Passwords aren\'t set for others here: send them a link to choose a new one, from their page in Users.';
     }
 

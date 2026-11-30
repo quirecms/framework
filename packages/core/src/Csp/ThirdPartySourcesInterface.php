@@ -8,7 +8,7 @@ namespace Quire\Csp;
  * The one place other sites' hosts enter the site's policy: those of the services the visitor may be
  * asked to consent to (analytics, fonts, video), as `quire/privacy` declares them.
  *
- * Only `quire/privacy` implements it (doc 20, condition C-C): there's no general "add a CSP source" for
+ * Only `quire/privacy` implements it: there's no general "add a CSP source" for
  * extensions, so a host can't load unless a declared service, which the privacy page lists and the
  * banner asks about, needs it. The container refuses an implementation from anywhere else (another
  * namespace, or a class outside the installed `quire/privacy` package), also as a decorator. There's

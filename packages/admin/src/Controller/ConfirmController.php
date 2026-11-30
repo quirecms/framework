@@ -15,7 +15,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
 /**
- * "Confirm it's you" (D-42): the password of the person signed in, or, for someone without one, signing
+ * "Confirm it's you": the password of the person signed in, or, for someone without one, signing
  * in again. Then back to the admin page they were on, never another site.
  *
  * @internal

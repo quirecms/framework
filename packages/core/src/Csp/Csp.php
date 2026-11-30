@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The site's Content-Security-Policy. Quire is its only owner (doc 20, D-49 and condition C-A): every
+ * The site's Content-Security-Policy. Quire is its only owner: every
  * response of Quire, its extensions and the site gets one policy, from here, and nothing else sets the
  * header. Browsers apply every policy a response has, so a second one would quietly block what this
  * one allows.

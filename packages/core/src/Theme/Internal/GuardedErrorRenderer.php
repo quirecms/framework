@@ -15,7 +15,7 @@ use Symfony\Component\ErrorHandler\Exception\FlattenException;
  * A theme's error page that fails (its "latest posts" query, a template error) never turns a 404
  * into a 500: the page is a plain one with the status it was meant to have, and the failure is
  * logged. Error pages are what crawlers and probes hit most, so they must not break on the theme's
- * extras (default theme v2 A5 #6).
+ * extras.
  *
  * @internal
  */

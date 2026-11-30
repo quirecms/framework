@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * One Content-Security-Policy per response, from Quire (doc 20, D-49 and condition C-A): browsers apply
+ * One Content-Security-Policy per response, from Quire: browsers apply
  * every policy a response has, so a second one would quietly block what the first allows.
  */
 final class CspTest extends WebTestCase
@@ -122,7 +122,7 @@ final class CspTest extends WebTestCase
         $caddyfile = (string) file_get_contents(TestInstallation::projectDir().'/frankenphp/Caddyfile');
 
         self::assertStringContainsString(\sprintf('header Content-Security-Policy "%s"', Csp::STORED_FILE), $caddyfile);
-        self::assertSame(1, substr_count($caddyfile, 'Content-Security-Policy'), 'The Caddyfile sends no policy for pages: Quire does (condition C-A).');
+        self::assertSame(1, substr_count($caddyfile, 'Content-Security-Policy'), 'The Caddyfile sends no policy for pages: Quire does.');
     }
 
     private function start(bool $debug = true): void

@@ -16,8 +16,7 @@ use Twig\Environment;
 /**
  * Holds what a trusted shortcode prints, when it embeds from a service visitors are asked about (a
  * video, a map), until the visitor allows it: in its place, one placeholder that says who it's from and
- * what loading it does, with the output inside as data (JSON), for the consent loader to put back (doc 20,
- * condition C-B).
+ * what loading it does, with the output inside as data (JSON), for the consent loader to put back.
  *
  * The site's policy allows a service's hosts for every visitor, so pages stay cacheable; for embeds,
  * this is what makes them wait. It fails closed: markup it can't read, a URL whose host it can't tell,

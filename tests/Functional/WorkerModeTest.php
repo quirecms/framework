@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * FrankenPHP worker mode serves many requests from one booted kernel.
  *
  * These tests do the same: they disable the kernel reboot between requests, so any
- * state leaking from one request into the next shows up as a failure (ARC-023).
+ * state leaking from one request into the next shows up as a failure.
  */
 final class WorkerModeTest extends WebTestCase
 {

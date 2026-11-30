@@ -310,9 +310,9 @@ function start(config) {
     }
 
     // The visitor's choice beside "Cookie settings", from the very choice that decides what loads (the
-    // same `allowed`), never re-read from the cookie (R13.2). Empty and hidden before a choice (R13.3);
+    // same `allowed`), never re-read from the cookie. Empty and hidden before a choice;
     // under a privacy signal (Global Privacy Control), everything is off, and it says so. A state, not
-    // news: no live region (R13.4).
+    // news: no live region.
     function showState() {
         const states = document.querySelectorAll('[data-consent-state]');
         const text = stateText();
@@ -387,7 +387,7 @@ function start(config) {
         // This is HTML on purpose, and safe: the data is written by the server from a trusted
         // shortcode's output, after quire/privacy's guard, never from what visitors send or editors
         // write (content is sanitised). Parsing it here, not on the server, is what keeps it from
-        // escaping the placeholder (doc 20, C2c review R1). Static analysis flags it; don't "fix" it.
+        // escaping the placeholder. Static analysis flags it; don't "fix" it.
         const parsed = document.createElement('template');
         parsed.innerHTML = html;
 

@@ -144,9 +144,9 @@ final class BannerTest extends PrivacyTestCase
 
             $state = $this->home()->filter('footer [data-consent-state]');
             self::assertCount(1, $state, $case);
-            self::assertSame('', trim($state->text()), $case.': empty as printed (R13.1, R13.3); only the loader fills it.');
+            self::assertSame('', trim($state->text()), $case.': empty as printed; only the loader fills it.');
             self::assertNotNull($state->attr('hidden'), $case);
-            self::assertNull($state->attr('role'), $case.': a state, not a live region (R13.4).');
+            self::assertNull($state->attr('role'), $case.': a state, not a live region.');
             self::assertNull($state->attr('aria-live'), $case);
         }
 

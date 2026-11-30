@@ -61,7 +61,7 @@ final readonly class PendingChanges
 
     /**
      * The current user's other changes to the item, older than those the editor shows: from before an
-     * author could have only one set (D-41), to open or discard.
+     * author could have only one set, to open or discard.
      *
      * @return list<PendingRevision>
      */
@@ -104,7 +104,7 @@ final readonly class PendingChanges
     }
 
     /**
-     * Whether they may publish changes to the item (D-42: the item is passed, so rules decide on it).
+     * Whether they may publish changes to the item (the item is passed, so rules decide on it).
      */
     public function mayPublish(Content $item): bool
     {
@@ -114,7 +114,7 @@ final readonly class PendingChanges
     /**
      * Whether saving the item straight away, rather than as changes, is theirs: it changes what visitors
      * see, or will see, once it's published or scheduled, so that takes the right to publish. The same
-     * for the editor's save and the history's restore (M-02).
+     * for the editor's save and the history's restore.
      */
     public function maySave(Content $item): bool
     {

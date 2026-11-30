@@ -153,7 +153,7 @@ final class UsersTest extends AdminTestCase
         $grace = $this->user('Grace Hopper', ['member']);
         $crawler = $this->client->request('GET', '/admin/users/'.$grace->id);
 
-        self::assertCount(0, $crawler->filter('#password'), 'Nobody sets another person\'s password (D-42).');
+        self::assertCount(0, $crawler->filter('#password'), 'Nobody sets another person\'s password.');
         $this->client->submit($this->roles($crawler->selectButton('Save')->form(['display_name' => 'Grace B. Hopper', 'username' => 'amazing-grace']), ['editor']));
         self::assertResponseRedirects('/admin/users/'.$grace->id, 303);
 

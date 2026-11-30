@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
- * Nobody gives out, or acts beyond, what they hold (D-42): the audit's escalations (AUTHZ-01, -02, -03),
+ * Nobody gives out, or acts beyond, what they hold: escalations
  * through core's actions and the settings import, as the intent bar, undo and the admin use them.
  */
 final class DelegationTest extends KernelTestCase
@@ -58,7 +58,6 @@ final class DelegationTest extends KernelTestCase
 
     public function testAUserManagerDoesntMakeThemselvesAdminOrTakeOverAnAdmin(): void
     {
-        // AUTHZ-01
         $hr = $this->delegate('hr', ['quire.users.manage']);
         $admin = $this->user('Ada', ['admin']);
         $member = $this->user('Mo', ['member']);
@@ -80,7 +79,6 @@ final class DelegationTest extends KernelTestCase
 
     public function testAPermissionManagerGrantsOnlyWhatTheyHold(): void
     {
-        // AUTHZ-03
         $manager = $this->delegate('perms', ['quire.permissions.manage']);
         $this->signIn($manager);
 
@@ -93,7 +91,6 @@ final class DelegationTest extends KernelTestCase
 
     public function testManagingSettingsIsntAWayAroundTheRest(): void
     {
-        // AUTHZ-02
         $manager = $this->delegate('settings', ['quire.settings.manage']);
         $this->signIn($manager);
         $permissions = self::getContainer()->get(Permissions::class);

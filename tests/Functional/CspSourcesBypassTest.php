@@ -9,7 +9,7 @@ use Quire\Testing\TestInstallation;
 use Quire\Testing\TestKernel;
 
 /**
- * Condition C-C through a real extension: one that hands Quire's policy an inline service of its own
+ * Other sites' hosts only from quire/privacy, through a real extension: one that hands Quire's policy an inline service of its own
  * (inline_service() in its services.php) adds no host; the site doesn't build, and says why.
  */
 final class CspSourcesBypassTest extends TestCase

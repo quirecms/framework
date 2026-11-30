@@ -88,7 +88,7 @@ final class ViewAsTest extends AdminTestCase
 
     public function testWhatARuleGivesCountsToo(): void
     {
-        // AUTHZ-05: by roles, the viewer covers the target; a rule gives the target more
+        // By roles, the viewer covers the target; a rule gives the target more
         $this->service(SiteRoles::class)->create('watcher', 'Watcher');
         $this->service(Permissions::class)->grant('watcher', ['quire.admin.access', ViewAs::ABILITY]);
         $helper = $this->createUser('Helper', [Role::MEMBER], username: 'helper');
@@ -101,7 +101,7 @@ final class ViewAsTest extends AdminTestCase
 
     public function testItEndsWhenTheTargetIsGivenMoreMeanwhile(): void
     {
-        // M-01: checked on every request, not only at the start
+        // Checked on every request, not only at the start
         $editor = $this->signIn('editor');
         $this->service(Permissions::class)->grant(Role::EDITOR, [ViewAs::ABILITY]);
         $mia = $this->createUser('Mia Ruiz', [Role::MEMBER]);

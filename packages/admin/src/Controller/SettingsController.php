@@ -106,7 +106,7 @@ final readonly class SettingsController
         $content = $file instanceof UploadedFile && $file->isValid() ? (string) file_get_contents($file->getPathname()) : $request->request->getString('content');
 
         try {
-            // What the person may not change is refused, and so the import (D-42)
+            // What the person may not change is refused, and so the import
             $import = $this->transfer->plan($this->transfer->parse($content), skipUnknown: true, by: $this->security->getUser());
         } catch (\InvalidArgumentException $e) {
             return $this->flashed($request, 'error', $e->getMessage());
@@ -141,7 +141,7 @@ final readonly class SettingsController
             $definition = $this->schema->get($key);
             $labels[$key] = ['label' => $this->labels->setting($definition), 'from' => $this->form->shown($definition, $import->changes[$key]['from']), 'to' => $this->form->shown($definition, $import->changes[$key]['to'])];
 
-            // What changes who may do what says so in words, not as data (AUTHZ-14)
+            // What changes who may do what says so in words, not as data
             if (Permissions::SETTING === $key) {
                 $labels[$key]['from'] = '';
                 $labels[$key]['to'] = $this->grantsInWords($import->changes[$key]['from'], $import->changes[$key]['to']);
@@ -188,7 +188,7 @@ final readonly class SettingsController
         $default = $request->request->getString('default');
 
         if ('' !== $default) {
-            // Only a setting of this page, and one the person may change (D-42)
+            // Only a setting of this page, and one the person may change
             $refusal = $this->form->inGroup($group, $default) ? $this->form->refusal($default, $this->schema->get($default)->default) : $this->translator->trans('That setting isn\'t on this page.', [], 'quire-admin');
 
             if (null !== $refusal) {

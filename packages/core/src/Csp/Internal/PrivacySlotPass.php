@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
- * What the checks of the slots only quire/privacy fills share (doc 20, conditions C-B and C-C): whether
+ * What the checks of the slots only quire/privacy fills share (other sites' hosts, and the guard of trusted shortcodes' embeds): whether
  * a class is quire/privacy's or core's, and what a service is really built from (the services among its
  * arguments, by reference or inline, and its factory and configurator). They run once the container's
  * services are final, after decoration.

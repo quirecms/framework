@@ -35,7 +35,7 @@ use Twig\Environment;
 
 /**
  * Creating an account, and confirming its email. Registration is open only while both settings
- * "quire.auth.registration" and "quire.auth.email_verification" are on (D-44): without confirmation, a new
+ * "quire.auth.registration" and "quire.auth.email_verification" are on: without confirmation, a new
  * address was signed in at once and a taken one couldn't be, so the page told who has an account.
  *
  * @internal

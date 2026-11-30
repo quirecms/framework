@@ -40,7 +40,7 @@ final class Version20261022220000 extends AbstractMigration
         $this->addSql('CREATE UNIQUE INDEX app_user_username_idx ON quire.app_user (username)');
         $this->addSql('CREATE INDEX app_user_roles_idx ON quire.app_user USING GIN (roles)');
 
-        // An identity at another provider: an SSO account, or the user of a host application (D-13).
+        // An identity at another provider: an SSO account, or the user of a host application.
         $this->addSql(<<<'SQL'
             CREATE TABLE quire.user_identity (
                 id UUID DEFAULT uuidv7() NOT NULL,

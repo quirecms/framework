@@ -225,7 +225,7 @@ final readonly class ContentChangesController
             'entries' => $entries,
             'names' => $this->changes->names([...array_map(static fn (Revision $revision): ?string => $revision->authorId, $revisions), ...array_map(static fn (Revision $revision): ?string => $revision->approvedBy, $revisions)]),
             'changes' => $this->changes->applies($item),
-            // A restore replaces the user's changes rather than adding a second set (M-05)
+            // A restore replaces the user's changes rather than adding a second set
             'own' => $this->changes->applies($item) ? $this->changes->own($item) : null,
             'timezone' => $this->settings->getString('site.timezone'),
         ]));
@@ -243,17 +243,17 @@ final readonly class ContentChangesController
             throw new NotFoundHttpException('The item has no such revision.');
         }
 
-        // The item's version, and the user's changes, as the history page showed them (M-04, M-05)
+        // The item's version, and the user's changes, as the history page showed them
         $seen = $request->request->getInt('version', $item->version);
         $sent = $request->request->getString('pending_version');
         $message = $this->translator->trans('Restore the version of {date}', ['date' => $revision->createdAt->setTimezone($this->timezone())->format('Y-m-d H:i')], 'quire-admin');
 
-        // Restoring changes the item: theirs to change, as the editor asks (rules decide on it too, D-42)
+        // Restoring changes the item: theirs to change, as the editor asks (rules decide on it too)
         if (!$this->lists->mayEdit($definition, $item)) {
             throw new AccessDeniedHttpException(\sprintf('You may not edit this %s.', strtolower($definition->label)));
         }
 
-        // Restored straight into the item, it changes what visitors see or will see: as saving does (M-02)
+        // Restored straight into the item, it changes what visitors see or will see: as saving does
         if (!$this->changes->applies($item) && !$this->changes->maySave($item)) {
             throw new AccessDeniedHttpException($this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
         }

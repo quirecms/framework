@@ -11,7 +11,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Whether someone may give out, or act on, abilities: nobody hands out what they don't hold, and nobody
- * manages a user who holds something they don't (D-42). "Holds" is what {@see Access} says: their roles,
+ * manages a user who holds something they don't. "Holds" is what {@see Access} says: their roles,
  * the site's grants and extensions' rules, as is_granted() decides it.
  *
  * Every path that gives out power asks it: granting abilities to a role, giving users roles, changing a

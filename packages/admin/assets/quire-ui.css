@@ -1,5 +1,5 @@
 /*
- * Quire UI: the admin's design system (D-22). Design tokens first, then base styles and components,
+ * Quire UI: the admin's design system. Design tokens first, then base styles and components,
  * in cascade layers, so an extension's or a site's own CSS (outside the layers) always wins.
  *
  * Scales (sizes, radii, shadows, easings) come from Open Props when the admin's importmap loaded it;

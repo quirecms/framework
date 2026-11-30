@@ -14,7 +14,7 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * Core's account pages in the default theme's card: the theme frames core's "account" block and nothing
  * else, so the forms keep core's fields, their autocomplete, the CSRF tokens and the honeypot, and the
- * pages that must not tell whether an address has an account (D-44) stay identical either way.
+ * pages that must not tell whether an address has an account stay identical either way.
  */
 final class AccountPagesTest extends ExtensionTestCase
 {
@@ -82,7 +82,7 @@ final class AccountPagesTest extends ExtensionTestCase
                 $pages[] = str_replace($email, 'EMAIL', $this->stable((string) $this->client->getResponse()->getContent()));
             }
 
-            self::assertSame($pages[0], $pages[1], $flow.': the same page for an address with an account and one without (D-44).');
+            self::assertSame($pages[0], $pages[1], $flow.': the same page for an address with an account and one without.');
         }
     }
 

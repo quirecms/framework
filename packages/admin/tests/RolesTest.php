@@ -14,7 +14,7 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 
 /**
- * Roles in the admin (D-20): a page per role, a review before saving, roles of the site's own, and
+ * Roles in the admin: a page per role, a review before saving, roles of the site's own, and
  * checking access.
  */
 final class RolesTest extends AdminTestCase

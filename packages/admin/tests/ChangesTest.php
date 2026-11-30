@@ -257,7 +257,7 @@ final class ChangesTest extends AdminTestCase
 
     public function testAnEditorOpenedBeforeSomeonePublishedKeepsWhatTheyPublished(): void
     {
-        // Bob opens the item; Alice publishes a fix to its second line meanwhile (C-1).
+        // Bob opens the item; Alice publishes a fix to its second line meanwhile.
         $this->signIn('editor');
         $post = $this->published();
         $form = $this->button($this->client->request('GET', $this->editor($post)), 'save');
@@ -308,7 +308,7 @@ final class ChangesTest extends AdminTestCase
         $autosave($first, ['title' => 'From the first tab']);
         self::assertResponseIsSuccessful();
 
-        // The second tab was opened before those changes: it doesn't replace them (H-9).
+        // The second tab was opened before those changes: it doesn't replace them.
         $autosave($second, ['title' => 'From the second tab']);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('From the first tab', $this->pendingOf($post)[0]->proposed->title);
@@ -352,7 +352,7 @@ final class ChangesTest extends AdminTestCase
         $draft = $writer->update(new UpdateContent($draft->id, $draft->version)->title('Second title'));
         $crawler = $this->client->request('GET', '/admin/content/post/'.$draft->id.'/history');
 
-        // Someone saves the draft while the history is open (M-04).
+        // Someone saves the draft while the history is open.
         $writer->update(new UpdateContent($draft->id, $draft->version)->title('Newer title'));
         $this->client->submit($crawler->selectButton('Restore this version')->form());
         $this->client->followRedirect();
@@ -370,7 +370,7 @@ final class ChangesTest extends AdminTestCase
         $crawler = $this->client->request('GET', $this->editor($post));
         $this->client->submit($this->button($crawler, 'save'), ['body' => 'Work in progress.']);
 
-        // With changes of their own, a restore replaces them: one set of changes, not two (M-05).
+        // With changes of their own, a restore replaces them: one set of changes, not two.
         $crawler = $this->client->request('GET', '/admin/content/post/'.$post->id.'/history');
         $restore = $crawler->selectButton('Replace your changes with this version');
         self::assertStringContainsString('What you changed is replaced.', (string) $restore->attr('data-turbo-confirm'));
@@ -397,7 +397,7 @@ final class ChangesTest extends AdminTestCase
         $user = $this->signIn('editor');
         $post = $this->published();
         $pending = $this->service(\Quire\Content\Revision\PendingRevisionWriter::class);
-        // Two sets, as a restore or simultaneous saves made them before D-41
+        // Two sets, as a restore or simultaneous saves made them before an author could have only one set
         $earlier = $pending->create($post->id, $user->id, 'Earlier', onlyOne: false);
         $pending->create($post->id, $user->id, 'Latest', onlyOne: false);
 

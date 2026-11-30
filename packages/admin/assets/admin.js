@@ -672,7 +672,7 @@ application.register('content-editor', class extends Controller {
                 this.pendingVersionTarget.value = saved.pending_version;
 
                 if (this.hasStatusTarget) {
-                    // Published since the changes started: kept, and said in the live region (D-41)
+                    // Published since the changes started: kept, and said in the live region
                     this.statusTarget.textContent = (saved.live_changed && this.liveChangedValue ? this.liveChangedValue : this.savedValue).replace('{time}', saved.saved_at);
                 }
             } else if (this.hasStatusTarget) {

@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A tag is released only when it's signed by a key in .github/release-signers (ADR-0010): a job of its
+  # A tag is released only when it's signed by a key in .github/release-signers: a job of its
   # own, with no credentials but reading, which the release needs. Anyone who can push a tag could
   # otherwise have this workflow sign and publish a release.
   signed:

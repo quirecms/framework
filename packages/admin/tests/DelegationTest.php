@@ -13,8 +13,9 @@ use Quire\User\UserRepository;
 use Symfony\Component\Mime\Email;
 
 /**
- * Nobody hands out, or acts beyond, what they hold, and what changes who may do what is confirmed
- * (D-42): the audit's escalations through the admin's pages (AUTHZ-01, -02, -03), each refused now.
+ * Nobody hands out, or acts beyond, what they hold, and what changes who may do what is confirmed:
+ * escalations through the admin's pages (a user manager making themselves admin, managing settings as
+ * a way around the rest, granting what one doesn't hold), each refused.
  */
 final class DelegationTest extends AdminTestCase
 {

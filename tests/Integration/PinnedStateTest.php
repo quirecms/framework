@@ -26,7 +26,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
- * A site that stops pinning keeps what it ran pinned (ARC-0054). The test environment pins extensions, so
+ * A site that stops pinning keeps what it ran pinned. The test environment pins extensions, so
  * the services of an unpinned site are set up here, over the same database.
  */
 final class PinnedStateTest extends KernelTestCase

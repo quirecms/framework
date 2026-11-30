@@ -87,13 +87,13 @@ final class QuireBundle extends AbstractBundle
         $container->addCompilerPass(new MailTransportsPass());
         $container->addCompilerPass(new SetupStepsPass());
         $container->addCompilerPass(new TranslationArtifactsPass());
-        // Once decoration has run: a decorator replaces the class that's bound (condition C-C).
+        // Once decoration has run: a decorator replaces the class that's bound (other sites' hosts only from quire/privacy).
         $container->addCompilerPass(new CspSourcesPass(), PassConfig::TYPE_BEFORE_REMOVING);
-        // The same for the guard of trusted shortcodes' embeds (condition C-B).
+        // The same for the guard of trusted shortcodes' embeds (only quire/privacy's, or core's default).
         $container->addCompilerPass(new EmbedGuardPass(), PassConfig::TYPE_BEFORE_REMOVING);
 
         // Extensions' own passes (Extend\Services::compilerPass()): after Quire's of each type, and
-        // before the C-B and C-C checks, which must see what they did.
+        // before those two checks, which must see what they did.
         foreach (ExtensionPasses::runners() as $type => $runner) {
             $container->addCompilerPass($runner, $type, PassConfig::TYPE_BEFORE_REMOVING === $type ? 100 : -100);
         }

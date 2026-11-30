@@ -76,7 +76,7 @@ final readonly class Invitations
 
     /**
      * Emails a user who has a password a link to choose a new one, as someone who manages them asked:
-     * nobody sets another person's password, so nobody else knows it (D-42). Theirs keeps working until
+     * nobody sets another person's password, so nobody else knows it. Theirs keeps working until
      * they choose another.
      *
      * @throws InvalidUserException        when password sign-in is off, or the user has no email
