@@ -3,6 +3,7 @@
  * The demo site is dated relative to when it was made (DemoCalendar keeps its months' shape), so what says
  * a date is masked: times, day numbers, the week, kickers, month headings and links, the archive's line,
  * the history and the byline. The 404 page is Symfony's error preview, which renders the theme's page.
+ * On the 1st of a month, before a day has passed, theme-home differs: screenshot.css says why.
  */
 import { test, expect } from '@playwright/test';
 import { signIn } from './sign-in.mjs';
