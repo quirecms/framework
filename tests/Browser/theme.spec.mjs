@@ -1,16 +1,11 @@
 /*
  * The default theme's pages as a visitor sees them, compared with the approved screenshots in screenshots/.
- * The demo site is dated relative to when it was made (DemoCalendar keeps its months' shape), so what says
- * a date is masked: times, day numbers, the week, kickers, month headings and links, the archive's line,
- * the history and the byline. The 404 page is Symfony's error preview, which renders the theme's page.
+ * The site runs at a fixed date (QUIRE_CLOCK_OFFSET, see .github/workflows/ci.yaml), so its dates are
+ * compared too: only an error's reference, which has the real time, is masked. The 404 page is Symfony's
+ * error preview, which renders the theme's page.
  */
 import { test, expect } from '@playwright/test';
 import { signIn } from './sign-in.mjs';
-
-// Playwright applies screenshot.css as an inline style, which the theme's policy (style-src 'self') refuses:
-// without this, its rules (each masked line takes a whole line) never reach these pages, and a mask follows
-// the length of the date it hides.
-test.use({ bypassCSP: true });
 
 // The design's screens a visitor reaches on the demo site, by the handoff's numbers (handoff-v7.json says
 // what covers each of the others)
@@ -26,7 +21,7 @@ const screens = {
     'theme-sign-in': '/login',                          // 08a
 };
 
-const mask = (page) => [page.locator('time, .qd-daynum, .qd-week, .qd-kicker, .qd-month__head, nav.qd-months, .qd-list-head .qd-meta, .qd-history, .qd-byline, .qd-page-meta, nav.qd-crumbs, .qd-browse, .qd-section-map .qd-sub, .qd-site-footer .qd-base, .qd-rows, .qd-reference')];
+const mask = (page) => [page.locator('.qd-reference')];
 
 for (const [name, path] of Object.entries(screens)) {
     test(name, async ({ page }) => {
@@ -37,7 +32,6 @@ for (const [name, path] of Object.entries(screens)) {
         await expect(page).toHaveScreenshot(`${name}.png`, {
             fullPage: true,
             mask: mask(page),
-            stylePath: new URL('./screenshot.css', import.meta.url).pathname,
         });
     });
 }
@@ -46,7 +40,7 @@ for (const [name, path] of Object.entries(screens)) {
 const shoot = async (page, name) => {
     await page.evaluate(() => document.fonts.ready);
     await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: mask(page), stylePath: new URL('./screenshot.css', import.meta.url).pathname });
+    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: mask(page) });
 };
 
 test('theme-sign-in-error', async ({ page }, testInfo) => {

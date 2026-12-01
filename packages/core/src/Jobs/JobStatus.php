@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Quire\Jobs;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
 use Symfony\Component\Messenger\Transport\TransportInterface;
@@ -22,13 +25,17 @@ final readonly class JobStatus
         private ScheduledTasks $tasks,
         #[Autowire(service: 'messenger.transport.'.Job::TRANSPORT)]
         private TransportInterface $transport,
+        private ClockInterface $clock,
     ) {
     }
 
     public function report(?\DateTimeImmutable $now = null): JobReport
     {
-        $now ??= new \DateTimeImmutable();
-        // The transport writes UTC times without a zone.
+        $given = $now;
+        $now ??= $this->clock->now();
+        // The transport writes UTC times without a zone, from the system's time (Messenger's Doctrine
+        // transport reads no clock): jobs are compared with that, workers with Quire's clock.
+        $queued = $given instanceof \DateTimeImmutable ? $now : new NativeClock()->now();
         $counts = $this->connection->fetchAssociative(
             "SELECT
                  count(*) FILTER (WHERE queue_name = 'default' AND delivered_at IS NULL AND available_at <= CAST(:now AS timestamp)) AS waiting,
@@ -37,7 +44,7 @@ final readonly class JobStatus
                  count(*) FILTER (WHERE queue_name = 'failed') AS failed,
                  to_char(min(created_at) FILTER (WHERE queue_name = 'default' AND delivered_at IS NULL AND available_at <= CAST(:now AS timestamp)), 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS oldest
              FROM quire.job",
-            ['now' => $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')],
+            ['now' => $queued->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')],
         );
         $counts = new Row(false === $counts ? [] : $counts);
 
@@ -81,7 +88,8 @@ final readonly class JobStatus
             delayed: $counts->int('delayed'),
             running: $counts->int('running'),
             failed: $counts->int('failed'),
-            oldestWaiting: null === $oldest ? null : new \DateTimeImmutable($oldest),
+            // In the clock's time, like the report's
+            oldestWaiting: null === $oldest ? null : Instant::parse($oldest)->modify(\sprintf('%+d seconds', $now->getTimestamp() - $queued->getTimestamp())),
             workers: $workers,
             schedule: $schedule,
             at: $now,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Content\Form;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Extend\Admin;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Command\UpdateContent;
@@ -41,6 +42,7 @@ final readonly class ContentForm
         private array $widgets,
         #[AutowireLocator(Admin::FIELD_WIDGET_TAG)]
         private ServiceLocator $services,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -150,7 +152,7 @@ final readonly class ContentForm
             }
         }
 
-        $now = new \DateTimeImmutable();
+        $now = $this->clock->now();
 
         return new Content(
             id: $item->id ?? '00000000-0000-0000-0000-000000000000',

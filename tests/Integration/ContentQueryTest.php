@@ -75,7 +75,7 @@ final class ContentQueryTest extends KernelTestCase
         self::assertSame([], $this->titles($this->content->query('post')->onlyTrashed()), 'Trashed items are never public.');
 
         foreach ($this->content->query('post')->withoutVisibilityScope()->withTrashed()->get() as $item) {
-            self::assertSame(\in_array($item->title, ['Due', 'Published'], true), $item->isPublic(), \sprintf('The query and Content::isPublic() agree on "%s".', $item->title));
+            self::assertSame(\in_array($item->title, ['Due', 'Published'], true), $item->isPublic(new \DateTimeImmutable()), \sprintf('The query and Content::isPublic() agree on "%s".', $item->title));
         }
 
         self::assertSame($published->id, $this->content->query('post')->where('slug', 'published')->first()?->id);
@@ -123,8 +123,8 @@ final class ContentQueryTest extends KernelTestCase
     {
         // Enough rows for the planner to prefer an index, and few that match.
         $this->connection->executeStatement(<<<'SQL'
-            INSERT INTO quire.content (type, status, locale, title, slug, body_format, published_at, fields)
-            SELECT 'post', 'published', 'en', 'Post ' || g, 'post-' || g, 'markdown', now() - interval '1 day',
+            INSERT INTO quire.content (type, status, locale, title, slug, body_format, created_at, updated_at, published_at, fields)
+            SELECT 'post', 'published', 'en', 'Post ' || g, 'post-' || g, 'markdown', now(), now(), now() - interval '1 day',
                    jsonb_build_object('rating', CASE WHEN g % 100 = 0 THEN 5 ELSE 1 END, 'tags', jsonb_build_array('tag' || (g % 200)),
                                       'event_at', to_char(timestamp '2026-01-01' + g * interval '1 hour', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'))
             FROM generate_series(1, 5000) g

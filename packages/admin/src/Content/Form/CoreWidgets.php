@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Admin\Content\Form;
 
 use Quire\Admin\Content\ContentLists;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Field\FieldDefinition;
@@ -89,7 +90,7 @@ final readonly class CoreWidgets
     private function display(string $widget, mixed $value): mixed
     {
         return match (true) {
-            'datetime' === $widget && \is_string($value) && false !== strtotime($value) => new \DateTimeImmutable($value)->setTimezone($this->timezone())->format('Y-m-d\TH:i'),
+            'datetime' === $widget && \is_string($value) && Instant::tryParse($value) instanceof \DateTimeImmutable => Instant::parse($value)->setTimezone($this->timezone())->format('Y-m-d\TH:i'),
             'tags' === $widget && \is_array($value) => implode(', ', array_filter($value, \is_scalar(...))),
             'json' === $widget && null !== $value && !\is_string($value) => json_encode($value, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE),
             'relation' === $widget => array_values(array_filter(\is_array($value) ? $value : [$value], \is_string(...))),

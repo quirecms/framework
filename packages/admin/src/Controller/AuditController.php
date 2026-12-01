@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Psr\Clock\ClockInterface;
 use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Exception\InvalidArgumentsException;
 use Quire\Admin\Audit\AuditEntries;
@@ -12,6 +13,7 @@ use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
 use Quire\Audit\AuditUndo;
 use Quire\Audit\Origin;
+use Quire\Clock\Instant;
 use Quire\Settings\Settings;
 use Quire\User\CurrentUser;
 use Quire\User\Security\Confirmation;
@@ -70,6 +72,7 @@ final readonly class AuditController
         private CsrfTokenManagerInterface $csrf,
         private TranslatorInterface $translator,
         private Environment $twig,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -86,7 +89,7 @@ final readonly class AuditController
         $me = $this->currentUser->get()?->id;
 
         // The bars: the last 30 days, whatever days are chosen.
-        $today = new \DateTimeImmutable('today', $zone);
+        $today = $this->clock->now()->setTimezone($zone)->setTime(0, 0);
         $first = $today->modify(\sprintf('-%d days', self::DAYS - 1));
         $byDay = $this->log->countByDay($this->between($query, $first, null), $zone);
         $days = [];
@@ -138,7 +141,7 @@ final readonly class AuditController
         $zone = new \DateTimeZone($this->settings->getString('site.timezone'));
         // New entries would shift the pages. Times are stored rounded to the second, so a moment ahead.
         $chosen = $this->query($this->state($request), $zone);
-        $query = $this->between($chosen, $chosen->since, $chosen->until ?? new \DateTimeImmutable('+1 second'));
+        $query = $this->between($chosen, $chosen->since, $chosen->until ?? $this->clock->now()->modify('+1 second'));
 
         $response = new StreamedResponse(function () use ($query): void {
             for ($number = 1;; ++$number) {
@@ -154,7 +157,7 @@ final readonly class AuditController
             }
         });
         $response->headers->set('Content-Type', 'application/x-ndjson; charset=utf-8');
-        $response->headers->set('Content-Disposition', \sprintf('attachment; filename="activity-%s.jsonl"', new \DateTimeImmutable('now', $zone)->format('Y-m-d')));
+        $response->headers->set('Content-Disposition', \sprintf('attachment; filename="activity-%s.jsonl"', $this->clock->now()->setTimezone($zone)->format('Y-m-d')));
 
         return $response;
     }
@@ -243,9 +246,9 @@ final readonly class AuditController
             action: '' === $state['area'] ? null : $state['area'],
             origin: Origin::tryFrom($state['origin']),
             correlationId: '' === $state['correlation'] ? null : $state['correlation'],
-            since: '' === $state['since'] ? null : new \DateTimeImmutable($state['since'], $zone),
+            since: '' === $state['since'] ? null : Instant::parse($state['since'], $zone),
             // The whole day.
-            until: '' === $state['until'] ? null : new \DateTimeImmutable($state['until'], $zone)->modify('+1 day'),
+            until: '' === $state['until'] ? null : Instant::parse($state['until'], $zone)->modify('+1 day'),
             text: '' === $state['q'] ? null : $state['q'],
             textActions: '' === $state['q'] ? [] : $this->actionsSaying($state['q']),
         );
@@ -309,7 +312,7 @@ final readonly class AuditController
 
         foreach ($cards as $card) {
             $entries = array_map(static fn (array $item): AuditEntry => $item['entry'], $card['items']);
-            $groups[$card['day']] ??= ['date' => new \DateTimeImmutable($card['day'], $zone), 'count' => $byDay[$card['day']] ?? null, 'cards' => []];
+            $groups[$card['day']] ??= ['date' => Instant::parse($card['day'], $zone), 'count' => $byDay[$card['day']] ?? null, 'cards' => []];
             $groups[$card['day']]['cards'][] = [
                 'items' => $card['items'],
                 'undo' => array_all($entries, static fn (AuditEntry $entry): bool => isset($undoable[$entry->id])) ? array_map(static fn (AuditEntry $entry): string => $entry->id, $entries) : [],

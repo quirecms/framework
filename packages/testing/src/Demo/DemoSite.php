@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Testing\Demo;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Content;
 use Quire\Content\ContentWriter;
@@ -96,6 +97,7 @@ final class DemoSite
         private readonly Permissions $permissions,
         private readonly Settings $settings,
         private readonly PasswordHasherFactoryInterface $hashers,
+        private readonly ClockInterface $clock,
         // Like a worker between messages: drops what services collected, e.g. the profiler's queries.
         #[Autowire(service: 'services_resetter')]
         private readonly ?ResetInterface $resetter = null,
@@ -123,7 +125,10 @@ final class DemoSite
         }
 
         $this->random = new \Random\Randomizer(new \Random\Engine\Xoshiro256StarStar($seed));
-        $this->now = $now ?? new \DateTimeImmutable();
+        // From the start of the hour: what the site says happened "2 hours ago" is at the same minute however
+        // long the site took to start, so screenshots of it match on a slow machine too.
+        $clock = $this->clock->now();
+        $this->now = $now ?? $clock->setTime((int) $clock->format('G'), 0);
         $this->calendar = new DemoCalendar($this->now, new \DateTimeZone('Europe/Skopje'));
         $this->people = [];
         $this->live = [];
@@ -216,7 +221,7 @@ final class DemoSite
 
     private function addPosts(bool $full): int
     {
-        // The posts the mockups show, around now (and in this month: see DemoCalendar).
+        // The posts the mockups show, around now.
         $spring = $this->publish($this->create('post', 'Spring draw: all groups', "Sixteen teams, four groups, one evening in the old town hall.\n\n![The stage](https://tournament.example/images/draw-stage.jpg)\n\n## Group A\n\nHosts **FC Harbour** open against Northside on Friday at 18:00.\n\nGroup D: TBC", 'grace', excerpt: 'All 16 teams and their groups, drawn on Friday.'), $this->calendar->recent(60 * 48));
         $this->publish($this->create('post', 'Group stage recap', self::SENTENCES[0]."\n\n".self::SENTENCES[2], 'grace', excerpt: 'What happened in the group stage.'), $this->calendar->recent(120));
         $this->publish($this->create('post', 'Draw ceremony', self::SENTENCES[6], 'ada', excerpt: 'The ceremony, in pictures.'), $this->calendar->recent(300));

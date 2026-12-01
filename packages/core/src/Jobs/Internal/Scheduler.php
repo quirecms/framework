@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Jobs\Internal;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
 use Quire\Jobs\ScheduledTasks;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -27,6 +29,7 @@ final readonly class Scheduler
         private Connection $connection,
         private ScheduledTasks $tasks,
         private MessageBusInterface $bus,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -37,7 +40,7 @@ final readonly class Scheduler
      */
     public function run(string $runner, ?\DateTimeImmutable $now = null): array
     {
-        $now ??= new \DateTimeImmutable();
+        $now ??= $this->clock->now();
         /** @var array<string, string> $lastDue */
         $lastDue = $this->connection->fetchAllKeyValue('SELECT task, last_due_at FROM quire.job_schedule');
         $dispatched = [];
@@ -60,10 +63,10 @@ final readonly class Scheduler
                 continue;
             }
 
-            $claimed = $this->connection->transactional(function () use ($name, $task, $due, $runner): bool {
+            $claimed = $this->connection->transactional(function () use ($name, $task, $due, $runner, $now): bool {
                 $updated = $this->connection->executeStatement(
-                    'UPDATE quire.job_schedule SET last_due_at = :due, last_run_at = now(), last_run_by = :runner WHERE task = :task AND last_due_at < :due',
-                    ['task' => $name, 'due' => $due->format('Y-m-d H:i:sP'), 'runner' => $runner],
+                    'UPDATE quire.job_schedule SET last_due_at = :due, last_run_at = :now, last_run_by = :runner WHERE task = :task AND last_due_at < :due',
+                    ['task' => $name, 'due' => $due->format('Y-m-d H:i:sP'), 'runner' => $runner, 'now' => $now->format(Instant::SQL)],
                 );
 
                 if (1 === $updated) {

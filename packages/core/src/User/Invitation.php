@@ -17,8 +17,8 @@ final readonly class Invitation
     ) {
     }
 
-    public function isExpired(?\DateTimeImmutable $now = null): bool
+    public function isExpired(\DateTimeImmutable $now): bool
     {
-        return $this->expiresAt <= ($now ?? new \DateTimeImmutable());
+        return $this->expiresAt <= $now;
     }
 }

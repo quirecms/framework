@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Audit\Job;
 
+use Psr\Clock\ClockInterface;
 use Quire\Audit\AuditLog;
 use Quire\Settings\Settings;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -17,6 +18,7 @@ final readonly class PruneAuditLogHandler
     public function __construct(
         private AuditLog $log,
         private Settings $settings,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -25,7 +27,7 @@ final readonly class PruneAuditLogHandler
         $days = $this->settings->getInt(AuditLog::RETENTION_SETTING);
 
         if ($days > 0) {
-            $this->log->prune(new \DateTimeImmutable(\sprintf('-%d days', $days)));
+            $this->log->prune($this->clock->now()->modify(\sprintf('-%d days', $days)));
         }
     }
 }

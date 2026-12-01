@@ -6,6 +6,7 @@ namespace Quire\Admin\Audit;
 
 use Quire\Audit\AuditEntry;
 use Quire\Audit\Origin;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Extension\InstalledExtensions;
@@ -203,11 +204,7 @@ final class AuditEntries implements ResetInterface
 
     private function time(string $value, string $timezone): string
     {
-        try {
-            return new \DateTimeImmutable($value)->setTimezone(new \DateTimeZone($timezone))->format('Y-m-d H:i');
-        } catch (\Exception) {
-            return $value;
-        }
+        return Instant::tryParse($value)?->setTimezone(new \DateTimeZone($timezone))->format('Y-m-d H:i') ?? $value;
     }
 
     /**

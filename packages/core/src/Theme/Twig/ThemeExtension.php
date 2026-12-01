@@ -40,6 +40,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     public function getFunctions(): array
     {
         return [
+            new TwigFunction('quire_now', [ThemeRuntime::class, 'now']),
             new TwigFunction('quire_slot', [ThemeRuntime::class, 'slot'], ['is_safe' => ['html']]),
             new TwigFunction('quire_slot_filled', [ThemeRuntime::class, 'slotFilled']),
             new TwigFunction('quire_setting', [ThemeRuntime::class, 'setting']),

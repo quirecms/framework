@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Audit\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
@@ -33,6 +34,7 @@ final readonly class ListAuditCommand
     public function __construct(
         private AuditLog $log,
         private UserRepository $users,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -66,8 +68,8 @@ final readonly class ListAuditCommand
                 subjectId: $subject,
                 action: $action,
                 origin: null === $origin ? null : (Origin::tryFrom($origin) ?? throw new \InvalidArgumentException('--origin takes "web", "console" or "job".')),
-                since: null === $since ? null : ConsoleErrors::date($since, '--since'),
-                until: null === $until ? null : ConsoleErrors::date($until, '--until'),
+                since: null === $since ? null : ConsoleErrors::date($since, '--since', $this->clock->now()),
+                until: null === $until ? null : ConsoleErrors::date($until, '--until', $this->clock->now()),
             );
 
             'jsonl' === $format ? $this->jsonLines($io, $query, $limit) : $this->table($io, $query, $limit, $actor);
@@ -106,7 +108,7 @@ final readonly class ListAuditCommand
     {
         $written = 0;
         // New entries would shift the pages. Times are stored rounded to the second, so a moment ahead.
-        $query = new AuditQuery($query->actorId, $query->subjectType, $query->subjectId, $query->action, $query->origin, $query->correlationId, $query->since, $query->until ?? new \DateTimeImmutable('+1 second'), $query->exceptActions, $query->text, $query->textActions);
+        $query = new AuditQuery($query->actorId, $query->subjectType, $query->subjectId, $query->action, $query->origin, $query->correlationId, $query->since, $query->until ?? $this->clock->now()->modify('+1 second'), $query->exceptActions, $query->text, $query->textActions);
 
         for ($number = 1;; ++$number) {
             $page = $this->log->find($query, $number, 500);

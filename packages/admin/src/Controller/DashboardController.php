@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Dashboard\Home;
 use Quire\Admin\Dashboard\Inbox;
 use Quire\Admin\Dashboard\WidgetInterface;
@@ -36,6 +37,7 @@ final readonly class DashboardController
         private Environment $twig,
         private Inbox $inbox,
         private Home $home,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -58,7 +60,7 @@ final readonly class DashboardController
             }
         }
 
-        $now = new \DateTimeImmutable();
+        $now = $this->clock->now();
         $inbox = $this->inbox->items();
         $steps = $this->home->firstSteps();
         // A new site starts with its first steps, until something of it is live or nothing needs the user.

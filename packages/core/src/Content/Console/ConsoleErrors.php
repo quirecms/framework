@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Quire\Clock\Instant;
 use Quire\Content\Exception\ContentConflictException;
 use Quire\Content\Exception\ContentNotFoundException;
 use Quire\Content\Exception\ContentOperationCancelledException;
@@ -84,11 +85,14 @@ final class ConsoleErrors
         return $users->findByReference($reference)->id ?? throw new \InvalidArgumentException(\sprintf('%s: no user is "%s".', $option, $reference));
     }
 
-    public static function date(string $value, string $option): \DateTimeImmutable
+    /**
+     * @param \DateTimeImmutable $now The clock's: a relative date is relative to it
+     */
+    public static function date(string $value, string $option, \DateTimeImmutable $now): \DateTimeImmutable
     {
         try {
-            return new \DateTimeImmutable($value);
-        } catch (\Exception) {
+            return Instant::from($value, $now);
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException(\sprintf('%s takes a date, e.g. "2026-12-24 18:00" or "+2 days".', $option));
         }
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Twig;
 
+use Psr\Clock\ClockInterface;
 use Quire\Settings\Settings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
@@ -20,6 +21,7 @@ final readonly class RelativeTime
     public function __construct(
         private Settings $settings,
         private TranslatorInterface $translator,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -33,7 +35,7 @@ final readonly class RelativeTime
     public function text(\DateTimeImmutable $at, ?\DateTimeImmutable $now = null): string
     {
         $timezone = $this->timezone();
-        $now = ($now ?? new \DateTimeImmutable())->setTimezone($timezone);
+        $now = ($now ?? $this->clock->now())->setTimezone($timezone);
         $local = $at->setTimezone($timezone);
         $seconds = $now->getTimestamp() - $at->getTimestamp();
         $days = (int) $now->setTime(0, 0)->diff($local->setTime(0, 0))->format('%r%a');

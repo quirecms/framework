@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Jobs\Internal;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -22,6 +24,7 @@ final readonly class Heartbeats
         private Connection $connection,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -31,13 +34,14 @@ final readonly class Heartbeats
      */
     public function beat(string $id, array $transports): void
     {
+        $now = $this->clock->now();
         $this->connection->executeStatement(
-            'INSERT INTO quire.job_worker (id, host, pid, transports) VALUES (:id, :host, :pid, :transports)
-             ON CONFLICT (id) DO UPDATE SET seen_at = now(), transports = EXCLUDED.transports',
-            ['id' => $id, 'host' => self::host(), 'pid' => self::pid(), 'transports' => implode(',', $transports)],
+            'INSERT INTO quire.job_worker (id, host, pid, transports, started_at, seen_at) VALUES (:id, :host, :pid, :transports, :now, :now)
+             ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at, transports = EXCLUDED.transports',
+            ['id' => $id, 'host' => self::host(), 'pid' => self::pid(), 'transports' => implode(',', $transports), 'now' => $now->format(Instant::SQL)],
         );
         // Workers that stopped without saying so, e.g. killed.
-        $this->connection->executeStatement("DELETE FROM quire.job_worker WHERE seen_at < now() - INTERVAL '1 day'");
+        $this->connection->executeStatement('DELETE FROM quire.job_worker WHERE seen_at < ?', [$now->modify('-1 day')->format(Instant::SQL)]);
         @touch($this->projectDir.'/'.self::FILE);
     }
 

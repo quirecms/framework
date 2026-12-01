@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Query;
 
+use Quire\Clock\Instant;
 use Quire\Content\Check\Level;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
@@ -117,7 +118,7 @@ final class ContentQuery implements \IteratorAggregate
      *     ->where('fields.rating', '>=', 4)
      *     ->where('fields.color', 'in', ['red', 'blue'])
      *     ->where('fields.tags', 'contains', 'php')
-     *     ->where('published_at', '<', new \DateTimeImmutable('-1 year'))
+     *     ->where('published_at', '<', $clock->now()->modify('-1 year'))
      *
      * Operators: =, !=, <, <=, >, >=, in, not in, and for list fields contains (all of the values) and
      * contains any. Comparing with null finds items without a value.
@@ -776,16 +777,16 @@ final class ContentQuery implements \IteratorAggregate
     /**
      * Visitors see items that are published, or scheduled with a date that has passed, and not in the trash:
      * see {@see Content::isPublic()}.
-     * The time is the statement's, not the transaction's (now()), so items published earlier in a long
-     * transaction are visible to it.
      *
      * @internal
      *
+     * @param \DateTimeImmutable $now The clock's
+     *
      * @return Condition
      */
-    public static function publicCondition(): array
+    public static function publicCondition(\DateTimeImmutable $now): array
     {
-        return ['sql' => \sprintf("c.status IN ('%s', '%s') AND c.published_at <= statement_timestamp() AND c.deleted_at IS NULL", Status::PUBLISHED, Status::SCHEDULED), 'params' => []];
+        return ['sql' => \sprintf("c.status IN ('%s', '%s') AND c.published_at <= CAST(? AS timestamptz) AND c.deleted_at IS NULL", Status::PUBLISHED, Status::SCHEDULED), 'params' => [$now->format(Instant::SQL)]];
     }
 
     /**
@@ -820,7 +821,7 @@ final class ContentQuery implements \IteratorAggregate
     public static function decode(mixed $value): mixed
     {
         return match (true) {
-            \is_array($value) && 1 === \count($value) && \is_string($value['@datetime'] ?? null) => new \DateTimeImmutable($value['@datetime']),
+            \is_array($value) && 1 === \count($value) && \is_string($value['@datetime'] ?? null) => Instant::parse($value['@datetime']),
             \is_array($value) => array_map(self::decode(...), $value),
             default => $value,
         };

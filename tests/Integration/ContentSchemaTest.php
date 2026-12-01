@@ -125,7 +125,7 @@ final class ContentSchemaTest extends KernelTestCase
     {
         $id = $this->insert(['slug' => 'a']);
         $this->connection->executeStatement(
-            "INSERT INTO quire.content_revision (content_id, content_version, title, body, body_format, fields) VALUES (?, 1, 'A', '', 'markdown', '{}')",
+            "INSERT INTO quire.content_revision (content_id, content_version, title, body, body_format, fields, created_at) VALUES (?, 1, 'A', '', 'markdown', '{}', now())",
             [$id],
         );
 
@@ -137,7 +137,7 @@ final class ContentSchemaTest extends KernelTestCase
     public function testEachVersionHasOneRevision(): void
     {
         $id = $this->insert(['slug' => 'a']);
-        $insert = "INSERT INTO quire.content_revision (content_id, content_version, title, body, body_format, fields) VALUES (?, 1, 'A', '', 'markdown', '{}')";
+        $insert = "INSERT INTO quire.content_revision (content_id, content_version, title, body, body_format, fields, created_at) VALUES (?, 1, 'A', '', 'markdown', '{}', now())";
         $this->connection->executeStatement($insert, [$id]);
 
         $this->expectException(UniqueConstraintViolationException::class);
@@ -161,7 +161,7 @@ final class ContentSchemaTest extends KernelTestCase
      */
     private function insert(array $values): string
     {
-        $row = $values + ['type' => 'post', 'status' => 'draft', 'locale' => 'en', 'title' => 'Hello', 'body_format' => 'markdown'];
+        $row = $values + ['type' => 'post', 'status' => 'draft', 'locale' => 'en', 'title' => 'Hello', 'body_format' => 'markdown', 'created_at' => '2026-01-01 00:00:00+00', 'updated_at' => '2026-01-01 00:00:00+00'];
         $columns = implode(', ', array_keys($row));
         $placeholders = implode(', ', array_fill(0, \count($row), '?'));
 

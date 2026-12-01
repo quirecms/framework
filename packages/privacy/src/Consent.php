@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Privacy;
 
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -23,6 +24,7 @@ final readonly class Consent
     public function __construct(
         private Services $services,
         private PrivacySettings $settings,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -61,6 +63,8 @@ final readonly class Consent
 
     /**
      * The visitor's choice while it holds; null when there is none, it can't be read, or it expired.
+     *
+     * @param \DateTimeImmutable|null $now The time it must hold at; the clock's by default
      */
     public function choice(Request $request, ?\DateTimeImmutable $now = null): ?Choice
     {
@@ -85,9 +89,9 @@ final readonly class Consent
             }
         }
 
-        $choice = new Choice($data['id'], new \DateTimeImmutable()->setTimestamp($data['t']), $data['r'], $services);
+        $choice = new Choice($data['id'], new \DateTimeImmutable('@'.$data['t'])->setTimezone(new \DateTimeZone(date_default_timezone_get())), $data['r'], $services);
         $months = $choice->allowsAny() ? $this->settings->choiceMonths() : $this->settings->askAgainMonths();
 
-        return $choice->madeAt->modify(\sprintf('+%d months', $months)) > ($now ?? new \DateTimeImmutable()) ? $choice : null;
+        return $choice->madeAt->modify(\sprintf('+%d months', $months)) > ($now ?? $this->clock->now()) ? $choice : null;
     }
 }

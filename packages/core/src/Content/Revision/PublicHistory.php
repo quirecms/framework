@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Content\Revision;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 
 /**
@@ -20,6 +22,7 @@ final readonly class PublicHistory
 {
     public function __construct(
         private Connection $connection,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -28,7 +31,7 @@ final readonly class PublicHistory
      */
     public function of(Content $item): array
     {
-        if (!$item->isPublic()) {
+        if (!$item->isPublic($this->clock->now())) {
             return [];
         }
 
@@ -41,7 +44,7 @@ final readonly class PublicHistory
         return array_map(static fn (array $row): PublicChange => new PublicChange(
             PublicChangeKind::from($row['kind']),
             $row['note'],
-            new \DateTimeImmutable($row['published_at']),
+            Instant::parse($row['published_at']),
             (int) $row['content_version'],
         ), $rows);
     }

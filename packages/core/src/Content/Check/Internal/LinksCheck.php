@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Content\Check\Internal;
 
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
+use Psr\Clock\ClockInterface;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\Check\Finding;
 use Quire\Content\Content;
@@ -25,6 +26,7 @@ final readonly class LinksCheck implements ContentCheckInterface
     public function __construct(
         private PermalinkResolver $resolver,
         private RouterInterface $router,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -103,7 +105,7 @@ final readonly class LinksCheck implements ContentCheckInterface
 
         return match (true) {
             !$resolution instanceof Resolution => \sprintf('The link to “%s” leads to no page: the item may be a draft, in the trash, or gone.', $path),
-            Resolution::CONTENT === $resolution->kind && $resolution->content instanceof Content && !$resolution->content->isPublic() => \sprintf('The link to “%s” leads to “%s”, which visitors can\'t see yet (%s).', $path, $resolution->content->title, $resolution->content->status),
+            Resolution::CONTENT === $resolution->kind && $resolution->content instanceof Content && !$resolution->content->isPublic($this->clock->now()) => \sprintf('The link to “%s” leads to “%s”, which visitors can\'t see yet (%s).', $path, $resolution->content->title, $resolution->content->status),
             default => null,
         };
     }

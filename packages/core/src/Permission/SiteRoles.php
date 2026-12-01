@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Permission;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Settings\Settings;
 use Quire\User\Role;
@@ -25,6 +27,7 @@ final readonly class SiteRoles
         private Permissions $permissions,
         private Settings $settings,
         private Connection $connection,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -79,7 +82,7 @@ final readonly class SiteRoles
         $this->assertSiteRole($name);
 
         $this->connection->transactional(function () use ($name): void {
-            $this->connection->executeStatement('UPDATE quire.app_user SET roles = array_remove(roles, ?), updated_at = now() WHERE ? = ANY(roles)', [$name, $name]);
+            $this->connection->executeStatement('UPDATE quire.app_user SET roles = array_remove(roles, ?), updated_at = ? WHERE ? = ANY(roles)', [$name, $this->clock->now()->format(Instant::SQL), $name]);
             $this->permissions->forgetRole($name);
             $this->store(array_diff_key($this->permissions->siteRoles(), [$name => true]));
         });

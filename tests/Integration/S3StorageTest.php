@@ -11,6 +11,7 @@ use Quire\Storage\Internal\GarbageCollector;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\UriSigner;
@@ -55,7 +56,7 @@ final class S3StorageTest extends KernelTestCase
             'photos' => [...$s3, 'public' => true, 'prefix' => 'photos'],
             'downloads' => [...$s3, 'public' => false, 'prefix' => 'downloads'],
         ], new DiskFactory(self::getContainer()->get('router'), new UriSigner('test')), new ServiceLocator([]));
-        $this->objects = new ObjectStore($this->disks, $this->connection);
+        $this->objects = new ObjectStore($this->disks, $this->connection, new NativeClock());
     }
 
     protected function tearDown(): void

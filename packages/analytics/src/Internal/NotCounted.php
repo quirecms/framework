@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Analytics\Internal;
 
+use Psr\Clock\ClockInterface;
 use Quire\Content\Event\ContentViewing;
 use Quire\Theme\SlotRendererInterface;
 use Quire\Theme\ThemePreview;
@@ -22,14 +23,17 @@ final readonly class NotCounted implements SlotRendererInterface
 {
     private const string ATTRIBUTE = '_quire_analytics_off';
 
-    public function __construct(private RequestStack $requests, private ThemePreview $themePreview)
-    {
+    public function __construct(
+        private RequestStack $requests,
+        private ThemePreview $themePreview,
+        private ClockInterface $clock,
+    ) {
     }
 
     #[AsEventListener]
     public function onContentViewing(ContentViewing $event): void
     {
-        if (!$event->content->isPublic()) {
+        if (!$event->content->isPublic($this->clock->now())) {
             $event->request->attributes->set(self::ATTRIBUTE, true);
         }
     }

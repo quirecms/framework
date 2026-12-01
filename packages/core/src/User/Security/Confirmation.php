@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\User\Security;
 
+use Psr\Clock\ClockInterface;
 use Quire\User\CurrentUser;
 use Quire\User\User;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -37,6 +38,7 @@ final readonly class Confirmation
         private CurrentUser $users,
         private PasswordHasherFactoryInterface $hashers,
         private FormThrottle $throttle,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -56,8 +58,9 @@ final readonly class Confirmation
         }
 
         $at = $request->getSession()->get(self::SESSION_KEY);
+        $now = $this->clock->now()->getTimestamp();
 
-        return \is_int($at) && $at > time() - self::LIFETIME && $at <= time();
+        return \is_int($at) && $at > $now - self::LIFETIME && $at <= $now;
     }
 
     /**
@@ -108,12 +111,12 @@ final readonly class Confirmation
     public function signedIn(LoginSuccessEvent $event): void
     {
         if (!$event->getAuthenticator() instanceof RememberMeAuthenticator && $event->getRequest()->hasSession()) {
-            $event->getRequest()->getSession()->set(self::SESSION_KEY, time());
+            $event->getRequest()->getSession()->set(self::SESSION_KEY, $this->clock->now()->getTimestamp());
         }
     }
 
     private function hold(): void
     {
-        $this->requests->getMainRequest()?->getSession()->set(self::SESSION_KEY, time());
+        $this->requests->getMainRequest()?->getSession()->set(self::SESSION_KEY, $this->clock->now()->getTimestamp());
     }
 }
