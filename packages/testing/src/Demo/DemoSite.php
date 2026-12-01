@@ -218,7 +218,7 @@ final class DemoSite
 
     private function addPosts(bool $full): int
     {
-        // The posts the mockups show, around now (and in this month: see DemoCalendar).
+        // The posts the mockups show, around now.
         $spring = $this->publish($this->create('post', 'Spring draw: all groups', "Sixteen teams, four groups, one evening in the old town hall.\n\n![The stage](https://tournament.example/images/draw-stage.jpg)\n\n## Group A\n\nHosts **FC Harbour** open against Northside on Friday at 18:00.\n\nGroup D: TBC", 'grace', excerpt: 'All 16 teams and their groups, drawn on Friday.'), $this->calendar->recent(60 * 48));
         $this->publish($this->create('post', 'Group stage recap', self::SENTENCES[0]."\n\n".self::SENTENCES[2], 'grace', excerpt: 'What happened in the group stage.'), $this->calendar->recent(120));
         $this->publish($this->create('post', 'Draw ceremony', self::SENTENCES[6], 'ada', excerpt: 'The ceremony, in pictures.'), $this->calendar->recent(300));

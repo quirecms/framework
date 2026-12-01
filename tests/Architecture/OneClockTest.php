@@ -25,19 +25,19 @@ use Symfony\Component\Finder\Finder;
  */
 final class OneClockTest extends TestCase
 {
-    /** Files that read the system's time, or parse a date, on purpose, and why */
+    /** Files that read the system's time, or parse a date, on purpose: on how many lines, and why */
     private const array PROCESS_TIME = [
         // How long a build, a worker or a refresh has run: real seconds, compared with file times
-        'packages/core/src/Runtime/StaleBuildDetector.php' => 'compares with the modification times of files',
-        'packages/core/src/Runtime/BackgroundRefresher.php' => 'measures real seconds between refreshes',
-        'packages/core/src/Jobs/Internal/WorkerListener.php' => 'measures how long the worker process has run',
+        'packages/core/src/Runtime/StaleBuildDetector.php' => [1, 'compares with the modification times of files'],
+        'packages/core/src/Runtime/BackgroundRefresher.php' => [1, 'measures real seconds between refreshes'],
+        'packages/core/src/Jobs/Internal/WorkerListener.php' => [1, 'measures how long the worker process has run'],
         // Times written for tools outside Quire, which read them as the system's
-        'packages/core/src/Backup/Internal/TarWriter.php' => 'file times in the archive, as tar reads them',
-        'packages/core/src/Database/MigrationStorage.php' => 'when a migration ran, for Doctrine Migrations',
-        'packages/core/src/Maker/ExtensionSkeleton.php' => 'a new migration\'s name, which must sort after the others',
-        'packages/core/src/Http/ErrorReference.php' => 'the time of the log line it matches, which the logger stamps',
+        'packages/core/src/Backup/Internal/TarWriter.php' => [2, 'file times in the archive, as tar reads them'],
+        'packages/core/src/Database/MigrationStorage.php' => [2, 'when a migration ran, for Doctrine Migrations'],
+        'packages/core/src/Maker/ExtensionSkeleton.php' => [1, 'a new migration\'s name, which must sort after the others'],
+        'packages/core/src/Http/ErrorReference.php' => [1, 'the time of the log line it matches, which the logger stamps'],
         // Checks that what it parses says when, before parsing it
-        'packages/core/src/Clock/Instant.php' => 'refuses a relative date before parsing one',
+        'packages/core/src/Clock/Instant.php' => [2, 'refuses a relative date before parsing one'],
     ];
 
     /** SQL functions that give the database's time, in any string */
@@ -50,20 +50,26 @@ final class OneClockTest extends TestCase
     {
         $root = \dirname(__DIR__, 2);
         $found = [];
+        $exempt = array_map(static fn (array $why): int => 0, self::PROCESS_TIME);
 
         foreach (new Finder()->files()->in($root.'/packages/*/src')->name('*.php') as $file) {
             $path = 'packages/'.substr($file->getPathname(), \strlen($root.'/packages/'));
+            $reads = $this->readsOfTheTime($file->getContents());
 
             if (isset(self::PROCESS_TIME[$path])) {
+                $exempt[$path] = \count($reads);
+
                 continue;
             }
 
-            foreach ($this->readsOfTheTime($file->getContents()) as $line => $what) {
+            foreach ($reads as $line => $what) {
                 $found[] = $path.':'.$line.' '.$what;
             }
         }
 
         self::assertSame([], $found);
+        // An exempt file isn't exempt for a read added later: that one needs its own reason
+        self::assertSame(array_map(static fn (array $why): int => $why[0], self::PROCESS_TIME), $exempt);
     }
 
     public function testTemplatesReadTheTimeOnlyFromTheClock(): void
