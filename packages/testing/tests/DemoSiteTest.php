@@ -12,6 +12,7 @@ use Quire\Testing\Demo\DemoSite;
 use Quire\Testing\ExtensionTestCase;
 use Quire\User\User;
 use Quire\User\UserRepository;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * The demo site of the admin's designs: what the mockups show is there, and the same seed and time
@@ -19,6 +20,8 @@ use Quire\User\UserRepository;
  */
 final class DemoSiteTest extends ExtensionTestCase
 {
+    use ClockSensitiveTrait;
+
     #[\Override]
     protected static array $extensions = ['quire-admin'];
 
@@ -72,6 +75,23 @@ final class DemoSiteTest extends ExtensionTestCase
 
         self::assertCount(60, $titles[1]);
         self::assertSame($titles[1], $titles[2]);
+    }
+
+    public function testHowLongTheSiteTookToStartChangesNoTime(): void
+    {
+        $this->emptySite();
+        $times = [];
+
+        foreach (['12:00:05', '12:47:41'] as $at) {
+            self::mockTime(new \DateTimeImmutable('2026-06-15 '.$at, new \DateTimeZone('Europe/Skopje')));
+            $this->connection()->beginTransaction();
+            $this->service(DemoSite::class)->seed();
+            $times[$at] = $this->connection()->fetchFirstColumn("SELECT title || ' ' || coalesce(to_char(published_at AT TIME ZONE 'Europe/Skopje', 'YYYY-MM-DD HH24:MI:SS'), '') FROM quire.content ORDER BY title, published_at");
+            $this->connection()->rollBack();
+        }
+
+        self::assertContains('Group stage recap 2026-06-15 10:00:00', $times['12:00:05'], 'Two hours before the hour it was made in.');
+        self::assertSame($times['12:00:05'], $times['12:47:41']);
     }
 
     public function testOnlyAnEmptySite(): void

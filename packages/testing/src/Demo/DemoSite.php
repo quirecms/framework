@@ -125,7 +125,10 @@ final class DemoSite
         }
 
         $this->random = new \Random\Randomizer(new \Random\Engine\Xoshiro256StarStar($seed));
-        $this->now = $now ?? $this->clock->now();
+        // From the start of the hour: what the site says happened "2 hours ago" is at the same minute however
+        // long the site took to start, so screenshots of it match on a slow machine too.
+        $clock = $this->clock->now();
+        $this->now = $now ?? $clock->setTime((int) $clock->format('G'), 0);
         $this->calendar = new DemoCalendar($this->now, new \DateTimeZone('Europe/Skopje'));
         $this->people = [];
         $this->live = [];
