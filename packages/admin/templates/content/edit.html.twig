@@ -399,7 +399,7 @@
                         {% if pending %}<a href="{{ path('quire_admin_content_changes', {type: type.id, id: item.id, pending: pending.id}) }}">{{ 'Show changes and reviews'|trans({}, 'quire-admin') }}</a>{% endif %}
                         <a href="{{ path('quire_admin_content_history', {type: type.id, id: item.id}) }}">{{ 'History'|trans({}, 'quire-admin') }}</a>
                         {% if is_granted('quire.audit.view') %}<a href="{{ path('quire_admin_audit', {subject_type: 'content', subject: item.id}) }}">{{ 'Activity'|trans({}, 'quire-admin') }}</a>{% endif %}
-                        {% if item.isPublic %}<a href="{{ quire_url(item) }}">{{ 'View on the site'|trans({}, 'quire-admin') }}</a>{% endif %}
+                        {% if item.isPublic(quire_now()) %}<a href="{{ quire_url(item) }}">{{ 'View on the site'|trans({}, 'quire-admin') }}</a>{% endif %}
                     </p>
                 {% endif %}
             </section>

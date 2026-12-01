@@ -6,6 +6,8 @@ namespace Quire\User;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Slugs;
 use Quire\Permission\Permissions;
 use Quire\User\Event\IdentityLinking;
@@ -44,6 +46,7 @@ final readonly class UserWriter
         private PasswordHasherFactoryInterface $hashers,
         private Permissions $permissions,
         private EventDispatcherInterface $dispatcher,
+        private ClockInterface $clock,
         /** @var array{roles: array<string, list<string>>}|null */
         #[Autowire(param: CurrentUser::HOST_PARAMETER)]
         private ?array $host = null,
@@ -75,9 +78,10 @@ final readonly class UserWriter
                 throw InvalidUserException::single('username', \sprintf('The username "%s" is taken.', $username));
             }
 
+            $now = $this->clock->now()->format(Instant::SQL);
             $id = $this->connection->fetchOne(
-                'INSERT INTO quire.app_user (email, username, display_name, password_hash, roles, attributes, email_verified_at) VALUES (?, ?, ?, ?, ?::text[], ?::jsonb, ?) RETURNING id',
-                [$email, $username, $displayName, $hash, $this->array($roles), json_encode((object) $command->attributes, \JSON_THROW_ON_ERROR), null !== $email && $command->emailVerified ? 'now' : null],
+                'INSERT INTO quire.app_user (email, username, display_name, password_hash, roles, attributes, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?::text[], ?::jsonb, ?, ?, ?) RETURNING id',
+                [$email, $username, $displayName, $hash, $this->array($roles), json_encode((object) $command->attributes, \JSON_THROW_ON_ERROR), null !== $email && $command->emailVerified ? $now : null, $now, $now],
             );
 
             return $this->get(\is_string($id) ? $id : throw new \LogicException('The new user has no ID.'));
@@ -185,7 +189,7 @@ final readonly class UserWriter
                 $this->assertNotLastAdmin($id, 'take the admin role from');
             }
 
-            $this->connection->executeStatement('UPDATE quire.app_user SET roles = ?::text[], updated_at = now() WHERE id = ?', [$this->array($roles), $id]);
+            $this->connection->executeStatement('UPDATE quire.app_user SET roles = ?::text[], updated_at = ? WHERE id = ?', [$this->array($roles), $this->clock->now()->format(Instant::SQL), $id]);
         });
 
         return $this->updated($before, $this->get($id));
@@ -220,7 +224,7 @@ final readonly class UserWriter
 
     public function recordLogin(string $id): void
     {
-        $this->connection->executeStatement('UPDATE quire.app_user SET last_login_at = now() WHERE id = ?', [$id]);
+        $this->connection->executeStatement('UPDATE quire.app_user SET last_login_at = ? WHERE id = ?', [$this->clock->now()->format(Instant::SQL), $id]);
     }
 
     /**
@@ -253,10 +257,10 @@ final readonly class UserWriter
 
             // Linked to another user meanwhile: nothing changes, and that's refused below.
             $linked = $this->connection->executeStatement(
-                'INSERT INTO quire.user_identity (user_id, provider, subject, claims) VALUES (?, ?, ?, ?::jsonb)
-                 ON CONFLICT (provider, subject) DO UPDATE SET claims = EXCLUDED.claims, last_used_at = now()
+                'INSERT INTO quire.user_identity (user_id, provider, subject, claims, created_at) VALUES (?, ?, ?, ?::jsonb, ?)
+                 ON CONFLICT (provider, subject) DO UPDATE SET claims = EXCLUDED.claims, last_used_at = EXCLUDED.created_at
                  WHERE quire.user_identity.user_id = EXCLUDED.user_id',
-                [$id, $provider, $subject, json_encode((object) $claims, \JSON_THROW_ON_ERROR)],
+                [$id, $provider, $subject, json_encode((object) $claims, \JSON_THROW_ON_ERROR), $this->clock->now()->format(Instant::SQL)],
             );
 
             if (0 === $linked) {
@@ -273,7 +277,7 @@ final readonly class UserWriter
     public function markEmailVerified(string $id): User
     {
         $before = $this->get($id);
-        $this->connection->executeStatement('UPDATE quire.app_user SET email_verified_at = now(), updated_at = now() WHERE id = ? AND email_verified_at IS NULL', [$id]);
+        $this->connection->executeStatement('UPDATE quire.app_user SET email_verified_at = :now, updated_at = :now WHERE id = :id AND email_verified_at IS NULL', ['now' => $this->clock->now()->format(Instant::SQL), 'id' => $id]);
 
         return $this->updated($before, $this->get($id));
     }
@@ -286,8 +290,8 @@ final readonly class UserWriter
     public function updateIdentity(string $provider, string $subject, array $claims): void
     {
         $this->connection->executeStatement(
-            'UPDATE quire.user_identity SET claims = ?::jsonb, last_used_at = now() WHERE provider = ? AND subject = ?',
-            [json_encode((object) $claims, \JSON_THROW_ON_ERROR), $provider, $subject],
+            'UPDATE quire.user_identity SET claims = ?::jsonb, last_used_at = ? WHERE provider = ? AND subject = ?',
+            [json_encode((object) $claims, \JSON_THROW_ON_ERROR), $this->clock->now()->format(Instant::SQL), $provider, $subject],
         );
     }
 
@@ -376,8 +380,8 @@ final readonly class UserWriter
 
         try {
             $this->connection->executeStatement(
-                \sprintf('UPDATE quire.app_user SET %s, updated_at = now() WHERE id = ?', implode(', ', $assignments)),
-                [...array_values($columns), $id],
+                \sprintf('UPDATE quire.app_user SET %s, updated_at = ? WHERE id = ?', implode(', ', $assignments)),
+                [...array_values($columns), $this->clock->now()->format(Instant::SQL), $id],
             );
         } catch (UniqueConstraintViolationException $e) {
             throw $this->duplicate($e);

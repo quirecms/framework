@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Privacy;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Database\DatabaseSchema;
 
 /**
@@ -18,8 +20,11 @@ final readonly class ConsentLog
     private const string CONSENT = DatabaseSchema::NAME.'.quire_privacy_consent';
     private const string DECLARATION = DatabaseSchema::NAME.'.quire_privacy_declaration';
 
-    public function __construct(private Connection $connection, private Services $services)
-    {
+    public function __construct(
+        private Connection $connection,
+        private Services $services,
+        private ClockInterface $clock,
+    ) {
     }
 
     /**
@@ -49,13 +54,14 @@ final readonly class ConsentLog
         }
 
         $revision = $this->services->revision();
+        $now = $this->clock->now()->format(Instant::SQL);
         $this->connection->executeStatement(
-            'INSERT INTO '.self::DECLARATION.' (revision, services) VALUES (?, ?) ON CONFLICT (revision) DO NOTHING',
-            [$revision, json_encode($this->declarations(), \JSON_THROW_ON_ERROR)],
+            'INSERT INTO '.self::DECLARATION.' (revision, services, first_seen_at) VALUES (?, ?, ?) ON CONFLICT (revision) DO NOTHING',
+            [$revision, json_encode($this->declarations(), \JSON_THROW_ON_ERROR), $now],
         );
         $this->connection->executeStatement(
-            'INSERT INTO '.self::CONSENT.' (consent_id, revision, answers) VALUES (?, ?, ?)',
-            [$consentId, $revision, json_encode($answers, \JSON_THROW_ON_ERROR)],
+            'INSERT INTO '.self::CONSENT.' (consent_id, revision, answers, created_at) VALUES (?, ?, ?, ?)',
+            [$consentId, $revision, json_encode($answers, \JSON_THROW_ON_ERROR), $now],
         );
     }
 
@@ -78,7 +84,7 @@ final readonly class ConsentLog
             /** @var list<array<string, mixed>> $services */
             $services = json_decode(\is_string($row['services']) ? $row['services'] : '[]', true, flags: \JSON_THROW_ON_ERROR);
 
-            return ['at' => new \DateTimeImmutable(\is_string($row['created_at']) ? $row['created_at'] : 'now'), 'answers' => $answers, 'services' => $services];
+            return ['at' => Instant::parse(\is_string($row['created_at']) ? $row['created_at'] : throw new \UnexpectedValueException('A consent has no time.')), 'answers' => $answers, 'services' => $services];
         }, $rows);
     }
 

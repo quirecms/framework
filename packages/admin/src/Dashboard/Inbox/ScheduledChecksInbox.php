@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Dashboard\Inbox;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Content\ContentLists;
 use Quire\Admin\Dashboard\InboxItem;
 use Quire\Admin\Dashboard\InboxProviderInterface;
@@ -34,6 +35,7 @@ final readonly class ScheduledChecksInbox implements InboxProviderInterface
         private RelativeTime $time,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class ScheduledChecksInbox implements InboxProviderInterface
     {
         foreach ($this->lists->listableTypes() as $type) {
             $items = $this->lists->query($type)->status(Status::SCHEDULED)->withIssues()
-                ->where('published_at', '<=', new \DateTimeImmutable(self::WITHIN))
+                ->where('published_at', '<=', $this->clock->now()->modify(self::WITHIN))
                 ->orderBy('published_at')->limit(self::LIMIT)->get();
             $reports = $this->checks->forItems(array_map(static fn (Content $item): string => $item->id, [...$items]));
 

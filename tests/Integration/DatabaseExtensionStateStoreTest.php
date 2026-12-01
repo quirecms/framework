@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use Doctrine\DBAL\Connection;
 use Quire\Extension\State\DatabaseExtensionStateStore;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 
 final class DatabaseExtensionStateStoreTest extends KernelTestCase
 {
@@ -18,7 +19,7 @@ final class DatabaseExtensionStateStoreTest extends KernelTestCase
     {
         $this->connection = self::getContainer()->get(Connection::class);
         $this->connection->executeStatement('DELETE FROM quire.extension');
-        $this->store = new DatabaseExtensionStateStore($this->connection);
+        $this->store = new DatabaseExtensionStateStore($this->connection, new NativeClock());
     }
 
     public function testEnableAndDisable(): void

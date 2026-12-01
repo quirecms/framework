@@ -11,6 +11,7 @@ use Quire\Settings\Exception\UnknownSettingException;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 final class SettingsTest extends KernelTestCase
@@ -151,6 +152,6 @@ final class SettingsTest extends KernelTestCase
             $this->events[] = $event;
         });
 
-        return new Settings(self::getContainer()->get(SettingsSchema::class), $this->connection, $dispatcher, $environment);
+        return new Settings(self::getContainer()->get(SettingsSchema::class), $this->connection, $dispatcher, new NativeClock(), $environment);
     }
 }

@@ -106,6 +106,8 @@ To manage the extensions and the theme in the admin again, remove `pinned`, `ena
 
 ## Writing an extension
 
+Classes and interfaces marked `@api` are covered by semantic versioning: what you call on them keeps working within a release line. Their constructors aren't: get Quire's services injected, as the examples here do, rather than creating them with `new`, and a service that needs something more keeps working.
+
 ### Quick start
 
 ```bash
@@ -1076,6 +1078,23 @@ A language package (Composer type `quire-translation`) is data: one language of 
 - the package it translates isn't installed, is on another version line, or ships its own translations (`bundled`);
 - it names a domain of another package;
 - another language package translates the same package into the same language.
+
+### Reading the time
+
+Read the current time from `Psr\Clock\ClockInterface`, injected, rather than `new \DateTimeImmutable()`, `time()` or the database's `now()`; in templates, `quire_now()` rather than `"now"`:
+
+```php
+public function __construct(private ClockInterface $clock) {}
+
+$since = $this->clock->now()->modify('-7 days');
+$this->connection->executeStatement('UPDATE quire.acme_review SET read_at = ? WHERE id = ?', [$this->clock->now()->format('Y-m-d H:i:s.uP'), $id]);
+```
+
+```twig
+© {{ quire_now()|date('Y') }}
+```
+
+Quire reads the time from this one clock everywhere, so your extension's times agree with core's, and a test can set it: with Symfony's `ClockSensitiveTrait`, `self::mockTime('2026-06-15 12:00')` sets the time for Quire and your extension at once.
 
 ### Recording actions in the audit log
 

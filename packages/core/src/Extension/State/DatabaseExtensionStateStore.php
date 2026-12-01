@@ -6,6 +6,8 @@ namespace Quire\Extension\State;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Extension\Exception\ExtensionStateException;
 
 /**
@@ -15,6 +17,7 @@ final readonly class DatabaseExtensionStateStore implements ExtensionStateStoreI
 {
     public function __construct(
         private Connection $connection,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -51,12 +54,13 @@ final readonly class DatabaseExtensionStateStore implements ExtensionStateStoreI
     private function setEnabled(array $ids, bool $enabled): void
     {
         try {
-            $this->connection->transactional(static function (Connection $connection) use ($ids, $enabled): void {
+            $now = $this->clock->now()->format(Instant::SQL);
+            $this->connection->transactional(static function (Connection $connection) use ($ids, $enabled, $now): void {
                 foreach ($ids as $id) {
                     $connection->executeStatement(
-                        'INSERT INTO quire.extension (id, enabled, updated_at) VALUES (:id, :enabled, now())
+                        'INSERT INTO quire.extension (id, enabled, updated_at) VALUES (:id, :enabled, :now)
                          ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at',
-                        ['id' => $id, 'enabled' => $enabled],
+                        ['id' => $id, 'enabled' => $enabled, 'now' => $now],
                         ['enabled' => 'boolean'],
                     );
                 }

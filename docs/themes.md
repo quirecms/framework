@@ -40,7 +40,7 @@ How a list shows each post is its card, `content/_card.html.twig` (a row: day, t
 
 {% block brand %}<a class="qd-brand" href="{{ quire_home_url() }}"><img src="{{ quire_asset('theme/logo.svg') }}" alt="{{ site.title }}"></a>{% endblock %}
 
-{% block footer_base %}<p>© {{ 'now'|date('Y') }} Acme Ltd · Reg. 123</p>{{ parent() }}{% endblock %}
+{% block footer_base %}<p>© {{ quire_now()|date('Y') }} Acme Ltd · Reg. 123</p>{{ parent() }}{% endblock %}
 ```
 
 Its templates are the reference for writing your own: each one starts with a comment listing the variables, blocks and slots it has.

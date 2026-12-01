@@ -6,11 +6,13 @@ namespace Quire\Backup;
 
 use Doctrine\DBAL\Connection;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
 use Quire\Backup\Exception\BackupException;
 use Quire\Backup\Internal\PostgresTools;
 use Quire\Backup\Internal\RestoreChecks;
 use Quire\Backup\Internal\TarReader;
 use Quire\Backup\Internal\TarWriter;
+use Quire\Clock\Instant;
 use Quire\Content\ContentRenderer;
 use Quire\Content\Internal\Row;
 use Quire\Database\DatabaseSchema;
@@ -62,6 +64,7 @@ final readonly class Backups
         private CacheItemPoolInterface $renderCache,
         private InstalledDisks $disks,
         private BackupLog $log,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -99,7 +102,7 @@ final readonly class Backups
         } catch (\Throwable $e) {
             fclose($handle);
             @unlink($partial);
-            $this->log->record(new BackupRun(new \DateTimeImmutable(), false, target: $file, problem: $e->getMessage()));
+            $this->log->record(new BackupRun($this->clock->now(), false, target: $file, problem: $e->getMessage()));
 
             throw $e;
         }
@@ -129,7 +132,7 @@ final readonly class Backups
                 $output($data);
             }, $files, $filesDirectory);
         } catch (\Throwable $e) {
-            $this->log->record(new BackupRun(new \DateTimeImmutable(), false, problem: $e->getMessage()));
+            $this->log->record(new BackupRun($this->clock->now(), false, problem: $e->getMessage()));
 
             throw $e;
         }
@@ -256,7 +259,7 @@ final readonly class Backups
     private function run(BackupReport $report, bool $allowIncomplete, ?int $bytes, ?string $target = null): BackupRun
     {
         if ($report->complete()) {
-            return new BackupRun(new \DateTimeImmutable(), true, $bytes, $target);
+            return new BackupRun($this->clock->now(), true, $bytes, $target);
         }
 
         $absent = $report->absent();
@@ -268,7 +271,7 @@ final readonly class Backups
             \count($absent) > 5 ? ', …' : '',
         );
 
-        return new BackupRun(new \DateTimeImmutable(), $allowIncomplete, $bytes, $target, $problem);
+        return new BackupRun($this->clock->now(), $allowIncomplete, $bytes, $target, $problem);
     }
 
     /**
@@ -307,7 +310,7 @@ final readonly class Backups
             $tar->addString(self::MANIFEST_ENTRY, json_encode([
                 'format' => 'quire-backup',
                 'version' => 1,
-                'created_at' => new \DateTimeImmutable()->format(\DATE_ATOM),
+                'created_at' => $this->clock->now()->format(Instant::SQL),
                 'files' => BackupFiles::None === $files ? 'none' : (null === $filesDirectory ? 'archive' : 'directory'),
                 'selection' => $files->value,
                 'objects' => $report->objects,

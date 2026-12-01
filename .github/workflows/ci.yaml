@@ -59,6 +59,9 @@ jobs:
         run: curl -v --insecure --fail-with-body https://quire.localhost/_quire/health
       - name: Compare the admin's screens with the approved screenshots, then run its flows
         run: |
+          # The site runs at one date whatever day this runs on: Monday 15 June 2026, 12:00 in the demo's time
+          # zone, from now on (time goes on). The screenshots show that date. Here and in the steps below.
+          QUIRE_CLOCK_OFFSET=$(( $(date -d '2026-06-15T12:00:00+02:00' +%s) - $(date +%s) )) docker compose up --wait --no-build php worker
           # The demo site (only added to an empty site, so before the steps below add content).
           docker compose exec -T php bin/console quire:extension:enable quire-admin --no-interaction
           docker compose exec -T php bin/console quire:demo:seed

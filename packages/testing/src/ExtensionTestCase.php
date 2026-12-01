@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Testing;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\AuditLog;
 use Quire\Content\Content;
@@ -231,8 +232,10 @@ abstract class ExtensionTestCase extends WebTestCase
      */
     protected function confirmedAgo(?int $seconds): void
     {
-        $this->inSession(static function (SessionInterface $session) use ($seconds): void {
-            null === $seconds ? $session->remove('quire.confirmed_at') : $session->set('quire.confirmed_at', time() - $seconds);
+        $now = self::getContainer()->get(ClockInterface::class)->now()->getTimestamp();
+
+        $this->inSession(static function (SessionInterface $session) use ($seconds, $now): void {
+            null === $seconds ? $session->remove('quire.confirmed_at') : $session->set('quire.confirmed_at', $now - $seconds);
         });
     }
 

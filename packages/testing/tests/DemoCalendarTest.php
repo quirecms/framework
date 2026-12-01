@@ -28,7 +28,7 @@ final class DemoCalendarTest extends TestCase
     }
 
     #[DataProvider('days')]
-    public function testThePostsListHasTheSameShapeWhateverTheDay(string $day): void
+    public function testTheOlderPostsAreInTheSameMonthsWhateverTheDay(string $day): void
     {
         self::assertSame($this->shape('2026-11-15 12:00'), $this->shape($day));
     }
@@ -60,16 +60,17 @@ final class DemoCalendarTest extends TestCase
         }
     }
 
-    public function testLaterInTheMonthTheNewestAreAsOldAsTheySay(): void
+    #[DataProvider('days')]
+    public function testTheNewestAreAsOldAsTheySay(string $day): void
     {
-        $now = new \DateTimeImmutable('2026-11-20 12:00', new \DateTimeZone('Europe/Skopje'));
+        $now = new \DateTimeImmutable($day, new \DateTimeZone('Europe/Skopje'));
 
         self::assertEquals($now->modify('-2 days'), new DemoCalendar($now, new \DateTimeZone('Europe/Skopje'))->recent(60 * 48));
     }
 
     /**
-     * The posts as the list shows them, newest first, each with its month counted back from this one:
-     * the list's shape, without the months' names. As DemoSite dates them.
+     * The older posts as the list shows them, newest first, each with its month counted back from this
+     * one: the list's shape, without the months' names. As DemoSite dates them.
      *
      * @return list<string>
      */
@@ -79,10 +80,6 @@ final class DemoCalendarTest extends TestCase
         $now = new \DateTimeImmutable($day, $timezone);
         $calendar = new DemoCalendar($now, $timezone);
         $posts = [];
-
-        foreach ([120, 300, 60 * 48, 60 * 24 * 3, 60 * 24 * 6] as $n => $minutes) {
-            $posts['recent '.$n] = $calendar->recent($minutes);
-        }
 
         for ($i = 0; $i < 35; ++$i) {
             $posts['post '.$i] = $calendar->spread($i, 35);

@@ -34,7 +34,7 @@ final class HomepageDefaultMigrationTest extends KernelTestCase
 
     public function testASiteWithUsersKeepsTheList(): void
     {
-        $this->connection->executeStatement("INSERT INTO quire.app_user (username, display_name) VALUES ('old', 'Old')");
+        $this->connection->executeStatement("INSERT INTO quire.app_user (username, display_name, created_at, updated_at) VALUES ('old', 'Old', now(), now())");
 
         $this->migrate();
 
@@ -53,7 +53,7 @@ final class HomepageDefaultMigrationTest extends KernelTestCase
 
     public function testAChoiceAlreadyMadeStays(): void
     {
-        $this->connection->executeStatement("INSERT INTO quire.app_user (username, display_name) VALUES ('old', 'Old')");
+        $this->connection->executeStatement("INSERT INTO quire.app_user (username, display_name, created_at, updated_at) VALUES ('old', 'Old', now(), now())");
         $this->connection->executeStatement("INSERT INTO quire.setting (name, value, updated_at) VALUES ('site.homepage', '\"page\"', now())");
 
         $this->migrate();

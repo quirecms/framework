@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\Storage\Console;
 
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Storage\StorageDisks;
 use Symfony\Component\Console\Attribute\Argument;
@@ -30,6 +32,7 @@ final readonly class CheckDisksCommand
     public function __construct(
         private StorageDisks $disks,
         private InstalledDisks $installed,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -47,7 +50,7 @@ final readonly class CheckDisksCommand
             try {
                 $disk = $this->disks->get($name);
                 $probe = '_quire/check-'.bin2hex(random_bytes(8)).'.txt';
-                $contents = 'Quire storage check '.date(\DATE_ATOM);
+                $contents = 'Quire storage check '.$this->clock->now()->format(Instant::SQL);
                 $disk->files->write($probe, $contents);
                 $read = $disk->files->read($probe);
                 $disk->files->delete($probe);

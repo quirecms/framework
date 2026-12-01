@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Intent;
 
+use Psr\Clock\ClockInterface;
 use Quire\Action\Actions;
 use Quire\Action\Exception\InvalidArgumentsException;
 use Quire\Admin\Content\ContentLists;
@@ -69,6 +70,7 @@ final readonly class IntentParser
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private Labels $labels,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -91,7 +93,7 @@ final readonly class IntentParser
 
         return match ($verb) {
             null => null,
-            'publish', 'unpublish', 'schedule', 'trash', 'restore' => $this->content($verb, $text, $now ?? new \DateTimeImmutable()),
+            'publish', 'unpublish', 'schedule', 'trash', 'restore' => $this->content($verb, $text, $now ?? $this->clock->now()),
             'suspend', 'activate' => $this->person($verb, $text),
             'invite' => $this->invite($text),
             'theme' => $this->theme($text),

@@ -6,6 +6,8 @@ namespace Quire\Extension\State;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
@@ -34,6 +36,7 @@ final readonly class PinnedState
         private InstalledExtensions $installed,
         private Themes $themes,
         private AppRebuilderInterface $rebuilder,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -56,9 +59,9 @@ final readonly class PinnedState
             }
 
             $this->connection->executeStatement(
-                'INSERT INTO quire.pinned_state (id, enabled, theme, recorded_at) VALUES (1, ?::jsonb, ?, now())
+                'INSERT INTO quire.pinned_state (id, enabled, theme, recorded_at) VALUES (1, ?::jsonb, ?, ?)
                  ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, theme = EXCLUDED.theme, recorded_at = EXCLUDED.recorded_at',
-                [json_encode($enabled, \JSON_THROW_ON_ERROR), $theme],
+                [json_encode($enabled, \JSON_THROW_ON_ERROR), $theme, $this->clock->now()->format(Instant::SQL)],
             );
         } catch (TableNotFoundException) {
             // Its migration hasn't run (e.g. migrating to an earlier version).

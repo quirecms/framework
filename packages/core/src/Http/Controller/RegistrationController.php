@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Http\Controller;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Settings\Settings;
@@ -63,6 +64,7 @@ final readonly class RegistrationController
         private UrlGeneratorInterface $urls,
         private LoggerInterface $logger,
         private PasswordHasherFactoryInterface $hashers,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -193,7 +195,7 @@ final readonly class RegistrationController
 
         $user = '' === $email ? null : $this->users->findByEmail($email);
 
-        if ($user instanceof User && $user->isActive() && !$user->hasVerifiedEmail() && !$this->tokens->issuedSince($user, UserTokens::EMAIL_VERIFICATION, new \DateTimeImmutable('-2 minutes'))) {
+        if ($user instanceof User && $user->isActive() && !$user->hasVerifiedEmail() && !$this->tokens->issuedSince($user, UserTokens::EMAIL_VERIFICATION, $this->clock->now()->modify('-2 minutes'))) {
             $this->sendVerification($user);
         }
 

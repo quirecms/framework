@@ -70,7 +70,7 @@ final class ContentWriterTest extends KernelTestCase
         self::assertSame(['post', Status::DRAFT, 'en', 'Hello World', 'hello-world', 1], [$post->type, $post->status, $post->locale, $post->title, $post->slug, $post->version]);
         self::assertSame('happy', $post->field('mood'));
         self::assertNull($post->publishedAt);
-        self::assertFalse($post->isPublic());
+        self::assertFalse($post->isPublic(new \DateTimeImmutable()));
         self::assertSame('english', $this->connection->fetchOne('SELECT search_config::text FROM quire.content WHERE id = ?', [$post->id]));
 
         $revisions = $this->revisions($post);
@@ -247,7 +247,7 @@ final class ContentWriterTest extends KernelTestCase
         $published = $this->writer->transition($post->id, 1, Status::PUBLISH);
 
         self::assertSame([Status::PUBLISHED, 2], [$published->status, $published->version]);
-        self::assertTrue($published->isPublic());
+        self::assertTrue($published->isPublic(new \DateTimeImmutable()));
         self::assertEqualsWithDelta(time(), $published->publishedAt?->getTimestamp(), 5);
         self::assertSame([ContentStatusChanged::class, ContentPublished::class], array_map(get_class(...), $this->recorded()));
 
@@ -334,7 +334,7 @@ final class ContentWriterTest extends KernelTestCase
 
         $scheduled = $this->writer->transition($post->id, 1, Status::SCHEDULE, $tomorrow);
         self::assertSame(Status::SCHEDULED, $scheduled->status);
-        self::assertFalse($scheduled->isPublic());
+        self::assertFalse($scheduled->isPublic(new \DateTimeImmutable()));
         self::assertTrue($scheduled->isPublic(new \DateTimeImmutable('+2 days')));
         self::assertSame([], $this->writer->publishDue(), 'Not due yet.');
 

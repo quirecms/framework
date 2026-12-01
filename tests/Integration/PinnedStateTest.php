@@ -19,6 +19,7 @@ use Quire\Settings\SettingsSchema;
 use Quire\Theme\Internal\ActiveThemeValidator;
 use Quire\Theme\Themes;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -56,9 +57,9 @@ final class PinnedStateTest extends KernelTestCase
 
         $installed = $container->get(InstalledExtensions::class);
         $dispatcher = $container->get(EventDispatcherInterface::class);
-        $this->store = new DatabaseExtensionStateStore($this->connection);
+        $this->store = new DatabaseExtensionStateStore($this->connection, new NativeClock());
         $extensions = new ExtensionManager($installed, $this->store, $dispatcher);
-        $this->settings = new Settings($container->get(SettingsSchema::class), $this->connection, $dispatcher, validators: [new ActiveThemeValidator($installed, $extensions, pinned: false)]);
+        $this->settings = new Settings($container->get(SettingsSchema::class), $this->connection, $dispatcher, new NativeClock(), validators: [new ActiveThemeValidator($installed, $extensions, pinned: false)]);
         $this->themes = new Themes($installed, $extensions, $this->settings, configured: null, chain: [], problem: null, pinned: false);
         $this->rebuilder = new RecordingAppRebuilder();
         $this->pinnedState = $this->pinnedState($this->store, $this->rebuilder);
@@ -241,7 +242,7 @@ final class PinnedStateTest extends KernelTestCase
         $extensions = new ExtensionManager($installed, $store, $container->get(EventDispatcherInterface::class));
         $themes = new Themes($installed, $extensions, $this->settings, configured: null, chain: [], problem: null, pinned: false);
 
-        return new PinnedState($this->connection, $extensions, $store, $installed, $themes, $rebuilder);
+        return new PinnedState($this->connection, $extensions, $store, $installed, $themes, $rebuilder, new NativeClock());
     }
 
     private function collect(string $line): void

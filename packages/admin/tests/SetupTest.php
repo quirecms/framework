@@ -12,6 +12,7 @@ use Quire\Csp\Internal\NoThirdPartySources;
 use Quire\Testing\AdminTestCase;
 use Quire\User\Mail\MailSetup;
 use Quire\User\Mail\UserMailer;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -107,9 +108,9 @@ final class SetupTest extends AdminTestCase
         $translator = $this->service(TranslatorInterface::class);
         $reporting = new Csp(new NoThirdPartySources(), reportOnly: true);
 
-        self::assertCount(1, [...new ReportOnlyInbox($reporting, $urls, $translator, 'prod')->items()]);
-        self::assertCount(0, [...new ReportOnlyInbox(new Csp(new NoThirdPartySources()), $urls, $translator, 'prod')->items()], 'Enforced: nothing to say.');
-        self::assertCount(0, [...new ReportOnlyInbox($reporting, $urls, $translator, 'dev')->items()], 'Trying a policy out while developing is fine.');
+        self::assertCount(1, [...new ReportOnlyInbox($reporting, $urls, $translator, new NativeClock(), 'prod')->items()]);
+        self::assertCount(0, [...new ReportOnlyInbox(new Csp(new NoThirdPartySources()), $urls, $translator, new NativeClock(), 'prod')->items()], 'Enforced: nothing to say.');
+        self::assertCount(0, [...new ReportOnlyInbox($reporting, $urls, $translator, new NativeClock(), 'dev')->items()], 'Trying a policy out while developing is fine.');
     }
 
     private function token(): string

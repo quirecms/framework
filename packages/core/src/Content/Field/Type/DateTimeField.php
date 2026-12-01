@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Field\Type;
 
+use Quire\Clock\Instant;
 use Quire\Content\Field\AbstractFieldType;
 use Quire\Content\Field\FieldDefinition;
 
@@ -54,10 +55,6 @@ final class DateTimeField extends AbstractFieldType
             return false;
         }
 
-        try {
-            return new \DateTimeImmutable($value);
-        } catch (\Exception) {
-            return false;
-        }
+        return Instant::tryParse($value) ?? false;
     }
 }

@@ -6,6 +6,8 @@ namespace Quire\Storage;
 
 use Doctrine\DBAL\Connection;
 use League\MimeTypeDetection\FinfoMimeTypeDetector;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
 
 /**
@@ -35,6 +37,7 @@ final readonly class ObjectStore
     public function __construct(
         private StorageDisks $disks,
         private Connection $connection,
+        private ClockInterface $clock,
     ) {
         $this->types = new FinfoMimeTypeDetector();
     }
@@ -63,8 +66,8 @@ final readonly class ObjectStore
                 }
 
                 $this->connection->executeStatement(
-                    'INSERT INTO quire.storage_object (disk, key, size, sha256, mime_type) VALUES (?, ?, ?, ?, ?) ON CONFLICT (disk, key) DO UPDATE SET stored_at = now()',
-                    [$disk, $key, $size, $sha256, $type],
+                    'INSERT INTO quire.storage_object (disk, key, size, sha256, mime_type, created_at, stored_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (disk, key) DO UPDATE SET stored_at = EXCLUDED.stored_at',
+                    [$disk, $key, $size, $sha256, $type, ...array_fill(0, 2, $this->clock->now()->format(Instant::SQL))],
                 );
 
                 return $this->findBy('disk = ? AND key = ?', [$disk, $key]) ?? throw new \LogicException('The stored object disappeared.');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Content\Permalink;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Query\ContentQuery;
@@ -33,6 +34,7 @@ final readonly class PermalinkResolver
         private Settings $settings,
         private Connection $connection,
         private Viewer $viewer,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -121,7 +123,7 @@ final readonly class PermalinkResolver
         if ($drafts) {
             $query = $query->withoutVisibilityScope()->whereSql('c.deleted_at IS NULL');
         } elseif (!$this->viewer->canViewType($type)) {
-            $public = ContentQuery::publicCondition();
+            $public = ContentQuery::publicCondition($this->clock->now());
             $query = $query->withoutVisibilityScope()->whereSql($public['sql'], $public['params']);
         }
 

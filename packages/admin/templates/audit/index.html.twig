@@ -69,7 +69,7 @@
             {% for group in groups %}
                 <section class="activity-day" aria-labelledby="day-{{ loop.index }}">
                     <h2 class="activity-day__title" id="day-{{ loop.index }}">
-                        {{ group.date|date('Y-m-d', timezone) == 'now'|date('Y-m-d', timezone) ? 'Today'|trans({}, 'quire-admin') : group.date|quire_admin_date('EEEE d MMMM') }}
+                        {{ group.date|date('Y-m-d', timezone) == quire_now()|date('Y-m-d', timezone) ? 'Today'|trans({}, 'quire-admin') : group.date|quire_admin_date('EEEE d MMMM') }}
                         {%- if group.count is not null %} · {{ '{count, plural, one {# action} other {# actions}}'|trans({count: group.count}, 'quire-admin') }}{% endif %}
                     </h2>
                     <ol class="activity-cards">

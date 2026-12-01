@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Content\ContentRepository;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Workflow\ContentWorkflow;
@@ -19,6 +20,7 @@ final readonly class ShowContentCommand
         private ContentRepository $repository,
         private ContentWorkflow $workflow,
         private Permalinks $permalinks,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -36,7 +38,7 @@ final readonly class ShowContentCommand
                 ['Type' => $content->type],
                 ['Title' => $content->title],
                 ['Slug' => $content->slug],
-                ['URL' => $this->permalinks->path($content).($content->isPublic() ? '' : ' (not public)')],
+                ['URL' => $this->permalinks->path($content).($content->isPublic($this->clock->now()) ? '' : ' (not public)')],
                 ['Status' => $content->status.($content->isTrashed() ? ' (in the trash)' : '')],
                 ['Transitions' => $content->isTrashed() ? '' : implode(', ', $this->workflow->enabledTransitions($content))],
                 ['Locale' => $content->locale],

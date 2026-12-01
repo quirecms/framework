@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Storage\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Storage\Internal\GarbageCollector;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -29,6 +30,7 @@ final readonly class CollectGarbageCommand
 {
     public function __construct(
         private GarbageCollector $collector,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -39,15 +41,17 @@ final readonly class CollectGarbageCommand
         #[Option(description: 'List what would be deleted, and delete nothing')]
         bool $dryRun = false,
     ): int {
+        $now = $this->clock->now();
+
         try {
-            $before = new \DateTimeImmutable('-'.ltrim($grace, '+-'));
+            $before = $now->modify('-'.ltrim($grace, '+-'));
         } catch (\Exception) {
             $io->error(\sprintf('--grace takes a duration, e.g. "1 day" or "12 hours"; "%s" isn\'t one.', $grace));
 
             return Command::FAILURE;
         }
 
-        if ($before > new \DateTimeImmutable()) {
+        if ($before > $now) {
             $io->error('--grace must not be negative.');
 
             return Command::FAILURE;

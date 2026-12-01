@@ -10,6 +10,7 @@ use Doctrine\DBAL\Tools\DsnParser;
 use Quire\Database\DatabaseSchema;
 use Quire\Extension\State\DatabaseExtensionStateStore;
 use Quire\Theme\Themes;
+use Symfony\Component\Clock\Clock;
 
 /**
  * Reads the enabled extensions and the active theme while the service container is being built.
@@ -48,7 +49,8 @@ final readonly class CompileTimeState
             $connection = DriverManager::getConnection($parser->parse($url));
 
             try {
-                return new self(new DatabaseExtensionStateStore($connection)->enabledIds(), self::activeThemeIn($connection), true);
+                // Only read: no time is written, Symfony's global clock will do.
+                return new self(new DatabaseExtensionStateStore($connection, new Clock())->enabledIds(), self::activeThemeIn($connection), true);
             } finally {
                 $connection->close();
             }

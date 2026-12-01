@@ -29,6 +29,7 @@ use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Storage\StoredObject;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
@@ -186,7 +187,7 @@ final class BackupFilesTest extends WebTestCase
         );
 
         try {
-            $photo = new ObjectStore($disks, self::getContainer()->get(Connection::class))->store('site-photos', 'On S3 '.bin2hex(random_bytes(8)));
+            $photo = new ObjectStore($disks, self::getContainer()->get(Connection::class), new NativeClock())->store('site-photos', 'On S3 '.bin2hex(random_bytes(8)));
             self::getContainer()->get(Connection::class)->insert('quire.quire_fixture_hello_attachment', ['object_id' => $photo->id, 'name' => 'photo']);
 
             self::assertSame([0, 1], [$this->backups($disks)->create($this->directory.'/local.tar')->copied, $this->backups($disks)->create($this->directory.'/local2.tar')->notCopied], 'Buckets keep their own versions.');
@@ -310,7 +311,7 @@ final class BackupFilesTest extends WebTestCase
         $this->orphan('acme-gone');
         [$disks, , $placed] = $this->disabled('quire-fixture-hello', $photo);
         $connection = self::getContainer()->get(Connection::class);
-        $own = new ObjectStore($disks, $connection)->store('site-files', 'Unused too '.bin2hex(random_bytes(8)));
+        $own = new ObjectStore($disks, $connection, new NativeClock())->store('site-files', 'Unused too '.bin2hex(random_bytes(8)));
 
         $collected = new GarbageCollector($connection, $disks)->collect(new \DateTimeImmutable('+1 day'));
 
@@ -333,7 +334,7 @@ final class BackupFilesTest extends WebTestCase
         self::assertSame(['quire-fixture-helo'], $installed->placedButUndeclared(), 'Not the disabled extension\'s: that one is declared.');
         self::assertSame([], new InstalledDisks($disks, $container->get(InstalledExtensions::class), $state, $container->get(OfflineBoot::class))->placedButUndeclared());
 
-        $tester = new CommandTester(new Command('quire:storage:check')->setCode(new CheckDisksCommand($typo, $installed)));
+        $tester = new CommandTester(new Command('quire:storage:check')->setCode(new CheckDisksCommand($typo, $installed, new NativeClock())));
         self::assertSame(Command::FAILURE, $tester->execute([]), 'It used to fail the build.');
         self::assertStringContainsString('"quire.storage.disks.quire-fixture-helo" places a disk that no installed extension declares', $tester->getDisplay());
     }
@@ -373,7 +374,7 @@ final class BackupFilesTest extends WebTestCase
             $container->get(OfflineBoot::class),
         );
 
-        return new Backups($container->get(Connection::class), $container->get(PostgresTools::class), $checks, $container->get(AppRebuilderInterface::class), $container->get(ContentRenderer::CACHE_POOL), $installed, $container->get(BackupLog::class));
+        return new Backups($container->get(Connection::class), $container->get(PostgresTools::class), $checks, $container->get(AppRebuilderInterface::class), $container->get(ContentRenderer::CACHE_POOL), $installed, $container->get(BackupLog::class), new NativeClock());
     }
 
     /**
@@ -435,7 +436,7 @@ final class BackupFilesTest extends WebTestCase
      */
     private function orphan(string $disk): void
     {
-        self::getContainer()->get(Connection::class)->insert('quire.storage_object', ['disk' => $disk, 'key' => '00/00/'.str_repeat('0', 64).'.jpg', 'size' => 3, 'sha256' => hash('sha256', 'abc'), 'mime_type' => 'image/jpeg']);
+        self::getContainer()->get(Connection::class)->insert('quire.storage_object', ['disk' => $disk, 'key' => '00/00/'.str_repeat('0', 64).'.jpg', 'size' => 3, 'sha256' => hash('sha256', 'abc'), 'mime_type' => 'image/jpeg', 'created_at' => '2026-01-01 00:00:00+00', 'stored_at' => '2026-01-01 00:00:00+00']);
     }
 
     /**
