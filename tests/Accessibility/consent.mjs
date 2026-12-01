@@ -361,6 +361,63 @@ await check('on a short viewport (400% zoom, a phone on its side) the banner is 
     await context.close();
 });
 
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await check(`at ${viewport.width}px, what the keyboard reaches while the banner is open is never under it`, async () => {
+        const { context, page } = await fresh({ viewport });
+        await page.goto(base + '/', { waitUntil: 'networkidle' });
+        const banner = page.locator('[data-consent-banner]');
+        expect(await banner.isVisible(), 'No banner.');
+        const covered = [];
+        let belowTheFold = 0;
+
+        // Real Tab presses, as a keyboard user goes down the page without answering the banner first.
+        for (let stop = 0; stop < 60; stop++) {
+            const before = await page.evaluate(() => window.scrollY);
+            await page.keyboard.press('Tab');
+            const at = await page.evaluate((scrolledFrom) => {
+                const focused = document.activeElement;
+                const box = document.querySelector('[data-consent-banner]').getBoundingClientRect();
+                if (!focused || focused === document.body || focused.closest('[data-consent-banner]')) {
+                    return null;
+                }
+                const rect = focused.getBoundingClientRect();
+                return {
+                    name: `${focused.tagName.toLowerCase()} "${(focused.textContent ?? '').trim().slice(0, 30)}"`,
+                    under: rect.bottom > box.top && rect.top < box.bottom && rect.right > box.left && rect.left < box.right,
+                    scrolled: window.scrollY !== scrolledFrom,
+                };
+            }, before);
+            if (at === null) {
+                continue;
+            }
+            belowTheFold += at.scrolled ? 1 : 0;
+            if (at.under) {
+                covered.push(at.name);
+            }
+        }
+
+        expect(belowTheFold > 0, 'No Tab stop scrolled the page, so this checked nothing below the fold.');
+        expect(covered.length === 0, `Under the banner when focused: ${covered.join(', ')}`);
+        await context.close();
+    });
+}
+
+await check('the room kept for focus goes with the banner, and on a short viewport, where the banner is in the flow, there is none', async () => {
+    const short = await fresh({ viewport: { width: 320, height: 225 } });
+    await short.page.goto(base + '/', { waitUntil: 'networkidle' });
+    const padding = () => short.page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBlockEnd);
+    expect(['auto', '0px'].includes(await padding()), `A short viewport keeps ${await padding()} below what's focused.`);
+    await short.context.close();
+
+    const { context, page } = await fresh();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    const kept = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBlockEnd);
+    expect(parseFloat(await kept()) > 0, `No room kept while the banner is open: ${await kept()}.`);
+    await page.locator('[data-consent-banner] [data-consent-reject]').click();
+    expect(['auto', '0px'].includes(await kept()), `Room still kept after the banner closed: ${await kept()}.`);
+    await context.close();
+});
+
 await check('the visitor\'s choice shows beside "Cookie settings" once made, from the choice itself, and is no live region', async () => {
     const { context, page } = await fresh();
     await page.goto(base + '/', { waitUntil: 'networkidle' });

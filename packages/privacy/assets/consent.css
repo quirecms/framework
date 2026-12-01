@@ -23,7 +23,12 @@
     --quire-consent-focus: Highlight;
 }
 
-/* The page keeps room for the banner at its end (set by the loader while it's shown). */
+/* The page keeps room for the banner at its end (set by the loader while it's shown), and what gets keyboard
+   focus scrolls into view above the banner, not under it (the corner box is 1rem above the edge). */
+html.consent-shown {
+    scroll-padding-block-end: calc(var(--quire-consent-height, 0px) + 2rem);
+}
+
 html.consent-shown body {
     padding-bottom: var(--quire-consent-height, 0);
 }
@@ -289,6 +294,10 @@ html.consent-shown body {
 /* A short viewport (a phone on its side, 400% zoom): the banner is at the top of the page, in its flow, rather
    than over a large part of what can be seen, with its buttons scrolling inside it. */
 @media (max-height: 25rem) {
+    html.consent-shown {
+        scroll-padding-block-end: auto;
+    }
+
     html.consent-shown body {
         padding-bottom: 0;
     }
