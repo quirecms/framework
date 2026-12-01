@@ -7,6 +7,7 @@ namespace Quire;
 use Composer\Autoload\ClassLoader;
 use League\CommonMark\Extension\ExtensionInterface as CommonMarkExtensionInterface;
 use Quire\Action\ActionInterface;
+use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\ContentRenderer;
 use Quire\Content\Internal\RelationFieldsPass;
@@ -76,6 +77,13 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  */
 final class QuireBundle extends AbstractBundle
 {
+    public function boot(): void
+    {
+        // The browser tests run the demo site at one date (dev environment only)
+        $environment = $this->container?->getParameter('kernel.environment');
+        ShiftedClock::apply(\is_string($environment) ? $environment : '', $_SERVER[ShiftedClock::VARIABLE] ?? $_ENV[ShiftedClock::VARIABLE] ?? getenv(ShiftedClock::VARIABLE));
+    }
+
     public function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new QueryServicesPass());

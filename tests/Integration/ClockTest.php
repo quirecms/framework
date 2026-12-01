@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use Doctrine\DBAL\Connection;
 use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
+use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Command\UpdateContent;
 use Quire\Content\Content;
@@ -14,6 +15,7 @@ use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
 use Quire\Content\Revision\RevisionRepository;
 use Quire\Content\Status;
+use Quire\Jobs\JobStatus;
 use Quire\User\CreateUser;
 use Quire\User\Token\UserTokens;
 use Quire\User\UserWriter;
@@ -122,6 +124,22 @@ final class ClockTest extends KernelTestCase
         self::assertFalse($tokens->issuedSince($ada, UserTokens::PASSWORD_RESET, $clock->now()->modify('-2 minutes')));
         $clock->sleep(2 * 60);
         self::assertNull($tokens->check($token, UserTokens::PASSWORD_RESET), 'Expired by the clock.');
+    }
+
+    public function testQueuedJobsAreTimedAsTheTransportTimesThemWhateverTheClockSays(): void
+    {
+        // Messenger's Doctrine transport stamps jobs with the system's time, not the clock's.
+        $this->connection->executeStatement(
+            "INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES ('x', '[]', 'default', ?, ?), ('x', '[]', 'default', ?, ?)",
+            [...array_fill(0, 2, gmdate('Y-m-d H:i:s', time() - 20 * 60)), ...array_fill(0, 2, gmdate('Y-m-d H:i:s', time() + 3600))],
+        );
+        ShiftedClock::apply('dev', (string) (-169 * 86400));
+
+        $report = self::getContainer()->get(JobStatus::class)->report();
+
+        self::assertSame([1, 1], [$report->waiting, $report->delayed], 'Waiting and delayed by the system\'s time.');
+        self::assertNotNull($report->oldestWaiting);
+        self::assertEqualsWithDelta(20 * 60, $report->at->getTimestamp() - $report->oldestWaiting->getTimestamp(), 5, 'Waiting for 20 minutes, in the clock\'s time too.');
     }
 
     public function testTheDatabaseFillsInNoTimeItself(): void
