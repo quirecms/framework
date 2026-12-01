@@ -90,7 +90,8 @@ final class TemplatePathsPass implements CompilerPassInterface
     }
 
     /**
-     * Puts each theme's templates/bundles/<Name>Bundle/ after the site's and before the bundle's own.
+     * Puts each theme's templates/bundles/<Name>Bundle/ after the site's and before the bundle's own, the
+     * active theme's first and the themes it inherits from after it.
      *
      * @param list<string> $themeDirectories The active theme's first
      */
@@ -98,18 +99,19 @@ final class TemplatePathsPass implements CompilerPassInterface
     {
         /** @var list<array{0: string, 1: list<mixed>}> $calls */
         $calls = $loader->getMethodCalls();
+        $placed = [];
 
         foreach ($themeDirectories as $themeDirectory) {
             $overrides = glob($themeDirectory.'/bundles/*Bundle', \GLOB_ONLYDIR);
 
             foreach (false === $overrides ? [] : $overrides as $override) {
                 $namespace = substr(basename($override), 0, -\strlen('Bundle'));
-                $siteOverride = $siteDirectory.'/bundles/'.basename($override);
+                $before = [$siteDirectory.'/bundles/'.basename($override), ...$placed];
 
                 $position = \count($calls);
 
                 foreach ($calls as $index => [$method, $arguments]) {
-                    if ('addPath' === $method && ($arguments[1] ?? null) === $namespace && $arguments[0] !== $siteOverride) {
+                    if ('addPath' === $method && ($arguments[1] ?? null) === $namespace && !\in_array($arguments[0], $before, true)) {
                         $position = $index;
 
                         break;
@@ -118,6 +120,7 @@ final class TemplatePathsPass implements CompilerPassInterface
 
                 // Before the bundle's own templates; TwigBundle has none, its error pages are only overrides.
                 array_splice($calls, $position, 0, [['addPath', [$override, $namespace]]]);
+                $placed[] = $override;
             }
         }
 
