@@ -16,6 +16,7 @@ use Quire\Theme\Internal\ActiveThemeValidator;
 use Quire\Theme\Themes;
 use Quire\Theme\ThemeSwitcher;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -40,7 +41,7 @@ final class UseThemeTest extends KernelTestCase
         $this->connection->beginTransaction();
         $installed = $container->get(InstalledExtensions::class);
         $extensions = $container->get(ExtensionManager::class);
-        $this->settings = new Settings($container->get(SettingsSchema::class), $this->connection, $container->get(EventDispatcherInterface::class), validators: [new ActiveThemeValidator($installed, $extensions, pinned: false)]);
+        $this->settings = new Settings($container->get(SettingsSchema::class), $this->connection, $container->get(EventDispatcherInterface::class), new NativeClock(), validators: [new ActiveThemeValidator($installed, $extensions, pinned: false)]);
         $this->rebuilder = new RecordingAppRebuilder();
     }
 

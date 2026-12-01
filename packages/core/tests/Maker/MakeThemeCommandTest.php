@@ -14,6 +14,7 @@ use Quire\Settings\SettingsSchema;
 use Quire\Tests\Extension\FakeComposerInstallation;
 use Quire\Tests\Extension\InMemoryExtensionStateStore;
 use Quire\Theme\Themes;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -107,7 +108,7 @@ final class MakeThemeCommandTest extends TestCase
         $installed = new InstalledExtensions($this->composer->installedJsonPath());
         $extensions = new ExtensionManager($installed, new InMemoryExtensionStateStore(), new EventDispatcher());
         // Only used to read the selected theme, which these tests don't.
-        $settings = new Settings(new SettingsSchema([]), DriverManager::getConnection(['driver' => 'pdo_pgsql']), new EventDispatcher());
+        $settings = new Settings(new SettingsSchema([]), DriverManager::getConnection(['driver' => 'pdo_pgsql']), new EventDispatcher(), new NativeClock());
         $themes = new Themes($installed, $extensions, $settings, configured: null, chain: [], problem: null, pinned: $pinned);
 
         return new CommandTester(new Command(null, new MakeThemeCommand($themes, $this->projectDir, 'test', $this->recordCommand(...), installedJson: $this->composer->installedJsonPath())));

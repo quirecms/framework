@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\User\Preference;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\User\CurrentUser;
 use Quire\User\User;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -43,6 +45,7 @@ final class UserPreferences implements ResetInterface
         private readonly array $declared,
         private readonly Connection $connection,
         private readonly CurrentUser $users,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -121,9 +124,9 @@ final class UserPreferences implements ResetInterface
 
         $id = $user instanceof User ? $user->id : $user;
         $this->connection->executeStatement(
-            'INSERT INTO quire.user_preference (user_id, name, value) VALUES (?, ?, ?)
-             ON CONFLICT (user_id, name) DO UPDATE SET value = EXCLUDED.value, updated_at = statement_timestamp()',
-            [$id, $name, json_encode($value, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION)],
+            'INSERT INTO quire.user_preference (user_id, name, value, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT (user_id, name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at',
+            [$id, $name, json_encode($value, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION), $this->clock->now()->format(Instant::SQL)],
         );
         unset($this->stored[$id]);
     }

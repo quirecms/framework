@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\Content\Internal;
 
+use Quire\Clock\Instant;
+
 /**
  * Typed access to a database row.
  *
@@ -51,7 +53,7 @@ final readonly class Row
 
     public function date(string $column): \DateTimeImmutable
     {
-        return new \DateTimeImmutable($this->string($column));
+        return Instant::parse($this->string($column));
     }
 
     public function nullableDate(string $column): ?\DateTimeImmutable

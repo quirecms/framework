@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Http\Controller;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Settings\Settings;
 use Quire\Translation\Labels;
@@ -65,6 +66,7 @@ final readonly class PasswordResetController
         private UrlGeneratorInterface $urls,
         private LoggerInterface $logger,
         private Labels $labels,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -94,7 +96,7 @@ final readonly class PasswordResetController
         $user = '' === $email ? null : $this->users->findByEmail($email);
 
         // At most one email every 2 minutes per account, so the form can't flood an inbox.
-        if ($user instanceof User && $user->isActive() && !$this->tokens->issuedSince($user, UserTokens::PASSWORD_RESET, new \DateTimeImmutable('-2 minutes'))) {
+        if ($user instanceof User && $user->isActive() && !$this->tokens->issuedSince($user, UserTokens::PASSWORD_RESET, $this->clock->now()->modify('-2 minutes'))) {
             $token = $this->tokens->issue($user, UserTokens::PASSWORD_RESET, new \DateInterval(UserMailer::RESET_LIFETIME));
 
             try {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Dashboard\Inbox;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Controller\SetupController;
 use Quire\Admin\Dashboard\InboxItem;
 use Quire\Admin\Dashboard\InboxProviderInterface;
@@ -24,6 +25,7 @@ final readonly class ReportOnlyInbox implements InboxProviderInterface
         private Csp $csp,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
+        private ClockInterface $clock,
         #[Autowire(param: 'kernel.environment')]
         private string $environment = 'prod',
     ) {
@@ -40,7 +42,7 @@ final readonly class ReportOnlyInbox implements InboxProviderInterface
             text: $this->translator->trans('The site\'s **security policy only reports**: it blocks nothing', [], 'quire-admin'),
             url: $this->urls->generate(SetupController::ROUTE),
             action: $this->translator->trans('See the setup', [], 'quire-admin'),
-            at: new \DateTimeImmutable('today'),
+            at: $this->clock->now()->setTime(0, 0),
             priority: 25,
             tags: [['label' => $this->translator->trans('report only', [], 'quire-admin'), 'tone' => InboxItem::TONE_DANGER]],
             detail: $this->translator->trans('Neither injected scripts nor what visitors haven\'t allowed are blocked. Whoever runs the site sets "quire.csp.mode" back to "enforce".', [], 'quire-admin'),

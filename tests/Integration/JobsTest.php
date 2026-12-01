@@ -26,6 +26,7 @@ use Quire\Runtime\StaleBuildDetector;
 use Quire\Storage\Job\CollectGarbage;
 use Quire\Testing\JobRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
@@ -161,7 +162,7 @@ final class JobsTest extends KernelTestCase
             }
         };
 
-        $ran = new Scheduler($this->connection, $tasks, $interleaving)->run('web-1', $due);
+        $ran = new Scheduler($this->connection, $tasks, $interleaving, new NativeClock())->run('web-1', $due);
 
         self::assertSame(['quire.publish-due'], $ran);
         self::assertSame(['web-2: quire-fixture-hello.tick', 'web-1: '.PublishDueContent::class], [...$dispatched], 'web-1 found the tick done when it came to it, though it had read it as due.');
@@ -180,7 +181,7 @@ final class JobsTest extends KernelTestCase
         $tasks = self::getContainer()->get(ScheduledTasks::class);
 
         try {
-            new Scheduler($this->connection, $tasks, $failing)->run('test', new \DateTimeImmutable('2026-10-24 10:05:30 UTC'));
+            new Scheduler($this->connection, $tasks, $failing, new NativeClock())->run('test', new \DateTimeImmutable('2026-10-24 10:05:30 UTC'));
             self::fail('The bus failed.');
         } catch (\RuntimeException) {
         }
@@ -203,7 +204,7 @@ final class JobsTest extends KernelTestCase
         self::assertStringContainsString('Nothing has run the scheduled tasks', $report->problems()[1]);
         self::assertStringContainsString('1 job(s) failed after their retries.', $report->problems()[2]);
 
-        $this->connection->executeStatement("INSERT INTO quire.job_worker (id, host, pid, transports, seen_at) VALUES ('w1', 'web-1', 7, 'quire', '2026-10-24 11:59'), ('old', 'web-2', 8, 'quire', '2026-10-24 10:00')");
+        $this->connection->executeStatement("INSERT INTO quire.job_worker (id, host, pid, transports, started_at, seen_at) VALUES ('w1', 'web-1', 7, 'quire', '2026-10-24 09:00', '2026-10-24 11:59'), ('old', 'web-2', 8, 'quire', '2026-10-24 09:00', '2026-10-24 10:00')");
         $report = $status->report($now);
         self::assertSame(['w1'], array_column($report->workers, 'id'), 'Workers not seen for 10 minutes are gone.');
         self::assertCount(1, $report->problems(), 'Only the failed job.');

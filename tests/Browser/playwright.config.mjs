@@ -1,7 +1,9 @@
 /*
- * Browser tests of a running Quire site with the demo data (bin/console quire:demo:seed). Run them in the
- * Playwright image, on the Compose network, as CI does (.github/workflows/ci.yaml):
+ * Browser tests of a running Quire site with the demo data (bin/console quire:demo:seed). The screenshots
+ * show the site on Monday 15 June 2026: start it at that date, then seed it, then run them in the Playwright
+ * image, on the Compose network, as CI does (.github/workflows/ci.yaml):
  *
+ *     QUIRE_CLOCK_OFFSET=$(( $(date -d '2026-06-15T12:00:00+02:00' +%s) - $(date +%s) )) docker compose up --wait php worker
  *     docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -v "$PWD/tests/Browser:/work" -w /work \
  *         mcr.microsoft.com/playwright:v1.55.1-noble sh -c 'npm ci && npx playwright test'
  *

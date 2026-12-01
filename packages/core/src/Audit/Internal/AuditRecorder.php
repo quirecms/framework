@@ -127,7 +127,8 @@ final readonly class AuditRecorder
     #[AsEventListener]
     public function onContentPurged(ContentPurged $event): void
     {
-        $this->content('content.purged', $event->content, [], $this->command('content.purge', ['content' => $event->content->id]));
+        // Gone: the item's time is its last change's, not this one's.
+        $this->content('content.purged', $event->content, [], $this->command('content.purge', ['content' => $event->content->id]), changed: false);
     }
 
     #[AsEventListener]
@@ -451,10 +452,11 @@ final readonly class AuditRecorder
 
     /**
      * @param array<string, mixed> $details
+     * @param bool                 $changed Whether the item was written: then the entry has the change's time
      */
-    private function content(string $action, Content $content, array $details = [], ?string $command = null, ?string $actorId = null, bool $coalesce = false): void
+    private function content(string $action, Content $content, array $details = [], ?string $command = null, ?string $actorId = null, bool $coalesce = false, bool $changed = true): void
     {
-        $this->log->record($action, 'content', $content->id, $content->title, ['type' => $content->type, ...$details], $command, $actorId, $coalesce);
+        $this->log->record($action, 'content', $content->id, $content->title, ['type' => $content->type, ...$details], $command, $actorId, $coalesce, $changed ? $content->updatedAt : null);
     }
 
     /**

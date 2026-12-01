@@ -7,7 +7,9 @@ namespace Quire\Content;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Command\UpdateContent;
@@ -93,6 +95,7 @@ final readonly class ContentWriter
         private PendingRevisionRepository $pendingRevisions,
         private PendingRevisionWriter $pendingRevisionWriter,
         private ContentChecker $checker,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -104,7 +107,7 @@ final readonly class ContentWriter
      */
     public function create(CreateContent $command): Content
     {
-        return $this->write(function (\ArrayObject $events) use ($command): Content {
+        return $this->write(function (\ArrayObject $events, \DateTimeImmutable $now) use ($command): Content {
             $this->dispatchCancellable(new ContentCreating($command));
 
             if (!$this->types->has($command->type)) {
@@ -152,8 +155,8 @@ final readonly class ContentWriter
             $position = $command->position ?? ($type->has(Capability::HIERARCHICAL) ? $this->nextPosition($type->id, $command->parentId, $locale) : 0);
 
             $id = $this->connection->fetchOne(
-                'INSERT INTO quire.content (type, status, locale, translation_group_id, title, slug, parent_id, position, excerpt, body, body_format, fields, author_id, search_config)
-                 VALUES (:type, :status, :locale, :group, :title, :slug, :parent, :position, :excerpt, :body, :format, :fields, :author, CAST(:search AS regconfig))
+                'INSERT INTO quire.content (type, status, locale, translation_group_id, title, slug, parent_id, position, excerpt, body, body_format, fields, author_id, search_config, created_at, updated_at)
+                 VALUES (:type, :status, :locale, :group, :title, :slug, :parent, :position, :excerpt, :body, :format, :fields, :author, CAST(:search AS regconfig), :now, :now)
                  RETURNING id',
                 [
                     'type' => $type->id,
@@ -170,6 +173,7 @@ final readonly class ContentWriter
                     'fields' => $this->json($fields),
                     'author' => $command->authorId,
                     'search' => Locales::searchConfiguration($locale),
+                    'now' => $now->format(Instant::SQL),
                 ],
             );
 
@@ -198,7 +202,7 @@ final readonly class ContentWriter
      */
     public function update(UpdateContent $command): Content
     {
-        return $this->write(fn (\ArrayObject $events): Content => $this->applyUpdate($events, $command));
+        return $this->write(fn (\ArrayObject $events, \DateTimeImmutable $now): Content => $this->applyUpdate($events, $now, $command));
     }
 
     /**
@@ -221,7 +225,7 @@ final readonly class ContentWriter
      */
     public function publishPendingRevision(string $id, int $expectedVersion, ?string $actorId = null, ?PublicNote $note = null): Content
     {
-        return $this->write(function (\ArrayObject $events) use ($id, $expectedVersion, $actorId, $note): Content {
+        return $this->write(function (\ArrayObject $events, \DateTimeImmutable $now) use ($id, $expectedVersion, $actorId, $note): Content {
             $pending = $this->pendingRevisions->lock($id);
 
             if ($pending->version !== $expectedVersion) {
@@ -248,7 +252,7 @@ final readonly class ContentWriter
                 ? array_find(array_reverse($this->pendingRevisions->reviews($pending->id)), static fn (Review $review): bool => Verdict::Approve === $review->verdict)
                 : null;
             $merged = $merge->result;
-            $after = $this->applyUpdate($events, new UpdateContent($current->id, $current->version, revisionMessage: $pending->message, actorId: $pending->authorId)
+            $after = $this->applyUpdate($events, $now, new UpdateContent($current->id, $current->version, revisionMessage: $pending->message, actorId: $pending->authorId)
                 ->title($merged->title)
                 ->body($merged->body, $merged->bodyFormat)
                 ->excerpt($merged->excerpt)
@@ -258,8 +262,8 @@ final readonly class ContentWriter
 
             if ($note instanceof PublicNote) {
                 $this->connection->executeStatement(
-                    'INSERT INTO quire.content_public_change (content_id, content_version, kind, note, author_id) VALUES (?, ?, ?, ?, ?)',
-                    [$after->id, $after->version, $note->kind->value, $note->note, $actorId ?? $pending->authorId],
+                    'INSERT INTO quire.content_public_change (content_id, content_version, kind, note, author_id, published_at) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$after->id, $after->version, $note->kind->value, $note->note, $actorId ?? $pending->authorId, $now->format(Instant::SQL)],
                 );
             }
             $events->append(new PendingRevisionPublished($pending, $after, $actorId));
@@ -283,7 +287,7 @@ final readonly class ContentWriter
      */
     public function transition(string $id, int $expectedVersion, string $transition, ?\DateTimeImmutable $at = null): Content
     {
-        return $this->write(function (\ArrayObject $events) use ($id, $expectedVersion, $transition, $at): Content {
+        return $this->write(function (\ArrayObject $events, \DateTimeImmutable $now) use ($id, $expectedVersion, $transition, $at): Content {
             $current = $this->lockEditable($id, $expectedVersion);
             $target = $this->workflow->target($current, $transition);
             $blockers = $this->workflow->blockers($current, $transition);
@@ -293,7 +297,6 @@ final readonly class ContentWriter
             }
 
             $type = $this->types->get($current->type);
-            $now = new \DateTimeImmutable();
             $publishedAt = $current->publishedAt;
 
             if (Status::SCHEDULED === $target) {
@@ -318,7 +321,7 @@ final readonly class ContentWriter
             }
 
             $status = $this->workflow->apply($current, $transition);
-            $after = $this->saveChanges($current, ['status' => $status, 'published_at' => $publishedAt]);
+            $after = $this->saveChanges($current, ['status' => $status, 'published_at' => $publishedAt], $now);
 
             // Publishing passes the content checks; a scheduled item that goes live passed them when it was scheduled.
             if (\in_array($after->status, [Status::PUBLISHED, Status::SCHEDULED], true) && Status::SCHEDULED !== $current->status) {
@@ -361,8 +364,8 @@ final readonly class ContentWriter
     private function publishDueChanges(int $limit): array
     {
         $due = $this->connection->fetchAllAssociative(
-            'SELECT id, version, scheduled_by FROM quire.content_pending_revision WHERE publish_at <= now() ORDER BY publish_at LIMIT ?',
-            [$limit],
+            'SELECT id, version, scheduled_by FROM quire.content_pending_revision WHERE publish_at <= ? ORDER BY publish_at LIMIT ?',
+            [$this->clock->now()->format(Instant::SQL), $limit],
         );
 
         $published = [];
@@ -394,9 +397,9 @@ final readonly class ContentWriter
     {
         $due = $this->connection->fetchAllAssociative(
             'SELECT id, version, published_at FROM quire.content
-             WHERE status = ? AND published_at <= now() AND deleted_at IS NULL
+             WHERE status = ? AND published_at <= ? AND deleted_at IS NULL
              ORDER BY published_at LIMIT ?',
-            [Status::SCHEDULED, $limit],
+            [Status::SCHEDULED, $this->clock->now()->format(Instant::SQL), $limit],
         );
 
         $published = [];
@@ -436,7 +439,7 @@ final readonly class ContentWriter
      */
     public function trash(string $id, int $expectedVersion): Content
     {
-        return $this->write(function (\ArrayObject $events) use ($id, $expectedVersion): Content {
+        return $this->write(function (\ArrayObject $events, \DateTimeImmutable $now) use ($id, $expectedVersion): Content {
             $current = $this->lockEditable($id, $expectedVersion);
 
             if ($this->hasChildren($current->id, includeTrashed: false)) {
@@ -444,7 +447,7 @@ final readonly class ContentWriter
             }
 
             $this->dispatchCancellable(new ContentDeleting($current));
-            $after = $this->saveChanges($current, ['deleted_at' => new \DateTimeImmutable()]);
+            $after = $this->saveChanges($current, ['deleted_at' => $now], $now);
             $events->append(new ContentDeleted($after));
 
             return $after;
@@ -459,7 +462,7 @@ final readonly class ContentWriter
      */
     public function restore(string $id): Content
     {
-        return $this->write(function (\ArrayObject $events) use ($id): Content {
+        return $this->write(function (\ArrayObject $events, \DateTimeImmutable $now) use ($id): Content {
             $current = $this->repository->lock($id);
 
             if (!$current->isTrashed()) {
@@ -473,7 +476,7 @@ final readonly class ContentWriter
             $this->slugs->lockSiblings($current->type, $current->parentId, $current->locale);
             $slug = $this->slugs->unique($current->slug, $current->type, $current->parentId, $current->locale, $current->id);
 
-            $after = $this->saveChanges($current, ['deleted_at' => null, 'slug' => $slug]);
+            $after = $this->saveChanges($current, ['deleted_at' => null, 'slug' => $slug], $now);
             $events->append(new ContentRestored($after));
 
             return $after;
@@ -542,9 +545,10 @@ final readonly class ContentWriter
 
     /**
      * @param \ArrayObject<int, object> $events
+     * @param \DateTimeImmutable        $now        The operation's time
      * @param string|null               $approvedBy Who approved the changes, for the revision
      */
-    private function applyUpdate(\ArrayObject $events, UpdateContent $command, ?string $approvedBy = null, ?PendingRevision $published = null): Content
+    private function applyUpdate(\ArrayObject $events, \DateTimeImmutable $now, UpdateContent $command, ?string $approvedBy = null, ?PendingRevision $published = null): Content
     {
         $current = $this->lockEditable($command->id, $command->expectedVersion);
         $this->dispatchCancellable(new ContentUpdating($current, $command));
@@ -580,7 +584,7 @@ final readonly class ContentWriter
         }
 
         if (\array_key_exists('published_at', $values)) {
-            $violations += $this->publishedAtViolations($current, $this->date($values, 'published_at'));
+            $violations += $this->publishedAtViolations($current, $this->date($values, 'published_at'), $now);
         }
 
         $this->throwIfAny($violations);
@@ -602,7 +606,7 @@ final readonly class ContentWriter
             $values['search_config'] = Locales::searchConfiguration($locale);
         }
 
-        $after = $this->saveChanges($current, $values);
+        $after = $this->saveChanges($current, $values, $now);
 
         // Changes to what visitors see, or will at its time, pass the content checks.
         if (\in_array($after->status, [Status::PUBLISHED, Status::SCHEDULED], true)) {
@@ -624,11 +628,13 @@ final readonly class ContentWriter
     }
 
     /**
-     * Runs an operation in a transaction and dispatches the events it collected once it committed.
+     * Runs an operation in a transaction and dispatches the events it collected once it committed. The
+     * operation has one time, read from the clock once, for all it writes: the item's, its revision's and its
+     * audit entry's agree.
      *
      * @template T
      *
-     * @param \Closure(\ArrayObject<int, object>): T $operation
+     * @param \Closure(\ArrayObject<int, object>, \DateTimeImmutable): T $operation
      *
      * @return T
      */
@@ -636,9 +642,10 @@ final readonly class ContentWriter
     {
         /** @var \ArrayObject<int, object> $events */
         $events = new \ArrayObject();
+        $now = $this->clock->now();
 
         try {
-            $result = $this->connection->transactional(static fn (): mixed => $operation($events));
+            $result = $this->connection->transactional(static fn (): mixed => $operation($events, $now));
         } catch (ForeignKeyConstraintViolationException $e) {
             // An author deleted meanwhile, or who made the change: a user who doesn't exist.
             throw match (true) {
@@ -702,10 +709,10 @@ final readonly class ContentWriter
     /**
      * @param array<string, mixed> $values Columns to set
      */
-    private function saveChanges(Content $current, array $values): Content
+    private function saveChanges(Content $current, array $values, \DateTimeImmutable $now): Content
     {
         $assignments = [];
-        $parameters = ['id' => $current->id, 'version' => $current->version];
+        $parameters = ['id' => $current->id, 'version' => $current->version, 'now' => $now->format(Instant::SQL)];
 
         foreach ($values as $column => $value) {
             $assignments[] = 'search_config' === $column ? 'search_config = CAST(:search_config AS regconfig)' : \sprintf('%1$s = :%1$s', $column);
@@ -717,7 +724,7 @@ final readonly class ContentWriter
         }
 
         $updated = $this->connection->executeStatement(
-            \sprintf('UPDATE quire.content SET %s, version = version + 1, updated_at = now() WHERE id = :id AND version = :version', implode(', ', $assignments)),
+            \sprintf('UPDATE quire.content SET %s, version = version + 1, updated_at = :now WHERE id = :id AND version = :version', implode(', ', $assignments)),
             $parameters,
         );
 
@@ -884,11 +891,11 @@ final readonly class ContentWriter
     /**
      * @return array<string, string>
      */
-    private function publishedAtViolations(Content $current, \DateTimeImmutable $publishedAt): array
+    private function publishedAtViolations(Content $current, \DateTimeImmutable $publishedAt, \DateTimeImmutable $now): array
     {
         return match (true) {
             !\in_array($current->status, [Status::PUBLISHED, Status::SCHEDULED], true) => ['published_at' => 'Only published and scheduled items have a publication date. Publish or schedule the item instead.'],
-            Status::PUBLISHED === $current->status && $publishedAt > new \DateTimeImmutable() => ['published_at' => 'A published item can\'t have a future date. Use the "schedule" transition.'],
+            Status::PUBLISHED === $current->status && $publishedAt > $now => ['published_at' => 'A published item can\'t have a future date. Use the "schedule" transition.'],
             default => [],
         };
     }
@@ -928,9 +935,9 @@ final readonly class ContentWriter
     private function saveRevision(Content $content, ?string $message, ?string $actorId, ?string $approvedBy = null): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO quire.content_revision (content_id, content_version, title, excerpt, body, body_format, fields, author_id, message, approved_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$content->id, $content->version, $content->title, $content->excerpt, $content->body, $content->bodyFormat, $this->json($content->fields), $actorId, $message, $approvedBy],
+            'INSERT INTO quire.content_revision (content_id, content_version, title, excerpt, body, body_format, fields, author_id, message, approved_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$content->id, $content->version, $content->title, $content->excerpt, $content->body, $content->bodyFormat, $this->json($content->fields), $actorId, $message, $approvedBy, $content->updatedAt->format(Instant::SQL)],
         );
 
         $keep = $this->settings->getInt('quire.content.revisions_keep');

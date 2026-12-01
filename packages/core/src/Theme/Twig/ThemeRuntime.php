@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Theme\Twig;
 
+use Psr\Clock\ClockInterface;
 use Quire\Extension\Boot\ExtensionBooter;
 use Quire\Head\Internal\HeadRenderer;
 use Quire\Settings\Settings;
@@ -39,7 +40,17 @@ final readonly class ThemeRuntime implements RuntimeExtensionInterface
         private ThemePreview $preview,
         private ThemeLoads $loads,
         private SetupSteps $setup,
+        private ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * `{{ quire_now()|date('Y') }}`: the time from Quire's clock, which tests can set, rather than the
+     * system's ("now"|date).
+     */
+    public function now(): \DateTimeImmutable
+    {
+        return $this->clock->now();
     }
 
     /**

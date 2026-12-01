@@ -87,7 +87,7 @@ final class ConsentLogTest extends PrivacyTestCase
         $this->log()->record('11111111111111111111111111111111', ['fixture-video' => false]);
         $this->age('11111111111111111111111111111111', '-7 months');
         // What visitors were told only by a removed choice goes with it; what they're told now stays.
-        $this->connection()->executeStatement("INSERT INTO quire.quire_privacy_declaration (revision, services) VALUES ('old', '[]')");
+        $this->connection()->executeStatement("INSERT INTO quire.quire_privacy_declaration (revision, services, first_seen_at) VALUES ('old', '[]', now())");
         $this->connection()->executeStatement("UPDATE quire.quire_privacy_consent SET revision = 'old' WHERE consent_id = '11111111111111111111111111111111'");
 
         $this->service(MessageBusInterface::class)->dispatch(new PurgeConsentLog());

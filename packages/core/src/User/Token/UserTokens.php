@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\User\Token;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\User\User;
 use Quire\User\UserRepository;
 
@@ -32,6 +34,7 @@ final readonly class UserTokens
     public function __construct(
         private Connection $connection,
         private UserRepository $users,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -43,12 +46,14 @@ final readonly class UserTokens
         $selector = bin2hex(random_bytes(16));
         $verifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 
-        $this->connection->transactional(function () use ($user, $purpose, $lifetime, $selector, $verifier): void {
+        $now = $this->clock->now();
+
+        $this->connection->transactional(function () use ($user, $purpose, $lifetime, $selector, $verifier, $now): void {
             // The user's earlier tokens for the purpose, and anyone's expired ones, stop working.
-            $this->connection->executeStatement('DELETE FROM quire.user_token WHERE (user_id = ? AND purpose = ?) OR expires_at <= now()', [$user->id, $purpose]);
+            $this->connection->executeStatement('DELETE FROM quire.user_token WHERE (user_id = ? AND purpose = ?) OR expires_at <= ?', [$user->id, $purpose, $now->format(Instant::SQL)]);
             $this->connection->executeStatement(
-                'INSERT INTO quire.user_token (selector, verifier_hash, user_id, purpose, email, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-                [$selector, hash('sha256', $verifier), $user->id, $purpose, $user->email, new \DateTimeImmutable()->add($lifetime)->format(\DATE_ATOM)],
+                'INSERT INTO quire.user_token (selector, verifier_hash, user_id, purpose, email, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$selector, hash('sha256', $verifier), $user->id, $purpose, $user->email, $now->format(Instant::SQL), $now->add($lifetime)->format(Instant::SQL)],
             );
         });
 
@@ -89,7 +94,7 @@ final readonly class UserTokens
 
         foreach ($rows as $row) {
             if (\is_string($row['user_id']) && \is_string($row['issued_at']) && \is_string($row['expires_at'])) {
-                $issued[$row['user_id']] = ['issuedAt' => new \DateTimeImmutable($row['issued_at']), 'expiresAt' => new \DateTimeImmutable($row['expires_at'])];
+                $issued[$row['user_id']] = ['issuedAt' => Instant::parse($row['issued_at']), 'expiresAt' => Instant::parse($row['expires_at'])];
             }
         }
 
@@ -130,8 +135,8 @@ final readonly class UserTokens
 
         [$selector, $verifier] = $parts;
         $row = $this->connection->fetchAssociative(
-            'SELECT verifier_hash, user_id, email FROM quire.user_token WHERE selector = ? AND purpose = ? AND expires_at > now()'.($lock ? ' FOR UPDATE' : ''),
-            [$selector, $purpose],
+            'SELECT verifier_hash, user_id, email FROM quire.user_token WHERE selector = ? AND purpose = ? AND expires_at > ?'.($lock ? ' FOR UPDATE' : ''),
+            [$selector, $purpose, $this->clock->now()->format(Instant::SQL)],
         );
 
         if (false === $row || !\is_string($row['verifier_hash']) || !hash_equals($row['verifier_hash'], hash('sha256', $verifier))) {

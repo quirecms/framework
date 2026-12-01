@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
 use Quire\Content\Status;
@@ -36,6 +37,7 @@ final readonly class CreateContentCommand
     public function __construct(
         private ContentWriter $writer,
         private UserRepository $users,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -79,11 +81,12 @@ final readonly class CreateContentCommand
                 throw new \InvalidArgumentException('Pass one of --publish, --schedule and --published-at.');
             }
 
-            $at = null === $schedule ? null : ConsoleErrors::date($schedule, '--schedule');
-            $earlier = null === $publishedAt ? null : ConsoleErrors::date($publishedAt, '--published-at');
+            $now = $this->clock->now();
+            $at = null === $schedule ? null : ConsoleErrors::date($schedule, '--schedule', $now);
+            $earlier = null === $publishedAt ? null : ConsoleErrors::date($publishedAt, '--published-at', $now);
 
             // Checked before the item is made, so a date in the future leaves no draft behind
-            if ($earlier instanceof \DateTimeImmutable && $earlier > new \DateTimeImmutable()) {
+            if ($earlier instanceof \DateTimeImmutable && $earlier > $now) {
                 throw new \InvalidArgumentException('--published-at is for an earlier date: to publish later, use --schedule.');
             }
 

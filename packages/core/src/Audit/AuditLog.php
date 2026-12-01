@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Quire\Audit;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Audit\Event\AuditEntryRecorded;
 use Quire\Audit\Internal\AuditContext;
+use Quire\Clock\Instant;
 use Quire\User\User;
 use Quire\User\UserRepository;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -52,6 +54,7 @@ final class AuditLog implements ResetInterface
         private readonly AuditContext $context,
         private readonly UserRepository $users,
         private readonly EventDispatcherInterface $dispatcher,
+        private readonly ClockInterface $clock,
         private readonly ?LoggerInterface $logger = null,
     ) {
     }
@@ -59,12 +62,14 @@ final class AuditLog implements ResetInterface
     /**
      * Adds an entry for the current user (or console command, or job).
      *
-     * @param string               $action   What happened: your extension's ID, a dot and a verb in the past tense, e.g. "acme-shop.order_refunded"
-     * @param array<string, mixed> $details  JSON-encodable; never secrets
-     * @param string|null          $command  The console command that does the same, e.g. "bin/console acme-shop:refund 1042"
-     * @param string|null          $actorId  Who did it when nobody is signed in, e.g. who scheduled what a job does now
-     * @param bool                 $coalesce Whether a repeat of this action on this subject by the same user within
-     *                                       {@see COALESCE_MINUTES} updates their last entry instead, e.g. for autosaving
+     * @param string                  $action   What happened: your extension's ID, a dot and a verb in the past tense, e.g. "acme-shop.order_refunded"
+     * @param array<string, mixed>    $details  JSON-encodable; never secrets
+     * @param string|null             $command  The console command that does the same, e.g. "bin/console acme-shop:refund 1042"
+     * @param string|null             $actorId  Who did it when nobody is signed in, e.g. who scheduled what a job does now
+     * @param bool                    $coalesce Whether a repeat of this action on this subject by the same user within
+     *                                          {@see COALESCE_MINUTES} updates their last entry instead, e.g. for autosaving
+     * @param \DateTimeImmutable|null $at       When it happened, e.g. the time of the change it records, so the two
+     *                                          agree; the clock's by default
      *
      * @return AuditEntry|null Null when it couldn't be written
      */
@@ -77,7 +82,10 @@ final class AuditLog implements ResetInterface
         ?string $command = null,
         ?string $actorId = null,
         bool $coalesce = false,
+        ?\DateTimeImmutable $at = null,
     ): ?AuditEntry {
+        $at = ($at ?? $this->clock->now())->format(Instant::SQL);
+
         try {
             $user = $this->context->user();
             $actorId = $user->id ?? $actorId;
@@ -87,29 +95,29 @@ final class AuditLog implements ResetInterface
             $json = $this->json($details);
 
             // A savepoint inside the caller's transaction: a failure here doesn't abort theirs.
-            $row = $this->connection->transactional(function () use ($action, $subjectType, $subjectId, $subjectLabel, $details, $json, $command, $actorId, $actorName, $origin, $correlationId, $coalesce): array|false {
+            $row = $this->connection->transactional(function () use ($action, $subjectType, $subjectId, $subjectLabel, $details, $json, $command, $actorId, $actorName, $origin, $correlationId, $coalesce, $at): array|false {
                 $previous = $coalesce && null !== $subjectId ? $this->connection->fetchAssociative(
                     'SELECT id, details FROM quire.audit_entry
                      WHERE action = ? AND subject_type IS NOT DISTINCT FROM ? AND subject_id = ? AND actor_id IS NOT DISTINCT FROM ? AND origin = ?
-                       AND last_at > statement_timestamp() - make_interval(mins => ?)
+                       AND last_at > CAST(? AS timestamptz) - make_interval(mins => ?)
                      ORDER BY last_at DESC LIMIT 1
                      FOR UPDATE',
-                    [$action, $subjectType, $subjectId, $actorId, $origin->value, self::COALESCE_MINUTES],
+                    [$action, $subjectType, $subjectId, $actorId, $origin->value, $at, self::COALESCE_MINUTES],
                 ) : false;
 
                 if (false !== $previous) {
                     return $this->connection->fetchAssociative(
-                        'UPDATE quire.audit_entry SET last_at = statement_timestamp(), repeats = repeats + 1, details = ?::jsonb, command = ?, subject_label = ?
+                        'UPDATE quire.audit_entry SET last_at = ?, repeats = repeats + 1, details = ?::jsonb, command = ?, subject_label = ?
                          WHERE id = ? RETURNING '.self::COLUMNS,
-                        [$this->json($this->merge($this->details($previous['details']), $details)), $command, $subjectLabel, $previous['id']],
+                        [$at, $this->json($this->merge($this->details($previous['details']), $details)), $command, $subjectLabel, $previous['id']],
                     );
                 }
 
                 return $this->connection->fetchAssociative(
-                    'INSERT INTO quire.audit_entry (action, actor_id, actor_name, origin, via, subject_type, subject_id, subject_label, details, command, correlation_id)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)
+                    'INSERT INTO quire.audit_entry (action, actor_id, actor_name, origin, via, subject_type, subject_id, subject_label, details, command, correlation_id, occurred_at, last_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)
                      RETURNING '.self::COLUMNS,
-                    [$action, $actorId, $actorName, $origin->value, $this->context->via(), $subjectType, $subjectId, $subjectLabel, $json, $command, $correlationId],
+                    [$action, $actorId, $actorName, $origin->value, $this->context->via(), $subjectType, $subjectId, $subjectLabel, $json, $command, $correlationId, $at, $at],
                 );
             });
         } catch (\Throwable $e) {
@@ -401,7 +409,7 @@ final class AuditLog implements ResetInterface
     {
         return new AuditEntry(
             id: $this->string($row['id']),
-            occurredAt: new \DateTimeImmutable($this->string($row['occurred_at'])),
+            occurredAt: Instant::parse($this->string($row['occurred_at'])),
             action: $this->string($row['action']),
             actorId: $this->nullable($row['actor_id']),
             actorName: $this->nullable($row['actor_name']),
@@ -414,7 +422,7 @@ final class AuditLog implements ResetInterface
             command: $this->nullable($row['command']),
             correlationId: $this->string($row['correlation_id']),
             repeats: (int) $this->scalar($row['repeats']),
-            lastAt: new \DateTimeImmutable($this->string($row['last_at'])),
+            lastAt: Instant::parse($this->string($row['last_at'])),
         );
     }
 

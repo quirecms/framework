@@ -74,7 +74,7 @@ final class UserPreferencesTest extends KernelTestCase
         }
 
         // A value stored before the preference changed reads as the default.
-        $this->connection->insert('quire.user_preference', ['user_id' => $ada->id, 'name' => UserPreferences::LANGUAGE, 'value' => '42']);
+        $this->connection->insert('quire.user_preference', ['user_id' => $ada->id, 'name' => UserPreferences::LANGUAGE, 'value' => '42', 'updated_at' => '2026-01-01 00:00:00+00']);
         $this->preferences->reset();
         self::assertNull($this->preferences->get($ada, UserPreferences::LANGUAGE));
         self::assertSame([], $this->preferences->changed($ada));
@@ -91,7 +91,7 @@ final class UserPreferencesTest extends KernelTestCase
         $this->connection->executeStatement("UPDATE quire.user_token SET created_at = now() - INTERVAL '9 days', expires_at = now() - INTERVAL '2 days' WHERE user_id = ?", [$sam->id]);
 
         $pending = $invitations->pending([$lin->id, $sam->id]);
-        self::assertSame([false, true], [$pending[$lin->id]->isExpired(), $pending[$sam->id]->isExpired()]);
+        self::assertSame([false, true], [$pending[$lin->id]->isExpired(new \DateTimeImmutable()), $pending[$sam->id]->isExpired(new \DateTimeImmutable())]);
         self::assertEqualsWithDelta(time(), $pending[$lin->id]->sentAt->getTimestamp(), 60);
         self::assertSame([], $invitations->pending([]));
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Storage\Job;
 
+use Psr\Clock\ClockInterface;
 use Quire\Settings\Settings;
 use Quire\Storage\Internal\GarbageCollector;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -19,12 +20,13 @@ final readonly class CollectGarbageHandler
     public function __construct(
         private GarbageCollector $collector,
         private Settings $settings,
+        private ClockInterface $clock,
     ) {
     }
 
     public function __invoke(CollectGarbage $job): void
     {
         $days = max(1, $this->settings->getInt(self::GRACE_SETTING));
-        $this->collector->collect(new \DateTimeImmutable(\sprintf('-%d days', $days)));
+        $this->collector->collect($this->clock->now()->modify(\sprintf('-%d days', $days)));
     }
 }

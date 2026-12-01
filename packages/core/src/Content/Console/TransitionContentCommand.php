@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
 use Quire\Content\Workflow\ContentWorkflow;
@@ -32,6 +33,7 @@ final readonly class TransitionContentCommand
         private ContentRepository $repository,
         private ContentWriter $writer,
         private ContentWorkflow $workflow,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -54,7 +56,7 @@ final readonly class TransitionContentCommand
                 return Command::SUCCESS;
             }
 
-            $after = $this->writer->transition($content->id, $content->version, $transition, null === $at ? null : ConsoleErrors::date($at, '--at'));
+            $after = $this->writer->transition($content->id, $content->version, $transition, null === $at ? null : ConsoleErrors::date($at, '--at', $this->clock->now()));
             $io->success(\sprintf('"%s" is now %s.', $after->title, $after->status));
 
             return Command::SUCCESS;

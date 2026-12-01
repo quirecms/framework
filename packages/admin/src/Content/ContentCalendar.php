@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Content;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Twig\RelativeTime;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\Revision\PendingRevision;
 use Quire\Content\Revision\PendingRevisionRepository;
@@ -28,6 +30,7 @@ final readonly class ContentCalendar
         private ContentLists $lists,
         private PendingRevisionRepository $pending,
         private RelativeTime $time,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -39,7 +42,7 @@ final readonly class ContentCalendar
     public function month(ContentTypeDefinition $type, ListState $state, ?string $month): array
     {
         $timezone = $this->time->timezone();
-        $start = new \DateTimeImmutable(($month ?? new \DateTimeImmutable('now', $timezone)->format('Y-m')).'-01 00:00', $timezone);
+        $start = Instant::parse(($month ?? $this->clock->now()->setTimezone($timezone)->format('Y-m')).'-01 00:00', $timezone);
         $end = $start->modify('first day of next month');
         $entries = [];
 
@@ -76,7 +79,7 @@ final readonly class ContentCalendar
         }
 
         // Whole weeks, Monday first, around the month.
-        $today = new \DateTimeImmutable('now', $timezone)->format('Y-m-d');
+        $today = $this->clock->now()->setTimezone($timezone)->format('Y-m-d');
         $day = $start->modify('-'.((int) $start->format('N') - 1).' days');
         $weeks = [];
 

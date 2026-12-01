@@ -47,8 +47,10 @@ final readonly class CheckResultsListener
     public function onUpdated(ContentUpdated $event): void
     {
         $this->refresh($event->content);
+        // Public when it changed: the change's time is the item's
+        $at = $event->content->updatedAt;
 
-        if ($event->before->slug !== $event->content->slug && ($event->before->isPublic() || $event->content->isPublic())) {
+        if ($event->before->slug !== $event->content->slug && ($event->before->isPublic($at) || $event->content->isPublic($at))) {
             $this->recheckLinking($event->content, $event->before->slug);
         }
     }
@@ -58,7 +60,9 @@ final readonly class CheckResultsListener
     {
         $this->refresh($event->content);
 
-        if ($event->before->isPublic() !== $event->content->isPublic()) {
+        $at = $event->content->updatedAt;
+
+        if ($event->before->isPublic($at) !== $event->content->isPublic($at)) {
             $this->recheckLinking($event->content);
         }
     }
@@ -68,7 +72,7 @@ final readonly class CheckResultsListener
     {
         $this->refresh($event->content);
 
-        if ($event->content->isPublic()) {
+        if ($event->content->isPublic($event->content->updatedAt)) {
             $this->recheckLinking($event->content);
         }
     }
@@ -76,8 +80,8 @@ final readonly class CheckResultsListener
     #[AsEventListener]
     public function onTrashed(ContentDeleted $event): void
     {
-        // The trashed item: whether visitors saw it before is in its status and date.
-        if (Status::PUBLISHED === $event->content->status || (Status::SCHEDULED === $event->content->status && $event->content->publishedAt instanceof \DateTimeImmutable && $event->content->publishedAt <= new \DateTimeImmutable())) {
+        // The trashed item: whether visitors saw it before is in its status and date, when it was trashed.
+        if (Status::PUBLISHED === $event->content->status || (Status::SCHEDULED === $event->content->status && $event->content->publishedAt instanceof \DateTimeImmutable && $event->content->publishedAt <= $event->content->updatedAt)) {
             $this->recheckLinking($event->content);
         }
     }

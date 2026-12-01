@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Backup\Console;
 
+use Psr\Clock\ClockInterface;
 use Quire\Backup\BackupFiles;
 use Quire\Backup\BackupReport;
 use Quire\Backup\Backups;
@@ -49,6 +50,7 @@ final readonly class BackupCommand
         private Backups $backups,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -148,7 +150,7 @@ final readonly class BackupCommand
             throw new BackupException(\sprintf('Can\'t create the directory "%s". Pass a file name to write the backup somewhere else.', $directory));
         }
 
-        return \sprintf('%s/quire-%s.tar', $directory, new \DateTimeImmutable()->format('Ymd-His'));
+        return \sprintf('%s/quire-%s.tar', $directory, $this->clock->now()->format('Ymd-His'));
     }
 
     private function size(int $bytes): string

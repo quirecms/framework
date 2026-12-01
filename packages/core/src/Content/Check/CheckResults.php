@@ -6,6 +6,8 @@ namespace Quire\Content\Check;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Internal\Row;
@@ -27,6 +29,7 @@ final readonly class CheckResults
         private Connection $connection,
         private ContentChecker $checker,
         private ContentRepository $content,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -51,9 +54,9 @@ final readonly class CheckResults
             }
 
             $this->connection->executeStatement(
-                'INSERT INTO quire.content_check_run (content_id, content_version) VALUES (?, ?)
-                 ON CONFLICT (content_id) DO UPDATE SET content_version = EXCLUDED.content_version, checked_at = statement_timestamp()',
-                [$item->id, $item->version],
+                'INSERT INTO quire.content_check_run (content_id, content_version, checked_at) VALUES (?, ?, ?)
+                 ON CONFLICT (content_id) DO UPDATE SET content_version = EXCLUDED.content_version, checked_at = EXCLUDED.checked_at',
+                [$item->id, $item->version, $this->clock->now()->format(Instant::SQL)],
             );
         });
 
