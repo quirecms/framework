@@ -25,11 +25,11 @@ export default defineConfig({
     retries: 0,
     reporter: [['list']],
     expect: {
-        // At most 50 pixels may differ: screens taken again on a fresh demo site differ by none, and the
-        // smallest change the comparison must catch (a button left hovered) is about 230
-        // (visual-tolerance.spec.mjs checks that it does). A share of the page (1%) once let a whole new
-        // card and a whole new tab through.
-        toHaveScreenshot: { maxDiffPixels: 50, animations: 'disabled', caret: 'hide' },
+        // At most 5 pixels may differ: screens taken again on a fresh demo site at the fixed date differ by
+        // none, and the smallest change the comparison must catch (a digit of a small text: a version one
+        // lower is 8 to 11; visual-tolerance.spec.mjs checks it does). 50 let a changed word through;
+        // a share of the page (1%) once let a whole new card and a whole new tab through.
+        toHaveScreenshot: { maxDiffPixels: 5, animations: 'disabled', caret: 'hide' },
     },
     use: {
         baseURL: base,
