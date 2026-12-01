@@ -461,7 +461,7 @@ To show how an item will look in search results and when shared before it's publ
 
 A theme's `error404.html.twig` that fails (a query, a template error) gives a plain "Page not found" with status 404, never a 500, and the failure is logged. List posts there with `quire_latest()`, which is cached, and render the `error404.suggestions` slot only when it's filled (`quire_slot_filled`): an SEO extension puts the pages the visitor may have meant there, as links.
 
-A theme provides the pages for errors in `templates/bundles/TwigBundle/Exception/`: `error404.html.twig` for addresses where nothing is published, `error.html.twig` for everything else, as in any Symfony application. They're shown in production; development shows the error itself. The default theme has both.
+A theme provides the pages for errors in `templates/bundles/TwigBundle/Exception/`: `error404.html.twig` for addresses where nothing is published, `error.html.twig` for everything else, as in any Symfony application. They're shown in production; development shows the error itself. The default theme has both. A child theme's error pages win over its parent's, and those it doesn't have come from its parent.
 
 ## Checking a theme
 
