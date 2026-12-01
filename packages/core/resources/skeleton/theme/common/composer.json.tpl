@@ -5,10 +5,10 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.5",
-        "quire/core": "^0.5"
+        "quire/core": "^0.6"
     },
     "require-dev": {
-        "quire/testing": "^0.5"
+        "quire/testing": "^0.6"
     },
     "autoload-dev": {
         "psr-4": {

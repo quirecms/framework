@@ -18,10 +18,10 @@
     },
     "require": {
         "php": ">=8.5",
-        "quire/core": "^0.5"
+        "quire/core": "^0.6"
     },
     "require-dev": {
-        "quire/testing": "^0.5"
+        "quire/testing": "^0.6"
     },
     "autoload": {
         "psr-4": {
@@ -39,7 +39,7 @@
             "description": "Asks visitors before a service of another company runs: analytics, videos, fonts. Without such a service, it shows nothing."
         },
         "branch-alias": {
-            "dev-main": "0.5.x-dev"
+            "dev-main": "0.6.x-dev"
         }
     },
     "minimum-stability": "dev",
