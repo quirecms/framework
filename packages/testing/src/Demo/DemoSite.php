@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Testing\Demo;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Content;
 use Quire\Content\ContentWriter;
@@ -96,6 +97,7 @@ final class DemoSite
         private readonly Permissions $permissions,
         private readonly Settings $settings,
         private readonly PasswordHasherFactoryInterface $hashers,
+        private readonly ClockInterface $clock,
         // Like a worker between messages: drops what services collected, e.g. the profiler's queries.
         #[Autowire(service: 'services_resetter')]
         private readonly ?ResetInterface $resetter = null,
@@ -123,7 +125,7 @@ final class DemoSite
         }
 
         $this->random = new \Random\Randomizer(new \Random\Engine\Xoshiro256StarStar($seed));
-        $this->now = $now ?? new \DateTimeImmutable();
+        $this->now = $now ?? $this->clock->now();
         $this->calendar = new DemoCalendar($this->now, new \DateTimeZone('Europe/Skopje'));
         $this->people = [];
         $this->live = [];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Http\Controller;
 
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Content\Content;
@@ -59,6 +60,7 @@ final readonly class ContentController
         private LoggerInterface $logger,
         private LocaleSwitcher $locales,
         private Viewer $viewer,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -90,7 +92,7 @@ final readonly class ContentController
         }
 
         // Only those who may preview unpublished items get here with one.
-        $preview = !$content->isPublic();
+        $preview = !$content->isPublic($this->clock->now());
 
         // The page is in the item's language, which a translation may have.
         $request->setLocale($content->locale);

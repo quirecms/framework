@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Privacy\Internal\Admin;
 
+use Psr\Clock\ClockInterface;
 use Quire\Privacy\ConsentLog;
 use Quire\Privacy\Internal\Theme\Banner;
 use Quire\Privacy\PrivacySettings;
@@ -38,6 +39,7 @@ final readonly class PrivacyController
         private ConsentLog $log,
         private ContentPreviews $previews,
         private ThemeAssets $assets,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -64,7 +66,7 @@ final readonly class PrivacyController
             // Necessary services run without asking: one that reaches another site is listed apart, for
             // the owner to check that the site really can't work without it.
             'necessary' => array_values(array_filter($this->services->all(), static fn (Service $service): bool => !$service->category->needsConsent() && [] !== $service->hosts)),
-            'totals' => $this->log->totals(new \DateTimeImmutable('-30 days')),
+            'totals' => $this->log->totals($this->clock->now()->modify('-30 days')),
             'privacy_page' => $this->settings->privacyPage(),
             'log_months' => $this->settings->logMonths(),
             'previews' => $this->banner->shown() ? $this->previews($locale) : [],

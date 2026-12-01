@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Query\Internal;
 
+use Quire\Clock\Instant;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldExpression;
 use Quire\Content\Field\FieldStorage;
@@ -321,11 +322,8 @@ final readonly class QueryFields
             return null;
         }
 
-        try {
-            return new \DateTimeImmutable($value)->format(\DATE_ATOM);
-        } catch (\Exception) {
-            return null;
-        }
+        // A date that says when: "-1 year" would be the system's time, not the clock's
+        return Instant::tryParse($value)?->format(\DATE_ATOM);
     }
 
     /**

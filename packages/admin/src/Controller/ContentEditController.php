@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Psr\Clock\ClockInterface;
 use Quire\Admin\Content\ContentLists;
 use Quire\Admin\Content\Form\ContentForm;
 use Quire\Admin\Content\PendingChanges;
@@ -103,6 +104,7 @@ final readonly class ContentEditController
         private PendingRevisionComments $comments,
         private ContentPreviews $previews,
         private RelativeTime $time,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -672,7 +674,7 @@ final readonly class ContentEditController
     private function newTransitions(ContentTypeDefinition $type): array
     {
         // What a new item is once it's saved: a draft of the user's.
-        $now = new \DateTimeImmutable();
+        $now = $this->clock->now();
         $draft = new Content(
             id: '00000000-0000-0000-0000-000000000000', type: $type->id, status: Status::DRAFT, locale: $this->settings->getString('site.locale'),
             translationGroupId: null, title: '', slug: '', path: '', parentId: null, position: 0, excerpt: null, body: '',

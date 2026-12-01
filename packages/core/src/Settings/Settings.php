@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Quire\Settings;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Quire\Clock\Instant;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Exception\UnknownSettingException;
@@ -35,6 +37,7 @@ final class Settings implements ResetInterface
         private readonly SettingsSchema $schema,
         private readonly Connection $connection,
         private readonly EventDispatcherInterface $dispatcher,
+        private readonly ClockInterface $clock,
         private readonly ?array $environment = null,
         #[AutowireIterator(SettingValidatorInterface::TAG)]
         private readonly iterable $validators = [],
@@ -167,9 +170,9 @@ final class Settings implements ResetInterface
         $old = $this->get($key);
 
         $this->connection->executeStatement(
-            'INSERT INTO quire.setting (name, value, updated_at) VALUES (:name, :value, now())
+            'INSERT INTO quire.setting (name, value, updated_at) VALUES (:name, :value, :now)
              ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at',
-            ['name' => $key, 'value' => json_encode($value, \JSON_THROW_ON_ERROR)],
+            ['name' => $key, 'value' => json_encode($value, \JSON_THROW_ON_ERROR), 'now' => $this->clock->now()->format(Instant::SQL)],
         );
         $this->stored = null;
 

@@ -6,7 +6,9 @@ namespace Quire\Content\Revision;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Command\UpdatePendingRevision;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
@@ -47,6 +49,7 @@ final readonly class PendingRevisionWriter
         private Relations $relations,
         private Formatter $formatter,
         private EventDispatcherInterface $dispatcher,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -95,8 +98,8 @@ final readonly class PendingRevisionWriter
             }
 
             $id = $this->connection->fetchOne(
-                'INSERT INTO quire.content_pending_revision (content_id, base_version, base, title, excerpt, body, body_format, fields, message, author_id)
-                 VALUES (:content, :version, :base, :title, :excerpt, :body, :format, :fields, :message, :author)
+                'INSERT INTO quire.content_pending_revision (content_id, base_version, base, title, excerpt, body, body_format, fields, message, author_id, created_at, updated_at)
+                 VALUES (:content, :version, :base, :title, :excerpt, :body, :format, :fields, :message, :author, :now, :now)
                  RETURNING id',
                 [
                     'content' => $content->id,
@@ -109,6 +112,7 @@ final readonly class PendingRevisionWriter
                     'fields' => $this->json($proposed->fields),
                     'message' => $message,
                     'author' => $authorId,
+                    'now' => $this->clock->now()->format(Instant::SQL),
                 ],
             );
 
@@ -167,7 +171,7 @@ final readonly class PendingRevisionWriter
             $this->connection->executeStatement(
                 'UPDATE quire.content_pending_revision
                  SET title = :title, excerpt = :excerpt, body = :body, body_format = :format, fields = :fields, message = :message,
-                     base = :base, base_version = :base_version, state = :state, version = version + 1, updated_at = statement_timestamp()
+                     base = :base, base_version = :base_version, state = :state, version = version + 1, updated_at = :now
                  WHERE id = :id',
                 [
                     'id' => $current->id,
@@ -181,6 +185,7 @@ final readonly class PendingRevisionWriter
                     'base_version' => $baseVersion,
                     // An approval is for what the reviewer saw.
                     'state' => (ReviewState::Approved === $current->state ? ReviewState::InReview : $current->state)->value,
+                    'now' => $this->clock->now()->format(Instant::SQL),
                 ],
             );
 
@@ -263,8 +268,8 @@ final readonly class PendingRevisionWriter
             }
 
             $reviewId = $this->connection->fetchOne(
-                'INSERT INTO quire.content_revision_review (pending_revision_id, revision_version, verdict, reviewer_id, message) VALUES (?, ?, ?, ?, ?) RETURNING id',
-                [$current->id, $current->version, $verdict->value, $reviewerId, $message],
+                'INSERT INTO quire.content_revision_review (pending_revision_id, revision_version, verdict, reviewer_id, message, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+                [$current->id, $current->version, $verdict->value, $reviewerId, $message, $this->clock->now()->format(Instant::SQL)],
             );
 
             $state = match ($verdict) {

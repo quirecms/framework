@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Content\Permalink;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\Internal\Row;
 
@@ -22,6 +24,7 @@ final readonly class Redirects
 
     public function __construct(
         private Connection $connection,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -69,9 +72,9 @@ final readonly class Redirects
         }
 
         $this->connection->executeStatement(
-            'INSERT INTO quire.redirect (source, target_content_id, target_url, status) VALUES (?, ?, ?, ?)
-             ON CONFLICT (source) DO UPDATE SET target_content_id = EXCLUDED.target_content_id, target_url = EXCLUDED.target_url, status = EXCLUDED.status, created_at = now()',
-            [$source, $target instanceof Content ? $target->id : null, \is_string($target) ? $target : null, $status],
+            'INSERT INTO quire.redirect (source, target_content_id, target_url, status, created_at) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (source) DO UPDATE SET target_content_id = EXCLUDED.target_content_id, target_url = EXCLUDED.target_url, status = EXCLUDED.status, created_at = EXCLUDED.created_at',
+            [$source, $target instanceof Content ? $target->id : null, \is_string($target) ? $target : null, $status, $this->clock->now()->format(Instant::SQL)],
         );
 
         return $this->find($source) ?? throw new \LogicException('The redirect was just saved.');

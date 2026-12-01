@@ -105,7 +105,7 @@
         </div>
         <div class="qd-container qd-base">
             {% block footer_base %}
-            <p>© {{ 'now'|date('Y') }} {{ site.title }}</p>
+            <p>© {{ quire_now()|date('Y') }} {{ site.title }}</p>
             {% if theme.settings.show_credit ?? true %}<p class="qd-runs">{{ 'Runs on {quire}'|quire_trans_html({quire: identity.credit()}, domain) }}</p>{% endif %}
             {% endblock %}
         </div>

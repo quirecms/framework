@@ -6,6 +6,7 @@ namespace Quire\Content\Query\Internal;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Check\Level;
@@ -69,6 +70,7 @@ final readonly class QueryRunner
         private Viewer $viewer,
         private Settings $settings,
         private ContentChecker $checker,
+        private ClockInterface $clock,
         /** @var array<string, array<string, list<array{type: string, field: string}>>> Inverses of relation fields: target type → name → sources */
         #[Autowire(param: RelationFieldsPass::INVERSES_PARAMETER)]
         private array $inverses = [],
@@ -148,7 +150,7 @@ final readonly class QueryRunner
      */
     public function visibilityConditions(array $types): array
     {
-        $conditions = [ContentQuery::publicCondition()];
+        $conditions = [ContentQuery::publicCondition($this->clock->now())];
 
         // Types the viewer may not view, e.g. members-only ones for visitors, aren't listed at all.
         $hidden = array_values(array_filter($types, fn (string $type): bool => !$this->viewer->canViewType($type)));

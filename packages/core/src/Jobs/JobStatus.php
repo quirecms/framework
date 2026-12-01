@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quire\Jobs;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
@@ -22,12 +24,13 @@ final readonly class JobStatus
         private ScheduledTasks $tasks,
         #[Autowire(service: 'messenger.transport.'.Job::TRANSPORT)]
         private TransportInterface $transport,
+        private ClockInterface $clock,
     ) {
     }
 
     public function report(?\DateTimeImmutable $now = null): JobReport
     {
-        $now ??= new \DateTimeImmutable();
+        $now ??= $this->clock->now();
         // The transport writes UTC times without a zone.
         $counts = $this->connection->fetchAssociative(
             "SELECT
@@ -81,7 +84,7 @@ final readonly class JobStatus
             delayed: $counts->int('delayed'),
             running: $counts->int('running'),
             failed: $counts->int('failed'),
-            oldestWaiting: null === $oldest ? null : new \DateTimeImmutable($oldest),
+            oldestWaiting: null === $oldest ? null : Instant::parse($oldest),
             workers: $workers,
             schedule: $schedule,
             at: $now,

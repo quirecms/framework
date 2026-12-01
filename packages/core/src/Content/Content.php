@@ -106,14 +106,16 @@ final readonly class Content
     }
 
     /**
-     * Whether visitors can see the item: published (or scheduled and due), and not in the trash.
+     * Whether visitors can see the item at a time: published (or scheduled and due), and not in the trash.
+     *
+     * @param \DateTimeImmutable $now Usually the clock's (Psr\Clock\ClockInterface)
      */
-    public function isPublic(?\DateTimeImmutable $now = null): bool
+    public function isPublic(\DateTimeImmutable $now): bool
     {
         if ($this->isTrashed() || !\in_array($this->status, [Status::PUBLISHED, Status::SCHEDULED], true)) {
             return false;
         }
 
-        return $this->publishedAt instanceof \DateTimeImmutable && $this->publishedAt <= ($now ?? new \DateTimeImmutable());
+        return $this->publishedAt instanceof \DateTimeImmutable && $this->publishedAt <= $now;
     }
 }

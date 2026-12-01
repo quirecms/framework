@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Psr\Clock\ClockInterface;
 use Quire\Action\Actions;
 use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Exception\InvalidArgumentsException;
@@ -79,6 +80,7 @@ final readonly class UsersController
         private ConfirmGuard $confirm,
         private UserMailer $mailer,
         private Labels $labels,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -212,13 +214,14 @@ final readonly class UsersController
      */
     private function row(User $user, ?Invitation $invitation): array
     {
+        $now = $this->clock->now();
         $status = match (true) {
             !$user->isActive() => 'suspended',
-            $invitation instanceof Invitation => $invitation->isExpired() ? 'expired' : 'invited',
+            $invitation instanceof Invitation => $invitation->isExpired($now) ? 'expired' : 'invited',
             default => 'active',
         };
 
-        return ['user' => $user, 'status' => $status, 'new' => 'active' === $status && $user->createdAt > new \DateTimeImmutable(self::NEW_FOR), 'invitation' => $invitation];
+        return ['user' => $user, 'status' => $status, 'new' => 'active' === $status && $user->createdAt > $now->modify(self::NEW_FOR), 'invitation' => $invitation];
     }
 
     public function create(Request $request): Response

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
 use Quire\Content\Revision\PendingRevision;
@@ -48,6 +50,7 @@ final readonly class PendingRevisionsCommand
         private PendingRevisionWriter $pending,
         private ContentWriter $writer,
         private UserRepository $users,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -173,8 +176,8 @@ final readonly class PendingRevisionsCommand
         }
 
         try {
-            return new \DateTimeImmutable($at);
-        } catch (\Exception) {
+            return Instant::from($at, $this->clock->now());
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException(\sprintf('"%s" isn\'t a time, e.g. "2026-12-24 09:00 Europe/Berlin".', $at));
         }
     }

@@ -6,7 +6,9 @@ namespace Quire\Content\Revision;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Event\PendingRevisionCommented;
 use Quire\Content\Event\PendingRevisionCommentResolved;
 use Quire\Content\Exception\InvalidContentException;
@@ -37,6 +39,7 @@ final readonly class PendingRevisionComments
         private Connection $connection,
         private PendingRevisionRepository $pending,
         private EventDispatcherInterface $dispatcher,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -88,8 +91,8 @@ final readonly class PendingRevisionComments
 
         try {
             $id = $this->connection->fetchOne(
-                'INSERT INTO quire.content_revision_comment (pending_revision_id, parent_id, author_id, body, anchor_property, anchor_line, anchor_quote, anchor_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
-                [$pending->id, $replyTo, $authorId, $body, $anchor?->property, $line, $anchor instanceof CommentAnchor ? trim($anchor->quote) : null, $anchor instanceof CommentAnchor ? $pending->version : null],
+                'INSERT INTO quire.content_revision_comment (pending_revision_id, parent_id, author_id, body, anchor_property, anchor_line, anchor_quote, anchor_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                [$pending->id, $replyTo, $authorId, $body, $anchor?->property, $line, $anchor instanceof CommentAnchor ? trim($anchor->quote) : null, $anchor instanceof CommentAnchor ? $pending->version : null, $this->clock->now()->format(Instant::SQL)],
             );
         } catch (ForeignKeyConstraintViolationException) {
             throw InvalidContentException::single('author_id', 'No user has this ID.');
@@ -119,9 +122,9 @@ final readonly class PendingRevisionComments
         }
 
         $this->connection->executeStatement(
-            'UPDATE quire.content_revision_comment SET resolved_at = CASE WHEN ? THEN statement_timestamp() END, resolved_by = CASE WHEN ? THEN CAST(? AS uuid) END WHERE id = ?',
-            [$resolved, $resolved, $actorId, $comment->id],
-            [\Doctrine\DBAL\ParameterType::BOOLEAN, \Doctrine\DBAL\ParameterType::BOOLEAN],
+            'UPDATE quire.content_revision_comment SET resolved_at = CASE WHEN ? THEN CAST(? AS timestamptz) END, resolved_by = CASE WHEN ? THEN CAST(? AS uuid) END WHERE id = ?',
+            [$resolved, $this->clock->now()->format(Instant::SQL), $resolved, $actorId, $comment->id],
+            [\Doctrine\DBAL\ParameterType::BOOLEAN, \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::BOOLEAN],
         );
         $comment = $this->get($commentId);
         $this->dispatcher->dispatch(new PendingRevisionCommentResolved($this->pending->get($comment->pendingRevisionId), $comment, $actorId));
