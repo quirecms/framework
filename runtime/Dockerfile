@@ -23,6 +23,8 @@ ARG POSTGRES_CLIENT_VERSION
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
+# pcntl lets a worker (messenger:consume) handle SIGTERM: it finishes the job it's running, then
+# exits. Without it, PHP as a container's PID 1 ignores the signal, and "docker stop" kills the job.
 # hadolint ignore=DL3008
 RUN <<-EOF
 	apt-get update
@@ -32,6 +34,7 @@ RUN <<-EOF
 		apcu \
 		intl \
 		opcache \
+		pcntl \
 		pdo_pgsql \
 		zip
 	# From the PostgreSQL project's repository, not Debian's: pg_dump must be at least the server's version.
