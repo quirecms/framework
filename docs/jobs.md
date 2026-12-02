@@ -19,6 +19,7 @@ docker compose exec php bin/console quire:jobs:status
   ```
 
 - **Emails are jobs.** Emails Quire sends, e.g. to reset a password, are sent by the worker, and retried when the mail server is unavailable (`config/packages/messenger.yaml`).
+- **A worker that's stopped finishes its job first.** On `docker compose stop` or `restart`, an update, or a deploy, the worker finishes the job it's running, then stops (PHP's `pcntl` extension, in Quire's runtime images, lets it handle the signal). A job still running after the worker's `stop_grace_period` (30 seconds, in `compose.yaml`) is stopped, and runs again later: make jobs that may take longer safe to run twice, or raise it.
 - **Workers restart themselves when extensions change.** A worker checks every 15 seconds whether the enabled extensions or the theme changed, e.g. on another server. When they did, it rebuilds the application and stops, and Docker starts it again with the new extensions' code.
 
 Run more workers when jobs wait too long: `docker compose up -d --scale worker=3`. Each job runs once, whichever worker takes it.
