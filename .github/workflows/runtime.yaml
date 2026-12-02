@@ -88,6 +88,19 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      # Before it's signed: on each platform, PHP has the extensions sites need, pcntl among them (a
+      # worker handles SIGTERM with it; without it, "docker stop" kills the job it's running).
+      - name: Check its PHP extensions
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm --platform "$platform" --entrypoint php "$IMAGE@$DIGEST" -r '
+              $missing = array_filter(["apcu", "intl", "Zend OPcache", "pcntl", "pdo_pgsql", "zip"], fn ($e) => !extension_loaded($e));
+              echo PHP_VERSION, $missing ? ", missing: ".implode(", ", $missing) : ", extensions OK", "\n";
+              exit($missing ? 1 : 0);' || { echo "::error::The $platform image lacks PHP extensions"; exit 1; }
+          done
+
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:

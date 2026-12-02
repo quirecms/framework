@@ -49,6 +49,9 @@ services:
       php:
         condition: service_healthy
     command: ["php", "bin/console", "messenger:consume", "quire", "--time-limit=3600", "--memory-limit=256M"]
+    # On "docker compose stop" (an update, a restart) it finishes the job it's running, then stops; a
+    # job still running after this long is stopped, and runs again later.
+    stop_grace_period: 30s
     environment:
       DEFAULT_URI: https://${SERVER_NAME:-quire.localhost}:${HTTPS_PORT:-443}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-18}&charset=${POSTGRES_CHARSET:-utf8}

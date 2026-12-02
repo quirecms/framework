@@ -57,6 +57,47 @@ jobs:
         run: curl -v --insecure --fail-with-body https://quire.localhost
       - name: Check health endpoint
         run: curl -v --insecure --fail-with-body https://quire.localhost/_quire/health
+      - name: Stop the worker while a job runs, and when it's idle
+        run: |
+          # Stopped during a job of 10 s (tests/Worker), with a job of 30 s queued meanwhile: the worker
+          # finishes the first, takes no other, and exits 0 within its stop_grace_period (30 s). No job is
+          # left handed out but not done (a row of quire.job that's delivered). A worker that ignores the
+          # stop takes the second job, and is killed in the middle of it.
+          mkdir -p src/Ci && cp tests/Worker/src/*.php src/Ci/
+          docker compose exec -T php bin/console cache:clear
+          docker compose restart worker
+          worker=$(docker compose ps -q worker)
+          marker() { docker cp "$worker:/tmp/ci-slow-job" - 2>/dev/null | tar -xO 2>/dev/null || true; }
+          jobs() { docker compose exec -T database psql -U app -d app -tAc "select count(*) from quire.job where body like '%CiSlowJob%' $1"; }
+          docker compose exec -T php bin/console ci:slow-job /tmp/ci-slow-job 10
+          for _ in $(seq 30); do marker | grep -q started && break; sleep 1; done
+          marker | grep -q started || { echo "::error::The worker didn't start the job"; exit 1; }
+          ! marker | grep -q finished || { echo "::error::The job ended before the worker was stopped"; exit 1; }
+          start=$(date +%s)
+          docker compose stop worker &
+          stopping=$!
+          sleep 1
+          docker compose exec -T php bin/console ci:slow-job /tmp/ci-slow-job-next 30
+          wait "$stopping"
+          busy=$(( $(date +%s) - start ))
+          code=$(docker inspect "$worker" --format '{{.State.ExitCode}}')
+          echo "Stopped while busy in ${busy} s, exit code $code; the job wrote: $(marker | tr '\n' ' '); handed out, not done: $(jobs 'and delivered_at is not null'); waiting: $(jobs 'and delivered_at is null')"
+          [ "$(jobs 'and delivered_at is not null')" = 0 ] || { echo "::error::A job was handed out and not done"; exit 1; }
+          marker | grep -q finished || { echo "::error::The job was cut short"; exit 1; }
+          [ "$code" = 0 ] || { echo "::error::The worker was killed (exit code $code), not stopped"; exit 1; }
+          [ "$busy" -lt 20 ] || { echo "::error::Stopping the worker took ${busy} s"; exit 1; }
+          # The waiting job isn't needed: removed, so the next steps' worker doesn't run it.
+          docker compose exec -T database psql -U app -d app -qc "delete from quire.job where body like '%CiSlowJob%'"
+          # Idle: once it's healthy (while it boots, its entry point's shell doesn't take the signal yet).
+          docker compose up --detach --wait --no-build worker
+          start=$(date +%s)
+          docker compose stop worker
+          idle=$(( $(date +%s) - start ))
+          echo "Stopped while idle in ${idle} s"
+          [ "$idle" -lt 5 ] || { echo "::error::Stopping the idle worker took ${idle} s"; exit 1; }
+          rm -r src/Ci
+          docker compose exec -T php bin/console cache:clear
+          docker compose start worker
       - name: Compare the admin's screens with the approved screenshots, then run its flows
         run: |
           # The site runs at one date whatever day this runs on: Monday 15 June 2026, 12:00 in the demo's time
