@@ -4,6 +4,18 @@ Every release of Quire, newest first: what it brings, the security fixes, and wh
 
 <!-- Made from docs/releases/<version>.md by "php .github/feed.php --changelog > CHANGELOG.md": change those files, not this one. A test checks it's up to date. -->
 
+## [0.6.0-rc.2] - 2026-12-01
+
+The same packages as 0.6.0-rc.1, with a stricter check of their screens. This is a release candidate: try it, don't run production sites on it.
+
+- **Quire's own screenshots are compared more strictly:** at most 5 pixels of a screen may differ from its approved image, so one changed digit or word fails the check. Nothing changes for sites, themes or extensions.
+
+### Upgrading
+
+A second release candidate of 0.6.0, for trying it out before the release: not for sites in production. Sites on 0.5 stay there, since they require `^0.5`.
+- A site on 0.6.0-rc.1: `composer update "quire/*"`. Quire's packages didn't change since rc.1: no migrations, settings or texts.
+- To try it on another site that isn't in production, follow 0.6.0-rc.1's steps with `^0.6.0-rc.2`. A new site: `composer create-project quire/skeleton:0.6.0-rc.2`.
+
 ## [0.6.0-rc.1] - 2026-12-01
 
 Everything Quire stores, shows and compares takes its time from one clock, so time-dependent behavior can be tested at any date. This is a release candidate: try it, don't run production sites on it.
@@ -423,6 +435,7 @@ The first release of Quire, the extensible CMS for PHP, built on Symfony.
 
 Start a site with `composer create-project quire/skeleton my-site` (see docs/docker.md).
 
+[0.6.0-rc.2]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.2
 [0.6.0-rc.1]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.1
 [0.5.1]: https://github.com/quirecms/framework/releases/tag/v0.5.1
 [0.5.0]: https://github.com/quirecms/framework/releases/tag/v0.5.0
