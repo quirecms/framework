@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\Migrations\Version\Direction;
+use Doctrine\Migrations\Version\ExecutionResult;
+use Doctrine\Migrations\Version\Version;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\InstalledExtensions;
@@ -55,6 +58,7 @@ final class AboutCommandTest extends KernelTestCase
         self::assertNotSame('unknown', $report['quire']['version']);
         self::assertSame(0, $report['migrations']['pending']);
         self::assertGreaterThan(0, $report['migrations']['executed']);
+        self::assertSame(['executed' => 0, 'pending' => 0], $report['migrations']['site'], 'The app has none of its own.');
         self::assertSame('ok', $report['health']['status']);
         self::assertSame(['cache', 'database', 'extensions'], array_keys($report['health']['checks']));
         self::assertSame([], $report['warnings']);
@@ -166,8 +170,21 @@ final class AboutCommandTest extends KernelTestCase
         self::assertSame([['name' => 'acme-photos', 'adapter' => 's3', 'public' => null, 'location' => null, 'in_use' => false]], $dormant);
     }
 
+    public function testTheSitesOwnMigrationsAreCountedApartFromQuires(): void
+    {
+        $quire = $this->report()['migrations']['executed'];
+        $migrations = self::getContainer()->get('doctrine.migrations.dependency_factory');
+        $storage = $migrations->getMetadataStorage();
+        $storage->ensureInitialized();
+        $storage->complete(new ExecutionResult(new Version('DoctrineMigrations\\Version20261203180000'), Direction::UP, new \DateTimeImmutable('2026-12-03 18:00:00')));
+
+        $report = $this->report();
+        self::assertSame(1, $report['migrations']['site']['executed'] ?? null, 'The one the site ran.');
+        self::assertSame($quire, $report['migrations']['executed'], 'Quire\'s own count only Quire\'s.');
+    }
+
     /**
-     * @return array{contract: int, quire: array{version: string, reference: ?string}, php: string, symfony: string, environment: string, site: array{title: ?string, locale: ?string, timezone: ?string, url: ?string, installed: ?bool}, extensions: list<array{id: string, package: string, version: string, type: string, status: string}>, theme: ?string, storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null, migrations: array{executed: ?int, pending: ?int}, health: array{status: string, checks: array<string, array{status: string, message?: string}>}, warnings: list<string>}
+     * @return array{contract: int, quire: array{version: string, reference: ?string}, php: string, symfony: string, environment: string, site: array{title: ?string, locale: ?string, timezone: ?string, url: ?string, installed: ?bool}, extensions: list<array{id: string, package: string, version: string, type: string, status: string}>, theme: ?string, storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null, migrations: array{executed: ?int, pending: ?int, site: array{executed: ?int, pending: ?int}|null}, health: array{status: string, checks: array<string, array{status: string, message?: string}>}, warnings: list<string>}
      */
     private function report(): array
     {
