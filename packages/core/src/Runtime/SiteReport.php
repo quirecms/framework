@@ -24,8 +24,9 @@ use Symfony\Component\HttpKernel\Kernel;
 
 /**
  * Everything about a site that the tools managing it need at once: what runs (Quire, PHP, Symfony,
- * extensions, theme), whether it's set up, its database's migrations, and its health. Parts that
- * need the database say so instead of failing when it can't be reached.
+ * extensions, theme), whether it's set up, its database's migrations (Quire's and its extensions', and
+ * the site's own), and its health. Parts that need the database say so instead of failing when it
+ * can't be reached.
  *
  * @internal
  *
@@ -39,7 +40,7 @@ use Symfony\Component\HttpKernel\Kernel;
  *     extensions: list<array{id: string, package: string, version: string, type: string, status: string}>,
  *     theme: ?string,
  *     storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null,
- *     migrations: array{executed: ?int, pending: ?int},
+ *     migrations: array{executed: ?int, pending: ?int, site: array{executed: ?int, pending: ?int}|null},
  *     health: array{status: string, checks: array<string, array{status: string, message?: string}>},
  *     translations: list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}>,
  *     warnings: list<string>,
@@ -71,6 +72,9 @@ final readonly class SiteReport
         /** @var list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}> */
         #[Autowire(param: TranslationArtifactsPass::ARTIFACTS)]
         private array $translations = [],
+        // The site's own (doctrine:migrations:migrate), when the app has DoctrineMigrationsBundle
+        #[Autowire(service: 'doctrine.migrations.dependency_factory')]
+        private ?DependencyFactory $siteMigrations = null,
     ) {
     }
 
@@ -113,13 +117,25 @@ final readonly class SiteReport
             // would change the original's files. Null when the disks can't be read (the warnings say why).
             'storage' => $this->attempt($this->storage(...)),
             'migrations' => [
-                'executed' => $this->attempt(fn (): int => \count($this->migrations->getMetadataStorage()->getExecutedMigrations()->getItems())),
-                'pending' => $this->attempt(fn (): int => \count($this->migrations->getMigrationStatusCalculator()->getNewMigrations())),
+                ...$this->migrations($this->migrations),
+                // Apart from Quire's: a tool that decides whether an update changed the database counts both
+                'site' => $this->siteMigrations instanceof DependencyFactory ? $this->migrations($this->siteMigrations) : null,
             ],
             'health' => $this->health(),
             // The language packages installed, each loaded or ignored with why
             'translations' => $this->translations,
             'warnings' => $this->warnings(),
+        ];
+    }
+
+    /**
+     * @return array{executed: ?int, pending: ?int}
+     */
+    private function migrations(DependencyFactory $migrations): array
+    {
+        return [
+            'executed' => $this->attempt(static fn (): int => \count($migrations->getMetadataStorage()->getExecutedMigrations()->getItems())),
+            'pending' => $this->attempt(static fn (): int => \count($migrations->getMigrationStatusCalculator()->getNewMigrations())),
         ];
     }
 

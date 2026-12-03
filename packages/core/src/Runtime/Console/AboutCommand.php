@@ -65,6 +65,11 @@ final readonly class AboutCommand
             ['Installed' => $unknown($site['installed'])],
             ['Theme' => $unknown($report['theme'])],
             ['Migrations' => null === $report['migrations']['executed'] ? '(unknown)' : \sprintf('%d run, %d pending', $report['migrations']['executed'], $report['migrations']['pending'] ?? 0)],
+            ['Site\'s own migrations' => match (true) {
+                null === $report['migrations']['site'] => '(none: no DoctrineMigrationsBundle)',
+                null === $report['migrations']['site']['executed'] => '(unknown)',
+                default => \sprintf('%d run, %d pending', $report['migrations']['site']['executed'], $report['migrations']['site']['pending'] ?? 0),
+            }],
             ['Server contract' => (string) $report['contract']],
         );
 
