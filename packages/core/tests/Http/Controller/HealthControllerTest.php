@@ -13,10 +13,10 @@ final class HealthControllerTest extends TestCase
 {
     public function testAllChecksPassingReturns200(): void
     {
-        $response = (new HealthController([
+        $response = new HealthController([
             $this->check('database', HealthStatus::healthy()),
             $this->check('cache', HealthStatus::healthy()),
-        ]))();
+        ])();
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
@@ -27,10 +27,10 @@ final class HealthControllerTest extends TestCase
 
     public function testOneFailingCheckReturns503WithItsMessage(): void
     {
-        $response = (new HealthController([
+        $response = new HealthController([
             $this->check('database', HealthStatus::unhealthy('Connection refused')),
             $this->check('cache', HealthStatus::healthy()),
-        ]))();
+        ])();
 
         self::assertSame(503, $response->getStatusCode());
         self::assertSame(
@@ -47,7 +47,7 @@ final class HealthControllerTest extends TestCase
 
     public function testNoChecksIsHealthy(): void
     {
-        self::assertSame(200, (new HealthController([]))()->getStatusCode());
+        self::assertSame(200, new HealthController([])()->getStatusCode());
     }
 
     private function check(string $name, HealthStatus $status): HealthCheckInterface
