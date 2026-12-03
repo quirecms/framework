@@ -22,4 +22,4 @@ return RectorConfig::configure()
     ])
     ->withPhpSets()
     ->withComposerBased(twig: true, doctrine: true, phpunit: true, symfony: true)
-    ->withPreparedSets(deadCode: true, codeQuality: true, typeDeclarations: true, earlyReturn: true);
+    ->withPreparedSets(deadCode: true, codeQuality: true, typeDeclarations: true);
