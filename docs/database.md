@@ -38,6 +38,8 @@ Quire core and extensions change the database with migrations. They're separate 
 
 The Docker image runs both when it starts, and enabling an extension runs Quire's. To see what has run, use `bin/console quire:migrations:status` or `quire:migrations:list`.
 
+A production image is built without a database, so its build knows only core's migrations until it's rebuilt for the site's extensions and theme. When `quire:migrations:migrate` runs on such a build, it runs core's migrations, rebuilds the application, then runs the enabled extensions' migrations in the rebuilt application. If the rebuilt application still doesn't match the site's extensions, the command fails, so no migration is left out without an error.
+
 Quire's migrations run in dependency order: core first, then extensions in the order they boot, so an extension's migrations can rely on the tables of the extensions it requires.
 
 ## Sharing a database with an application

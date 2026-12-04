@@ -249,6 +249,9 @@ jobs:
             echo "compose.prod.yaml started without SERVER_NAME, APP_SECRET and POSTGRES_PASSWORD"; exit 1
           fi
           grep -q 'in prod.env' refused.txt
+      # A site with an extension that has migrations, as most have: the update check below needs one.
+      - name: Put quire/privacy in the production image
+        run: docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$PWD:/app" -w /app composer:2.10.3@sha256:2cf275428757e5435a667bfc0d038b14520ca02be2b1b70d44a05c8c19e2de48 require 'quire/privacy:^0.6' --no-install --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress
       # Bake reads compose.prod.yaml's variables from the environment, not from an env file.
       - name: Give the build the settings of prod.env
         run: grep -E '^(SERVER_NAME|APP_SECRET|POSTGRES_PASSWORD)=' prod.env >> "${GITHUB_ENV}"
@@ -290,6 +293,50 @@ jobs:
           version=$(sed -n 's/^ *public const int VERSION = \([0-9][0-9]*\);$/\1/p' packages/core/src/Runtime/ServerContract.php)
           test -n "$version"
           docker compose --env-file prod.env exec -T php bin/console quire:about --format=json | jq -e --argjson contract "$version" '.contract == $contract and .health.status == "ok" and .migrations.pending == 0'
+      # An update that brings a new migration of an enabled extension runs it: the image is built
+      # without a database, so its build knows core's migrations only until it's rebuilt for the site.
+      - name: Enable an extension, and give it a new migration as an update would
+        run: |
+          docker compose --env-file prod.env exec -T php bin/console quire:extension:enable quire-privacy --no-interaction
+          cat > packages/privacy/migrations/Version29991231000000.php <<'PHP'
+          <?php
+
+          declare(strict_types=1);
+
+          namespace Quire\Privacy\Migrations;
+
+          use Doctrine\DBAL\Schema\Schema;
+          use Doctrine\Migrations\AbstractMigration;
+
+          final class Version29991231000000 extends AbstractMigration
+          {
+              public function up(Schema $schema): void
+              {
+                  $this->addSql('CREATE TABLE quire.quire_privacy_update_check (id int)');
+              }
+          }
+          PHP
+          chmod 644 packages/privacy/migrations/Version29991231000000.php
+      - name: Build the updated prod image
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          pull: true
+          load: true
+          source: .
+          # On the runtime images of this commit (runtime/), not the published ones
+          files: |
+            compose.yaml
+            compose.prod.yaml
+            .github/runtime.hcl
+          set: |
+            *.cache-from=type=gha,scope=prod-${{ github.ref }}
+            *.cache-from=type=gha,scope=prod-refs/heads/main
+            *.cache-to=type=gha,scope=prod-${{ github.ref }},mode=max
+      - name: Check the update ran the extension's new migration
+        run: |
+          docker compose --env-file prod.env up --wait --no-build
+          docker compose --env-file prod.env exec -T php bin/console quire:about --format=json | jq -e '.health.status == "ok" and .migrations.pending == 0'
+          docker compose --env-file prod.env exec -T php bin/console quire:migrations:list | grep -E 'Version29991231000000 +\| migrated '
       # Behind a reverse proxy (compose.proxy.yaml): plain HTTP on this machine's loopback only, and
       # HTTPS as the proxy says it was.
       - name: Check the site behind a reverse proxy
