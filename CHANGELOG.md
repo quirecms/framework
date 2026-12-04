@@ -4,6 +4,23 @@ Every release of Quire, newest first: what it brings, the security fixes, and wh
 
 <!-- Made from docs/releases/<version>.md by "php .github/feed.php --changelog > CHANGELOG.md": change those files, not this one. A test checks it's up to date. -->
 
+## [0.6.1] - 2026-12-04
+
+0.6.0 with the migrations of a site's enabled extensions run when a production image starts.
+
+### Fixed
+
+- **An update that brings a new migration of an enabled extension runs it.** A production image is built without a database, so its build knows only core's migrations. When a site started on a new image, `quire:migrations:migrate` ran core's migrations and the extensions' new ones were left pending, without an error, until they were run by hand. Now the command notices a build made for other extensions or another theme than the site's: it rebuilds the application, then runs the enabled extensions' migrations in the rebuilt application. If the rebuilt application still doesn't match the site's extensions, the command fails, so a container doesn't start with a migration left out. A dry run says what it didn't look at. See [database](https://github.com/quirecms/framework/blob/v0.6.1/docs/database.md#migrations).
+- **The container that migrates rebuilds the application once.** The skeleton's `frankenphp/docker-entrypoint.sh` no longer runs `quire:app:refresh` after the migrations, since `quire:migrations:migrate` rebuilds when it must. Containers that don't migrate (the worker) still refresh on start.
+
+### Upgrading
+
+A patch release: sites requiring `^0.6` get it with `composer update "quire/*"`. No settings, texts or content changed.
+- Sites run by Quire Server: `quire-server site:update <site> --to=0.6.1`. The server takes the skeleton's new `frankenphp/docker-entrypoint.sh` when the site hasn't changed its own.
+- Other sites: `composer update "quire/*"`, then rebuild the site's image. Copy the skeleton's `frankenphp/docker-entrypoint.sh` over the site's if the site hasn't changed it: it saves one rebuild of the application at each start. A site that keeps its own still gets the fix, which is in `quire:migrations:migrate`.
+- A site updated to 0.6.0 on a production image may have a migration of an enabled extension pending (`bin/console quire:about`, `migrations.pending`), e.g. quire/privacy's. Its first start on 0.6.1 runs it.
+- A site on 0.6.1-rc.1: `composer update "quire/*"`. Nothing changed since rc.1.
+
 ## [0.6.1-rc.1] - 2026-12-04
 
 0.6.0 with the migrations of a site's enabled extensions run when a production image starts. This is a release candidate: try it, don't run production sites on it.
@@ -505,6 +522,7 @@ The first release of Quire, the extensible CMS for PHP, built on Symfony.
 
 Start a site with `composer create-project quire/skeleton my-site` (see docs/docker.md).
 
+[0.6.1]: https://github.com/quirecms/framework/releases/tag/v0.6.1
 [0.6.1-rc.1]: https://github.com/quirecms/framework/releases/tag/v0.6.1-rc.1
 [0.6.0]: https://github.com/quirecms/framework/releases/tag/v0.6.0
 [0.6.0-rc.3]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.3
