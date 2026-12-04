@@ -4,6 +4,20 @@ Every release of Quire, newest first: what it brings, the security fixes, and wh
 
 <!-- Made from docs/releases/<version>.md by "php .github/feed.php --changelog > CHANGELOG.md": change those files, not this one. A test checks it's up to date. -->
 
+## [0.6.0-rc.3] - 2026-12-04
+
+0.6.0-rc.2 with a worker that finishes its job when it's stopped, and `quire:about` reporting the site's own migrations. This is a release candidate: try it, don't run production sites on it.
+
+- **A worker that's stopped finishes its job first.** On `docker compose stop` or `restart`, an update or a deploy, the worker finishes the job it's running, then stops, and takes no other. A job still running after the worker's `stop_grace_period` (30 seconds in the skeleton's `compose.yaml`) is stopped and runs again later. Before, the worker was killed mid-job after 10 seconds. Quire's runtime images now have PHP's `pcntl` extension, which this needs, and each image is checked for the extensions Quire needs before it's signed. See [jobs](https://github.com/quirecms/framework/blob/v0.6.0-rc.3/docs/jobs.md).
+- **`quire:about` reports the site's own migrations** (`migrations.site`, with `executed` and `pending`), apart from Quire's and its extensions'. It's `null` when the app has no DoctrineMigrationsBundle. A server can now tell whether an update ran any migration. The server contract stays at version 2: servers may ignore the new field.
+- Development: PHPUnit 13.4.8, PHPStan's PHPUnit rules 2.1.7 and Rector 2.9.2.
+
+### Upgrading
+
+A third release candidate of 0.6.0, for trying it out before the release: not for sites in production. Sites on 0.5 stay there, since they require `^0.5`.
+- A site on 0.6.0-rc.1 or rc.2: `composer update "quire/*"`. No migrations, settings or texts changed. In the site's `compose.yaml`, give the `worker` service `stop_grace_period: 30s`, as the skeleton's has, and pull or rebuild the site's image on Quire's runtime image, so the worker has `pcntl`. A site run by Quire Server 0.7.2 or later gets both from the server at its next update.
+- To try it on another site that isn't in production, follow 0.6.0-rc.1's steps with `^0.6.0-rc.3`. A new site: `composer create-project quire/skeleton:0.6.0-rc.3`.
+
 ## [0.6.0-rc.2] - 2026-12-01
 
 The same packages as 0.6.0-rc.1, with a stricter check of their screens. This is a release candidate: try it, don't run production sites on it.
@@ -435,6 +449,7 @@ The first release of Quire, the extensible CMS for PHP, built on Symfony.
 
 Start a site with `composer create-project quire/skeleton my-site` (see docs/docker.md).
 
+[0.6.0-rc.3]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.3
 [0.6.0-rc.2]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.2
 [0.6.0-rc.1]: https://github.com/quirecms/framework/releases/tag/v0.6.0-rc.1
 [0.5.1]: https://github.com/quirecms/framework/releases/tag/v0.5.1
