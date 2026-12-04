@@ -42,15 +42,13 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 
 	# Run whatever is pending: the app's own migrations, then those of Quire core and its extensions.
 	# Containers started alongside the one that does (e.g. the worker) set QUIRE_SKIP_MIGRATIONS=1.
+	# The image is built without a database, so its cached app and compiled assets don't include the
+	# enabled extensions and theme yet: Quire's migrate then rebuilds both, and runs the migrations of
+	# the enabled extensions in the rebuilt app. (Development rebuilds by itself.)
 	if [ "${QUIRE_SKIP_MIGRATIONS:-0}" != '1' ]; then
 		php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing --allow-no-migration
 		php bin/console quire:migrations:migrate --no-interaction --allow-no-migration
-	fi
-
-	if [ "$APP_ENV" = 'prod' ]; then
-		# The image is built without a database, so its cached app and compiled assets don't include the
-		# enabled extensions and theme yet. Rebuild both now that the database is reachable.
-		# (Development rebuilds by itself and serves assets as they are.)
+	elif [ "$APP_ENV" = 'prod' ]; then
 		php bin/console quire:app:refresh
 	fi
 
