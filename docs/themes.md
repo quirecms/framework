@@ -22,7 +22,7 @@ Its settings:
 |---------|--------|---------|
 | `theme.quire-theme-default.accent` | `blue`, `green`, `purple`, `orange`, `red`: the color of links and highlights | `blue` |
 | `theme.quire-theme-default.show_dates` | Whether posts show their date. Without dates the home page has no week and no months | `true` |
-| `theme.quire-theme-default.show_credit` | Whether "Runs on Quire" shows at the bottom of every page | `true` |
+| `theme.quire-theme-default.show_credit` | Whether "This site runs on Quire" shows at the bottom of every page | `true` |
 | `theme.quire-theme-default.show_loads_nothing` | Whether the footer says "This site loads nothing from other companies." It shows only while it's true: the policy the site's pages are sent is enforced, every source is the site's own, nothing is reported or hinted to another site, and no template of the theme names another site's address (`quire_loads_only_from_this_site()`). A service visitors are asked about, a font or an image from another site removes it | `true` |
 
 To change more, make a child theme with `"parent": "quire-theme-default"` (see [Writing a theme](#writing-a-theme)), or override single templates in the site's `templates/`. Its stylesheet is built on CSS custom properties, so a few lines restyle it:
@@ -32,7 +32,7 @@ To change more, make a child theme with `"parent": "quire-theme-default"` (see [
 :root { --font-read: Georgia, serif; --measure: 40rem; }
 ```
 
-How a list shows each post is its card, `content/_card.html.twig` (a row: day, title, excerpt). The home page, "All posts" and the 404 page all use it, and the admin shows it alone; it gets `dated`, `with_month` and `in_list` from lists, and must work without them. The layout has a `ribbon` block above the whole site (the preview notice) and takes `minimal: true` from pages that must render when the site can't (no navigation, nothing from the database). A child theme can replace parts of the layout and keep the rest: `header` (the masthead), `brand` inside it (the link home), `footer` (the whole footer), and `footer_base` inside it (copyright and "Runs on Quire"). For a company's own logo and legal line:
+How a list shows each post is its card, `content/_card.html.twig` (a row: day, title, excerpt). The home page, "All posts" and the 404 page all use it, and the admin shows it alone; it gets `dated`, `with_month` and `in_list` from lists, and must work without them. The layout has a `ribbon` block above the whole site (the preview notice) and takes `minimal: true` from pages that must render when the site can't (no navigation, nothing from the database). A child theme can replace parts of the layout and keep the rest: `header` (the masthead), `brand` inside it (the link home), `footer` (the whole footer), and `footer_base` inside it (copyright and "This site runs on Quire"). For a company's own logo and legal line:
 
 ```twig
 {# templates/layout.html.twig of a child theme #}
