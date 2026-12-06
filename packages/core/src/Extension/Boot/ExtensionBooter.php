@@ -14,6 +14,7 @@ use Quire\Extend\ExtenderException;
 use Quire\Extend\ExtenderInterface;
 use Quire\Extend\Head;
 use Quire\Extend\Permissions;
+use Quire\Extend\PublicUrls;
 use Quire\Extend\Routes;
 use Quire\Extend\SetupSteps;
 use Quire\Extend\Views;
@@ -88,6 +89,7 @@ final readonly class ExtensionBooter
         $container->setParameter(SetupSteps::PARAMETER, []);
         $container->setParameter(Actions::PARAMETER, []);
         $container->setParameter(Head::PARAMETER, []);
+        $container->setParameter(PublicUrls::PARAMETER, []);
 
         if (null !== $coreExtendFile) {
             $container->addResource(new FileResource($coreExtendFile));

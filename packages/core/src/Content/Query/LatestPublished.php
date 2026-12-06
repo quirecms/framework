@@ -9,8 +9,8 @@ use Quire\Content\ContentRepository;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Permission\Internal\AsVisitor;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -39,7 +39,7 @@ final readonly class LatestPublished
         private ContentRepository $content,
         private ContentTypeRegistry $types,
         private CacheInterface $cache,
-        private TokenStorageInterface $tokens,
+        private AsVisitor $asVisitor,
         private RequestStack $requests,
     ) {
     }
@@ -62,7 +62,7 @@ final readonly class LatestPublished
         $items = $this->cache->get($key, function (ItemInterface $item) use ($locale): array {
             $item->expiresAfter(self::LIFETIME);
 
-            return $this->asVisitor(function () use ($locale): array {
+            return $this->asVisitor->run(function () use ($locale): array {
                 $types = array_values(array_map(static fn (ContentTypeDefinition $type): string => $type->id, $this->types->withCapability(Capability::LISTABLE)));
 
                 return [] === $types ? [] : $this->content->query(...$types)->published()->locale($locale)->latest()->limit(self::KEPT)->get();
@@ -75,26 +75,5 @@ final readonly class LatestPublished
     public function forget(): void
     {
         $this->cache->delete(self::CACHE_KEY.'.version');
-    }
-
-    /**
-     * Runs the query with nobody signed in, then puts the request's user back.
-     *
-     * @template T
-     *
-     * @param \Closure(): T $query
-     *
-     * @return T
-     */
-    private function asVisitor(\Closure $query): mixed
-    {
-        $token = $this->tokens->getToken();
-        $this->tokens->setToken(null);
-
-        try {
-            return $query();
-        } finally {
-            $this->tokens->setToken($token);
-        }
     }
 }

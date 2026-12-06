@@ -22,6 +22,7 @@ use Quire\Extend\ContentChecks;
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\Head;
 use Quire\Extend\Permissions;
+use Quire\Extend\PublicUrls;
 use Quire\Extend\Storage;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\Boot\ExtensionBooter;
@@ -41,6 +42,7 @@ use Quire\Head\HeadContributorInterface;
 use Quire\Jobs\Job;
 use Quire\Permission\Internal\ContentAbilities;
 use Quire\Permission\Internal\PermissionsPass;
+use Quire\PublicUrl\PublicUrlProviderInterface;
 use Quire\Routing\ExtensionRouteLoader;
 use Quire\Settings\SettingValidatorInterface;
 use Quire\Setup\Internal\SetupStepsPass;
@@ -378,6 +380,8 @@ final class QuireBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ActionInterface::class)->addTag(Actions::TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);
+        // Public URL providers too; only those Extend\PublicUrls registered are asked.
+        $builder->registerForAutoconfiguration(PublicUrlProviderInterface::class)->addTag(PublicUrls::TAG);
         // Sources from core's own parts only (see Csp\Internal\CspSourcesPass).
         $builder->registerForAutoconfiguration(FirstPartySourcesInterface::class)->addTag(FirstPartySourcesInterface::TAG);
 

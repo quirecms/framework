@@ -12,6 +12,7 @@ use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\PinnedState;
 use Quire\Health\HealthCheckInterface;
+use Quire\Routing\ShadowedRoutes;
 use Quire\Settings\Settings;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Theme\Themes;
@@ -67,6 +68,7 @@ final readonly class SiteReport
         private string $siteUri,
         private InstalledDisks $disks,
         private PinnedState $pinnedState,
+        private ShadowedRoutes $shadowedRoutes,
         #[Autowire(param: Themes::PINNED_PARAMETER)]
         private bool $pinned = false,
         /** @var list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}> */
@@ -205,6 +207,18 @@ final readonly class SiteReport
             }
         } catch (\Throwable $e) {
             $warnings[] = \sprintf('Whether the site lost what it ran pinned couldn\'t be checked (%s).', $e::class);
+        }
+
+        if ('' === $this->siteUri) {
+            $warnings[] = 'The site\'s address isn\'t set (DEFAULT_URI, "framework.router.default_uri"), so canonical URLs name whatever host a visitor used, and a sitemap (quire/seo) isn\'t served. Set it to the address the site is found at, e.g. "https://example.com".';
+        }
+
+        try {
+            foreach ($this->shadowedRoutes->paths() as $path) {
+                $warnings[] = \sprintf('The file public%1$s is served instead of the page at %1$s that Quire or an extension makes. Delete it, unless it\'s meant to replace that page.', $path);
+            }
+        } catch (\Throwable $e) {
+            $warnings[] = \sprintf('Whether files in public/ hide pages couldn\'t be checked (%s).', $e::class);
         }
 
         foreach ($this->translations as $artifact) {
