@@ -736,7 +736,10 @@ final readonly class Backups
      */
     private function dumpArguments(): array
     {
-        return ['--format=custom', '--schema='.DatabaseSchema::NAME, '--no-password', '--lock-wait-timeout=60000'];
+        // The job queue's rows are left out, its table kept: a restore brings back the site's state, not
+        // what was about to happen. Its jobs would run again (an email sent twice, its links with it), and
+        // emails waiting to go out hold their links in plain text.
+        return ['--format=custom', '--schema='.DatabaseSchema::NAME, '--exclude-table-data='.DatabaseSchema::NAME.'.job', '--no-password', '--lock-wait-timeout=60000'];
     }
 
     private function assertSchemaExists(): void
