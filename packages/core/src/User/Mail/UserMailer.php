@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 namespace Quire\User\Mail;
 
+use Quire\Http\SiteAddress;
 use Quire\Settings\Settings;
 use Quire\Translation\Labels;
 use Quire\User\AccountSettings;
 use Quire\User\User;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Routing\RequestContext;
-use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -42,12 +37,9 @@ final readonly class UserMailer
 
     public function __construct(
         private Settings $settings,
-        private RouterInterface $router,
-        private RequestStack $requests,
+        private SiteAddress $address,
         private TranslatorInterface $translator,
         private Labels $labels,
-        #[Autowire(param: 'router.request_context.base_url')]
-        private string $siteUri,
         private ?MailerInterface $mailer = null,
     ) {
     }
@@ -168,21 +160,6 @@ final readonly class UserMailer
      */
     private function link(string $route, array $parameters = []): string
     {
-        $request = $this->requests->getMainRequest();
-
-        $context = match (true) {
-            '' !== $this->siteUri => RequestContext::fromUri($this->siteUri),
-            $request instanceof Request && [] !== Request::getTrustedHosts() => new RequestContext()->fromRequest($request),
-            default => throw new \LogicException('Emails link to the site, so set its address with "framework.router.default_uri" (DEFAULT_URI in .env), or trust only its hosts with "framework.trusted_hosts".'),
-        };
-
-        $previous = $this->router->getContext();
-        $this->router->setContext($context);
-
-        try {
-            return $this->router->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_URL);
-        } finally {
-            $this->router->setContext($previous);
-        }
+        return $this->address->generateLink($route, $parameters);
     }
 }
