@@ -274,7 +274,7 @@ final class DefaultThemeTest extends ExtensionTestCase
 
         self::assertSelectorExists('body.qd-accent-green');
         self::assertSelectorNotExists('main time');
-        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Runs on Quire');
+        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'This site runs on Quire');
 
         $this->setSetting('theme.quire-theme-default.show_credit', false);
         $this->client->request('GET', '/blog/hello-world');
@@ -308,7 +308,7 @@ final class DefaultThemeTest extends ExtensionTestCase
         self::assertSelectorTextSame('.skip-link', 'Zum Inhalt springen');
         self::assertSelectorTextSame('main .qd-kicker time', '4. März 2025');
         self::assertSelectorTextContains('nav.qd-crumbs', 'März 2025');
-        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Betrieben mit Quire');
+        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Diese Website läuft mit Quire');
         self::assertSame('de', $post->locale);
     }
 
@@ -321,7 +321,7 @@ final class DefaultThemeTest extends ExtensionTestCase
 
         self::assertSelectorExists('html[lang=mk]');
         self::assertSelectorTextSame('.skip-link', 'Прескокни до содржината');
-        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Работи на Quire');
+        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Овој сајт работи на Quire');
         self::assertSame([], $crawler->filter('bdi[lang=en]')->each(static fn (Crawler $b): string => $b->text()), 'No text of the page falls back to English.');
 
         $crawler = $this->client->request('GET', '/login');
@@ -354,7 +354,7 @@ final class DefaultThemeTest extends ExtensionTestCase
         // the layout; the fallback must read right), and a composed line is one message, never two pieces
         $crawler = $this->client->request('GET', '/');
         self::assertSame('Nothing here yet.', $crawler->filter('main h1 bdi[lang=en]')->text(), 'Its full stop stays where English puts it.');
-        self::assertSame('Runs on Quire', $crawler->filter('.qd-site-footer .qd-runs bdi[lang=en]')->text(), 'One isolated message, not "Quire Runs on".');
+        self::assertSame('This site runs on Quire', $crawler->filter('.qd-site-footer .qd-runs bdi[lang=en]')->text(), 'One isolated message, not "Quire This site runs on".');
     }
 
     public function testATranslatedTextIsntMarked(): void
@@ -364,7 +364,7 @@ final class DefaultThemeTest extends ExtensionTestCase
         $crawler = $this->client->request('GET', '/');
 
         self::assertCount(0, $crawler->filter('.qd-site-footer .qd-runs bdi'), 'German has its translation.');
-        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Betrieben mit Quire');
+        self::assertSelectorTextContains('.qd-site-footer .qd-runs', 'Diese Website läuft mit Quire');
 
         $this->setSetting('site.locale', 'en');
         self::assertCount(0, $this->client->request('GET', '/')->filter('bdi[lang]'), 'Nor is English, the language of the code.');

@@ -7,7 +7,7 @@
     read from the database.
     Blocks: title, fonts (the preloaded fonts), head, ribbon (above the whole site, e.g. the preview notice), header (the masthead
     whole), brand (the link home in it: monogram, name, description), content, footer (the site's footer
-    whole), footer_base (its last line: copyright and "Runs on Quire"). A child theme replaces one of them
+    whole), footer_base (its last line: copyright and "This site runs on Quire"). A child theme replaces one of them
     and keeps the rest; {{ parent() }} keeps the parent's part. Variables a block sets stay in it: what
     several share (navigation) is set before them.
     Slots: head, body_start, header.nav, sidebar, footer, body_end
@@ -106,7 +106,7 @@
         <div class="qd-container qd-base">
             {% block footer_base %}
             <p>© {{ quire_now()|date('Y') }} {{ site.title }}</p>
-            {% if theme.settings.show_credit ?? true %}<p class="qd-runs">{{ 'Runs on {quire}'|quire_trans_html({quire: identity.credit()}, domain) }}</p>{% endif %}
+            {% if theme.settings.show_credit ?? true %}<p class="qd-runs">{{ 'This site runs on {quire}'|quire_trans_html({quire: identity.credit()}, domain) }}</p>{% endif %}
             {% endblock %}
         </div>
     </footer>
