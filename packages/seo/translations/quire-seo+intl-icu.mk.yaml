@@ -1,0 +1,4 @@
+# quire/seo
+"Rules for search engines (robots.txt)": "Правила за пребарувачи (robots.txt)"
+"Empty: every search engine may see every page. Otherwise groups of \"User-agent:\" lines with \"Allow:\" and \"Disallow:\" rules, e.g. \"User-agent: *\" then \"Disallow: /drafts/\". The sitemap's line is added for you.": "Празно: секој пребарувач може да ја види секоја страница. Инаку, групи од редови „User-agent:“ со правила „Allow:“ и „Disallow:“, на пр. „User-agent: *“, па „Disallow: /drafts/“. Редот за мапата на сајтот се додава автоматски."
+settings.group.quire-seo: 'Пребарување и споделување'

@@ -12,6 +12,7 @@ use Quire\Content\ContentWriter;
 use Quire\Content\Event\ContentViewing;
 use Quire\Content\Permalink\Redirects;
 use Quire\Content\Status;
+use Quire\Http\SiteAddress;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
 use Quire\Testing\Database\QueryLog;
@@ -59,7 +60,7 @@ final class PermalinksTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Hello world');
         self::assertSelectorTextSame('article em', 'first');
-        self::assertSelectorExists('link[rel=canonical][href="http://localhost/blog/hello-world"]');
+        self::assertSelectorExists(\sprintf('link[rel=canonical][href="%s/blog/hello-world"]', self::getContainer()->get(SiteAddress::class)->configured()));
         self::assertCount(2, $queries, "One query for the settings, one for the item:\n".implode("\n", $queries));
     }
 

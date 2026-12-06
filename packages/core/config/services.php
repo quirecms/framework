@@ -60,6 +60,8 @@ return static function (ContainerConfigurator $container): void {
             '../src/Health/HealthStatus.php',
             // A page's head tags, made per page.
             '../src/Head/Head.php',
+            // A public page, as providers list it.
+            '../src/PublicUrl/PublicUrl.php',
             // Values, not services.
             '../src/Csp/{Policy,PolicyKind}.php',
             '../src/Theme/{ThemeProblem,TemplateUrls}.php',

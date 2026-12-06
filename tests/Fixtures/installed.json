@@ -75,6 +75,32 @@
             }
         },
         {
+            "name": "quire/seo",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "../../packages/seo",
+            "description": "Search and sharing for Quire",
+            "extra": {
+                "quire": {
+                    "title": "Search and sharing",
+                    "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-pages",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "extensions/pages",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-pages"
+                }
+            }
+        },
+        {
             "name": "quire/fixture-hello",
             "version": "1.0.0.0",
             "pretty_version": "1.0.0",

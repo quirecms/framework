@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
 use Quire\Content\Status;
+use Quire\Http\SiteAddress;
 use Quire\Theme\Event\SeoTagsBuilding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -84,6 +85,25 @@ final class SeoTest extends WebTestCase
         $names = $crawler->filter('head meta[name], head meta[property]')->each(static fn ($meta): string => (string) ($meta->attr('name') ?? $meta->attr('property')));
         self::assertCount(\count(array_unique($names)), $names, 'No tag twice: '.implode(', ', $names));
         self::assertSame('google-site-verification', array_last($names), 'Contributors with the default priority come after Quire\'s own tags.');
+    }
+
+    /**
+     * The canonical URL and the share URL name the site's configured address (DEFAULT_URI),
+     * whatever host the page was reached by, so another name of the site (a server's own, www) points
+     * search engines to the main one.
+     */
+    public function testTheCanonicalUrlNamesTheSitesAddressWhateverTheHost(): void
+    {
+        $this->publish('Hello world');
+
+        $site = self::getContainer()->get(SiteAddress::class)->configured();
+        self::assertNotNull($site);
+        self::assertStringNotContainsString('sslip.io', $site);
+
+        $crawler = $this->client->request('GET', '/blog/hello-world', server: ['HTTP_HOST' => 'jane.203-0-113-7.sslip.io']);
+
+        self::assertSame($site.'/blog/hello-world', $crawler->filter('head link[rel=canonical]')->attr('href'));
+        self::assertSame($site.'/blog/hello-world', $crawler->filter('head meta[property="og:url"]')->attr('content'));
     }
 
     public function testTheOldNameStillPrintsTheHead(): void

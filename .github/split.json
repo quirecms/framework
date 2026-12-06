@@ -3,6 +3,7 @@
     {"path": "packages/analytics", "repository": "quirecms/analytics"},
     {"path": "packages/core", "repository": "quirecms/core"},
     {"path": "packages/privacy", "repository": "quirecms/privacy"},
+    {"path": "packages/seo", "repository": "quirecms/seo"},
     {"path": "packages/testing", "repository": "quirecms/testing"},
     {"path": "packages/theme-default", "repository": "quirecms/theme-default"},
     {"path": "skeleton", "repository": "quirecms/skeleton", "build": ".github/skeleton.sh"}

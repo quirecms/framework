@@ -12,6 +12,7 @@ use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Routing\ShadowedRoutes;
 use Quire\Runtime\ServerContract;
 use Quire\Runtime\SiteReport;
 use Quire\Storage\Internal\DiskFactory;
@@ -128,6 +129,27 @@ final class AboutCommandTest extends KernelTestCase
         self::assertSame(ServerContract::VERSION, $report['contract'], 'What a server relies on is there: e.g. that it can invite the first admin.');
         self::assertSame(['The storage disks couldn\'t be checked (Quire\Extension\Exception\ExtensionStateException): run "bin/console quire:storage:list" to see them.'], $report['warnings']);
         self::assertNull($report['storage'], 'Not known: a tool treats it as such, not as no disks.');
+    }
+
+    /**
+     * A file in public/ is served before Quire sees the request: one at a page's path (a robots.txt left
+     * from before) replaces that page, which the report says.
+     */
+    public function testTheReportSaysWhenAFileInPublicHidesAPage(): void
+    {
+        $directory = sys_get_temp_dir().'/quire-public-'.bin2hex(random_bytes(4));
+        mkdir($directory);
+        touch($directory.'/login');
+
+        try {
+            $container = self::getContainer();
+            $container->set(ShadowedRoutes::class, new ShadowedRoutes($container->get('router'), $directory));
+
+            self::assertSame(['The file public/login is served instead of the page at /login that Quire or an extension makes. Delete it, unless it\'s meant to replace that page.'], $container->get(SiteReport::class)->report()['warnings']);
+        } finally {
+            unlink($directory.'/login');
+            rmdir($directory);
+        }
     }
 
     public function testTheReportSaysWhereTheStoredFilesAre(): void

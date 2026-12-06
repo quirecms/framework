@@ -1,0 +1,47 @@
+{
+    "name": "quire/seo",
+    "type": "quire-extension",
+    "description": "Search and sharing for Quire: a live sitemap of the pages anyone may see, and robots.txt.",
+    "keywords": ["quire", "cms", "seo", "sitemap", "robots.txt"],
+    "homepage": "https://quirecms.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "YorvoLabs",
+            "homepage": "https://quirecms.com"
+        }
+    ],
+    "support": {
+        "email": "hello@quirecms.com",
+        "issues": "https://github.com/quirecms/framework/issues",
+        "security": "https://github.com/quirecms/framework/security/policy"
+    },
+    "require": {
+        "php": ">=8.5",
+        "quire/core": "^0.6"
+    },
+    "require-dev": {
+        "quire/testing": "^0.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quire\\Seo\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quire\\Seo\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "quire": {
+            "title": "Search and sharing",
+            "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
+        },
+        "branch-alias": {
+            "dev-main": "0.6.x-dev"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

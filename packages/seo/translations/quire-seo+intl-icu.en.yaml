@@ -1,0 +1,5 @@
+# quire/seo
+"Rules for search engines (robots.txt)": "Rules for search engines (robots.txt)"
+"Empty: every search engine may see every page. Otherwise groups of \"User-agent:\" lines with \"Allow:\" and \"Disallow:\" rules, e.g. \"User-agent: *\" then \"Disallow: /drafts/\". The sitemap's line is added for you.": "Empty: every search engine may see every page. Otherwise groups of \"User-agent:\" lines with \"Allow:\" and \"Disallow:\" rules, e.g. \"User-agent: *\" then \"Disallow: /drafts/\". The sitemap's line is added for you."
+# The title of this extension's group of settings in the admin
+settings.group.quire-seo: 'Search and sharing'

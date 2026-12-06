@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9aef8c51f5ec56c8c90bd337ccb60a90",
+    "content-hash": "b754e93717165c3e2d08dc3f4f7e52a3",
     "packages": [
         {
             "name": "composer/semver",
@@ -2157,7 +2157,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "37262d4144b0f1ec8326441e6e3b4043a14af215"
+                "reference": "e5b3732c716a1492666595daedb57de2d96cac4e"
             },
             "require": {
                 "php": ">=8.5",
@@ -2246,7 +2246,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "c62e68f0c5ca110f43dc396d5da44c0e5c385e32"
+                "reference": "6b7b9aeb555d35f63a17a255e8e5f78aaf8401c9"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2345,12 +2345,74 @@
             }
         },
         {
+            "name": "quire/seo",
+            "version": "0.6.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "packages/seo",
+                "reference": "f6a14a809b2c937f2a0a05d84758b6806f0df781"
+            },
+            "require": {
+                "php": ">=8.5",
+                "quire/core": "^0.6"
+            },
+            "require-dev": {
+                "quire/testing": "^0.6"
+            },
+            "type": "quire-extension",
+            "extra": {
+                "quire": {
+                    "title": "Search and sharing",
+                    "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
+                },
+                "branch-alias": {
+                    "dev-main": "0.6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Quire\\Seo\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Quire\\Seo\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "YorvoLabs",
+                    "homepage": "https://quirecms.com"
+                }
+            ],
+            "description": "Search and sharing for Quire: a live sitemap of the pages anyone may see, and robots.txt.",
+            "homepage": "https://quirecms.com",
+            "keywords": [
+                "cms",
+                "quire",
+                "robots.txt",
+                "seo",
+                "sitemap"
+            ],
+            "support": {
+                "email": "hello@quirecms.com",
+                "issues": "https://github.com/quirecms/framework/issues",
+                "security": "https://github.com/quirecms/framework/security/policy"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "quire/theme-default",
             "version": "0.6.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "e39a6c62e75c674d9ef49181d41d067dd6409dac"
+                "reference": "7ce6e5ec1e52c3ceb383900f7fd4961888aca7f1"
             },
             "require": {
                 "php": ">=8.5",
@@ -9145,7 +9207,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "b1839448df3426a09cdb7ab3e5e327da96796095"
+                "reference": "fb2f66182b9515fd62fc1f8518669c3bb1ef8866"
             },
             "require": {
                 "php": ">=8.5",
@@ -9212,7 +9274,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "4470727dc18ff33ad5120a3943327a02de1b8353"
+                "reference": "5753ea2dbbfdb0dde9c9fcbc2b9e277aa0a9362d"
             },
             "require": {
                 "php": ">=8.5",
@@ -9275,7 +9337,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "6773418448fd2457646255d1dbcab6e9021a7a8c"
+                "reference": "7d021ce2524dd49bcb864fb1f539a72638f05ff1"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",
