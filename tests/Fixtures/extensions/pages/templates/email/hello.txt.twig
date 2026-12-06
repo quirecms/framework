@@ -1,0 +1,7 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello {name},'|trans({ name: recipient.name }, 'quire') }}
+
+{{ message }}
+
+{{ url }}{% endblock %}

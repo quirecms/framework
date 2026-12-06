@@ -2,6 +2,8 @@
 
 A backup holds a whole site: everything in PostgreSQL's `quire` schema (see [database](database.md)), i.e. content, revisions, settings, redirects, which extensions are enabled, the data of every extension and the migration history, and the uploaded files on [storage disks](storage.md).
 
+It holds the site's state, not what was about to happen: the [job queue](jobs.md)'s rows (`quire.job`) are left out, its table kept. Restoring a backup therefore never sends an email a second time or repeats a job, and emails waiting to go out, with their links, aren't copied into backups. Jobs waiting when a backup is restored are dropped with the data they belonged to.
+
 ## Making a backup
 
 ```bash

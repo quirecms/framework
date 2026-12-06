@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Quire\Tests\User;
+namespace Quire\Tests\Mail;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Quire\User\Mail\MailSetup;
+use Quire\Mail\Internal\Transports;
 
 /**
  * Whether the site's mail transport sends, from its parsed scheme: never by showing or matching the DSN.
  */
-final class MailSetupTest extends TestCase
+final class TransportsTest extends TestCase
 {
     /**
      * @return iterable<string, array{string, bool}>
@@ -30,6 +30,6 @@ final class MailSetupTest extends TestCase
     #[DataProvider('transports')]
     public function testWhetherATransportSends(string $dsn, bool $sends): void
     {
-        self::assertSame($sends, MailSetup::sends($dsn));
+        self::assertSame($sends, Transports::sends($dsn));
     }
 }

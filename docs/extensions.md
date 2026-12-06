@@ -1105,6 +1105,10 @@ A language package (Composer type `quire-translation`) is data: one language of 
 - it names a domain of another package;
 - another language package translates the same package into the same language.
 
+### Sending email
+
+Send email with `Quire\Mail\Mailer` and a `Quire\Mail\Mail`: one recipient, templates in your namespace (an `.html.twig` and a `.txt.twig`), a translated subject. Every email comes from the site's sender and is rendered when you send it, in its language; `send()` throws `MailNotConfiguredException` when the site sends no email. Emails to addresses visitors type follow [the rules for emails that go to visitors](mail.md#rules-for-emails-that-go-to-visitors). See [mail](mail.md).
+
 ### Reading the time
 
 Read the current time from `Psr\Clock\ClockInterface`, injected, rather than `new \DateTimeImmutable()`, `time()` or the database's `now()`; in templates, `quire_now()` rather than `"now"`:

@@ -1012,6 +1012,7 @@
 "the site's title and noreply@ its domain": "the site's title and noreply@ its domain"
 "Change it in the settings": "Change it in the settings"
 "The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown.": "The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown."
+"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\".": "{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\"."
 "Send me a test e-mail": "Send me a test e-mail"
 "To {email}, only.": "To {email}, only."
 "Confirm your e-mail address to send yourself a test e-mail.": "Confirm your e-mail address to send yourself a test e-mail."

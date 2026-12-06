@@ -35,6 +35,8 @@ final class NamesThroughLabelsTest extends TestCase
         // An installed extension's own texts, by its ID: its group's name, its actions' descriptions
         'packages/admin/src/Site/SettingsForm.php' => ['$this->installed->has($group) ? $group : \'quire-admin\''],
         'packages/admin/src/Audit/AuditEntries.php' => ['$domain'],
+        // An email's subject, in the domain the code that sends it names (Mail::subject())
+        'packages/core/src/Mail/Internal/Postman.php' => ['$mail->domain'],
     ];
 
     /** A Twig translation whose domain is neither a literal, the template's `domain`, nor quire_domain(owner) */

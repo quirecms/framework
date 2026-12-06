@@ -62,6 +62,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Head/Head.php',
             // A public page, as providers list it.
             '../src/PublicUrl/PublicUrl.php',
+            '../src/Mail/{Mail,MailNotConfiguredException,MailSettings}.php',
             // Values, not services.
             '../src/Csp/{Policy,PolicyKind}.php',
             '../src/Theme/{ThemeProblem,TemplateUrls}.php',
@@ -104,7 +105,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Audit/Job/PruneAuditLog.php',
             '../src/Action/{ActionDefinition,Arguments,CommandLine,Parameter,ParameterType}.php',
             '../src/Action/Exception/',
-            '../src/Jobs/{Job,JobReport,ScheduledTask}.php',
+            '../src/Jobs/{Job,JobReport,PruneFailedJobs,ScheduledTask}.php',
             '../src/Storage/Exception/',
             '../src/Content/Query/{ContentPage,ContentQuery}.php',
             '../src/Content/Query/Exception/',

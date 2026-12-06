@@ -110,13 +110,14 @@ Values use the same format as `quire:settings:set`. A setting fixed by an enviro
 | `quire.auth.registration` | bool | `false` | Whether visitors can create an account, as members (see [users](users.md#registration-and-password-reset)) |
 | `quire.auth.email_verification` | bool | `false` | Whether people who register confirm their email before they can sign in |
 | `quire.auth.password_reset` | bool | `false` | Whether users who forgot their password can choose a new one through an emailed link |
-| `quire.mail.from` | string | (empty) | Who emails come from, e.g. `News <news@example.com>`; empty for the site title and `noreply@` the site's domain |
+| `quire.mail.from` | string | (empty) | Who every email comes from, extensions' too (see [mail](mail.md)), e.g. `News <news@example.com>`; empty for the site title and `noreply@` the site's domain |
 | `quire.permissions.grants` | json | `[]` | Abilities granted to or revoked from roles, on top of the defaults. Change them with `quire:permissions:grant` and `revoke` (see [permissions](permissions.md)). |
 | `quire.permissions.roles` | json | `[]` | Roles the site added, by name, with their labels. Change them with `quire:permissions:create-role` and `delete-role` (see [permissions](permissions.md#roles)). |
 | `theme.active` | string | `quire-theme-default` | The site's theme. Change it with `quire:theme:use` (see [themes](themes.md)). |
 | `quire.content.revisions_keep` | int | `50` | How many revisions to keep per content item. Older ones are deleted when a new one is saved. `0` keeps all. |
 | `quire.storage.gc_grace_days` | int | `1` | For how many days the daily clean-up keeps stored files nothing uses (see [storage](storage.md#cleaning-up)) |
 | `quire.audit.retention_days` | int | `365` | For how many days the [audit log](audit.md) keeps entries; `0` keeps them forever |
+| `quire.jobs.failed_retention_days` | int | `7` | For how many days [jobs](jobs.md) that failed after their retries, e.g. emails that couldn't be sent, are kept; at least `1` |
 | `quire.content.changes_need_approval` | bool | `false` | Whether [pending revisions](content.md#pending-revisions) must be approved by a reviewer before they're published |
 
 Extensions and themes document their own settings. Templates can read the settings marked as exposed, among them `site.title`, `site.description` and `site.locale` (through the `site` variable) and every theme setting.

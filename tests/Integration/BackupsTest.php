@@ -11,6 +11,7 @@ use Quire\Backup\BackupContents;
 use Quire\Backup\BackupLog;
 use Quire\Backup\BackupRun;
 use Quire\Backup\Backups;
+use Quire\Backup\Internal\PostgresTools;
 use Quire\Backup\Internal\RestoreChecks;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
@@ -125,6 +126,31 @@ final class BackupsTest extends WebTestCase
             self::getContainer()->get(Backups::class)->inspect($file)->tables,
             'Quire\'s and the fixture extension\'s tables only, not the application\'s.',
         );
+    }
+
+    public function testARestoreBringsBackNoJobsSoNoEmailGoesOutAgain(): void
+    {
+        $this->clientForNewDatabase('jobs');
+        self::getContainer()->set(AppRebuilderInterface::class, new RecordingAppRebuilder());
+        $connection = self::getContainer()->get(Connection::class);
+        // A reset link waiting to go out, and one that failed after its retries.
+        foreach (['default' => 'waiting https://example.test/reset/abc', 'failed' => 'failed https://example.test/reset/def'] as $queue => $body) {
+            $connection->executeStatement('INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES (?, ?, ?, now(), now())', [$body, '[]', $queue]);
+        }
+
+        $file = $this->backupWith('In the backup');
+        new \PharData($file)->extractTo($this->directory.'/extracted', 'database.dump');
+        $contents = self::getContainer()->get(PostgresTools::class)->run('pg_restore', ['--list', $this->directory.'/extracted/database.dump']);
+        unlink($this->directory.'/extracted/database.dump');
+        rmdir($this->directory.'/extracted');
+        self::assertMatchesRegularExpression('/ TABLE quire job /', $contents, 'The queue\'s table is in the backup');
+        self::assertDoesNotMatchRegularExpression('/ TABLE DATA quire job /', $contents, 'but not its rows: links waiting to go out aren\'t in backups.');
+        self::assertMatchesRegularExpression('/ TABLE DATA quire content /', $contents);
+
+        $this->console('quire:restore', ['file' => $file, '--force' => true]);
+
+        self::assertSame(['In the backup'], $this->titles());
+        self::assertEquals(0, $connection->fetchOne('SELECT count(*) FROM quire.job'), 'Nothing the backup was made with runs again: the queue is there, empty.');
     }
 
     public function testRestoringIsRefusedWhenTheApplicationDependsOnQuiresTables(): void

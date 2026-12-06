@@ -18,6 +18,8 @@ docker compose exec php bin/console quire:jobs:status
   bin/console messenger:failed:retry --transport=quire_failed
   ```
 
+  A failed job holds what it was given, e.g. an email with its links, so failed jobs are kept for `quire.jobs.failed_retention_days` days (default 7), then deleted. The admin's Setup page counts the emails among them, without showing them.
+
 - **Emails are jobs.** Emails Quire sends, e.g. to reset a password, are sent by the worker, and retried when the mail server is unavailable (`config/packages/messenger.yaml`).
 - **A worker that's stopped finishes its job first.** On `docker compose stop` or `restart`, an update, or a deploy, the worker finishes the job it's running, then stops (PHP's `pcntl` extension, in Quire's runtime images, lets it handle the signal). A job still running after the worker's `stop_grace_period` (30 seconds, in `compose.yaml`) is stopped, and runs again later: make jobs that may take longer safe to run twice, or raise it.
 - **Workers restart themselves when extensions change.** A worker checks every 15 seconds whether the enabled extensions or the theme changed, e.g. on another server. When they did, it rebuilds the application and stops, and Docker starts it again with the new extensions' code.
@@ -33,6 +35,7 @@ Core and extensions declare tasks that run on a schedule:
 | `quire.publish-due` | Every minute | Publishes scheduled items whose date has passed, so what extensions do on publishing (feeds, notifications, …) happens. Visitors see the items at their date anyway. |
 | `quire.collect-garbage` | Daily at 03:30 | Deletes stored files that nothing has used for `quire.storage.gc_grace_days` days (default 1), like [`quire:storage:gc`](storage.md#cleaning-up) |
 | `quire.prune-audit-log` | Daily at 03:45 | Deletes [audit log](audit.md) entries older than `quire.audit.retention_days` days (default 365) |
+| `quire.prune-failed-jobs` | Daily at 03:50 | Deletes jobs that failed after their retries once they're older than `quire.jobs.failed_retention_days` days (default 7, at least 1) |
 | `quire.recheck-content` | Daily at 04:15 | Runs the [content checks](content.md#checks-before-publishing) on every item again and stores what they find, e.g. for links to pages that went away |
 
 Workers dispatch them: every worker checks the schedule every 15 seconds, and each occurrence runs **once**, however many workers and servers there are. That needs no lock and no shared cache: each task has a row in `quire.job_schedule`, and the worker that moves it forward runs the occurrence, in the same transaction. When no worker ran at the time, e.g. during a deployment, the most recent missed occurrence runs when one starts again, and older ones are skipped. A task appearing for the first time, e.g. from a newly enabled extension, starts with its next occurrence.

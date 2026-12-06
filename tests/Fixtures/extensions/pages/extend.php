@@ -10,6 +10,7 @@ use Quire\Fixtures\Pages\PageUrls;
 /*
  * A test extension for what lists the site's public pages: a provider of its own pages (with paths that
  * aren't valid among them), one that fails, and a type whose visibility rule depends on who's signed in.
+ * And an email of its own, for the mail API: @fixture_pages/email/hello.
  */
 return [
     new Extend\Services()
@@ -23,6 +24,9 @@ return [
 
     new Extend\Query()
         ->visibility(HideMembersNotices::class, types: ['notice']),
+
+    new Extend\Views()
+        ->namespace('fixture_pages', __DIR__.'/templates'),
 
     new Extend\PublicUrls()
         ->provider('fixture-pages', PageUrls::class)

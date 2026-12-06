@@ -1,5 +1,7 @@
-{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
+{% extends 'email/layout.txt.twig' %}
 
-{{ 'This is the test e-mail you asked for: the site can send e-mails.'|trans({}, 'quire') }}
+{% block body %}{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
 
-{{ site.title|raw }}: {{ home_url|raw }}
+{{ 'This is the test e-mail you asked for: the site can send e-mails.'|trans({}, 'quire') }}{% endblock %}
+
+{% block signature %}{{ site.title|raw }}: {{ home_url|raw }}{% endblock %}

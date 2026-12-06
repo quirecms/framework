@@ -413,7 +413,7 @@ The variables are listed at the top of Quire's template.
 
 Each account page puts everything it shows in the block `account`, with `account_heading` (its heading and intro, `.account-intro`) inside: a theme frames the block and keeps all of it, the form, its checks and the show-password script, as the default theme does with its card (`{% block content %}…{{ block('account') }}…{% endblock %}` in a template that extends `@Quire/security/login.html.twig`). Other classes the pages print: `.form-password` (a password field with its Show), `.form-summary` (the fields to fix, each a link), `.form-ok`, `.account-links`, `.account-actions` with `.account-action` and `.account-action--main`, and `.email` (an address or username in a sentence).
 
-The account pages work the same way, with the same classes plus `form-hint`, and can be replaced the same way: `security/register.html.twig`, `forgot_password.html.twig`, `reset_password.html.twig`, `resend_verification.html.twig`, `check_inbox.html.twig` and `link_expired.html.twig`. Each form posts its `_csrf_token` (`csrf_token('register')`, `'forgot_password'`, `'reset_password'`, `'resend_verification'`) and its fields, as Quire's templates show. So do the emails, in `templates/email/`: `layout.html.twig`, and an `.html.twig` and a `.txt.twig` for each of `verify_email`, `password_reset` and `account_exists`. Style emails inline: email clients ignore most CSS.
+The account pages work the same way, with the same classes plus `form-hint`, and can be replaced the same way: `security/register.html.twig`, `forgot_password.html.twig`, `reset_password.html.twig`, `resend_verification.html.twig`, `check_inbox.html.twig` and `link_expired.html.twig`. Each form posts its `_csrf_token` (`csrf_token('register')`, `'forgot_password'`, `'reset_password'`, `'resend_verification'`) and its fields, as Quire's templates show. So do the emails (see [Emails](#emails)).
 
 ## Languages
 
@@ -456,6 +456,25 @@ A layout prints the page's `<title>` itself (the `title` block) and leaves the o
 Pages without an image of their own share the site's: the setting `site.share_image`, a URL or a path on the site (1200 × 630 pixels works everywhere).
 
 To show how an item will look in search results and when shared before it's published, e.g. in an admin interface, `Quire\Theme\ContentPreviews` gives its tags without a page (`seo()`), and its card as the theme draws it, alone (`card()`), or as a page of its own with the theme's stylesheets and no scripts, for a sandboxed iframe (`cardDocument()`).
+
+## Emails
+
+Every email the site sends, core's and extensions', is wrapped in two layouts a theme or site can replace in its `templates/`, so restyling them restyles every email ([mail](mail.md)):
+
+| Layout | Blocks | What it is |
+|--------|--------|------------|
+| `email/layout.html.twig` | `body` | The HTML part: a full HTML document around the email's body. Quire's is a white card with the site's title. Style it inline: email clients ignore most CSS, and the [Content-Security-Policy](#content-security-policy) doesn't apply to emails. |
+| `email/layout.txt.twig` | `body`, `signature` | The text part: the body, a blank line, then the signature (the site's title). Text isn't escaped. |
+
+Both get these variables, which no email's own variables can replace:
+
+| Variable | What it holds |
+|----------|---------------|
+| `site` | The site, as in pages: `site.title`, `site.locale`, `site.direction`, … |
+| `email` | The email: `email.subject`, and its recipients and sender (Symfony's `WrappedTemplatedEmail`). |
+| `recipient` | `{address, name}` of who it's for. |
+
+An email's own templates are `email/<name>.html.twig` and `.txt.twig` for core's (`password_reset`, `verify_email`, `account_exists`, `invitation`, `password_change`, `email_changed`, `mail_test`), and `templates/extensions/<namespace>/…` for an extension's, overridden like any of its templates ([changing an extension's templates](#changing-an-extensions-templates)). Each extends its layout and fills `body`. A replacement keeps the links the original prints, e.g. `url` in a password reset.
 
 ## Error pages
 

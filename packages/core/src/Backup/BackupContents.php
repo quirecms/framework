@@ -7,6 +7,9 @@ namespace Quire\Backup;
 /**
  * What a backup file holds, read without restoring it.
  *
+ * A backup holds the site's state, not its background jobs: the job queue's rows (quire.job) are left
+ * out, so a restore doesn't send emails again or repeat what was about to run.
+ *
  * The migrations and the enabled extensions describe the code the backup needs: a backup is compatible
  * when the code has every migration that had run, for each part of Quire that's installed.
  *

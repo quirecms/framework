@@ -1,0 +1,8 @@
+{# Variables: recipient, message, url #}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'Hello {name},'|trans({ name: recipient.name }, 'quire') }}</p>
+    <p>{{ message }}</p>
+    <p><a href="{{ url }}">{{ url }}</a></p>
+{% endblock %}

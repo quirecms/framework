@@ -1,7 +1,8 @@
 {#
     The site's setup that whoever runs it decides: its address, e-mail, and Content-Security-Policy.
     Read-only, except a test e-mail to oneself. Variables: address (or null), mail (a transport is
-    set), mail_from (the sender setting, or empty), verified (the user's confirmed address, or null),
+    set), mail_from (the sender setting, or empty), failed_emails (how many failed after their retries:
+    a count, never what they say), failed_retention (days they're kept), verified (the user's confirmed address, or null),
     report_only, report_uri (or null), production, sources (by directive: source, origin),
     private_leaves_out (hosts that pages with password forms don't get), and privacy_url (quire/privacy's
     page, or null).
@@ -35,6 +36,9 @@
             <p class="q-notice q-notice--warning">{{ 'The site sends no e-mails: no mail server is set (MAILER_DSN). Invitations and password resets don\'t arrive.'|trans({}, domain) }}</p>
         {% endif %}
         <p>{{ 'Sent as'|trans({}, domain) }}: {% if mail_from %}<code>{{ mail_from }}</code>{% else %}{{ 'the site\'s title and noreply@ its domain'|trans({}, domain) }}{% endif %} · <a href="{{ path('quire_admin_settings', {group: 'site'}) }}">{{ 'Change it in the settings'|trans({}, domain) }}</a></p>
+        {% if failed_emails > 0 %}
+            <p class="q-notice q-notice--warning">{{ '{count, plural, one {# e-mail couldn\'t be sent, even after retrying.} other {# e-mails couldn\'t be sent, even after retrying.}} They\'re kept for {days} days, then deleted. See why with "bin/console messenger:failed:show --transport=quire_failed".'|trans({count: failed_emails, days: failed_retention}, domain) }}</p>
+        {% endif %}
         <p class="q-meta">{{ 'The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn\'t shown.'|trans({}, domain) }}</p>
         {% if mail %}
             {% if verified %}

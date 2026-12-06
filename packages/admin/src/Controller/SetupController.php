@@ -8,6 +8,9 @@ use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Audit\AuditLog;
 use Quire\Csp\Csp;
+use Quire\Jobs\JobStatus;
+use Quire\Jobs\PruneFailedJobs;
+use Quire\Mail\MailSettings;
 use Quire\Settings\Settings;
 use Quire\User\Mail\MailSetup;
 use Quire\User\User;
@@ -52,6 +55,7 @@ final readonly class SetupController
         private Environment $twig,
         private Csp $csp,
         private MailSetup $mail,
+        private JobStatus $jobs,
         private Settings $settings,
         private AuditLog $audit,
         private CsrfTokenManagerInterface $csrf,
@@ -83,7 +87,9 @@ final readonly class SetupController
         return new Response($this->twig->render('@quire_admin/site/setup.html.twig', [
             'address' => '' === $this->siteUri ? null : $this->siteUri,
             'mail' => $this->mail->configured(),
-            'mail_from' => \is_string($from = $this->settings->get('quire.mail.from')) ? $from : '',
+            'mail_from' => \is_string($from = $this->settings->get(MailSettings::FROM)) ? $from : '',
+            'failed_emails' => $this->jobs->report()->failedEmails,
+            'failed_retention' => max(1, $this->settings->getInt(PruneFailedJobs::RETENTION_SETTING)),
             'verified' => $user instanceof User && $user->hasVerifiedEmail() ? $user->email : null,
             'report_only' => $this->csp->reportOnly(),
             'report_uri' => $this->csp->reportUri(),

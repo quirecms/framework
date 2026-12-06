@@ -197,6 +197,10 @@ docker compose exec php bin/console quire:jobs:status
 
 See [docs/jobs.md](docs/jobs.md).
 
+## Email
+
+Account emails and extensions' emails come from the site's sender (`quire.mail.from`), link to the site's address, and are sent by the worker through the mail server in `MAILER_DSN`. Themes restyle them all through two layouts. See [docs/mail.md](docs/mail.md).
+
 ## Audit log
 
 Who did what, in the admin, on the command line and in jobs, is in the audit log, with the console command that does the same:

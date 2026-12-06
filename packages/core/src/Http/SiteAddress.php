@@ -18,7 +18,7 @@ use Symfony\Component\Routing\RouterInterface;
  * reached by another name (www, a server's own name) would otherwise name that one.
  *
  * Links in emails may also use the request's host when the application trusts only its own hosts
- * ("framework.trusted_hosts"): see {@see linkContext()}. What names the site's own host to search
+ * ("framework.trusted_hosts"): see {@see generateLink()}. What names the site's own host to search
  * engines (the sitemap, robots.txt, canonical URLs) uses only the configured address.
  *
  * @api
@@ -88,7 +88,7 @@ final readonly class SiteAddress
      * Where links sent away from the site point: the configured address, else the request's when the
      * application trusts only its own hosts; null when neither.
      */
-    public function linkContext(): ?RequestContext
+    private function linkContext(): ?RequestContext
     {
         $request = $this->requests->getMainRequest();
 

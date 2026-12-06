@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Quire\User\Mail;
+namespace Quire\Mail\Internal;
 
+use Quire\Mail\MailSettings;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingValidatorInterface;
-use Quire\User\AccountSettings;
 use Symfony\Component\Mime\Address;
 
 /**
@@ -18,7 +18,7 @@ final readonly class MailFromValidator implements SettingValidatorInterface
 {
     public function validate(string $key, mixed $value, Settings $settings): ?string
     {
-        if (AccountSettings::MAIL_FROM !== $key || null === $value) {
+        if (MailSettings::FROM !== $key || null === $value) {
             return null;
         }
 

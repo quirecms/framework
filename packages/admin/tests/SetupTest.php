@@ -9,10 +9,15 @@ use Quire\Admin\Controller\SetupController;
 use Quire\Admin\Dashboard\Inbox\ReportOnlyInbox;
 use Quire\Csp\Csp;
 use Quire\Csp\Internal\NoThirdPartySources;
+use Quire\Mail\Internal\Transports;
 use Quire\Testing\AdminTestCase;
 use Quire\User\Mail\MailSetup;
 use Quire\User\Mail\UserMailer;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -41,6 +46,26 @@ final class SetupTest extends AdminTestCase
         self::assertStringContainsString('enforced', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertStringContainsString('config/packages/quire.yaml', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertCount(1, $crawler->filter('nav.section-switch a[href="/admin/setup"][aria-current=page]'));
+    }
+
+    public function testItCountsEmailsThatCouldntBeSentButNeverShowsThem(): void
+    {
+        $this->signIn('admin');
+        $envelope = new Envelope(new SendEmailMessage(new Email()->from('site@example.test')->to('ada@example.test')->subject('Reset your password')->text('https://example.test/reset/secret-link')));
+        $this->connection()->executeStatement('DELETE FROM quire.job');
+        $this->connection()->executeStatement("INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'failed', now(), now()), (?, '[]', 'failed', now(), now())", [new PhpSerializer()->encode($envelope)['body'], new PhpSerializer()->encode($envelope)['body']]);
+
+        $crawler = $this->client->request('GET', '/admin/setup');
+
+        $section = $crawler->filter('section[aria-labelledby=setup-mail]')->text();
+        self::assertStringContainsString('2 e-mails couldn\'t be sent, even after retrying. They\'re kept for 7 days, then deleted.', $section);
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('ada@example.test', $page, 'Who it was for isn\'t shown');
+        self::assertStringNotContainsString('secret-link', $page, 'nor what it says.');
+
+        $this->connection()->executeStatement('DELETE FROM quire.job');
+        $crawler = $this->client->request('GET', '/admin/setup');
+        self::assertStringNotContainsString('couldn\'t be sent', $crawler->filter('section[aria-labelledby=setup-mail]')->text());
     }
 
     public function testATestEmailGoesOnlyToTheUsersOwnConfirmedAddress(): void
@@ -125,6 +150,6 @@ final class SetupTest extends AdminTestCase
     private function withMailServer(): void
     {
         $this->client->disableReboot();
-        self::getContainer()->set(MailSetup::class, new MailSetup($this->service(UserMailer::class), ['smtp://smtp.example.com:587']));
+        self::getContainer()->set(MailSetup::class, new MailSetup($this->service(UserMailer::class), new Transports(['smtp://smtp.example.com:587'])));
     }
 }

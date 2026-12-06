@@ -42,7 +42,7 @@ final readonly class SettingsForm
     private const array READING_ORDER = [
         'site.title', 'site.description', 'site.locale', 'site.timezone', 'site.homepage', 'site.homepage_listing', 'site.homepage_page', 'site.homepage_route', 'site.share_image',
         'quire.content.changes_need_approval', 'quire.content.check_levels', 'quire.content.revisions_keep', 'quire.content.per_page',
-        'quire.auth.password_login', 'quire.auth.registration', 'quire.auth.email_verification', 'quire.auth.password_reset', 'quire.mail.from', 'quire.audit.retention_days',
+        'quire.auth.password_login', 'quire.auth.registration', 'quire.auth.email_verification', 'quire.auth.password_reset', 'quire.mail.from', 'quire.audit.retention_days', 'quire.jobs.failed_retention_days',
     ];
 
     /** Settings that only say something when another has a value, e.g. the homepage's page when it shows one */

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\User\Mail;
 
+use Quire\Mail\Internal\Transports;
 use Quire\User\User;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\Transport\Dsn;
 
 /**
  * Whether the site can send e-mails, for admin interfaces: whether the transport it uses sends
@@ -17,16 +16,9 @@ use Symfony\Component\Mailer\Transport\Dsn;
  */
 final readonly class MailSetup
 {
-    /** @internal Parameter: the DSNs of the site's mail transports */
-    public const string TRANSPORTS_PARAMETER = 'quire.mail.transports';
-
-    /**
-     * @param list<string> $transports
-     */
     public function __construct(
         private UserMailer $mailer,
-        #[Autowire(param: self::TRANSPORTS_PARAMETER)]
-        private array $transports = [],
+        private Transports $transports,
     ) {
     }
 
@@ -35,30 +27,7 @@ final readonly class MailSetup
      */
     public function configured(): bool
     {
-        return array_any($this->transports, self::sends(...));
-    }
-
-    /**
-     * Whether a transport's DSN sends, from its parsed scheme: "failover(…)" and "roundrobin(…)" do when
-     * one of theirs does.
-     *
-     * @internal
-     */
-    public static function sends(string $dsn): bool
-    {
-        $dsn = trim($dsn);
-
-        if (1 === preg_match('/^(?:failover|roundrobin)\((.*)\)$/s', $dsn, $match)) {
-            $inners = preg_split('/\s+/', trim($match[1]));
-
-            return false !== $inners && array_any($inners, static fn (string $inner): bool => self::sends($inner));
-        }
-
-        try {
-            return 'null' !== Dsn::fromString($dsn)->getScheme();
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->transports->configured();
     }
 
     /**
