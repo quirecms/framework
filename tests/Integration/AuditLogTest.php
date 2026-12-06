@@ -16,11 +16,11 @@ use Quire\Content\Command\UpdatePendingRevision;
 use Quire\Content\ContentWriter;
 use Quire\Content\Revision\PendingRevisionWriter;
 use Quire\Content\Status;
+use Quire\Mail\MailSettings;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\Settings;
-use Quire\User\AccountSettings;
 use Quire\User\CreateUser;
 use Quire\User\UpdateUser;
 use Quire\User\UserWriter;
@@ -171,8 +171,8 @@ final class AuditLogTest extends KernelTestCase
         $settings = self::getContainer()->get(Settings::class);
         $settings->set('site.title', 'It\'s audited');
         $settings->set('quire.content.check_levels', ['core.alt-text' => 'error']);
-        $settings->set(AccountSettings::MAIL_FROM, 'News <news@example.com>');
-        $settings->restoreDefault(AccountSettings::MAIL_FROM);
+        $settings->set(MailSettings::FROM, 'News <news@example.com>');
+        $settings->restoreDefault(MailSettings::FROM);
         // A setting nobody declares any more is treated as sensitive.
         self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new SettingChanged('acme.api_key', 'old-secret', 'new-secret'));
 

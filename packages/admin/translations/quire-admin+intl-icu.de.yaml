@@ -1010,6 +1010,7 @@
 "the site's title and noreply@ its domain": "der Titel der Website und noreply@ ihre Domain"
 "Change it in the settings": "In den Einstellungen ändern"
 "The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown.": "Der Mailserver wird von dem festgelegt, der die Website betreibt (MAILER_DSN oder site:mail auf Quire Server); er enthält ein Passwort und wird daher nicht angezeigt."
+"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\".": "{count, plural, one {# E-Mail konnte auch nach erneuten Versuchen nicht gesendet werden.} other {# E-Mails konnten auch nach erneuten Versuchen nicht gesendet werden.}} Sie werden {days} Tage aufbewahrt und dann gelöscht. Warum, zeigt „bin/console messenger:failed:show --transport=quire_failed“."
 "Send me a test e-mail": "Mir eine Test-E-Mail senden"
 "To {email}, only.": "Nur an {email}."
 "Confirm your e-mail address to send yourself a test e-mail.": "Bestätigen Sie Ihre E-Mail-Adresse, um sich eine Test-E-Mail zu senden."

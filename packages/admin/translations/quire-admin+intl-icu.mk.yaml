@@ -1008,6 +1008,7 @@
 "the site's title and noreply@ its domain": "насловот на сајтот и noreply@ неговиот домен"
 "Change it in the settings": "Променете го во поставките"
 "The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown.": "Серверот за пошта го поставува тој што го води сајтот (MAILER_DSN или site:mail на Quire Server); содржи лозинка, па не се прикажува."
+"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\".": "{count, plural, one {# е-порака не можеше да се испрати ни по повторните обиди.} other {# е-пораки не можеа да се испратат ни по повторните обиди.}} Се чуваат {days} дена, потоа се бришат. Зошто, покажува „bin/console messenger:failed:show --transport=quire_failed“."
 "Send me a test e-mail": "Испрати ми пробна е-порака"
 "To {email}, only.": "Само до {email}."
 "Confirm your e-mail address to send yourself a test e-mail.": "Потврдете ја Вашата адреса за е-пошта за да си испратите пробна е-порака."

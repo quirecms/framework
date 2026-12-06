@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
 use Quire\Content\Event\ContentCreating;
@@ -15,21 +16,27 @@ use Quire\Fixtures\Hello\Job\SendGreeting;
 use Quire\Fixtures\Hello\Job\SendGreetingHandler;
 use Quire\Fixtures\Hello\Job\TickHandler;
 use Quire\Jobs\Internal\Heartbeats;
+use Quire\Jobs\Internal\PruneFailedJobsHandler;
 use Quire\Jobs\Internal\QuireTransportFactory;
 use Quire\Jobs\Internal\Scheduler;
 use Quire\Jobs\Internal\WorkerListener;
 use Quire\Jobs\Job;
 use Quire\Jobs\JobStatus;
+use Quire\Jobs\PruneFailedJobs;
 use Quire\Jobs\ScheduledTasks;
 use Quire\Runtime\BackgroundRefresher;
 use Quire\Runtime\StaleBuildDetector;
+use Quire\Settings\Exception\InvalidSettingValueException;
+use Quire\Settings\Settings;
 use Quire\Storage\Job\CollectGarbage;
 use Quire\Testing\JobRunner;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\Event\WorkerStartedEvent;
 use Symfony\Component\Messenger\Event\WorkerStoppedEvent;
@@ -38,6 +45,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
 use Symfony\Component\Messenger\Worker;
+use Symfony\Component\Mime\Email;
 
 final class JobsTest extends KernelTestCase
 {
@@ -119,7 +127,7 @@ final class JobsTest extends KernelTestCase
 
         // The workers were down for an hour: the last missed occurrence runs, once.
         self::assertSame(['quire.publish-due', 'quire-fixture-hello.tick'], $scheduler->run('web-1', $at('11:07')));
-        self::assertSame(['quire.publish-due', 'quire-fixture-hello.tick'], array_column($this->connection->fetchAllAssociative("SELECT task, to_char(last_due_at AT TIME ZONE 'UTC', 'HH24:MI') AS due, last_run_by FROM quire.job_schedule WHERE task NOT IN ('quire.collect-garbage', 'quire.prune-audit-log', 'quire.recheck-content') ORDER BY task DESC"), 'task'));
+        self::assertSame(['quire.publish-due', 'quire-fixture-hello.tick'], array_column($this->connection->fetchAllAssociative("SELECT task, to_char(last_due_at AT TIME ZONE 'UTC', 'HH24:MI') AS due, last_run_by FROM quire.job_schedule WHERE task NOT IN ('quire.collect-garbage', 'quire.prune-audit-log', 'quire.prune-failed-jobs', 'quire.recheck-content') ORDER BY task DESC"), 'task'));
         self::assertSame('11:05', $this->connection->fetchOne("SELECT to_char(last_due_at AT TIME ZONE 'UTC', 'HH24:MI') FROM quire.job_schedule WHERE task = 'quire-fixture-hello.tick'"));
 
         self::assertSame(6, JobRunner::run(self::getContainer()), '4 × publishing due content, 2 ticks.');
@@ -146,7 +154,7 @@ final class JobsTest extends KernelTestCase
             {
             }
 
-            public function dispatch(object $message, array $stamps = []): \Symfony\Component\Messenger\Envelope
+            public function dispatch(object $message, array $stamps = []): Envelope
             {
                 if (!$this->interleaved) {
                     $this->interleaved = true;
@@ -173,7 +181,7 @@ final class JobsTest extends KernelTestCase
         $scheduler = self::getContainer()->get(Scheduler::class);
         $scheduler->run('test', new \DateTimeImmutable('2026-10-24 10:01 UTC'));
         $failing = new class implements MessageBusInterface {
-            public function dispatch(object $message, array $stamps = []): \Symfony\Component\Messenger\Envelope
+            public function dispatch(object $message, array $stamps = []): Envelope
             {
                 throw new \RuntimeException('The queue is unavailable.');
             }
@@ -295,6 +303,52 @@ final class JobsTest extends KernelTestCase
         self::assertSame(2, JobRunner::run(self::getContainer()));
 
         self::assertSame(Status::PUBLISHED, $this->connection->fetchOne('SELECT status FROM quire.content WHERE id = ?', [$post->id]));
-        self::assertSame(['quire.publish-due', 'quire.collect-garbage', 'quire.prune-audit-log', 'quire.recheck-content', 'quire-fixture-hello.tick'], array_keys(self::getContainer()->get(ScheduledTasks::class)->all()));
+        self::assertSame(['quire.publish-due', 'quire.collect-garbage', 'quire.prune-audit-log', 'quire.prune-failed-jobs', 'quire.recheck-content', 'quire-fixture-hello.tick'], array_keys(self::getContainer()->get(ScheduledTasks::class)->all()));
+    }
+
+    public function testFailedJobsAreKeptForTheirRetentionThenDeleted(): void
+    {
+        $now = self::getContainer()->get(ClockInterface::class)->now()->setTimezone(new \DateTimeZone('UTC'));
+        $at = static fn (string $ago): string => $now->modify($ago)->format('Y-m-d H:i:s');
+        $this->connection->executeStatement(
+            "INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES ('old', '[]', 'failed', ?, ?), ('recent', '[]', 'failed', ?, ?), ('waiting', '[]', 'default', ?, ?)",
+            [$at('-8 days'), $at('-8 days'), $at('-6 days'), $at('-6 days'), $at('-30 days'), $at('-30 days')],
+        );
+
+        $prune = new PruneFailedJobsHandler($this->connection, self::getContainer()->get(Settings::class), self::getContainer()->get(ClockInterface::class));
+        $prune(new PruneFailedJobs());
+
+        self::assertSame(['recent', 'waiting'], $this->connection->fetchFirstColumn('SELECT body FROM quire.job ORDER BY body'), 'Failed jobs go after 7 days by default; waiting ones never do.');
+
+        $settings = self::getContainer()->get(Settings::class);
+        $settings->set(PruneFailedJobs::RETENTION_SETTING, 5);
+        $prune(new PruneFailedJobs());
+        self::assertSame(['waiting'], $this->connection->fetchFirstColumn('SELECT body FROM quire.job ORDER BY body'));
+
+        try {
+            $settings->set(PruneFailedJobs::RETENTION_SETTING, 0);
+            self::fail('Failed jobs are kept for at least a day.');
+        } catch (InvalidSettingValueException $e) {
+            self::assertStringContainsString('at least 1 day', $e->getMessage());
+        } finally {
+            $settings->restoreDefault(PruneFailedJobs::RETENTION_SETTING);
+        }
+    }
+
+    public function testTheReportCountsFailedEmailsWithoutReadingThem(): void
+    {
+        $envelope = new Envelope(new SendEmailMessage(new Email()->from('site@example.test')->to('ada@example.test')->subject('Reset')->text('https://example.test/reset/abc')));
+        $body = new PhpSerializer()->encode($envelope)['body'];
+        // As Messenger stores one that isn't valid UTF-8: in base64.
+        $encoded = base64_encode(addslashes(serialize($envelope)));
+        $other = new PhpSerializer()->encode(new Envelope(new SendGreeting('Ada')))['body'];
+        $this->connection->executeStatement(
+            "INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'failed', now(), now()), (?, '[]', 'failed', now(), now()), (?, '[]', 'failed', now(), now()), (?, '[]', 'default', now(), now())",
+            [$body, $encoded, $other, $body],
+        );
+
+        $report = self::getContainer()->get(JobStatus::class)->report();
+
+        self::assertSame([3, 2], [$report->failed, $report->failedEmails], 'Emails waiting to go out aren\'t failed ones.');
     }
 }

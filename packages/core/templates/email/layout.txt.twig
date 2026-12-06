@@ -1,0 +1,12 @@
+{#
+    The text part of the emails Quire and extensions send: their text (the block body), then a signature
+    (the block signature: the site's title). Themes can replace it in templates/email/layout.txt.twig.
+    Text isn't escaped: print values as they are.
+
+    Variables: site, email (the email: its subject, to, …), recipient ({address, name}), and each email's own
+#}
+{% block body %}{% endblock %}
+
+
+{% block signature %}{{ site.title|raw }}{% endblock %}
+

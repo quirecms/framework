@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
+use Quire\Mail\MailSettings;
 use Quire\Settings\Settings;
 use Quire\User\AccountSettings;
 use Quire\User\CreateUser;
@@ -315,9 +316,9 @@ final class AccountsTest extends WebTestCase
         self::assertSame('Tournament news', $from->getName());
         self::assertSame('noreply@'.preg_replace('/^www\\./', '', (string) parse_url($this->siteUri(), \PHP_URL_HOST)), $from->getAddress());
 
-        self::getContainer()->get(Settings::class)->set(AccountSettings::MAIL_FROM, 'News <news@example.com>');
+        self::getContainer()->get(Settings::class)->set(MailSettings::FROM, 'News <news@example.com>');
         $this->expectExceptionMessageIsOrContains('Use an email address');
-        self::getContainer()->get(Settings::class)->set(AccountSettings::MAIL_FROM, 'not an address');
+        self::getContainer()->get(Settings::class)->set(MailSettings::FROM, 'not an address');
     }
 
     /**

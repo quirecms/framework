@@ -15,12 +15,13 @@ final readonly class JobReport
     public const int ALIVE_SECONDS = 600;
 
     /**
-     * @param bool                                                                                                                                                $queued   Whether jobs wait in quire.job for workers (false with e.g. "sync://", where they run at once)
-     * @param int                                                                                                                                                 $waiting  Jobs ready to run
-     * @param int                                                                                                                                                 $delayed  Jobs waiting for a later time, e.g. a retry
-     * @param int                                                                                                                                                 $running  Jobs a worker took
-     * @param int                                                                                                                                                 $failed   Jobs that failed after their retries
-     * @param list<array{id: string, host: string, pid: int, transports: list<string>, startedAt: \DateTimeImmutable, seenAt: \DateTimeImmutable}>                $workers  Workers seen recently, and runs of the schedule from cron ("schedule")
+     * @param bool                                                                                                                                                $queued       Whether jobs wait in quire.job for workers (false with e.g. "sync://", where they run at once)
+     * @param int                                                                                                                                                 $waiting      Jobs ready to run
+     * @param int                                                                                                                                                 $delayed      Jobs waiting for a later time, e.g. a retry
+     * @param int                                                                                                                                                 $running      Jobs a worker took
+     * @param int                                                                                                                                                 $failed       Jobs that failed after their retries
+     * @param int                                                                                                                                                 $failedEmails Of those, emails that couldn't be sent
+     * @param list<array{id: string, host: string, pid: int, transports: list<string>, startedAt: \DateTimeImmutable, seenAt: \DateTimeImmutable}>                $workers      Workers seen recently, and runs of the schedule from cron ("schedule")
      * @param list<array{task: ScheduledTask, lastDueAt: ?\DateTimeImmutable, lastRunAt: ?\DateTimeImmutable, lastRunBy: ?string, nextDueAt: \DateTimeImmutable}> $schedule
      */
     public function __construct(
@@ -33,6 +34,7 @@ final readonly class JobReport
         public array $workers,
         public array $schedule,
         public \DateTimeImmutable $at,
+        public int $failedEmails = 0,
     ) {
     }
 

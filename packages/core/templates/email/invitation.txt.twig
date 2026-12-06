@@ -1,9 +1,9 @@
-{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
 
 {{ (invited_by ? (role ? '{admin} invited you to {site} as {role}. Your username is {username}. Choose your password to sign in:' : '{admin} invited you to {site}. Your username is {username}. Choose your password to sign in:') : (role ? 'You’re invited to {site} as {role}. Your username is {username}. Choose your password to sign in:' : 'You’re invited to {site}. Your username is {username}. Choose your password to sign in:'))|trans({ admin: invited_by.displayName ?? '', site: site.title, role: role ?? '', username: user.username }, 'quire')|raw }}
 
 {{ url|raw }}
 
-{{ 'The link works once, for seven days.'|trans({}, 'quire') }}
-
-{{ site.title|raw }}
+{{ 'The link works once, for seven days.'|trans({}, 'quire') }}{% endblock %}

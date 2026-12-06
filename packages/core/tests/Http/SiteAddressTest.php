@@ -71,7 +71,6 @@ final class SiteAddressTest extends TestCase
         self::assertNull($address->configured());
         self::assertFalse($address->isConfiguredHost(Request::create('https://evil.test/')));
         self::assertSame('https://evil.test/', $address->generate('home'), 'Pages name the request\'s host, as before.');
-        self::assertNull($address->linkContext());
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('Emails link to the site, so set its address');

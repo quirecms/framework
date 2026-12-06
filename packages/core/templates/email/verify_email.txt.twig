@@ -1,9 +1,9 @@
-{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
 
 {{ 'Please confirm that this is your email address, so you can sign in:'|trans({}, 'quire') }}
 
 {{ url|raw }}
 
-{{ 'The link works for two days. If you didn’t create an account, ignore this email.'|trans({}, 'quire') }}
-
-{{ site.title|raw }}
+{{ 'The link works for two days. If you didn’t create an account, ignore this email.'|trans({}, 'quire') }}{% endblock %}

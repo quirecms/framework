@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace Quire\User\Mail;
 
 use Quire\Http\SiteAddress;
+use Quire\Mail\Internal\Postman;
+use Quire\Mail\Mail;
 use Quire\Settings\Settings;
 use Quire\Translation\Labels;
 use Quire\User\AccountSettings;
 use Quire\User\User;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The emails Quire sends users: a link to reset their password, a link to confirm their email, and a
- * note that they already have an account. Themes can replace the templates in templates/email/. They
- * come from the setting "quire.mail.from", or from noreply@ the site's domain.
+ * note that they already have an account, through {@see Postman}: rendered when sent, in the site's
+ * language. Themes can replace the templates in templates/email/. They come from the site's sender
+ * (setting "quire.mail.from", or noreply@ the site's domain).
+ *
+ * Unlike extensions' emails ({@see \Quire\Mail\Mailer}), they don't refuse to send when no mail server
+ * is set: with "null://" they're dropped, as before, so a sign-up or an invitation doesn't fail on a site
+ * without mail; the admin warns about it instead.
  *
  * Links point at the site's configured address ("framework.router.default_uri"), not at whatever host
  * the request named, so a forged Host header can't send someone's link to another site. Without that
@@ -38,9 +41,8 @@ final readonly class UserMailer
     public function __construct(
         private Settings $settings,
         private SiteAddress $address,
-        private TranslatorInterface $translator,
         private Labels $labels,
-        private ?MailerInterface $mailer = null,
+        private Postman $postman,
     ) {
     }
 
@@ -121,38 +123,14 @@ final readonly class UserMailer
      */
     private function send(User $user, string $template, string $subject, array $context): void
     {
-        if (!$this->mailer instanceof MailerInterface) {
-            throw new \LogicException('Sending emails needs Symfony Mailer: set "framework.mailer.dsn".');
-        }
-
         if (null === $user->email) {
             return;
         }
 
-        $email = new TemplatedEmail()
-            ->to(new Address($user->email, $user->displayName))
-            ->subject($this->translator->trans($subject, ['site' => $this->settings->getString('site.title')], 'quire'))
-            ->htmlTemplate(\sprintf('email/%s.html.twig', $template))
-            ->textTemplate(\sprintf('email/%s.txt.twig', $template))
-            ->context([...$context, 'user' => $user]);
-
-        $this->mailer->send($email->from($this->sender()));
-    }
-
-    /**
-     * The setting "quire.mail.from", or "<site title> <noreply@the site's domain>".
-     */
-    private function sender(): Address
-    {
-        $from = $this->settings->get(AccountSettings::MAIL_FROM);
-
-        if (\is_string($from) && '' !== $from) {
-            return Address::create($from);
-        }
-
-        $host = parse_url($this->link('quire_home'), \PHP_URL_HOST);
-
-        return new Address('noreply@'.(\is_string($host) ? preg_replace('/^www\./', '', $host) : 'localhost'), $this->settings->getString('site.title'));
+        $this->postman->send(Mail::to($user->email, $user->displayName)
+            ->template('email/'.$template)
+            ->subject($subject, ['site' => $this->settings->getString('site.title')], 'quire')
+            ->context([...$context, 'user' => $user]));
     }
 
     /**

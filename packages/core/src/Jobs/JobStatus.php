@@ -10,6 +10,7 @@ use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 
@@ -93,6 +94,34 @@ final readonly class JobStatus
             workers: $workers,
             schedule: $schedule,
             at: $now,
+            failedEmails: $this->failedEmails(),
         );
+    }
+
+    /**
+     * How many failed jobs are emails, read from their stored form without unserializing them (as
+     * Messenger's PHP serializer writes it: the serialized envelope with slashes added, or that in
+     * base64). Nothing of them is shown or kept.
+     */
+    private function failedEmails(): int
+    {
+        $needle = \sprintf('O:%d:"%s"', \strlen(SendEmailMessage::class), SendEmailMessage::class);
+        $count = 0;
+
+        foreach ($this->connection->iterateColumn("SELECT body FROM quire.job WHERE queue_name = 'failed'") as $body) {
+            if (!\is_string($body)) {
+                continue;
+            }
+
+            if (!str_ends_with($body, '}')) {
+                $body = base64_decode($body, true);
+            }
+
+            if (\is_string($body) && str_contains(stripslashes($body), $needle)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 }

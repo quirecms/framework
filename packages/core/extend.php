@@ -20,6 +20,8 @@ use Quire\Content\Type\Capability;
 use Quire\Extend;
 use Quire\Extension\Action as ExtensionAction;
 use Quire\Formatter\Format;
+use Quire\Jobs\PruneFailedJobs;
+use Quire\Mail\MailSettings;
 use Quire\Permission\Action as PermissionAction;
 use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
@@ -86,8 +88,9 @@ return [
         ->define(AccountSettings::REGISTRATION, 'bool', false, label: 'Registration', help: 'Whether visitors can create an account on the site, as members. Only while "Confirm emails" is on too, so the form never tells who has an account. Emails need a mailer (MAILER_DSN).', group: 'users', phrase: 'Visitors {value}.', valueLabels: ['on' => 'can create accounts', 'off' => 'can\'t create accounts'])
         ->define(AccountSettings::EMAIL_VERIFICATION, 'bool', false, label: 'Confirm emails', help: 'Whether people who register confirm their email, by opening an emailed link, before they can sign in. Registration is open only while it\'s on.', group: 'users', phrase: 'People who register {value}.', valueLabels: ['on' => 'confirm their email first', 'off' => 'don\'t confirm their email'])
         ->define(AccountSettings::PASSWORD_RESET, 'bool', false, label: 'Password reset', help: 'Whether users who forgot their password can choose a new one through an emailed link.', group: 'users', phrase: 'People who forgot their password {value}.', valueLabels: ['on' => 'can choose a new one by email', 'off' => 'ask an admin'])
-        ->define(AccountSettings::MAIL_FROM, 'string', null, label: 'Email sender', help: 'Who emails come from, e.g. "Tournament news <news@example.com>". Empty for the site title and noreply@ the site\'s domain.', group: 'users', nullable: true, phrase: 'Emails are sent as {value}.')
+        ->define(MailSettings::FROM, 'string', null, label: 'Email sender', help: 'Who emails come from, e.g. "Tournament news <news@example.com>". Empty for the site title and noreply@ the site\'s domain.', group: 'users', nullable: true, phrase: 'Emails are sent as {value}.')
         ->define(AuditLog::RETENTION_SETTING, 'int', 365, label: 'Keep the audit log', help: 'For how many days the audit log keeps who did what. 0 keeps it forever.', group: 'users', phrase: 'Who did what is kept for {value} days.')
+        ->define(PruneFailedJobs::RETENTION_SETTING, 'int', 7, label: 'Keep failed background jobs', help: 'For how many days jobs that failed after their retries, such as emails that couldn\'t be sent, are kept for a look and a retry (bin/console messenger:failed:show). They can hold what was sent, links included. At least 1.', group: 'users', phrase: 'Failed background jobs are kept for {value} days.')
         ->define(SignInListener::PASSWORD_LOGIN_SETTING, 'bool', true, label: 'Password sign-in', help: 'Whether users can sign in with a password. Turn it off when everyone signs in another way, e.g. with single sign-on.', group: 'users', phrase: 'People {value}.', valueLabels: ['on' => 'can sign in with a password', 'off' => 'can\'t sign in with a password'])
         // Read when the application is built: changing it rebuilds the application (quire:theme:use does that right away).
         ->define(Themes::SETTING, 'string', Themes::DEFAULT, label: 'Theme', help: 'The ID of the site\'s theme, e.g. "acme-dark". Empty for Quire\'s built-in templates.', group: 'appearance', nullable: true, phrase: 'The site looks like the theme {value}.', ability: 'quire.themes.manage'),
@@ -157,6 +160,7 @@ return [
         ->schedule('quire.publish-due', 'every 1 minute', PublishDueContent::class)
         ->schedule('quire.collect-garbage', '30 3 * * *', CollectGarbage::class)
         ->schedule('quire.prune-audit-log', '45 3 * * *', PruneAuditLog::class)
+        ->schedule('quire.prune-failed-jobs', '50 3 * * *', PruneFailedJobs::class)
         ->schedule('quire.recheck-content', '15 4 * * *', RecheckContent::class),
 
     new Extend\ContentWorkflow()
