@@ -214,13 +214,16 @@ jobs:
       - name: Install the site
         working-directory: ${{ runner.temp }}/site
         run: docker compose exec -T php bin/console quire:install --no-interaction --admin-email=ada@example.com --title="Ada's notes"
-      - name: Check the site, and that it has the admin
+      - name: Check the site, and that it has the admin and its sitemap
         working-directory: ${{ runner.temp }}/site
         run: |
           curl -v --insecure --fail-with-body https://quire.localhost
           curl -v --insecure --fail-with-body https://quire.localhost/_quire/health
           docker compose exec -T php bin/console quire:extension:list | grep -E 'quire-admin +enabled'
           test "$(curl --insecure -s -o /dev/null -w '%{redirect_url}' https://quire.localhost/admin)" = 'https://quire.localhost/login'
+          docker compose exec -T php bin/console quire:extension:list | grep -E 'quire-seo +enabled'
+          curl --insecure --fail-with-body -s https://quire.localhost/robots.txt | grep -Fx 'Sitemap: https://quire.localhost/sitemap.xml'
+          curl --insecure --fail-with-body -s https://quire.localhost/sitemap.xml | grep -F '<loc>https://quire.localhost/sitemap-home-1.xml</loc>'
       - name: Show logs on failure
         if: failure()
         working-directory: ${{ runner.temp }}/site

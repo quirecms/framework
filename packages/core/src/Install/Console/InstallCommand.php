@@ -32,7 +32,8 @@ use Symfony\Component\Process\Process;
     description: 'Set up a new site: the database, the site\'s title and language, and the first admin',
     help: <<<'HELP'
         Prepares the database, asks for the site's title and language, creates the first admin, and
-        enables the admin interface (the extension "quire-admin") when it's installed:
+        enables the admin interface and search and sharing (the extensions "quire-admin" and "quire-seo")
+        when they're installed:
 
           <info>%command.full_name%</info>
 
@@ -58,6 +59,9 @@ final readonly class InstallCommand
      */
     /** The first-party admin interface, enabled on installation when it's installed */
     public const string ADMIN_EXTENSION = 'quire-admin';
+
+    /** Search and sharing (the sitemap, robots.txt), enabled on installation when it's installed */
+    public const string SEO_EXTENSION = 'quire-seo';
 
     public function __construct(
         private UserRepository $users,
@@ -176,32 +180,37 @@ final readonly class InstallCommand
     }
 
     /**
+     * Enables the first-party extensions a new site starts with, those that are installed: the admin
+     * interface and search and sharing.
+     *
      * @return bool Whether the site has the admin interface
      */
     private function enableAdminInterface(SymfonyStyle $io): bool
     {
-        if (!$this->extensions->has(self::ADMIN_EXTENSION)) {
-            return false;
+        $installed = array_values(array_filter([self::ADMIN_EXTENSION, self::SEO_EXTENSION], $this->extensions->has(...)));
+        $pending = array_values(array_filter($installed, fn (string $id): bool => !$this->manager->isEnabled($id)));
+        $hasAdmin = \in_array(self::ADMIN_EXTENSION, $installed, true);
+
+        if ([] === $pending) {
+            return $hasAdmin;
         }
 
-        if ($this->manager->isEnabled(self::ADMIN_EXTENSION)) {
-            return true;
-        }
+        $adminWasEnabled = $hasAdmin && !\in_array(self::ADMIN_EXTENSION, $pending, true);
 
         if (null !== $this->manager->readOnlyReason()) {
-            $io->note(\sprintf('The admin interface isn\'t enabled: %s', $this->manager->readOnlyReason()));
+            $io->note(\sprintf('%s: %s', \in_array(self::ADMIN_EXTENSION, $pending, true) ? 'The admin interface isn\'t enabled' : 'Search and sharing isn\'t enabled', $this->manager->readOnlyReason()));
 
-            return false;
+            return $adminWasEnabled;
         }
 
         // In its own process: enabling rebuilds the application, which this process can't use any more.
-        if (0 !== ($this->run)([PhpBinary::path(), $this->projectDir.'/bin/console', 'quire:extension:enable', self::ADMIN_EXTENSION, '--no-interaction', '--env='.$this->environment], $io->write(...))) {
-            $io->warning(\sprintf('Enabling the admin interface failed; see the output above. Enable it with "bin/console quire:extension:enable %s".', self::ADMIN_EXTENSION));
+        if (0 !== ($this->run)([PhpBinary::path(), $this->projectDir.'/bin/console', 'quire:extension:enable', ...$pending, '--no-interaction', '--env='.$this->environment], $io->write(...))) {
+            $io->warning(\sprintf('Enabling %s failed; see the output above. Enable it with "bin/console quire:extension:enable %s".', implode(' and ', $pending), implode(' ', $pending)));
 
-            return false;
+            return $adminWasEnabled;
         }
 
-        return true;
+        return $hasAdmin;
     }
 
     private static function text(mixed $value): string

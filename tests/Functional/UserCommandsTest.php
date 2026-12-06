@@ -236,7 +236,7 @@ final class UserCommandsTest extends KernelTestCase
         self::assertStringContainsString('quire:migrations:migrate', implode(' ', $migrations[0]), 'The database is prepared first.');
         self::assertStringContainsString('Your email is needed', $this->flat($installer->getDisplay()), 'An empty email is asked again.');
         self::assertStringContainsString('Quire is installed. Ada Lovelace (ada@example.com) is the admin. Manage the site at /admin.', $this->flat($installer->getDisplay()));
-        self::assertSame(['quire:extension:enable', 'quire-admin', '--no-interaction', '--env=test'], \array_slice($migrations[1], 2), 'The admin interface is enabled.');
+        self::assertSame(['quire:extension:enable', 'quire-admin', 'quire-seo', '--no-interaction', '--env=test'], \array_slice($migrations[1], 2), 'The admin interface and search and sharing are enabled, in one run.');
         $settings = self::getContainer()->get(Settings::class);
         self::assertSame(['Ada\'s notes', 'de'], [$settings->get('site.title'), $settings->get('site.locale')]);
         $this->assertPassword('ada', 'correct horse');

@@ -1,0 +1,4 @@
+# quire/seo
+"Rules for search engines (robots.txt)": "Regeln für Suchmaschinen (robots.txt)"
+"Empty: every search engine may see every page. Otherwise groups of \"User-agent:\" lines with \"Allow:\" and \"Disallow:\" rules, e.g. \"User-agent: *\" then \"Disallow: /drafts/\". The sitemap's line is added for you.": "Leer: Jede Suchmaschine darf jede Seite sehen. Sonst Gruppen aus „User-agent:“-Zeilen mit „Allow:“- und „Disallow:“-Regeln, z. B. „User-agent: *“ und dann „Disallow: /drafts/“. Die Zeile der Sitemap wird automatisch ergänzt."
+settings.group.quire-seo: 'Suche und Teilen'

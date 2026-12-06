@@ -309,6 +309,32 @@ final readonly class VerificationTag implements HeadContributorInterface
 
 Every tag has a key, so a page never has two of the same: `meta('description', …)` is `meta:description`, `property('og:image', …)` is `property:og:image`, `link('canonical', …)` is `link:canonical`, and `jsonLd('organization', […])` is `json-ld:organization`. Setting a key again replaces the tag where it was; `null` (or `remove('meta:robots')`) removes it. Links a page has several of take their own key, e.g. `link('alternate', $url, ['hreflang' => 'de'], key: 'alternate:de')`. `$context` holds the variables of the template that prints the head, e.g. `content` on an item's page and `canonical_url`.
 
+#### `Extend\PublicUrls`
+
+Lists an extension's pages that anyone may see, for the [sitemap](seo.md#the-sitemap) and whatever else lists the site's pages. Content items, lists and the homepage are listed already. A provider implements `Quire\PublicUrl\PublicUrlProviderInterface`:
+
+```php
+new Extend\PublicUrls()
+    ->provider('newsletter', NewsletterUrls::class);
+
+final readonly class NewsletterUrls implements PublicUrlProviderInterface
+{
+    public function urls(): iterable
+    {
+        yield new PublicUrl('/newsletter');
+        yield new PublicUrl('/newsletter/archive', $this->issues->lastSentAt());
+    }
+}
+```
+
+| Method | Purpose |
+|--------|---------|
+| `provider($key, $class)` | Adds a provider. The key names its part of the sitemap (`/sitemap-newsletter-1.xml`): lowercase letters, digits and single hyphens, at most 64 characters. `home`, and keys starting with `content-` or `list-`, are Quire's own. |
+
+- **List only what a visitor who isn't signed in may open.** Providers are asked as such a visitor, whoever's request asks, so a check of who's signed in sees nobody. A page only some users may see doesn't belong in the list: its address would be public. Hide content from visitors with a [visibility rule](#extendquery), which every list of content follows, not with a listener that denies a page.
+- **A `PublicUrl`** is a path relative to where Quire is mounted, starting with `/`, and the last change readers see (`null` when unknown). The path is RFC 3986's path characters only: percent-encode anything else (`rawurlencode()` each segment), and leave out queries and fragments. A path that isn't valid is left out and logged, and so is a provider that fails, so the rest of the sitemap is still served.
+- Read them with `Quire\PublicUrl\PublicUrls::all()`: every part's pages, by key, listed as a visitor.
+
 #### `Extend\Events`
 
 | Method | Purpose |
