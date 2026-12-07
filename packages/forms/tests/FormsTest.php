@@ -115,6 +115,26 @@ final class FormsTest extends ExtensionTestCase
         self::assertStringContainsString('Thanks! We answer within two working days.', (string) $acknowledgement->getTextBody());
     }
 
+    public function testAnAddressGetsOneAcknowledgementADay(): void
+    {
+        $acknowledgements = function (): int {
+            $this->runJobs();
+
+            return \count(array_filter(self::getMailerMessages(), static fn (object $mail): bool => $mail instanceof Email && 'ada@example.test' === ($mail->getTo()[0] ?? null)?->getAddress()));
+        };
+
+        $this->send($this->filled());
+        self::assertSame(1, $acknowledgements());
+
+        $this->send([...$this->filled(), 'email' => 'Ada@Example.test']);
+        self::assertSame(0, $acknowledgements(), 'Sent again, it isn\'t acknowledged again: nobody can aim the site\'s mail at someone.');
+        self::assertEquals(2, $this->connection()->fetchOne('SELECT count(*) FROM quire.forms_submission'), 'Kept and mailed to the site all the same.');
+
+        $this->clock->modify('+1 day');
+        $this->send($this->filled());
+        self::assertSame(1, $acknowledgements());
+    }
+
     public function testSubmissionsOfTheSameFormShareItsVersion(): void
     {
         $this->send($this->filled());
@@ -182,7 +202,8 @@ final class FormsTest extends ExtensionTestCase
         $this->send($this->filled(), token: $token);
         self::assertResponseStatusCodeSame(422, 'Twice.');
 
-        $this->send($this->filled(), token: substr($this->token(), 0, -1).'0');
+        $valid = $this->token();
+        $this->send($this->filled(), token: substr($valid, 0, -1).(str_ends_with($valid, '0') ? '1' : '0'));
         self::assertResponseStatusCodeSame(422, 'Changed.');
 
         $old = $this->token();

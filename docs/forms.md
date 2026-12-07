@@ -33,7 +33,7 @@ return [
 - **The subject.** A form with personal fields marks exactly one `quire-forms.email` field `subject: true`. It's the address the person's submissions are found by, to export or erase them ([personal data](privacy.md)), and the address the site replies to.
 - `notify()` names who gets the submissions. Without it, the "Send submissions to" setting decides (admin, Settings, Forms), and without that the site's admins.
 - `confirmation()` is what the visitor sees after sending, in place of the form.
-- `acknowledge()` also mails the subject's address that the form was received. That mail holds only the confirmation and the site's name, never what the visitor wrote: nobody has checked the address is theirs, so otherwise anyone could make the site mail their text to anyone.
+- `acknowledge()` also mails the subject's address that the form was received. It's off unless a form asks for it. That mail holds only the confirmation and the site's name, never what the visitor wrote: nobody has checked the address is theirs, so otherwise anyone could make the site mail their text to anyone. An address gets at most one acknowledgement a day, from all forms together, so nobody can aim the site's mail at someone by sending a form many times. The address is remembered for that only as a keyed hash that expires.
 
 A field's ID comes from the form's and the field's names, so it's the same in every installation. Submissions keep values by field ID, with the form as it was when they were sent: its labels and what each field's values are kept for.
 
@@ -66,8 +66,24 @@ The values are then checked as content fields are, and what's wrong is said unde
 
 A kept submission is mailed in the background, so a mail server that's down never loses one. On a site that sends no emails, submissions are kept all the same, and `quire:about` warns that mail isn't set up.
 
+## In the admin
+
+**Site, Forms** lists the site's forms with how many submissions each keeps, and a form's submissions newest first. A submission shows under the labels it was sent with, with the date each value is removed, and a link to reply by email. A form no longer on the site (its extension disabled, its declaration removed) is listed while it keeps submissions.
+
+- **Export as CSV** downloads every submission of a form: a column for each field any version of the form had, under its latest label. A cell a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a carriage return) is written with a `'` in front, so nothing a visitor typed runs on your computer.
+- **Delete** removes one submission with all its values.
+- Exporting and deleting ask you to confirm it's you first, and are in the audit log (`quire-forms.submissions_exported`, `quire-forms.submission_deleted`), which points to the form or submission without copying what was sent.
+- Submissions are personal data: only admins may see them, unless you give another role "See, export and delete form submissions" ([permissions](permissions.md)).
+
+## How long submissions are kept
+
+Every day (the job `quire-forms.prune`), each value is removed once its field's days are over, counted from when it was sent. A field's days are the shorter of what the form said when it was sent, which is what the visitor was told, and what it says now. Shortening a field's time so applies to what was sent before. Lengthening it never keeps a value longer than the visitor was told. A field the form no longer has keeps the time it was sent with. The subject's address goes with the subject's field, and a submission goes once it holds no value.
+
+A field made in the admin and purged there has its values removed from every submission of its form at once. Renaming a field moves nothing: values are kept by field ID.
+
 ## What it doesn't protect against
 
 - **A person sending junk by hand.** The token, the rate limit and the hidden field stop scripts, not people. Check submissions before you act on them.
 - **An address the visitor doesn't own.** The subject's address isn't confirmed. That's why the acknowledgement carries nothing the visitor wrote, and why it's the address you reply to, not one you trust.
 - **Many addresses.** The rate limit is per address: a botnet gets a budget for each of its addresses.
+- **Reading the database.** Submissions are stored as they were sent, not encrypted: whoever can read the site's database or its backups can read them. Encrypting the disk is the host's job.

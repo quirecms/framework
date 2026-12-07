@@ -1,0 +1,47 @@
+{#
+    A form's submissions, newest first. Variables: name, label, submissions (id, received, from: the
+    subject's address or null, summary), total, page, pages.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ label }}{% endblock %}
+
+{% block actions %}
+    {% if total > 0 %}<p class="q-page-head__actions"><a class="q-btn q-btn--ghost" href="{{ path('quire_forms_admin_export', {name: name}) }}">{{ 'Export as CSV'|trans({}, domain) }}</a></p>{% endif %}
+{% endblock %}
+
+{% block content %}
+    <p><a href="{{ path('quire_forms_admin') }}">{{ '← All forms'|trans({}, domain) }}</a></p>
+    {% if submissions is empty %}
+        <p>{{ 'No submissions are kept.'|trans({}, domain) }}</p>
+    {% else %}
+        <p class="q-help">{{ '{count, plural, one {# submission} other {# submissions}}'|trans({count: total}, domain) }}</p>
+        <div class="q-scroll" role="region" aria-label="{{ 'Submissions'|trans({}, domain) }}" tabindex="0">
+            <table class="q-table">
+                <caption class="q-sr">{{ 'Submissions'|trans({}, domain) }}</caption>
+                <thead><tr>
+                    <th scope="col">{{ 'Received'|trans({}, domain) }}</th>
+                    <th scope="col">{{ 'From'|trans({}, domain) }}</th>
+                    <th scope="col">{{ 'What was sent'|trans({}, domain) }}</th>
+                </tr></thead>
+                <tbody>
+                    {% for submission in submissions %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('quire_forms_admin_submission', {name: name, id: submission.id}) }}">{{ submission.received|quire_admin_when }}</a></th>
+                            <td>{{ submission.from ?? '—' }}</td>
+                            <td>{{ submission.summary }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pages > 1 %}
+            <nav class="q-pagination" aria-label="{{ 'Pages'|trans({}, domain) }}">
+                {% if page > 1 %}<a href="{{ path('quire_forms_admin_form', {name: name, page: page - 1}) }}" rel="prev">{{ 'Newer'|trans({}, domain) }}</a>{% endif %}
+                <span>{{ 'Page {page} of {pages}'|trans({page: page, pages: pages}, domain) }}</span>
+                {% if page < pages %}<a href="{{ path('quire_forms_admin_form', {name: name, page: page + 1}) }}" rel="next">{{ 'Older'|trans({}, domain) }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

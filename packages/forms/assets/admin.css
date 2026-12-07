@@ -1,0 +1,7 @@
+/* Forms in the admin: one submission's values, under their labels */
+.forms-submission { display: grid; gap: var(--q-space-4, 1rem); margin: 0; }
+.forms-submission > div { display: grid; gap: var(--q-space-1, 0.25rem); }
+.forms-submission dt { font-weight: 600; }
+.forms-submission dd { margin: 0; }
+.forms-submission__value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.forms-actions { margin-top: var(--q-space-4, 1rem); }

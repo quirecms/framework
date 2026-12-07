@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Quire\Forms\Internal\Job;
 
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Forms\FormsSettings;
+use Quire\Forms\Internal\SubmissionRows;
 use Quire\Forms\Internal\Submissions;
 use Quire\Forms\Job\NotifyAboutSubmission;
 use Quire\Mail\Mail;
@@ -15,25 +18,35 @@ use Quire\Settings\Settings;
 use Quire\User\Role;
 use Quire\User\User;
 use Quire\User\UserRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Mails a submission to the site, with the visitor's address to reply to; and, when the form says so, an
  * acknowledgement to that address with the form's confirmation and the site's name only. Nobody has checked
  * the address is the visitor's, so nothing they wrote goes to it: otherwise anyone could make the site send
- * their text to anyone.
+ * their text to anyone. And at most one a day to an address, whichever form, so someone sending from many
+ * networks can't aim the site's mail at someone.
  *
  * @internal
  */
 #[AsMessageHandler]
 final readonly class NotifyAboutSubmissionHandler
 {
+    /** One acknowledgement per address in this many seconds */
+    public const int ACKNOWLEDGE_EVERY = 86_400;
+
     public function __construct(
         private Submissions $submissions,
         private Mailer $mailer,
         private Settings $settings,
         private UserRepository $users,
         private LoggerInterface $logger,
+        #[Autowire(service: 'cache.app')]
+        private CacheItemPoolInterface $sent,
+        #[Autowire(param: 'kernel.secret')]
+        private string $secret,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -63,7 +76,7 @@ final readonly class NotifyAboutSubmissionHandler
             $mail = Mail::to($address)
                 ->template('@quire_forms/email/submission')
                 ->subject('New submission of "{form}"', ['form' => $label], 'quire-forms')
-                ->context(['form' => $label, 'rows' => $this->rows($form, $submission['values']), 'sent_at' => $submission['created_at']]);
+                ->context(['form' => $label, 'rows' => SubmissionRows::of($form, $submission['values']), 'sent_at' => $submission['created_at']]);
 
             if (null !== $replyTo) {
                 $mail = $mail->replyTo($replyTo);
@@ -72,7 +85,7 @@ final readonly class NotifyAboutSubmissionHandler
             $this->mailer->send($mail);
         }
 
-        if (true === ($form['acknowledge'] ?? false) && null !== $replyTo) {
+        if (true === ($form['acknowledge'] ?? false) && null !== $replyTo && $this->firstToday($replyTo)) {
             $this->mailer->send(Mail::to($replyTo)
                 ->template('@quire_forms/email/acknowledgement')
                 ->subject('We received your message', [], 'quire-forms')
@@ -107,31 +120,23 @@ final readonly class NotifyAboutSubmissionHandler
     }
 
     /**
-     * Each field's label and value, in the form's order, as the form was when it was sent.
-     *
-     * @param array<string, mixed> $form
-     * @param array<string, mixed> $values By field ID
-     *
-     * @return list<array{label: string, value: string}>
+     * Whether no acknowledgement went to the address in the last day; notes this one if so. The address is
+     * kept only as a keyed hash that expires.
      */
-    private function rows(array $form, array $values): array
+    private function firstToday(string $address): bool
     {
-        $rows = [];
+        $item = $this->sent->getItem('quire_forms_ack_'.hash_hmac('sha256', mb_strtolower($address), 'quire-forms-ack|'.$this->secret));
 
-        foreach (\is_array($form['fields'] ?? null) ? $form['fields'] : [] as $field) {
-            if (!\is_array($field) || !\is_string($field['id'] ?? null) || !\array_key_exists($field['id'], $values)) {
-                continue;
-            }
+        $now = $this->clock->now()->getTimestamp();
+        $last = $item->get();
 
-            $value = $values[$field['id']];
-            $rows[] = ['label' => \is_string($field['label'] ?? null) ? $field['label'] : '', 'value' => match (true) {
-                \is_bool($value) => $value ? '✓' : '✗',
-                \is_array($value) => implode(', ', array_map(static fn (mixed $item): string => \is_scalar($item) ? (string) $item : '', $value)),
-                \is_scalar($value) => (string) $value,
-                default => '',
-            }];
+        if ($item->isHit() && \is_int($last) && $now - $last < self::ACKNOWLEDGE_EVERY) {
+            return false;
         }
 
-        return $rows;
+        // When it was sent, by the site's clock; the cache's own expiry only clears it away
+        $this->sent->save($item->set($now)->expiresAfter(self::ACKNOWLEDGE_EVERY + 3600));
+
+        return true;
     }
 }

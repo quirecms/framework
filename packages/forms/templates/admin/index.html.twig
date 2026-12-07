@@ -1,0 +1,35 @@
+{#
+    The site's forms, with how many submissions each keeps. Variables: forms (name, label, count, built:
+    false for a form no longer on the site, whose submissions are kept until they expire).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ 'Forms'|trans({}, domain) }}{% endblock %}
+
+{% block content %}
+    <p class="q-help">{{ 'Submissions are kept as long as each form tells visitors, then removed. Put a form in a page with [[form name=…]].'|trans({}, domain) }}</p>
+    {% if forms is empty %}
+        <p>{{ 'The site has no forms yet.'|trans({}, domain) }}</p>
+    {% else %}
+        <table class="q-table">
+            <caption class="q-sr">{{ 'Forms'|trans({}, domain) }}</caption>
+            <thead><tr>
+                <th scope="col">{{ 'Form'|trans({}, domain) }}</th>
+                <th scope="col">{{ 'Submissions'|trans({}, domain) }}</th>
+            </tr></thead>
+            <tbody>
+                {% for form in forms %}
+                    <tr>
+                        <th scope="row">
+                            <a href="{{ path('quire_forms_admin_form', {name: form.name}) }}">{{ form.label }}</a>
+                            <code class="q-meta">[[form name={{ form.name }}]]</code>
+                            {% if not form.built %}<span class="q-tag">{{ 'no longer on the site'|trans({}, domain) }}</span>{% endif %}
+                        </th>
+                        <td>{{ form.count }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

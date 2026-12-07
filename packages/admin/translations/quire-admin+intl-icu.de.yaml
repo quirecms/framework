@@ -1089,7 +1089,7 @@
 "The values of “{field}” are being removed, in the background.": "Die Werte von „{field}“ werden im Hintergrund entfernt."
 "The site is pinned, so content types made in the admin aren't built and can't be changed here. Move them into the site's code, or stop pinning.": "Die Website ist fixiert, daher werden im Admin angelegte Inhaltstypen nicht eingebaut und lassen sich hier nicht ändern. Übernimm sie in den Code der Website oder hebe die Fixierung auf."
 "Changing content types takes the right to do so.": "Zum Ändern von Inhaltstypen braucht es das Recht dazu."
-"Content types made in the admin aren't built, so their items can't be shown or edited:": "Im Admin angelegte Inhaltstypen werden nicht eingebaut, daher lassen sich ihre Einträge nicht anzeigen oder bearbeiten:"
+"Some content types or forms made in the admin aren't built, so they can't be used:": "Einige im Admin angelegte Inhaltstypen oder Formulare werden nicht eingebaut und lassen sich daher nicht verwenden:"
 "See content types": "Inhaltstypen ansehen"
 "schema.capability.revisions": "Frühere Versionen aufbewahren"
 "schema.capability.scheduling": "Zu einem festen Zeitpunkt veröffentlichen"

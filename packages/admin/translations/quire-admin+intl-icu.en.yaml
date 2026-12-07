@@ -1091,7 +1091,7 @@
 "The values of “{field}” are being removed, in the background.": "The values of “{field}” are being removed, in the background."
 "The site is pinned, so content types made in the admin aren't built and can't be changed here. Move them into the site's code, or stop pinning.": "The site is pinned, so content types made in the admin aren't built and can't be changed here. Move them into the site's code, or stop pinning."
 "Changing content types takes the right to do so.": "Changing content types takes the right to do so."
-"Content types made in the admin aren't built, so their items can't be shown or edited:": "Content types made in the admin aren't built, so their items can't be shown or edited:"
+"Some content types or forms made in the admin aren't built, so they can't be used:": "Some content types or forms made in the admin aren't built, so they can't be used:"
 "See content types": "See content types"
 "schema.capability.revisions": "Keep earlier versions"
 "schema.capability.scheduling": "Publish at a set time"
