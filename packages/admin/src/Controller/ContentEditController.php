@@ -121,8 +121,9 @@ final readonly class ContentEditController
         $definition = $this->type($type);
         $this->assertCanCreate($definition);
         $this->assertToken($request);
-        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request);
         $intent = $request->request->getString('intent', 'save');
+        // Files are stored only on an explicit save, never for a preview.
+        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, null, files: 'preview' !== $intent);
 
         if ('preview' === $intent) {
             return $this->page($definition, null, $values, $errors, preview: $this->preview($values['body'], null));
@@ -157,8 +158,9 @@ final readonly class ContentEditController
         $definition = $this->type($type);
         $item = $this->item($definition, $id);
         $this->assertToken($request);
-        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request);
         $intent = $request->request->getString('intent', 'save');
+        // Files are stored only on an explicit save: never for an autosave or a preview.
+        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, $item, files: !\in_array($intent, ['autosave', 'preview'], true));
         // The version the editor opened: changes saved since are someone else's.
         $opened = $request->request->getInt('version', $item->version);
 
@@ -614,6 +616,7 @@ final readonly class ContentEditController
         return new Response($this->twig->render('@quire_admin/content/edit.html.twig', [
             'type' => $type,
             'item' => $item,
+            'multipart' => $this->form->acceptsFiles($type),
             'version' => $version ?? $item?->version,
             'values' => $values,
             'errors' => $errors,
