@@ -27,12 +27,16 @@ final readonly class CompileTimeState
 
     /**
      * @param list<string> $enabledIds
-     * @param string|null  $activeTheme ID of the active theme; null for none
+     * @param string|null  $activeTheme     ID of the active theme; null for none
+     * @param string|null  $schemaRevision  The admin's applied schema revision; null for none
+     * @param list<mixed>  $schemaDocuments Its documents, unchecked
      */
     private function __construct(
         public array $enabledIds,
         public ?string $activeTheme,
         public bool $available,
+        public ?string $schemaRevision = null,
+        public array $schemaDocuments = [],
     ) {
     }
 
@@ -50,7 +54,9 @@ final readonly class CompileTimeState
 
             try {
                 // Only read: no time is written, Symfony's global clock will do.
-                return new self(new DatabaseExtensionStateStore($connection, new Clock())->enabledIds(), self::activeThemeIn($connection), true);
+                [$revision, $documents] = self::schemaHeadIn($connection);
+
+                return new self(new DatabaseExtensionStateStore($connection, new Clock())->enabledIds(), self::activeThemeIn($connection), true, $revision, $documents);
             } finally {
                 $connection->close();
             }
@@ -74,18 +80,41 @@ final readonly class CompileTimeState
     }
 
     /**
+     * The admin's applied schema revision and its documents, or none: before the migration that adds the
+     * tables has run, or when nothing was changed in the admin.
+     *
+     * @return array{?string, list<mixed>}
+     */
+    public static function schemaHeadIn(Connection $connection): array
+    {
+        if (false === $connection->fetchOne("SELECT to_regclass('quire.schema_head') IS NOT NULL")) {
+            return [null, []];
+        }
+
+        $row = $connection->fetchAssociative(\sprintf('SELECT r.id, r.documents FROM %1$s.schema_head h JOIN %1$s.schema_revision r ON r.id = h.revision_id', DatabaseSchema::NAME));
+
+        if (false === $row || !\is_string($row['id']) || !\is_string($row['documents'])) {
+            return [null, []];
+        }
+
+        $documents = json_decode($row['documents'], true);
+
+        return [$row['id'], \is_array($documents) && array_is_list($documents) ? $documents : []];
+    }
+
+    /**
      * Fingerprint of this state, to detect changes.
      */
     public function hash(): string
     {
-        return $this->available ? self::hashOf($this->enabledIds, $this->activeTheme) : 'unavailable';
+        return $this->available ? self::hashOf($this->enabledIds, $this->activeTheme, $this->schemaRevision) : 'unavailable';
     }
 
     /**
      * @param list<string> $enabledIds Sorted
      */
-    public static function hashOf(array $enabledIds, ?string $activeTheme): string
+    public static function hashOf(array $enabledIds, ?string $activeTheme, ?string $schemaRevision = null): string
     {
-        return hash('xxh128', implode(',', $enabledIds).'|'.$activeTheme);
+        return hash('xxh128', implode(',', $enabledIds).'|'.$activeTheme.(null === $schemaRevision ? '' : '|'.$schemaRevision));
     }
 }

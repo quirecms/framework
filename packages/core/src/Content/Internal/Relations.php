@@ -9,6 +9,7 @@ use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldStorage;
 use Quire\Content\Field\Type\RelationField;
 use Quire\Content\Type\ContentTypeDefinition;
+use Quire\Content\Type\ContentTypeRegistry;
 
 /**
  * What the content writer does for relation fields that needs the database: checking the linked items,
@@ -20,6 +21,7 @@ final readonly class Relations
 {
     public function __construct(
         private Connection $connection,
+        private ContentTypeRegistry $types,
     ) {
     }
 
@@ -88,7 +90,8 @@ final readonly class Relations
                 continue;
             }
 
-            $this->connection->executeStatement('DELETE FROM quire.content_relation WHERE source_id = ? AND field = ?', [$sourceId, $name]);
+            // Under each of its names while it's renamed: a link removed now can't come back from an old one
+            $this->connection->executeStatement('DELETE FROM quire.content_relation WHERE source_id = ? AND field = ANY(CAST(? AS text[]))', [$sourceId, $this->array($field->names())]);
             $targets = $this->targets($field, $value);
 
             if ([] !== $targets) {
@@ -107,21 +110,42 @@ final readonly class Relations
      */
     public function detach(string $targetId): void
     {
-        // One field at a time: an UPDATE … FROM changes each item once, even when it links from several fields.
-        /** @var list<string> $fields */
-        $fields = $this->connection->fetchFirstColumn('SELECT DISTINCT field FROM quire.content_relation WHERE target_id = ?', [$targetId]);
+        // One field of one type at a time: an UPDATE … FROM changes each item once, even when it links from several fields.
+        /** @var list<array{type: string, field: string}> $fields */
+        $fields = $this->connection->fetchAllAssociative('SELECT DISTINCT c.type, r.field FROM quire.content_relation r JOIN quire.content c ON c.id = r.source_id WHERE r.target_id = ?', [$targetId]);
 
-        foreach ($fields as $field) {
-            $this->connection->executeStatement(<<<'SQL'
-                UPDATE quire.content c
-                SET fields = CASE jsonb_typeof(c.fields -> CAST(:field AS text))
-                    WHEN 'array' THEN jsonb_set(c.fields, ARRAY[CAST(:field AS text)], (c.fields -> CAST(:field AS text)) - CAST(:target AS text))
-                    ELSE c.fields - CAST(:field AS text)
-                END
-                FROM quire.content_relation r
-                WHERE r.target_id = CAST(:target AS uuid) AND r.field = :field AND c.id = r.source_id
-                SQL, ['target' => $targetId, 'field' => $field]);
+        foreach ($fields as ['type' => $type, 'field' => $field]) {
+            // While a field is renamed, under each of its names: a link removed now can't come back from an old one
+            foreach ($this->names($type, $field) as $name) {
+                $this->connection->executeStatement(<<<'SQL'
+                    UPDATE quire.content c
+                    SET fields = CASE jsonb_typeof(c.fields -> CAST(:name AS text))
+                        WHEN 'array' THEN jsonb_set(c.fields, ARRAY[CAST(:name AS text)], (c.fields -> CAST(:name AS text)) - CAST(:target AS text))
+                        ELSE c.fields - CAST(:name AS text)
+                    END
+                    FROM quire.content_relation r
+                    WHERE r.target_id = CAST(:target AS uuid) AND r.field = :field AND c.id = r.source_id AND c.type = :type
+                    SQL, ['target' => $targetId, 'field' => $field, 'name' => $name, 'type' => $type]);
+            }
         }
+    }
+
+    /**
+     * The names a field's values may be stored under in items of the type.
+     *
+     * @return non-empty-list<string>
+     */
+    private function names(string $type, string $field): array
+    {
+        if ($this->types->has($type)) {
+            foreach ($this->types->get($type)->fields as $definition) {
+                if (\in_array($field, $definition->names(), true)) {
+                    return $definition->names();
+                }
+            }
+        }
+
+        return [$field];
     }
 
     /**

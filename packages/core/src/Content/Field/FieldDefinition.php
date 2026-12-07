@@ -32,6 +32,8 @@ final readonly class FieldDefinition
      * @param int                                   $order      Position among the type's fields in admin forms
      * @param array<string, mixed>                  $options    The type's own options
      * @param class-string<FieldTypeInterface>|null $typeClass  The type's class; found for core's types
+     * @param string|null                           $id         Its stable ID: the admin's document gives it, code gets one from its names
+     * @param list<string>                          $formerly   Names it had before, while its values move to the new one: read when the new one is missing, removed by every write
      */
     public function __construct(
         public string $name,
@@ -52,9 +54,21 @@ final readonly class FieldDefinition
         public int $order = 0,
         public array $options = [],
         ?string $typeClass = null,
+        public ?string $id = null,
+        public array $formerly = [],
     ) {
         $this->type = $type instanceof FieldType ? $type->value : $type;
         $this->typeClass = $typeClass ?? FieldType::tryFrom($this->type)?->class() ?? throw new \LogicException(\sprintf('The field "%s" has the type "%s", which isn\'t one of core\'s: pass its class.', $name, $this->type));
+    }
+
+    /**
+     * Every name its values may be stored under: its own first, then those it had before.
+     *
+     * @return non-empty-list<string>
+     */
+    public function names(): array
+    {
+        return [$this->name, ...$this->formerly];
     }
 
     public function isIndexed(): bool
@@ -173,6 +187,8 @@ final readonly class FieldDefinition
             'widget' => $this->widget,
             'order' => $this->order,
             'options' => $this->options,
+            'id' => $this->id,
+            'formerly' => $this->formerly,
         ];
     }
 
@@ -183,7 +199,7 @@ final readonly class FieldDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>} $field */
+        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>, id?: ?string, formerly?: list<string>} $field */
         $field = $data;
 
         return new self(
@@ -205,6 +221,8 @@ final readonly class FieldDefinition
             order: $field['order'],
             options: $field['options'],
             typeClass: $field['type_class'],
+            id: $field['id'] ?? null,
+            formerly: $field['formerly'] ?? [],
         );
     }
 }

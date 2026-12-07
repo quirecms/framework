@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace Quire\Runtime;
 
 use Composer\InstalledVersions;
+use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Database\MigrationsFactory;
+use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\PinnedState;
 use Quire\Health\HealthCheckInterface;
 use Quire\Routing\ShadowedRoutes;
+use Quire\Schema\Internal\AdminLayer;
 use Quire\Settings\Settings;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Theme\Themes;
@@ -45,6 +50,7 @@ use Symfony\Component\HttpKernel\Kernel;
  *     health: array{status: string, checks: array<string, array{status: string, message?: string}>},
  *     translations: list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}>,
  *     warnings: list<string>,
+ *     errors: list<string>,
  * }
  */
 final readonly class SiteReport
@@ -67,8 +73,10 @@ final readonly class SiteReport
         #[Autowire(param: 'router.request_context.base_url')]
         private string $siteUri,
         private InstalledDisks $disks,
+        private Connection $connection,
         private PinnedState $pinnedState,
         private ShadowedRoutes $shadowedRoutes,
+        private ClockInterface $clock,
         #[Autowire(param: Themes::PINNED_PARAMETER)]
         private bool $pinned = false,
         /** @var list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}> */
@@ -77,6 +85,9 @@ final readonly class SiteReport
         // The site's own (doctrine:migrations:migrate), when the app has DoctrineMigrationsBundle
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
         private ?DependencyFactory $siteMigrations = null,
+        /** @var list<string> Content types made in the admin that the build left out, and why */
+        #[Autowire(param: AdminLayer::PROBLEMS_PARAMETER)]
+        private array $schemaProblems = [],
     ) {
     }
 
@@ -127,6 +138,8 @@ final readonly class SiteReport
             // The language packages installed, each loaded or ignored with why
             'translations' => $this->translations,
             'warnings' => $this->warnings(),
+            // What's wrong with the site while it still serves: it doesn't fail its health check
+            'errors' => $this->errors(),
         ];
     }
 
@@ -184,6 +197,31 @@ final readonly class SiteReport
     }
 
     /**
+     * For people managing the site: what's broken while the site still serves, e.g. content types left
+     * out of a pinned build. Not in the health report, so a load balancer keeps sending visitors.
+     *
+     * @return list<string>
+     */
+    private function errors(): array
+    {
+        if (!$this->pinned) {
+            return [];
+        }
+
+        try {
+            $documents = \count(CompileTimeState::schemaHeadIn($this->connection)[1]);
+        } catch (\Throwable $e) {
+            return [\sprintf('Whether content types were made in the admin couldn\'t be checked (%s).', $e::class)];
+        }
+
+        return match ($documents) {
+            0 => [],
+            1 => ['The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built and its items can\'t be shown or edited. Stop pinning, or move it into the site\'s code.'],
+            default => [\sprintf('The site is pinned ("quire.extensions.pinned"), so the %d content types made in the admin aren\'t built and their items can\'t be shown or edited. Stop pinning, or move them into the site\'s code.', $documents)],
+        };
+    }
+
+    /**
      * For people managing the site: what works, but likely not as they meant it. Not in the public
      * health report, which runs no extension's code and names no configuration. Advisory, so it never
      * fails the report a server relies on.
@@ -207,6 +245,18 @@ final readonly class SiteReport
             }
         } catch (\Throwable $e) {
             $warnings[] = \sprintf('Whether the site lost what it ran pinned couldn\'t be checked (%s).', $e::class);
+        }
+
+        foreach ($this->schemaProblems as $problem) {
+            $warnings[] = \sprintf('A content type made in the admin isn\'t built, so its items can\'t be shown or edited (%s). Enable what it needs again, or change it in the admin.', $problem);
+        }
+
+        try {
+            if ($this->schemaStepOpenForADay()) {
+                $warnings[] = 'A change to the schema made in the admin has been moving data for more than a day. Check that background jobs run ("bin/console messenger:consume"), and look for errors in the log: the change finishes on its own once they do.';
+            }
+        } catch (\Throwable $e) {
+            $warnings[] = \sprintf('Whether changes to the schema finished moving their data couldn\'t be checked (%s).', $e::class);
         }
 
         if ('' === $this->siteUri) {
@@ -246,5 +296,13 @@ final readonly class SiteReport
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function schemaStepOpenForADay(): bool
+    {
+        return true === $this->connection->fetchOne(
+            "SELECT EXISTS (SELECT 1 FROM quire.schema_revision WHERE status = 'applied' AND applied_at < ? AND jsonb_path_exists(steps, '$[*] ? (@.phase == \"data\" || @.phase == \"contract\")'))",
+            [$this->clock->now()->modify('-1 day')->format(Instant::SQL)],
+        );
     }
 }

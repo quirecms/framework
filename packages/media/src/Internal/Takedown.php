@@ -10,6 +10,7 @@ use Quire\Audit\AuditLog;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Event\ContentUpdated;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Storage\StoredObject;
@@ -32,6 +33,7 @@ final readonly class Takedown
         private AuditLog $audit,
         private ContentRepository $content,
         private EventDispatcherInterface $dispatcher,
+        private ContentTypeRegistry $types,
     ) {
     }
 
@@ -78,8 +80,13 @@ final readonly class Takedown
 
         $uses = $this->connection->transactional(function () use ($object, $reason): array {
             $uses = $this->uses($object->id);
-            /** @var list<array{content_id: ?string, revision_id: ?string, pending_revision_id: ?string, field: string}> $rows */
-            $rows = $this->connection->fetchAllAssociative('SELECT content_id, revision_id, pending_revision_id, field FROM quire.content_object WHERE object_id = ?', [$object->id]);
+            /** @var list<array{content_id: ?string, revision_id: ?string, pending_revision_id: ?string, field: string, type: string}> $rows */
+            $rows = $this->connection->fetchAllAssociative(
+                'SELECT o.content_id, o.revision_id, o.pending_revision_id, o.field, c.type FROM quire.content_object o
+                 JOIN quire.content c ON c.id = coalesce(o.content_id, (SELECT content_id FROM quire.content_revision WHERE id = o.revision_id), (SELECT content_id FROM quire.content_pending_revision WHERE id = o.pending_revision_id))
+                 WHERE o.object_id = ?',
+                [$object->id],
+            );
 
             // The values go from the fields as they are, kept revisions and pending changes alike: history keeps no copy.
             foreach ($rows as $row) {
@@ -89,7 +96,8 @@ final readonly class Takedown
                     default => ['quire.content_pending_revision', (string) $row['pending_revision_id']],
                 };
                 // An item's version moves on, so an editor's form opened before gets a conflict instead of saving the file back.
-                $this->connection->executeStatement(\sprintf('UPDATE %s SET fields = fields - CAST(? AS text)%s WHERE id = ?', $table, 'quire.content' === $table ? ', version = version + 1' : ''), [$row['field'], $id]);
+                // Under every name of the field while it's renamed, so the file can't come back from an old one
+                $this->connection->executeStatement(\sprintf('UPDATE %s SET fields = fields - CAST(? AS text[])%s WHERE id = ?', $table, 'quire.content' === $table ? ', version = version + 1' : ''), ['{'.implode(',', $this->names($row['type'], $row['field'])).'}', $id]);
             }
 
             $this->connection->executeStatement('DELETE FROM quire.content_object WHERE object_id = ?', [$object->id]);
@@ -119,5 +127,23 @@ final readonly class Takedown
         }
 
         return $uses;
+    }
+
+    /**
+     * The names a field's values may be stored under in items of the type.
+     *
+     * @return non-empty-list<string>
+     */
+    private function names(string $type, string $field): array
+    {
+        if ($this->types->has($type)) {
+            foreach ($this->types->get($type)->fields as $definition) {
+                if (\in_array($field, $definition->names(), true)) {
+                    return $definition->names();
+                }
+            }
+        }
+
+        return [$field];
     }
 }

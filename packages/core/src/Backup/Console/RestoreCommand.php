@@ -86,6 +86,12 @@ final readonly class RestoreCommand
             return Command::FAILURE;
         }
 
+        $leftOut = $this->backups->leftOut($backup);
+
+        if ([] !== $leftOut) {
+            $io->warning(['Once restored, these content types made in the admin won\'t be built, so their items stay but can\'t be shown or edited until what they need is enabled again:', ...$leftOut]);
+        }
+
         $current = $this->backups->currentContentCount();
 
         if ($dryRun) {

@@ -96,6 +96,8 @@ With `pinned: true`, the enable and disable commands refuse to make changes. To 
 
 While the site is pinned, every time its migrations run (`quire:migrations:migrate`, on each start of its container and at installation) Quire records the pinned extensions and theme in the database. Nothing uses that record while it stays pinned.
 
+A pinned application is built without the database, so without content types made in the admin. While a pinned site has some, `quire:about` shows an error and exits with a failure (in JSON, the report's `errors` list it); the site keeps serving its other pages, and `/_quire/health` stays healthy. Stop pinning, or move them into the site's code.
+
 ### Stop pinning
 
 To manage the extensions and the theme in the admin again, remove `pinned`, `enabled` and `theme` from the configuration and deploy. The site keeps what it ran pinned: the first time its migrations run unpinned, Quire enables the extensions it recorded (with those they require), disables any others, makes the recorded theme the site's theme, and rebuilds the site. It does this the way the admin would, so the changes are checked and in the audit log, and it does it once: from then on, the database decides.
@@ -481,12 +483,17 @@ Fields hold an item's structured data, next to its title and body. Values are st
 | `sortable`, `filterable` | Listings can sort or filter by the field, and it gets a database index. Not available for `text` and `json`; `list` fields can be filtered but not sorted. Indexed `string` fields have a `maxLength` of 255 unless you set one, and at most 1000. |
 | `label`, `help`, `group`, `widget`, `order` | How admin forms present the field. Without a `widget`, the type's own is used. |
 | `options` | The type's own options: `types`, `multiple`, `limit` and `inverse` for `relation` (see [content](content.md#relation-fields)), and those of extensions' types (see [below](#extendfieldtypes)) |
+| `id` | The field's stable ID, a lowercase UUID. By default it's made from the type's and the field's names, so it's the same on every build and wherever the type is declared (the site's `extend.php` or an extension). Renaming a field without saying what it was before reads as one field removed and another added. Give it only to keep a field exported from the admin as the same field. |
 
 Field names are lowercase letters, digits and underscores, and unique per type: if two extensions declare the same field for a type, Quire refuses to start and names both.
 
 Only the values being saved are checked. Values an item already has stay as they are, even when no enabled extension declares them any more, so disabling an extension never makes content unsaveable. Purging an extension (`quire:extension:disable --purge`) deletes the values of the fields it declares, also from revisions and pending revisions.
 
 Quire creates and drops the database indexes of sortable and filterable fields itself: when the container starts and after an extension is enabled. In development, run `bin/console quire:content:sync-indexes` after changing a declaration. Indexes are built without blocking writes.
+
+A field renamed in the admin keeps its ID, and its values move to the new name in the background (the `quire.apply-schema-steps` [job](jobs.md#scheduled-tasks)). Until they have, the field reads its value under the new name, or else under the first of its former names (`$field->names()` lists them all), saves under the new name only, and is filtered and sorted under any of them through `Quire\Content\Field\FieldExpression`, which its index uses too. Once the values have moved, a second revision of the admin's schema drops the former names. Other changes to the schema wait until then, except one that undoes the rename. A field retired in the admin is left out of the build and its values stay, until it's renamed back or its values are removed (purged) the same way. Only the admin renames fields for now; a field renamed in code reads as one removed and another added.
+
+An extension that keeps values of a type's fields outside the item, e.g. one row per field of a form's submission, moves them too by implementing `Quire\Schema\SchemaDataParticipantInterface` (experimental). Quire calls `count()`, then `rename()` or `purge()` in batches until nothing is left, with every name the field's values may be under. A batch can be repeated after an interruption, so it must change only rows still holding an old name, and a row holding both the new name and an old one keeps the new one.
 
 Read the registered types by injecting `Quire\Content\Type\ContentTypeRegistry`:
 
@@ -638,7 +645,8 @@ final class ColorField extends AbstractFieldType
 
 - **Names** start with your extension's ID and a dot (the site's own with `custom.`). Declare a type before the fields that use it. An extension that uses another extension's type requires that extension.
 - **Types are plain classes**, created with `new` and used while the application is built too (to check declared defaults). So they have no constructor arguments and keep no state: what they need comes from the field's definition. Checks that need services, e.g. that a referenced record exists, belong in listeners of the [content events](#reading-and-writing-content).
-- **Values that refer to stored files**: implement `Quire\Content\Field\HoldsStorageObjectsInterface` too, whose `objectIds($value, $field)` lists the [storage objects](storage.md) a value uses. Quire records them with the item, its kept revisions and its pending changes in the same transaction, refuses a save that names a file that doesn't exist, and the storage collector keeps the files while anything records them. A field that names a file people choose must also check that the person may use that file: see how [`quire/media`](media.md#uploads) does it.
+- **Values that refer to stored files**: implement `Quire\Content\Field\HoldsStorageObjectsInterface` too, whose `objectIds($value, $field)` lists the [storage objects](storage.md) a value uses. Quire records them with the item, its kept revisions and its pending changes in the same transaction, refuses a save that names a file that doesn't exist, and the storage collector keeps the files while anything records them. A field that names a file people choose must also check that the person may use that file, with a guard (next item).
+- **Checking what a person writes**: a service implementing `Quire\Content\Field\WrittenValueGuardInterface` (experimental) names a field type in `fieldType()` and answers `refusal($field, $new, $current, $contentId, $actorId)`: why the person may not save the value, in their language, or null. Quire asks it for every changed field of the type, in every write made on someone's behalf (the editor's saves, pending changes, publishing them, restoring a revision), and refuses the write with the message under the field. Writes that name no one (console commands, PHP code) are the operator's and aren't checked. [`quire/media`](media.md#uploads) checks this way that a file field names only a file the item already uses or the person just uploaded.
 
 #### `Extend\Formatter`
 
@@ -1240,6 +1248,6 @@ Extensions are compiled into the application, so it must be rebuilt after the en
 
 You can run the same refresh by hand with `bin/console quire:app:refresh`. Its output from automatic runs is logged to `var/log/quire-refresh.log`.
 
-`/_quire/health` reports a failing `extensions` check while the running application doesn't match the enabled extensions.
+`/_quire/health` reports a failing `extensions` check while the running application doesn't match the enabled extensions. `quire:about` warns about a content type made in the admin that the build left out, e.g. because an extension it needs was disabled.
 
 When extensions are pinned in configuration, nothing changes at runtime, so none of this applies.

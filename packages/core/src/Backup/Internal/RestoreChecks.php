@@ -13,6 +13,7 @@ use Quire\Extend\ExtenderException;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Schema\Internal\AdminLayer;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Storage\StorageDisks;
 
@@ -81,6 +82,32 @@ final readonly class RestoreChecks
         }
 
         return [...$problems, ...$this->fileProblems($backup, $filesDirectory), ...$this->databaseProblems()];
+    }
+
+    /**
+     * The content types made in the admin that the build would leave out once the backup is restored, e.g.
+     * one adding fields to a type of an extension the backup doesn't have enabled. Their items stay; they're
+     * built again once what they need is.
+     *
+     * @return list<string>
+     */
+    public function leftOut(BackupContents $backup): array
+    {
+        if ([] === $backup->schemaDocuments) {
+            return [];
+        }
+
+        try {
+            $container = $this->boot->boot(array_values(array_filter($this->enabled($backup), $this->installed->has(...))), $backup->schemaDocuments);
+        } catch (ExtenderException) {
+            // problems() reports it
+            return [];
+        }
+
+        /** @var list<string> $leftOut */
+        $leftOut = $container->getParameterBag()->all()[AdminLayer::PROBLEMS_PARAMETER] ?? [];
+
+        return $leftOut;
     }
 
     /**

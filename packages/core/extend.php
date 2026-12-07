@@ -26,6 +26,7 @@ use Quire\Permission\Action as PermissionAction;
 use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
 use Quire\Routing\AdminAccessListener;
+use Quire\Schema\Job\ApplySchemaSteps;
 use Quire\Settings\Action\SetSetting;
 use Quire\Storage\Job\CollectGarbage;
 use Quire\Storage\Job\CollectGarbageHandler;
@@ -161,7 +162,8 @@ return [
         ->schedule('quire.collect-garbage', '30 3 * * *', CollectGarbage::class)
         ->schedule('quire.prune-audit-log', '45 3 * * *', PruneAuditLog::class)
         ->schedule('quire.prune-failed-jobs', '50 3 * * *', PruneFailedJobs::class)
-        ->schedule('quire.recheck-content', '15 4 * * *', RecheckContent::class),
+        ->schedule('quire.recheck-content', '15 4 * * *', RecheckContent::class)
+        ->schedule('quire.apply-schema-steps', '35 * * * *', ApplySchemaSteps::class),
 
     new Extend\ContentWorkflow()
         ->status(Status::DRAFT)

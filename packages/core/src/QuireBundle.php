@@ -10,7 +10,9 @@ use Quire\Action\ActionInterface;
 use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\ContentRenderer;
+use Quire\Content\Field\WrittenValueGuardInterface;
 use Quire\Content\Internal\RelationFieldsPass;
+use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
 use Quire\Content\Query\Internal\QueryServicesPass;
 use Quire\Csp\Csp;
@@ -45,6 +47,7 @@ use Quire\Permission\Internal\ContentAbilities;
 use Quire\Permission\Internal\PermissionsPass;
 use Quire\PublicUrl\PublicUrlProviderInterface;
 use Quire\Routing\ExtensionRouteLoader;
+use Quire\Schema\SchemaDataParticipantInterface;
 use Quire\Settings\SettingValidatorInterface;
 use Quire\Setup\Internal\SetupStepsPass;
 use Quire\Storage\Internal\DiskConfig;
@@ -377,6 +380,8 @@ final class QuireBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(SettingValidatorInterface::class)->addTag(SettingValidatorInterface::TAG);
         // Content checks too: core's own classes are registered again by services.php.
         $builder->registerForAutoconfiguration(ContentCheckInterface::class)->addTag(ContentChecks::TAG);
+        $builder->registerForAutoconfiguration(WrittenValueGuardInterface::class)->addTag(WrittenValueGuards::TAG);
+        $builder->registerForAutoconfiguration(SchemaDataParticipantInterface::class)->addTag(SchemaDataParticipantInterface::TAG);
         $builder->registerForAutoconfiguration(ActionInterface::class)->addTag(Actions::TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);
@@ -534,10 +539,15 @@ final class QuireBundle extends AbstractBundle
         if ($config['pinned']) {
             $enabledIds = $config['enabled'];
             $activeTheme = $config['theme'];
+            // A pinned build (an image, a test) is made without the database: no admin schema
+            $schemaRevision = null;
+            $schemaDocuments = [];
             $stateAvailable = true;
             $stateHash = null;
         } else {
             $state = CompileTimeState::read();
+            $schemaRevision = $state->schemaRevision;
+            $schemaDocuments = $state->schemaDocuments;
             $enabledIds = $state->enabledIds;
             $activeTheme = $state->activeTheme;
             $stateAvailable = $state->available;
@@ -559,7 +569,8 @@ final class QuireBundle extends AbstractBundle
         $this->mapAssets($builder, $installed);
 
         new ExtensionBooter($installed)
-            ->boot($builder, $enabledIds, $projectDir.\DIRECTORY_SEPARATOR.'extend.php', ExtensionBooter::coreExtendFile(), $activeTheme);
+            ->boot($builder, $enabledIds, $projectDir.\DIRECTORY_SEPARATOR.'extend.php', ExtensionBooter::coreExtendFile(), $activeTheme, $schemaDocuments);
+        $builder->setParameter('quire.schema.revision', $schemaRevision);
 
         PermalinkSettings::declare($builder);
         ContentAbilities::declare($builder);

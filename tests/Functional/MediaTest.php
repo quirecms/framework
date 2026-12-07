@@ -4,11 +4,21 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Tests\Support\ContentTypesParameter;
 use Quire\Content\Check\CheckResult;
 use Quire\Content\Check\ContentChecker;
+use Quire\Content\Command\CreateContent;
+use Quire\Content\Command\UpdateContent;
+use Quire\Content\Command\UpdatePendingRevision;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
+use Quire\Content\ContentWriter;
 use Quire\Content\Event\ContentUpdated;
+use Quire\Content\Exception\InvalidContentException;
+use Quire\Content\Field\FieldDefinition;
+use Quire\Content\Revision\PendingRevisionRepository;
+use Quire\Content\Revision\PendingRevisionWriter;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Media\FileField;
 use Quire\Media\Internal\Takedown;
 use Quire\Media\Internal\Twig\MediaRuntime;
@@ -20,6 +30,7 @@ use Quire\Testing\TestInstallation;
 use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * File fields (quire/media): uploaded in the editor without JavaScript, cleaned of metadata, stored by
@@ -185,6 +196,81 @@ final class MediaTest extends ExtensionTestCase
         self::assertSame(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.content WHERE title = \'Stealing\''));
     }
 
+    public function testEveryWriteOnSomeonesBehalfChecksTheFilesItNames(): void
+    {
+        $this->signIn();
+        $secret = $this->save(null, ['title' => 'Members only'], ['notes' => 'doc.pdf']);
+        $notes = $secret->fields['notes'] ?? null;
+        self::assertIsArray($notes);
+        $editor = $this->createUser('Grace Hopper', ['editor']);
+        $writer = $this->service(ContentWriter::class);
+        $other = $writer->create(new CreateContent('publication', 'Other'));
+
+        $this->assertRefused(static fn () => $writer->update(new UpdateContent($other->id, $other->version, actorId: $editor->id)->field('notes', $notes)));
+        $this->assertRefused(static fn () => $writer->create(new CreateContent('publication', 'New', fields: ['notes' => $notes], actorId: $editor->id)));
+
+        // A change waiting for review is its author's
+        $changes = $this->service(PendingRevisionWriter::class);
+        $pending = $changes->create($other->id, $editor->id);
+        $this->assertRefused(static fn () => $changes->update(new UpdatePendingRevision($pending->id, $pending->version)->field('notes', $notes)));
+
+        // The operator's writes (console, PHP) name no one and aren't checked
+        $other = $writer->update(new UpdateContent($other->id, $other->version)->field('notes', $notes));
+        self::assertSame($notes['id'], \is_array($other->fields['notes'] ?? null) ? $other->fields['notes']['id'] : null);
+    }
+
+    public function testAChangesOwnUploadStillPublishesAfterTheGracePeriod(): void
+    {
+        $editor = $this->createUser('Grace Hopper', ['editor']);
+        $writer = $this->service(ContentWriter::class);
+        $item = $writer->create(new CreateContent('publication', 'Reviewed'));
+        $changes = $this->service(PendingRevisionWriter::class);
+        $pending = $changes->create($item->id, $editor->id);
+        $upload = $this->upload('notes', $editor->id);
+        $changes->update(new UpdatePendingRevision($pending->id, $pending->version)->field('notes', $upload));
+
+        // Approved days later: the upload is no longer recent, but the change holds it
+        $this->connection()->executeStatement('DELETE FROM quire.media_upload');
+        $item = $writer->publishPendingRevision($pending->id, $this->service(PendingRevisionRepository::class)->get($pending->id)->version);
+
+        self::assertSame($upload['id'], \is_array($item->fields['notes'] ?? null) ? $item->fields['notes']['id'] : null);
+    }
+
+    public function testRestoringARevisionBringsBackItsFile(): void
+    {
+        $this->signIn();
+        $item = $this->save(null, ['title' => 'History'], ['notes' => 'doc.pdf']);
+        $notes = $item->fields['notes'] ?? null;
+        self::assertIsArray($notes);
+        $first = $this->connection()->fetchOne('SELECT id FROM quire.content_revision WHERE content_id = ? ORDER BY created_at, id LIMIT 1', [$item->id]);
+        self::assertIsString($first);
+        $item = $this->save($item, ['fields[notes][remove]' => '1']);
+        $this->connection()->executeStatement('DELETE FROM quire.media_upload');
+
+        $editor = $this->createUser('Grace Hopper', ['editor']);
+        $item = $this->service(ContentWriter::class)->restoreRevision($item->id, $first, $item->version, $editor->id);
+
+        self::assertSame($notes['id'], \is_array($item->fields['notes'] ?? null) ? $item->fields['notes']['id'] : null);
+    }
+
+    public function testATakedownWhileTheFieldIsRenamedRemovesTheFileUnderEveryName(): void
+    {
+        // "notes" renamed to "attachment" in the admin
+        $parameter = self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER);
+        $notes = new ContentTypeRegistry(ContentTypesParameter::with($parameter, 'publication', new FieldDefinition('unused', 'string', 'site')))->get('publication')->fields['notes'];
+        $types = ContentTypesParameter::with($parameter, 'publication', new FieldDefinition('attachment', $notes->type, $notes->owner, options: $notes->options, typeClass: $notes->typeClass, formerly: ['notes']), instead: 'notes');
+        self::getContainer()->set(ContentTypeRegistry::class, new ContentTypeRegistry($types));
+
+        $upload = $this->service(Uploads::class)->store(new UploadedFile($this->copy('doc.pdf', 'doc.pdf'), 'doc.pdf', 'application/pdf', null, true), $notes, $this->createUser('Ada Lovelace')->id);
+        $item = $this->service(ContentWriter::class)->create(new CreateContent('publication', 'Renamed', fields: ['attachment' => $upload]));
+        // Its value hasn't moved yet, though the record of its file has: the value and the record disagree on the name
+        $this->connection()->executeStatement("UPDATE quire.content SET fields = jsonb_build_object('notes', fields -> 'attachment') WHERE id = ?", [$item->id]);
+
+        $this->service(Takedown::class)->remove($upload['id'], 'Copyright notice');
+
+        self::assertSame('{}', $this->connection()->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$item->id]), 'Gone under the old name: it can\'t come back.');
+    }
+
     public function testAFileStaysWhenTheItemIsSavedAgain(): void
     {
         $this->signIn();
@@ -310,6 +396,29 @@ final class MediaTest extends ExtensionTestCase
         self::assertIsString($id);
 
         return $this->service(ContentRepository::class)->get($id);
+    }
+
+    private function assertRefused(\Closure $write): void
+    {
+        try {
+            $write();
+            self::fail('The write was allowed.');
+        } catch (InvalidContentException $e) {
+            self::assertSame(['fields.notes'], array_keys($e->violations));
+            self::assertStringContainsString('Choose the file again', $e->violations['fields.notes']);
+        }
+    }
+
+    /**
+     * A PDF uploaded by the user for the field, as the editor stores it.
+     *
+     * @return array<string, mixed>
+     */
+    private function upload(string $field, string $userId): array
+    {
+        $definition = $this->service(ContentTypeRegistry::class)->get('publication')->fields[$field];
+
+        return $this->service(Uploads::class)->store(new UploadedFile($this->copy('doc.pdf', 'doc.pdf'), 'doc.pdf', 'application/pdf', null, true), $definition, $userId);
     }
 
     private function form(Form $form): Form

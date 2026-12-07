@@ -88,6 +88,8 @@ It's refused, too, when the backup has files on a disk the site won't have: inst
 
 It's also refused when tables or views of an application in the same database depend on Quire's tables (e.g. a foreign key to `quire.content`), because they'd be dropped along with Quire's tables. Drop them before restoring and create them again afterwards.
 
+It warns, without refusing, about content types made in the admin that the site won't build once the backup is restored, e.g. fields added to a type of an extension the backup doesn't have enabled. Their items stay, and are shown and edited again once what they need is enabled. A change to the admin's schema that was moving data when the backup was made finishes on its own after the restore ([background jobs](jobs.md#scheduled-tasks)).
+
 ## Scheduling backups
 
 Run `quire:backup` from cron or a systemd timer, and copy the files somewhere other than the server. For example, a script that makes a backup next to the Docker setup and keeps two weeks of them:

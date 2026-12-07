@@ -49,6 +49,8 @@ final readonly class BackupContents
         public int $filesInArchive = 0,
         public array $missingWhenMade = [],
         public ?bool $complete = null,
+        /** @var list<mixed> The admin's schema in the backup: its head's documents, [] when none */
+        public array $schemaDocuments = [],
     ) {
     }
 }

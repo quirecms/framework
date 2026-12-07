@@ -79,7 +79,8 @@ final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInt
 
         $id = $submitted['id'];
 
-        if (1 !== preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $id) || !$this->uploads->mayReference($id, $this->itemId(), $this->userId())) {
+        // Whether they may refer to it is checked when it's saved (FileReferenceGuard), for every writer
+        if (1 !== preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $id)) {
             throw new InvalidInputException($this->translator->trans('Choose the file again: this one can\'t be used here.', [], 'quire-media'));
         }
 

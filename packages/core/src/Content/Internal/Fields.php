@@ -18,7 +18,7 @@ final class Fields
 {
     /**
      * Converts declared fields to their stored form (see {@see \Quire\Content\Field\FieldDefinition::normalize()}).
-     * Null values are removed.
+     * Null values and renamed fields' former names are removed.
      *
      * @param array<string, mixed> $fields
      *
@@ -31,6 +31,13 @@ final class Fields
         foreach ($fields as $name => $value) {
             if (null !== $value) {
                 $normalized[$name] = $type->field($name)?->normalize($value) ?? $value;
+            }
+        }
+
+        // A renamed field is written under its new name only: a value cleared now can't come back from an old one
+        foreach ($type->fields as $field) {
+            foreach ($field->formerly as $old) {
+                unset($normalized[$old]);
             }
         }
 

@@ -14,6 +14,7 @@ use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Field\FieldStorage;
 use Quire\Content\Field\Type\RelationField;
+use Quire\Content\Internal\FieldRenames;
 use Quire\Content\Internal\RelationFieldsPass;
 use Quire\Content\Internal\Row;
 use Quire\Content\Query\ContentPage;
@@ -71,6 +72,7 @@ final readonly class QueryRunner
         private Settings $settings,
         private ContentChecker $checker,
         private ClockInterface $clock,
+        private FieldRenames $renames,
         /** @var array<string, array<string, list<array{type: string, field: string}>>> Inverses of relation fields: target type → name → sources */
         #[Autowire(param: RelationFieldsPass::INVERSES_PARAMETER)]
         private array $inverses = [],
@@ -506,7 +508,7 @@ final readonly class QueryRunner
     private function hydrate(array $row): Content
     {
         $attributes = array_diff_key($row, $this->columnKeys);
-        $content = ContentRepository::hydrate($row);
+        $content = ContentRepository::hydrate($row, $this->renames);
 
         return [] === $attributes ? $content : $content->withAttributes($attributes);
     }
