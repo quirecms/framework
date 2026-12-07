@@ -1,0 +1,33 @@
+{#
+    Removing a retired form field's values, to confirm by typing its name. Variables: form (form values),
+    field (id, name, retired), rows (submissions holding a value), base, problem, error.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ 'Remove the values of “{field}”'|trans({field: field.name}, domain) }}{% endblock %}
+
+{% block content %}
+    {% if problem %}
+        <p class="q-notice q-notice--error" role="alert">{{ problem }}</p>
+    {% else %}
+        <div class="q-notice q-notice--warning">
+            <p>{{ '{count, plural, =0 {No submission of “{form}” holds a value of it.} one {# submission of “{form}” holds a value of it.} other {# submissions of “{form}” hold a value of it.}}'|trans({count: rows, form: form.label}, domain) }}</p>
+            <p>{{ 'This deletes them for good, and then the field. Back up the site first if you might need them (bin/console quire:backup).'|trans({}, domain) }}</p>
+        </div>
+        <form method="post" action="{{ path('quire_forms_builder_purge', {name: form.name, field: field.id}) }}" class="settings-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_forms_builder') }}">
+            <input type="hidden" name="base" value="{{ base }}">
+            <div class="q-field">
+                <label for="confirm">{{ 'Type {name} to confirm'|trans({name: field.name}, domain) }}</label>
+                {% if error %}<p class="q-error" id="confirm-error">{{ error }}</p>{% endif %}
+                <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+            </div>
+            <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds; the values are removed in the background.'|trans({}, domain) }}</p>
+            <div class="editor__buttons">
+                <button type="submit" class="q-btn q-btn--danger">{{ 'Remove the values'|trans({}, domain) }}</button>
+                <a href="{{ path('quire_forms_builder', {name: form.name}) }}">{{ 'Cancel'|trans({}, domain) }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

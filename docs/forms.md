@@ -1,6 +1,6 @@
 # Forms
 
-`quire/forms` puts forms on the site, e.g. a contact form. Visitors' submissions are mailed to the site, kept for as long as the form tells visitors, and never need a cookie. It's experimental until the form builder in the admin has shipped once.
+`quire/forms` puts forms on the site, e.g. a contact form. Visitors' submissions are mailed to the site, kept for as long as the form tells visitors, and never need a cookie. It's experimental until the form builder in the admin has shipped once. Forms are declared in code, or made in the admin with no code.
 
 ```bash
 composer require quire/forms
@@ -36,6 +36,16 @@ return [
 - `acknowledge()` also mails the subject's address that the form was received. It's off unless a form asks for it. That mail holds only the confirmation and the site's name, never what the visitor wrote: nobody has checked the address is theirs, so otherwise anyone could make the site mail their text to anyone. An address gets at most one acknowledgement a day, from all forms together, so nobody can aim the site's mail at someone by sending a form many times. The address is remembered for that only as a keyed hash that expires.
 
 A field's ID comes from the form's and the field's names, so it's the same in every installation. Submissions keep values by field ID, with the form as it was when they were sent: its labels and what each field's values are kept for.
+
+## Making a form in the admin
+
+Site admins make and change forms under Site, Forms, **Add a form**, on the same field cards as content types. It takes the right to change content types ("Make and change content types in the admin"), since a form is part of the same schema:
+
+- the form's name (fixed once made), label, the addresses submissions are mailed to, the text shown after sending, and whether the sender gets an acknowledgement;
+- per field: name, label, type (the types above, and email address), order, help, options, required and retired, plus what its values are, what they're for and how many days they're kept;
+- one email field marked as the subject, when any field is personal.
+
+Saving checks the form as untrusted input, then rebuilds the site, which takes a few seconds; it asks you to confirm it's you first. Renaming a field keeps its values (they're kept by field ID). Retiring one takes it off the form and keeps its values until their time is over, or until you remove them with **Remove its values**, which asks you to type the field's name. While the site is pinned, forms made in the admin are shown read-only. Forms declared in code are changed in code.
 
 ## On a page
 

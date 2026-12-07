@@ -1,0 +1,82 @@
+{#
+    Making or changing a form made in the admin. Variables: new, values (name, label, notify,
+    confirmation, acknowledge, fields), field_types, categories, blank_extra, base, errors, read_only,
+    moving.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ new ? 'Add a form'|trans({}, domain) : values.label }}{% endblock %}
+
+{% block content %}
+    {% if errors is not empty %}
+        <div class="q-error-summary" role="alert" tabindex="-1" data-controller="focus">
+            <h2>{{ 'The change wasn\'t made'|trans({}, domain) }}</h2>
+            <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
+    {% if moving %}<p class="q-notice q-notice--info" role="status">{{ 'A change is still moving data in the background. Other changes wait until it has finished.'|trans({}, domain) }}</p>{% endif %}
+
+    <form method="post" action="{{ new ? path('quire_forms_builder_new') : path('quire_forms_builder', {name: values.name}) }}" class="settings-form schema-form" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('quire_forms_builder') }}">
+        <input type="hidden" name="base" value="{{ base }}">
+        <fieldset class="q-plain"{% if read_only %} disabled{% endif %}>
+            <legend class="q-sr">{{ 'Form'|trans({}, domain) }}</legend>
+            <div class="q-field">
+                <label for="form-name">{{ 'Name'|trans({}, domain) }}</label>
+                <p class="q-help" id="form-name-help">{{ 'Lowercase letters, digits and underscores, e.g. "contact". Pages show the form with [[form name=…]]. It can\'t change later.'|trans({}, domain) }}</p>
+                <input type="text" id="form-name" name="name" value="{{ values.name }}" spellcheck="false" autocomplete="off" aria-describedby="form-name-help"{% if not new %} readonly{% endif %} required>
+            </div>
+            <div class="q-field">
+                <label for="form-label">{{ 'Label'|trans({}, domain) }}</label>
+                <input type="text" id="form-label" name="label" value="{{ values.label }}" maxlength="100" required>
+            </div>
+            <div class="q-field">
+                <label for="form-notify">{{ 'Mail submissions to'|trans({}, domain) }}</label>
+                <p class="q-help" id="form-notify-help">{{ 'Up to 10 addresses, one per line. Empty: no mail; submissions are still kept here.'|trans({}, domain) }}</p>
+                <textarea id="form-notify" name="notify" rows="2" spellcheck="false" aria-describedby="form-notify-help">{{ values.notify }}</textarea>
+            </div>
+            <div class="q-field">
+                <label for="form-confirmation">{{ 'Shown after sending'|trans({}, domain) }}</label>
+                <textarea id="form-confirmation" name="confirmation" rows="2" maxlength="1000">{{ values.confirmation }}</textarea>
+            </div>
+            <label class="q-check"><input type="checkbox" name="acknowledge" value="1"{% if values.acknowledge %} checked{% endif %}> {{ 'Email the sender that it arrived (with only the text above, at most once a day per address)'|trans({}, domain) }}</label>
+
+            <h2>{{ 'Fields'|trans({}, domain) }}</h2>
+            <p class="q-help">{{ 'Each field says what its values are, what they\'re for and how long they\'re kept: visitors are told, and values are removed when the time is over. A form with personal fields picks one email field as its subject: the address submissions are exported and erased by.'|trans({}, domain) }}</p>
+            {% embed '@quire_admin/schema/_fields.html.twig' with {fields: values.fields, blank_rows: 1, purge: read_only or new ? null : {route: 'quire_forms_builder_purge', name: values.name}, type_labels: {'quire-forms.email': 'Email address'|trans({}, 'quire-forms')}} %}
+                {% block field_extra %}
+                    <fieldset class="q-field forms-privacy">
+                        <legend>{{ 'Its values'|trans({}, 'quire-forms') }}</legend>
+                        <div class="schema-field__grid">
+                            <div class="q-field">
+                                <label for="field-{{ i }}-category">{{ 'What they are'|trans({}, 'quire-forms') }}</label>
+                                <select id="field-{{ i }}-category" name="{{ prefix }}[category]">
+                                    {% for category in categories %}<option value="{{ category }}"{% if category == field.category %} selected{% endif %}>{{ ('privacy.category.' ~ category)|trans({}, 'quire-forms') }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="q-field">
+                                <label for="field-{{ i }}-days">{{ 'Days kept'|trans({}, 'quire-forms') }}</label>
+                                <input type="text" id="field-{{ i }}-days" name="{{ prefix }}[retention_days]" value="{{ field.retention_days }}" inputmode="numeric">
+                            </div>
+                        </div>
+                        <div class="q-field">
+                            <label for="field-{{ i }}-purpose">{{ 'What they\'re for'|trans({}, 'quire-forms') }}</label>
+                            <input type="text" id="field-{{ i }}-purpose" name="{{ prefix }}[purpose]" value="{{ field.purpose }}" maxlength="200">
+                        </div>
+                        <label class="q-check"><input type="radio" name="subject" value="{{ i }}"{% if field.subject %} checked{% endif %}> {{ 'The subject: submissions are found by this address'|trans({}, 'quire-forms') }}</label>
+                    </fieldset>
+                {% endblock %}
+            {% endembed %}
+            <p class="q-help">{{ 'To add more fields, save, then fill in the new empty row.'|trans({}, domain) }}</p>
+        </fieldset>
+        {% if not read_only %}
+            <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, domain) }}</p>
+            <div class="editor__buttons">
+                <button type="submit" class="q-btn">{{ 'Save and rebuild'|trans({}, domain) }}</button>
+                <a href="{{ path('quire_forms_admin') }}">{{ 'Cancel'|trans({}, domain) }}</a>
+            </div>
+        {% endif %}
+    </form>
+{% endblock %}

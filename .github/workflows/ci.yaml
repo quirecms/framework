@@ -222,7 +222,7 @@ jobs:
           # Its submissions in the admin: the list, one submission, and deleting it
           submission=$(docker compose exec -T database psql -U app -d app -Atc "select id from quire.forms_submission order by created_at desc limit 1")
           docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
-            node check.mjs https://quire.localhost /admin/forms /admin/forms/contact "/admin/forms/contact/$submission" "/admin/forms/contact/$submission/delete" || status=$?
+            node check.mjs https://quire.localhost /admin/forms /admin/forms/build/new /admin/forms/contact "/admin/forms/contact/$submission" "/admin/forms/contact/$submission/delete" || status=$?
           cp "$RUNNER_TEMP/extend.php" extend.php
           exit "$status"
       - name: Show logs on failure

@@ -49,71 +49,7 @@
 
             <h2>{{ 'Fields'|trans({}, 'quire-admin') }}</h2>
             <p class="q-help">{{ 'Renaming a field keeps its values. A retired field is hidden, and its values are kept until it\'s brought back or its values are removed.'|trans({}, 'quire-admin') }}</p>
-            {% set blank = {id: '', name: '', type: 'string', label: '', help: '', required: false, retired: false, choices: '', min: '', max: '', maxLength: '', formerly: []} %}
-            {% set rows = values.fields|merge(blank_rows > 0 ? range(1, blank_rows)|map(r => blank) : []) %}
-            <ol class="schema-fields">
-                {% for field in rows %}
-                    {% set i = loop.index0 %}
-                    {% set prefix = 'fields[' ~ i ~ ']' %}
-                    <li class="q-card schema-field{% if field.retired %} schema-field--retired{% endif %}">
-                        <fieldset class="q-plain">
-                            <legend class="schema-field__legend">{{ field.id ? (field.label ?: field.name) : 'New field'|trans({}, 'quire-admin') }}{% if field.retired %} <span class="q-tag">{{ 'retired'|trans({}, 'quire-admin') }}</span>{% endif %}</legend>
-                            <input type="hidden" name="{{ prefix }}[id]" value="{{ field.id }}">
-                            <div class="schema-field__grid">
-                                <div class="q-field">
-                                    <label for="field-{{ i }}-name">{{ 'Name'|trans({}, 'quire-admin') }}</label>
-                                    <input type="text" id="field-{{ i }}-name" name="{{ prefix }}[name]" value="{{ field.name }}" spellcheck="false" autocomplete="off">
-                                    {% if field.formerly is not empty %}<p class="q-meta">{{ 'was {names}'|trans({names: field.formerly|join(', ')}, 'quire-admin') }}</p>{% endif %}
-                                </div>
-                                <div class="q-field">
-                                    <label for="field-{{ i }}-label">{{ 'Label'|trans({}, 'quire-admin') }}</label>
-                                    <input type="text" id="field-{{ i }}-label" name="{{ prefix }}[label]" value="{{ field.label }}" maxlength="100">
-                                </div>
-                                <div class="q-field">
-                                    <label for="field-{{ i }}-type">{{ 'Type'|trans({}, 'quire-admin') }}</label>
-                                    <select id="field-{{ i }}-type" name="{{ prefix }}[type]"{% if field.id %} aria-describedby="field-{{ i }}-type-help"{% endif %}>
-                                        {% for type in field_types %}<option value="{{ type }}"{% if type == field.type %} selected{% endif %}>{{ ('schema.type.' ~ type)|trans({}, 'quire-admin') }}</option>{% endfor %}
-                                    </select>
-                                    {% if field.id %}<p class="q-help" id="field-{{ i }}-type-help">{{ 'Values already saved aren\'t converted.'|trans({}, 'quire-admin') }}</p>{% endif %}
-                                </div>
-                                <div class="q-field">
-                                    <label for="field-{{ i }}-order">{{ 'Order'|trans({}, 'quire-admin') }}</label>
-                                    <input type="number" id="field-{{ i }}-order" name="{{ prefix }}[order]" value="{{ i + 1 }}" step="1" inputmode="numeric">
-                                </div>
-                            </div>
-                            <div class="q-field">
-                                <label for="field-{{ i }}-help">{{ 'Help'|trans({}, 'quire-admin') }}</label>
-                                <input type="text" id="field-{{ i }}-help" name="{{ prefix }}[help]" value="{{ field.help }}" maxlength="500">
-                            </div>
-                            <details class="schema-field__options">
-                                <summary>{{ 'Options'|trans({}, 'quire-admin') }}</summary>
-                                <p class="q-help">{{ 'Only the options of the field\'s type are kept.'|trans({}, 'quire-admin') }}</p>
-                                <div class="schema-field__grid">
-                                    {% for option in ['maxLength', 'min', 'max'] %}
-                                        <div class="q-field">
-                                            <label for="field-{{ i }}-{{ option }}">{{ ('schema.option.' ~ option)|trans({}, 'quire-admin') }}</label>
-                                            <input type="text" id="field-{{ i }}-{{ option }}" name="{{ prefix }}[{{ option }}]" value="{{ field[option] }}" inputmode="decimal">
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                                <div class="q-field">
-                                    <label for="field-{{ i }}-choices">{{ 'schema.option.choices'|trans({}, 'quire-admin') }}</label>
-                                    <textarea id="field-{{ i }}-choices" name="{{ prefix }}[choices]" rows="3">{{ field.choices }}</textarea>
-                                </div>
-                            </details>
-                            <p class="schema-field__checks">
-                                <label class="q-check"><input type="checkbox" name="{{ prefix }}[required]" value="1"{% if field.required %} checked{% endif %}> {{ 'Required'|trans({}, 'quire-admin') }}</label>
-                                {% if field.id %}
-                                    <label class="q-check"><input type="checkbox" name="{{ prefix }}[retired]" value="1"{% if field.retired %} checked{% endif %}> {{ 'Retired'|trans({}, 'quire-admin') }}</label>
-                                    {% if field.retired and not read_only and not new %}
-                                        <a class="q-link-btn q-link-btn--danger" href="{{ path('quire_admin_schema_purge', {name: values.name, field: field.id}) }}">{{ 'Remove its values'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ field.name }})</span></a>
-                                    {% endif %}
-                                {% endif %}
-                            </p>
-                        </fieldset>
-                    </li>
-                {% endfor %}
-            </ol>
+            {{ include('@quire_admin/schema/_fields.html.twig', {fields: values.fields, purge: read_only or new ? null : {route: 'quire_admin_schema_purge', name: values.name}}) }}
             <p class="q-help">{{ 'To add more fields, save, then fill in the new empty row.'|trans({}, 'quire-admin') }}</p>
         </fieldset>
         {% if not read_only %}

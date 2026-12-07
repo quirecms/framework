@@ -8,6 +8,7 @@ use Quire\Csp\PolicyKind;
 use Quire\Extend;
 use Quire\Forms\EmailField;
 use Quire\Forms\FormsSettings;
+use Quire\Forms\Internal\Admin\FormBuilderController;
 use Quire\Forms\Internal\Admin\SubmissionsController;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\FormShortcode;
@@ -64,6 +65,10 @@ return [
         ->ability(SubmissionsController::ABILITY, 'See, export and delete form submissions', roles: [], group: 'admin'),
 
     new Extend\Routes(group: 'admin')
+        // The builder: "/forms/build" isn't a page, and submissions' paths take an ID after the name
+        ->add('/forms/build/new', FormBuilderController::ROUTE.'_new', [FormBuilderController::class, 'edit'], ['GET', 'HEAD', 'POST'])
+        ->add('/forms/build/{name}', FormBuilderController::ROUTE, [FormBuilderController::class, 'edit'], ['GET', 'HEAD', 'POST'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}'])
+        ->add('/forms/build/{name}/fields/{field}/purge', FormBuilderController::ROUTE.'_purge', [FormBuilderController::class, 'purge'], ['GET', 'HEAD', 'POST'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}', 'field' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'])
         ->get('/forms', SubmissionsController::ROUTE, [SubmissionsController::class, 'index'])
         ->get('/forms/{name}', SubmissionsController::ROUTE.'_form', [SubmissionsController::class, 'form'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}'])
         ->get('/forms/{name}/export.csv', SubmissionsController::ROUTE.'_export', [SubmissionsController::class, 'export'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}'])
