@@ -12,11 +12,11 @@ namespace Quire\Schema\Internal;
  * they've moved, a second revision drops the former names (the contract phase). A purge removes a retired
  * field's values the same way, and then the field.
  *
- * A step is a list entry of the revision that opened it: kind ("rename" or "purge"), the document and field
- * ID, the names it moves from, the name it moves to (null for a purge), its phase ("data", "contract",
- * "done" or "cancelled") and how many rows it has changed so far.
+ * A step is a list entry of the revision that opened it: its action ("rename" or "purge"), the document's
+ * kind and name and the field's ID, the names it moves from, the name it moves to (null for a purge), its
+ * phase ("data", "contract", "done" or "cancelled") and how many rows it has changed so far.
  *
- * @phpstan-type Step array{kind: string, document: string, field: string, from: list<string>, to: ?string, phase: string, changed: int}
+ * @phpstan-type Step array{action: string, kind: string, document: string, field: string, from: list<string>, to: ?string, phase: string, changed: int}
  *
  * @internal
  */
@@ -46,7 +46,7 @@ final class SchemaSteps
         $steps = [];
 
         foreach ($documents as $d => $document) {
-            if (!\is_array($document) || !\is_array($document['fields'] ?? null) || !\is_string($document['name'] ?? null)) {
+            if (!\is_array($document) || !\is_array($document['fields'] ?? null) || !\is_string($document['name'] ?? null) || !\is_string($document['kind'] ?? null)) {
                 continue;
             }
 
@@ -55,7 +55,7 @@ final class SchemaSteps
                     continue;
                 }
 
-                $old = $before[$document['name']][$field['id']] ?? null;
+                $old = $before[$document['kind']][$document['name']][$field['id']] ?? null;
                 $formerly = [];
 
                 if (null !== $old) {
@@ -63,7 +63,7 @@ final class SchemaSteps
 
                     if ($old['name'] !== $field['name']) {
                         array_unshift($formerly, $old['name']);
-                        $steps[] = ['kind' => self::RENAME, 'document' => $document['name'], 'field' => $field['id'], 'from' => [$old['name']], 'to' => $field['name'], 'phase' => 'data', 'changed' => 0];
+                        $steps[] = ['action' => self::RENAME, 'kind' => $document['kind'], 'document' => $document['name'], 'field' => $field['id'], 'from' => [$old['name']], 'to' => $field['name'], 'phase' => 'data', 'changed' => 0];
                     }
                 }
 
@@ -96,7 +96,7 @@ final class SchemaSteps
     {
         foreach ($steps as $step) {
             foreach ($documents as $d => $document) {
-                if (!\is_array($document) || ($document['name'] ?? null) !== $step['document'] || !\is_array($document['fields'] ?? null)) {
+                if (!\is_array($document) || ($document['kind'] ?? null) !== $step['kind'] || ($document['name'] ?? null) !== $step['document'] || !\is_array($document['fields'] ?? null)) {
                     continue;
                 }
 
@@ -104,7 +104,7 @@ final class SchemaSteps
 
                 foreach ($document['fields'] as $field) {
                     if (\is_array($field) && ($field['id'] ?? null) === $step['field']) {
-                        if (self::PURGE === $step['kind']) {
+                        if (self::PURGE === $step['action']) {
                             continue;
                         }
 
@@ -132,12 +132,12 @@ final class SchemaSteps
      */
     public static function undoes(array $head, array $documents, array $open): bool
     {
-        if ([] === $open || [] !== array_filter($open, static fn (array $step): bool => self::RENAME !== $step['kind'])) {
+        if ([] === $open || [] !== array_filter($open, static fn (array $step): bool => self::RENAME !== $step['action'])) {
             return false;
         }
 
         foreach ($open as $step) {
-            $head = self::withField($head, $step['document'], $step['field'], static function (array $field) use ($step): array {
+            $head = self::withField($head, $step['kind'], $step['document'], $step['field'], static function (array $field) use ($step): array {
                 $field['name'] = $step['from'][0];
                 $field['formerly'] = [(string) $step['to']];
 
@@ -149,25 +149,25 @@ final class SchemaSteps
     }
 
     /**
-     * The documents' fields by document name and field ID.
+     * The documents' fields by document kind, document name and field ID.
      *
      * @param list<mixed> $documents
      *
-     * @return array<string, array<string, array{name: string, formerly: list<string>, retired: bool}>>
+     * @return array<string, array<string, array<string, array{name: string, formerly: list<string>, retired: bool}>>>
      */
     public static function fieldsById(array $documents): array
     {
         $fields = [];
 
         foreach ($documents as $document) {
-            if (!\is_array($document) || !\is_string($document['name'] ?? null) || !\is_array($document['fields'] ?? null)) {
+            if (!\is_array($document) || !\is_string($document['kind'] ?? null) || !\is_string($document['name'] ?? null) || !\is_array($document['fields'] ?? null)) {
                 continue;
             }
 
             foreach ($document['fields'] as $field) {
                 if (\is_array($field) && \is_string($field['id'] ?? null) && \is_string($field['name'] ?? null)) {
                     $formerly = \is_array($field['formerly'] ?? null) ? array_values(array_filter($field['formerly'], \is_string(...))) : [];
-                    $fields[$document['name']][$field['id']] = ['name' => $field['name'], 'formerly' => $formerly, 'retired' => true === ($field['retired'] ?? false)];
+                    $fields[$document['kind']][$document['name']][$field['id']] = ['name' => $field['name'], 'formerly' => $formerly, 'retired' => true === ($field['retired'] ?? false)];
                 }
             }
         }
@@ -181,10 +181,10 @@ final class SchemaSteps
      *
      * @return list<mixed>
      */
-    private static function withField(array $documents, string $name, string $id, \Closure $change): array
+    private static function withField(array $documents, string $kind, string $name, string $id, \Closure $change): array
     {
         foreach ($documents as $d => $document) {
-            if (!\is_array($document) || ($document['name'] ?? null) !== $name || !\is_array($document['fields'] ?? null)) {
+            if (!\is_array($document) || ($document['kind'] ?? null) !== $kind || ($document['name'] ?? null) !== $name || !\is_array($document['fields'] ?? null)) {
                 continue;
             }
 

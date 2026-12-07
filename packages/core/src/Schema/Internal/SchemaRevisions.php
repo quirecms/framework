@@ -9,12 +9,14 @@ use Psr\Clock\ClockInterface;
 use Quire\Audit\AuditLog;
 use Quire\Clock\Instant;
 use Quire\Extend\ExtenderException;
+use Quire\Extend\SchemaKinds;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Schema\Job\ApplySchemaSteps;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -54,6 +56,9 @@ final readonly class SchemaRevisions
         private AppRebuilderInterface $rebuilder,
         private AuditLog $audit,
         private MessageBusInterface $bus,
+        // The registered kinds, as SchemaKinds::instances() reads them
+        #[Autowire(param: SchemaKinds::PARAMETER)]
+        private mixed $kinds = [],
     ) {
     }
 
@@ -79,7 +84,7 @@ final readonly class SchemaRevisions
      */
     public function apply(array $documents, ?string $base, ?string $authorId, ?string $note, \Closure $output): string
     {
-        $problems = AdminLayer::problems($documents);
+        $problems = AdminLayer::problems($documents, SchemaKinds::instances($this->kinds));
 
         if ([] !== $problems) {
             throw new SchemaChangeRefusedException($problems);
@@ -142,7 +147,8 @@ final readonly class SchemaRevisions
      * Records a revision that opens a purge step; the background job removes the values, and then records
      * the revision without the field.
      *
-     * @param string                 $document The content type's name
+     * @param string                 $kind     The document's kind, e.g. "content-type"
+     * @param string                 $document The document's name
      * @param string                 $field    The field's ID
      * @param \Closure(string): void $output   Receives the rebuild's progress
      *
@@ -151,9 +157,9 @@ final readonly class SchemaRevisions
      * @throws SchemaChangeRefusedException when the field isn't a retired one of the head, or data is still moving
      * @throws RebuildFailedException       when the rebuild failed; the site is back on the previous head
      */
-    public function purge(string $document, string $field, string $base, ?string $authorId, ?string $note, \Closure $output): string
+    public function purge(string $kind, string $document, string $field, string $base, ?string $authorId, ?string $note, \Closure $output): string
     {
-        $id = $this->connection->transactional(function () use ($document, $field, $base, $authorId, $note): string {
+        $id = $this->connection->transactional(function () use ($kind, $document, $field, $base, $authorId, $note): string {
             $this->connection->executeStatement('SELECT pg_advisory_xact_lock(?)', [self::LOCK]);
             [$head, $documents] = $this->head();
 
@@ -165,20 +171,20 @@ final readonly class SchemaRevisions
                 throw new SchemaChangeRefusedException(['Data is still moving for an earlier change to the schema. Wait until it has finished.']);
             }
 
-            $found = SchemaSteps::fieldsById($documents)[$document][$field] ?? null;
+            $found = SchemaSteps::fieldsById($documents)[$kind][$document][$field] ?? null;
 
             if (null === $found || !$found['retired']) {
                 throw new SchemaChangeRefusedException(['Only a field retired in the applied schema can have its values removed. Retire it first.']);
             }
 
-            $step = ['kind' => SchemaSteps::PURGE, 'document' => $document, 'field' => $field, 'from' => [$found['name'], ...$found['formerly']], 'to' => null, 'phase' => 'data', 'changed' => 0];
+            $step = ['action' => SchemaSteps::PURGE, 'kind' => $kind, 'document' => $document, 'field' => $field, 'from' => [$found['name'], ...$found['formerly']], 'to' => null, 'phase' => 'data', 'changed' => 0];
 
             return $this->record($base, $authorId, $documents, [$step], $note);
         });
 
         $this->rebuildOrGoBack($id, $base, $output);
         $this->connection->executeStatement('UPDATE quire.schema_revision SET status = ?, applied_at = ? WHERE id = ?', ['applied', $this->clock->now()->format(Instant::SQL), $id]);
-        $this->audit->record(self::PURGE_AUDIT_ACTION, 'schema_revision', $id, $note, ['base' => $base, 'document' => $document, 'field' => $field], actorId: $authorId);
+        $this->audit->record(self::PURGE_AUDIT_ACTION, 'schema_revision', $id, $note, ['base' => $base, 'kind' => $kind, 'document' => $document, 'field' => $field], actorId: $authorId);
         $this->bus->dispatch(new ApplySchemaSteps());
 
         return $id;

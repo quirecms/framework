@@ -248,7 +248,7 @@ final readonly class SiteReport
         }
 
         foreach ($this->schemaProblems as $problem) {
-            $warnings[] = \sprintf('A content type made in the admin isn\'t built, so its items can\'t be shown or edited (%s). Enable what it needs again, or change it in the admin.', $problem);
+            $warnings[] = \sprintf('Something made in the admin (a content type or form) isn\'t built, so it can\'t be used (%s). Enable what it needs again, or change it in the admin.', $problem);
         }
 
         try {

@@ -75,16 +75,16 @@ final readonly class SchemaStepRunner
     }
 
     /**
-     * @param array{kind: string, document: string, field: string, from: list<string>, to: ?string, phase: string, changed: int} $step
+     * @param array{action: string, kind: string, document: string, field: string, from: list<string>, to: ?string, phase: string, changed: int} $step
      */
     private function moveData(string $revision, int $index, array $step): void
     {
         $changed = $step['changed'];
-        $kind = ContentFieldsParticipant::KIND;
+        $kind = $step['kind'];
 
         foreach ($this->participants as $participant) {
             do {
-                $moved = SchemaSteps::RENAME === $step['kind']
+                $moved = SchemaSteps::RENAME === $step['action']
                     ? $participant->rename($kind, $step['document'], $step['from'], (string) $step['to'], $this->batch)
                     : $participant->purge($kind, $step['document'], $step['from'], $this->batch);
 

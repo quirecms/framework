@@ -9,6 +9,7 @@ use Quire\Admin\Security\ConfirmGuard;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Schema\Internal\AdminLayer;
 use Quire\Schema\Internal\ContentFieldsParticipant;
+use Quire\Schema\Internal\ContentTypeKind;
 use Quire\Schema\Internal\SchemaChangeRefusedException;
 use Quire\Schema\Internal\SchemaRevisions;
 use Quire\Schema\Internal\SchemaSteps;
@@ -68,7 +69,7 @@ final readonly class SchemaController
         $types = [];
 
         foreach ($documents as $document) {
-            if (\is_array($document) && \is_string($document['name'] ?? null)) {
+            if (\is_array($document) && self::isType($document) && \is_string($document['name'] ?? null)) {
                 $values = TypeForm::values($document);
                 $types[] = $values + ['fields_in_use' => \count(array_filter($values['fields'], static fn (array $field): bool => !$field['retired']))];
             }
@@ -111,8 +112,7 @@ final readonly class SchemaController
 
         $changed = TypeForm::document($request->request->all(), $document);
         $base = $request->request->getString('base');
-        $others = array_values(array_filter($documents, static fn (mixed $other): bool => !\is_array($other) || ($other['name'] ?? null) !== $name));
-        $all = null === $document ? [...$others, $changed] : array_map(static fn (mixed $other): mixed => \is_array($other) && ($other['name'] ?? null) === $name ? $changed : $other, $documents);
+        $all = null === $document ? [...$documents, $changed] : array_map(static fn (mixed $other): mixed => self::isType($other, $name) ? $changed : $other, $documents);
 
         try {
             $this->revisions->apply($all, '' === $base ? null : $base, $this->user->get()?->id, null === $document ? 'Content type made in the admin' : 'Content type changed in the admin', static function (string $progress): void {
@@ -136,7 +136,7 @@ final readonly class SchemaController
         $this->assertAllowed();
         [$head, $documents] = $this->revisions->head();
         $document = $this->document($documents, $name);
-        $found = SchemaSteps::fieldsById($documents)[$name][$field] ?? throw new NotFoundHttpException('No such field.');
+        $found = SchemaSteps::fieldsById($documents)[ContentTypeKind::NAME][$name][$field] ?? throw new NotFoundHttpException('No such field.');
         $confirm = $this->confirmation->required($request, $this->urls->generate('quire_admin_schema_purge', ['name' => $name, 'field' => $field]));
 
         if ($confirm instanceof RedirectResponse) {
@@ -153,7 +153,7 @@ final readonly class SchemaController
             'type' => TypeForm::values($document),
             'field' => ['id' => $field] + $found,
             // Rows holding its values, items, revisions and pending changes alike
-            'rows' => $this->fieldValues->count(ContentFieldsParticipant::KIND, $name, [$found['name'], ...$found['formerly']]),
+            'rows' => $this->fieldValues->count(ContentTypeKind::NAME, $name, [$found['name'], ...$found['formerly']]),
             'base' => $head,
             'problem' => $problem,
             'error' => $error,
@@ -170,7 +170,7 @@ final readonly class SchemaController
         }
 
         try {
-            $this->revisions->purge($name, $field, $request->request->getString('base'), $this->user->get()?->id, 'Retired field\'s values removed in the admin', static function (string $progress): void {
+            $this->revisions->purge(ContentTypeKind::NAME, $name, $field, $request->request->getString('base'), $this->user->get()?->id, 'Retired field\'s values removed in the admin', static function (string $progress): void {
             });
         } catch (SchemaChangeRefusedException $e) {
             return $page(implode(' ', $e->problems), Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -196,7 +196,7 @@ final readonly class SchemaController
             'blank_rows' => TypeForm::BLANK_ROWS,
             'field_types' => TypeForm::fieldTypes(),
             'options' => TypeForm::OPTIONS,
-            'capabilities' => AdminLayer::CAPABILITIES,
+            'capabilities' => ContentTypeKind::CAPABILITIES,
             'base' => $base,
             'errors' => $errors,
             'read_only' => $this->readOnly(),
@@ -212,12 +212,22 @@ final readonly class SchemaController
     private function document(array $documents, string $name): array
     {
         foreach ($documents as $document) {
-            if (\is_array($document) && ($document['name'] ?? null) === $name) {
+            if (self::isType($document, $name)) {
+                \assert(\is_array($document));
+
                 return $document;
             }
         }
 
         throw new NotFoundHttpException(\sprintf('No content type "%s" was made in the admin.', $name));
+    }
+
+    /**
+     * Whether a document is a content type (of that name), not another kind's.
+     */
+    private static function isType(mixed $document, ?string $name = null): bool
+    {
+        return \is_array($document) && ContentTypeKind::NAME === ($document['kind'] ?? null) && (null === $name || ($document['name'] ?? null) === $name);
     }
 
     /**
