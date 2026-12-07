@@ -133,6 +133,14 @@ final class PersonalDataLinksTest extends ExtensionTestCase
         self::assertSame([PersonalDataRequests::EXPIRED, null], [$request['status'], $request['email']]);
         self::assertFalse($this->connection()->fetchOne('SELECT 1 FROM quire.storage_object WHERE id = ?', [$object]), 'The file is gone, not left for the collector.');
         self::assertNull($this->connection()->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE id = ?', [$export]));
+
+        // The same job delivered again after the export expired: no new zip, no mail
+        $sent = \count(self::getMailerMessages());
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RunPersonalDataRequest($export));
+        $this->runJobs();
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.storage_object WHERE disk = ?', [PersonalDataDelivery::DISK]));
+        self::assertNull($this->connection()->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE id = ?', [$export]));
+        self::assertCount($sent, self::getMailerMessages());
     }
 
     public function testTheExportedRowsLeaveTheRequestOnceTheZipIsMade(): void
