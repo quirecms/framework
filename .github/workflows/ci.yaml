@@ -16,6 +16,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Split asks for one token for every package's repository: a package merged before its repository
+  # exists stops all of them from being split. So the pull request fails instead.
+  split-repositories:
+    name: Package repositories exist
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every repository in .github/split.json exists and is public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/split-repositories.sh
+
   qa:
     name: Quality checks and tests
     runs-on: ubuntu-26.04
