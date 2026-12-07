@@ -84,6 +84,9 @@ return static function (ContainerConfigurator $container): void {
             '../src/Maker/{ExtensionSkeleton,ThemeSkeleton}.php',
             '../src/Maker/Internal/',
             '../src/Schema/Internal/{AdminLayer,SchemaChangeRefusedException}.php',
+            // Values, and a serializer made per transport
+            '../src/PersonalData/{EmailAddress,ExportPage,ExportGroup,ErasePage}.php',
+            '../src/PersonalData/Internal/RecipientHeaders.php',
             '../src/Content/Type/{Capability,ContentTypeDefinition}.php',
             '../src/Content/Field/{FieldDefinition,FieldExpression,FieldType}.php',
             '../src/Content/Internal/{Fields,RelationFieldsPass}.php',

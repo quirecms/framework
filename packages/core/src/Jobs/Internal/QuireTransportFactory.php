@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\Jobs\Internal;
 
+use Quire\PersonalData\Internal\PersonalDataKey;
+use Quire\PersonalData\Internal\RecipientHeaders;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransportFactory;
 use Symfony\Component\Messenger\Exception\InvalidArgumentException;
@@ -31,6 +33,7 @@ final readonly class QuireTransportFactory implements TransportFactoryInterface
     public function __construct(
         #[Autowire(service: 'messenger.transport.doctrine.factory')]
         private DoctrineTransportFactory $doctrine,
+        private PersonalDataKey $key,
     ) {
     }
 
@@ -61,7 +64,8 @@ final readonly class QuireTransportFactory implements TransportFactoryInterface
             'auto_setup' => 'false',
         ]));
 
-        return $this->doctrine->createTransport($doctrineDsn, ['use_notify' => $notify] + $options, $serializer);
+        // Queued emails carry fingerprints of their recipients, so a person's can be found and erased.
+        return $this->doctrine->createTransport($doctrineDsn, ['use_notify' => $notify] + $options, new RecipientHeaders($serializer, $this->key));
     }
 
     /**

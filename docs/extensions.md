@@ -650,6 +650,39 @@ final class ColorField extends AbstractFieldType
 - **Values that refer to stored files**: implement `Quire\Content\Field\HoldsStorageObjectsInterface` too, whose `objectIds($value, $field)` lists the [storage objects](storage.md) a value uses. Quire records them with the item, its kept revisions and its pending changes in the same transaction, refuses a save that names a file that doesn't exist, and the storage collector keeps the files while anything records them. A field that names a file people choose must also check that the person may use that file, with a guard (next item).
 - **Checking what a person writes**: a service implementing `Quire\Content\Field\WrittenValueGuardInterface` (experimental) names a field type in `fieldType()` and answers `refusal($field, $new, $current, $contentId, $actorId)`: why the person may not save the value, in their language, or null. Quire asks it for every changed field of the type, in every write made on someone's behalf (the editor's saves, pending changes, publishing them, restoring a revision), and refuses the write with the message under the field. Writes that name no one (console commands, PHP code) are the operator's and aren't checked. [`quire/media`](media.md#uploads) checks this way that a file field names only a file the item already uses or the person just uploaded.
 
+#### Personal data
+
+An extension that keeps personal data (form submissions, subscriptions, orders) takes part in [personal data requests](personal-data.md) by implementing two interfaces in a service. No extender is needed: the Services extender loads the service, and the interfaces tag it.
+
+```php
+use Quire\PersonalData\{EmailAddress, ErasePage, ExportGroup, ExportPage, PersonalDataEraserInterface, PersonalDataExporterInterface};
+
+final readonly class OrderData implements PersonalDataExporterInterface, PersonalDataEraserInterface
+{
+    public function id(): string { return 'acme-shop.orders'; }   // the extension's ID, a dot, a name
+    public function label(): string { return 'Orders'; }
+
+    public function export(EmailAddress $email, int $page): ExportPage
+    {
+        $rows = /* SELECT number, total, ordered_at … WHERE lower(email) = $email->value LIMIT 100 OFFSET ($page - 1) * 100 */;
+
+        return new ExportPage([new ExportGroup('Orders', $rows)], done: count($rows) < 100);
+    }
+
+    public function erase(EmailAddress $email, int $page): ErasePage
+    {
+        // Keep invoices the law requires; erase the rest, a page at a time
+        return new ErasePage(removed: $deleted, retained: $kept, reasons: ['Invoices are kept 10 years by law.'], done: $deleted < 100);
+    }
+}
+```
+
+- **Match with `lower(column) = $email->value`**, and give the column a `lower(email)` index, so a request doesn't scan the table.
+- **Pages:** keep each call to about 100 rows. Quire calls again until a page says it's done, and keeps its progress after each page, so a long request survives a restart. An eraser removes "the first rows of what's left" each time.
+- **The person's own data only:** never other people's names, addresses or details.
+- **Say why you keep anything**, in words for the person. With `needsAdmin: true`, the request stays open until an admin acts.
+- Erase in a transaction per page. The interfaces are `@experimental`.
+
 #### `Extend\Formatter`
 
 Extends how text becomes HTML. The pipeline is: source → pre-processors → format (Markdown, text, HTML, …) → post-processors → sanitizer. Each class you register becomes an autowired service.

@@ -46,6 +46,9 @@ use Quire\Jobs\Job;
 use Quire\Mail\Internal\MailTransportsPass;
 use Quire\Permission\Internal\ContentAbilities;
 use Quire\Permission\Internal\PermissionsPass;
+use Quire\PersonalData\Internal\PersonalDataRegistry;
+use Quire\PersonalData\PersonalDataEraserInterface;
+use Quire\PersonalData\PersonalDataExporterInterface;
 use Quire\PublicUrl\PublicUrlProviderInterface;
 use Quire\Routing\ExtensionRouteLoader;
 use Quire\Schema\SchemaDataParticipantInterface;
@@ -385,6 +388,9 @@ final class QuireBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(WrittenValueGuardInterface::class)->addTag(WrittenValueGuards::TAG);
         $builder->registerForAutoconfiguration(SchemaDataParticipantInterface::class)->addTag(SchemaDataParticipantInterface::TAG);
         $builder->registerForAutoconfiguration(ActionInterface::class)->addTag(Actions::TAG);
+        // Packages take part in requests for a person's data by implementing these.
+        $builder->registerForAutoconfiguration(PersonalDataExporterInterface::class)->addTag(PersonalDataRegistry::EXPORTER_TAG);
+        $builder->registerForAutoconfiguration(PersonalDataEraserInterface::class)->addTag(PersonalDataRegistry::ERASER_TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);
         // Public URL providers too; only those Extend\PublicUrls registered are asked.

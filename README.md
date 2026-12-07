@@ -211,6 +211,16 @@ docker compose exec php bin/console quire:audit:list --since "-1 day"
 
 See [docs/audit.md](docs/audit.md).
 
+## Personal data requests
+
+What the site keeps on an email address, from every package, exported as JSON or erased, with what was kept and why:
+
+```bash
+docker compose exec php bin/console quire:personal-data:export ada@example.org
+```
+
+See [docs/personal-data.md](docs/personal-data.md).
+
 ## Content-Security-Policy
 
 Quire sends the policy of every page it serves: the site's pages load scripts, styles and images from the site itself and run no inline code, uploaded files never run scripts, and the sign-in pages are never shown in a frame. Sites add what else they load in `quire.csp`, and can try a policy out in report-only mode first.
