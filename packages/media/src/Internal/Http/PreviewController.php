@@ -13,7 +13,6 @@ use Quire\Storage\StoredObject;
 use Quire\User\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -36,7 +35,7 @@ final readonly class PreviewController
     ) {
     }
 
-    public function __invoke(Request $request, string $id): Response
+    public function __invoke(Request $request, string $id): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $itemId = $request->query->getString('item');
         $item = 1 === preg_match('/^[0-9a-f-]{36}$/', $itemId) ? $this->content->find($itemId) : null;

@@ -142,7 +142,7 @@ final class ContentObjectsTest extends KernelTestCase
 
     private function post(?StoredObject $file, mixed $value = null): Content
     {
-        return $this->writer->create(new CreateContent('post', 'Hello', fields: ['picture' => $value ?? (null === $file ? null : ['id' => $file->id])]));
+        return $this->writer->create(new CreateContent('post', 'Hello', fields: ['picture' => $value ?? ($file instanceof StoredObject ? ['id' => $file->id] : null)]));
     }
 
     private function file(string $content): StoredObject

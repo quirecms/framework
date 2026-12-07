@@ -8,7 +8,6 @@ use Quire\Media\Internal\FileAccess;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StoredObject;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -27,7 +26,7 @@ final readonly class DownloadController
     ) {
     }
 
-    public function __invoke(Request $request, string $id, string $field): Response
+    public function __invoke(Request $request, string $id, string $field): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $file = $this->access->file($id, $field, $request);
         $object = null === $file || !\is_string($file[2]['id'] ?? null) ? null : $this->objects->find($file[2]['id']);

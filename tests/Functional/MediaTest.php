@@ -244,7 +244,7 @@ final class MediaTest extends ExtensionTestCase
      */
     private function save(?Content $item, array $values, array $files = []): Content
     {
-        $crawler = $this->client->request('GET', null === $item ? '/admin/content/publication/new' : '/admin/content/publication/'.$item->id);
+        $crawler = $this->client->request('GET', $item instanceof Content ? '/admin/content/publication/'.$item->id : '/admin/content/publication/new');
         $form = $this->form($crawler->filter('button[name=intent][value="save"]')->form());
 
         foreach ($values as $name => $value) {
@@ -258,7 +258,7 @@ final class MediaTest extends ExtensionTestCase
         $this->client->submit($form);
         self::assertResponseRedirects(message: (string) $this->client->getResponse()->getContent());
 
-        $id = null !== $item ? $item->id : $this->connection()->fetchOne('SELECT id FROM quire.content WHERE type = \'publication\' ORDER BY id DESC LIMIT 1');
+        $id = $item->id ?? $this->connection()->fetchOne('SELECT id FROM quire.content WHERE type = \'publication\' ORDER BY id DESC LIMIT 1');
         self::assertIsString($id);
 
         return $this->service(ContentRepository::class)->get($id);

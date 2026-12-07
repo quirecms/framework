@@ -36,7 +36,7 @@ final readonly class FileAccess
     /**
      * The item's file field of this name, when the item exists and the viewer may have its file.
      *
-     * @return array{Content, FieldDefinition, array<string, mixed>}|null The item, the field and its value
+     * @return array{Content, FieldDefinition, array<mixed>}|null The item, the field and its value
      */
     public function file(string $contentId, string $fieldName, Request $request): ?array
     {
@@ -53,7 +53,6 @@ final readonly class FileAccess
             return null;
         }
 
-        /* @var array<string, mixed> $value */
         return $this->mayEdit($item) || (!FileField::isPrivate($field) && $this->maySee($item, $request)) ? [$item, $field, $value] : null;
     }
 

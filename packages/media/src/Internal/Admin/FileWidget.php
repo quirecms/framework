@@ -103,7 +103,7 @@ final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInt
         try {
             $value = $this->uploads->store($file, $field, $userId);
         } catch (UploadRefusedException $e) {
-            throw new InvalidInputException($this->translator->trans($e->getMessage(), $e->parameters, 'quire-media'));
+            throw new InvalidInputException($this->translator->trans($e->getMessage(), $e->parameters, 'quire-media'), $e->getCode(), $e);
         }
 
         return $this->withAlt($value, \is_array($submitted) ? $submitted : []);

@@ -125,7 +125,7 @@ final readonly class Uploads
         $site = max(1, $this->settings->getInt(MediaSettings::MAX_UPLOAD_MB));
         $megabytes = min(\is_int($field) ? $field : FileField::LARGEST, $site);
 
-        return min($megabytes * 1_048_576, self::phpLimit());
+        return min($megabytes * 1_048_576, $this->phpLimit());
     }
 
     /**
@@ -243,7 +243,7 @@ final readonly class Uploads
         return $this->clock->now()->modify(\sprintf('-%d days', max(1, $this->settings->getInt(self::GRACE_SETTING))));
     }
 
-    private static function phpLimit(): int
+    private function phpLimit(): int
     {
         $limits = array_map(static function (string $value): int {
             $value = trim($value);

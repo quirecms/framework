@@ -790,7 +790,7 @@ final readonly class ContentEditController
      */
     private function tooLarge(Request $request): bool
     {
-        if (0 !== $request->request->count() || 0 !== $request->files->count() || (int) $request->server->get('CONTENT_LENGTH') <= 0) {
+        if (0 !== $request->request->count() || 0 !== $request->files->count() || $request->server->getInt('CONTENT_LENGTH') <= 0) {
             return false;
         }
 

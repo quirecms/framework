@@ -63,7 +63,7 @@ final class ImageCleaner
     {
         $length = \strlen($bytes);
 
-        if ($length < 4 || "\xFF\xD8" !== substr($bytes, 0, 2)) {
+        if ($length < 4 || !str_starts_with($bytes, "\xFF\xD8")) {
             throw new UnreadableImageException('Not a JPEG image.');
         }
 
@@ -105,7 +105,7 @@ final class ImageCleaner
                 throw new UnreadableImageException('The JPEG image is cut off.');
             }
 
-            $size = self::number('n', $bytes, $offset);
+            $size = $this->number('n', $bytes, $offset);
 
             if ($size < 2 || $offset + $size > $length) {
                 throw new UnreadableImageException('The JPEG image has a segment of the wrong length.');
@@ -162,7 +162,7 @@ final class ImageCleaner
         if (1 !== $orientation) {
             // Right after SOI and any JFIF segment: a fresh EXIF with nothing but the orientation
             $exif = "Exif\x00\x00".$this->tiffWithOrientation($orientation);
-            $jfif = str_starts_with(substr($out, 2), "\xFF\xE0") ? 4 + self::number('n', $out, 4) : 2;
+            $jfif = str_starts_with(substr($out, 2), "\xFF\xE0") ? 4 + $this->number('n', $out, 4) : 2;
             $out = substr($out, 0, $jfif)."\xFF\xE1".pack('n', \strlen($exif) + 2).$exif.substr($out, $jfif);
         }
 
@@ -185,7 +185,7 @@ final class ImageCleaner
             case $marker >= 0xC0 && $marker <= 0xCF && !\in_array($marker, [0xC4, 0xC8, 0xCC], true):
                 $components = $size >= 6 ? \ord($data[5]) : 0;
 
-                if (null !== $frame || !\in_array(\ord($data[0] ?? "\x00"), [8, 12, 16], true) || $components < 1 || $components > 4 || $size !== 6 + 3 * $components) {
+                if (null !== $frame || !\in_array(\ord(($data[0] ?? "\x00")[0]), [8, 12, 16], true) || $components < 1 || $components > 4 || $size !== 6 + 3 * $components) {
                     throw new UnreadableImageException('The JPEG image has a malformed frame header.');
                 }
 
@@ -276,7 +276,7 @@ final class ImageCleaner
                 throw new UnreadableImageException('The PNG image is cut off.');
             }
 
-            $size = self::number('N', $bytes, $offset);
+            $size = $this->number('N', $bytes, $offset);
             $type = substr($bytes, $offset + 4, 4);
 
             if ($size > $length - $offset - 12 || 1 !== preg_match('/^[A-Za-z]{4}$/', $type)) {
@@ -284,7 +284,7 @@ final class ImageCleaner
             }
 
             $data = substr($bytes, $offset + 8, $size);
-            $crc = self::number('N', $bytes, $offset + 8 + $size);
+            $crc = $this->number('N', $bytes, $offset + 8 + $size);
 
             if ((crc32($type.$data) & 0xFFFFFFFF) !== $crc) {
                 throw new UnreadableImageException('The PNG image is damaged.');
@@ -329,7 +329,7 @@ final class ImageCleaner
             throw new UnreadableImageException('Not a WebP image.');
         }
 
-        $declared = self::number('V', $bytes, 4);
+        $declared = $this->number('V', $bytes, 4);
         $length = \strlen($bytes);
 
         if ($declared + 8 !== $length) {
@@ -346,7 +346,7 @@ final class ImageCleaner
             }
 
             $type = substr($bytes, $offset, 4);
-            $size = self::number('V', $bytes, $offset + 4);
+            $size = $this->number('V', $bytes, $offset + 4);
             $padded = $size + ($size & 1);
 
             if ($padded > $length - $offset - 8) {
@@ -407,11 +407,11 @@ final class ImageCleaner
         [$type, $data] = $image;
 
         if ('VP8 ' === $type && \strlen($data) >= 10) {
-            $width = self::number('v', $data, 6) & 0x3FFF;
-            $height = self::number('v', $data, 8) & 0x3FFF;
+            $width = $this->number('v', $data, 6) & 0x3FFF;
+            $height = $this->number('v', $data, 8) & 0x3FFF;
             $alpha = false;
         } elseif ('VP8L' === $type && \strlen($data) >= 5 && "\x2F" === $data[0]) {
-            $bits = self::number('V', $data, 1);
+            $bits = $this->number('V', $data, 1);
             $width = ($bits & 0x3FFF) + 1;
             $height = (($bits >> 14) & 0x3FFF) + 1;
             $alpha = 0 !== (($bits >> 28) & 1);
@@ -530,7 +530,7 @@ final class ImageCleaner
     /**
      * An unsigned number of 2 or 4 bytes ("n", "N", "v" or "V", as for unpack()) at an offset.
      */
-    private static function number(string $format, string $bytes, int $offset): int
+    private function number(string $format, string $bytes, int $offset): int
     {
         $width = \in_array($format, ['n', 'v'], true) ? 2 : 4;
 
@@ -562,13 +562,13 @@ final class ImageCleaner
             return null;
         }
 
-        $ifd = self::number($format[1], $tiff, 4);
+        $ifd = $this->number($format[1], $tiff, 4);
 
         if ($ifd + 2 > \strlen($tiff)) {
             return null;
         }
 
-        $count = self::number($format[0], $tiff, $ifd);
+        $count = $this->number($format[0], $tiff, $ifd);
 
         for ($i = 0; $i < $count; ++$i) {
             $entry = $ifd + 2 + 12 * $i;
@@ -577,8 +577,8 @@ final class ImageCleaner
                 return null;
             }
 
-            if (0x0112 === self::number($format[0], $tiff, $entry)) {
-                $value = self::number($format[0], $tiff, $entry + 8);
+            if (0x0112 === $this->number($format[0], $tiff, $entry)) {
+                $value = $this->number($format[0], $tiff, $entry + 8);
 
                 return $value >= 1 && $value <= 8 ? $value : null;
             }
