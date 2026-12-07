@@ -25,7 +25,7 @@ final class StaleBuildDetector
     private int $nextCheckAt = 0;
 
     /**
-     * @param string|null $builtForHash Fingerprint of the enabled extensions and the theme the build was made for; null when pinned
+     * @param string|null $builtForHash Fingerprint of the state the build was made for (see CompileTimeState); null when pinned
      * @param int         $interval     Seconds between checks; 0 disables checking
      */
     public function __construct(
@@ -50,15 +50,12 @@ final class StaleBuildDetector
         }
 
         try {
-            /** @var list<string> $enabledIds */
-            $enabledIds = $this->connection->fetchFirstColumn('SELECT id FROM quire.extension WHERE enabled ORDER BY id');
-            $activeTheme = CompileTimeState::activeThemeIn($this->connection);
-            [$schemaRevision] = CompileTimeState::schemaHeadIn($this->connection);
+            $current = CompileTimeState::in($this->connection)->hash();
         } catch (\Throwable) {
             return false;
         }
 
-        return CompileTimeState::hashOf($enabledIds, $activeTheme, $schemaRevision) !== $this->builtForHash;
+        return $current !== $this->builtForHash;
     }
 
     public function __invoke(RequestEvent $event): void
