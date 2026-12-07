@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Runtime\BackgroundRefresher;
 use Quire\Runtime\StaleBuildDetector;
-use Quire\Theme\Themes;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -47,14 +46,14 @@ final class StaleBuildDetectorTest extends KernelTestCase
 
     public function testNothingHappensWhileTheBuildMatches(): void
     {
-        $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null)));
+        $this->request($this->detector($this->current()));
 
         self::assertSame([], $this->spawned);
     }
 
     public function testAChangeElsewhereTriggersARefresh(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
+        $detector = $this->detector($this->current());
         $this->connection->executeStatement("UPDATE quire.extension SET enabled = true WHERE id = 'acme-seo'");
 
         $this->request($detector);
@@ -65,7 +64,7 @@ final class StaleBuildDetectorTest extends KernelTestCase
 
     public function testAThemeChangeElsewhereTriggersARefresh(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
+        $detector = $this->detector($this->current());
         $this->connection->executeStatement("INSERT INTO quire.setting (name, value, updated_at) VALUES ('theme.active', '\"acme-dark\"', now())");
 
         try {
@@ -79,14 +78,15 @@ final class StaleBuildDetectorTest extends KernelTestCase
 
     public function testABuildWithTheAdminsContentTypesMatchesUntilTheyChange(): void
     {
-        $revision = $this->applySchema();
+        $builtBefore = $this->current();
+        $this->applySchema();
 
         try {
-            $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, $revision)));
+            $this->request($this->detector($this->current()));
             self::assertSame([], $this->spawned, 'Built with them: nothing to do.');
 
             $this->now += 60;
-            $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null)));
+            $this->request($this->detector($builtBefore));
             self::assertCount(1, $this->spawned, 'Built before them: refreshed.');
         } finally {
             $this->connection->executeStatement('DELETE FROM quire.schema_head');
@@ -94,9 +94,45 @@ final class StaleBuildDetectorTest extends KernelTestCase
         }
     }
 
+    public function testTheStateABuildReadsMatchesUntilAnyOfItsInputsChanges(): void
+    {
+        $this->connection->executeStatement("INSERT INTO quire.setting (name, value, updated_at) VALUES ('theme.active', '\"acme-dark\"', now())");
+
+        try {
+            $revision = $this->applySchema();
+            $built = CompileTimeState::in($this->connection)->hash();
+
+            self::assertSame(hash('xxh128', 'acme-comments|acme-dark|'.$revision), $built, 'The same hash as before for the same state, so deployed builds stay valid.');
+            self::assertFalse($this->detector($built)->isStale());
+
+            $changes = [
+                'an extension enabled' => ["UPDATE quire.extension SET enabled = true WHERE id = 'acme-seo'", "UPDATE quire.extension SET enabled = false WHERE id = 'acme-seo'"],
+                'an extension disabled' => ["UPDATE quire.extension SET enabled = false WHERE id = 'acme-comments'", "UPDATE quire.extension SET enabled = true WHERE id = 'acme-comments'"],
+                'another theme' => ["UPDATE quire.setting SET value = '\"acme-light\"' WHERE name = 'theme.active'", "UPDATE quire.setting SET value = '\"acme-dark\"' WHERE name = 'theme.active'"],
+                'the default theme' => ["DELETE FROM quire.setting WHERE name = 'theme.active'", "INSERT INTO quire.setting (name, value, updated_at) VALUES ('theme.active', '\"acme-dark\"', now())"],
+                'no content types from the admin' => ['DELETE FROM quire.schema_head', \sprintf("INSERT INTO quire.schema_head (singleton, revision_id) VALUES (true, '%s')", $revision)],
+            ];
+
+            foreach ($changes as $change => [$apply, $revert]) {
+                $this->connection->executeStatement($apply);
+                self::assertTrue($this->detector($built)->isStale(), $change);
+                $this->connection->executeStatement($revert);
+                self::assertFalse($this->detector($built)->isStale(), $change.', undone');
+            }
+
+            $this->connection->executeStatement('DELETE FROM quire.schema_head');
+            $this->applySchema();
+            self::assertTrue($this->detector($built)->isStale(), 'other content types from the admin');
+        } finally {
+            $this->connection->executeStatement("DELETE FROM quire.setting WHERE name = 'theme.active'");
+            $this->connection->executeStatement('DELETE FROM quire.schema_head');
+            $this->connection->executeStatement('DELETE FROM quire.schema_revision');
+        }
+    }
+
     public function testChecksAtMostOncePerInterval(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
+        $detector = $this->detector($this->current());
         $this->request($detector);
 
         $this->connection->executeStatement("UPDATE quire.extension SET enabled = true WHERE id = 'acme-seo'");
@@ -128,6 +164,14 @@ final class StaleBuildDetectorTest extends KernelTestCase
     public function testTheTestEnvironmentIsPinnedSoTheCheckIsOff(): void
     {
         self::assertNull(self::getContainer()->getParameterBag()->all()['quire.extensions.state_hash']);
+    }
+
+    /**
+     * The hash a build made from the site's state now would have.
+     */
+    private function current(): string
+    {
+        return CompileTimeState::in($this->connection)->hash();
     }
 
     private function detector(?string $builtForHash, int $interval = 5): StaleBuildDetector

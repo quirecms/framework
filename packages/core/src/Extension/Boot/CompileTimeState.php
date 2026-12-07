@@ -13,9 +13,11 @@ use Quire\Theme\Themes;
 use Symfony\Component\Clock\Clock;
 
 /**
- * Reads the enabled extensions and the active theme while the service container is being built.
+ * Reads the inputs a build is made for: the enabled extensions, the active theme and the content types
+ * applied in the admin. The service container is built from them, and its hash is checked against them
+ * at runtime to notice a stale build.
  *
- * The container doesn't exist yet at that point, so this connects with DATABASE_URL directly. When the
+ * read() connects with DATABASE_URL directly: the container doesn't exist yet while it is built. When the
  * database can't be reached (e.g. while a Docker image is built), the state is reported as unavailable
  * and the container is built without extensions; the container is rebuilt once the database is up.
  *
@@ -26,7 +28,7 @@ final readonly class CompileTimeState
     public const string ENV_VAR = 'DATABASE_URL';
 
     /**
-     * @param list<string> $enabledIds
+     * @param list<string> $enabledIds      Sorted
      * @param string|null  $activeTheme     ID of the active theme; null for none
      * @param string|null  $schemaRevision  The admin's applied schema revision; null for none
      * @param list<mixed>  $schemaDocuments Its documents, unchecked
@@ -53,16 +55,26 @@ final readonly class CompileTimeState
             $connection = DriverManager::getConnection($parser->parse($url));
 
             try {
-                // Only read: no time is written, Symfony's global clock will do.
-                [$revision, $documents] = self::schemaHeadIn($connection);
-
-                return new self(new DatabaseExtensionStateStore($connection, new Clock())->enabledIds(), self::activeThemeIn($connection), true, $revision, $documents);
+                return self::in($connection);
             } finally {
                 $connection->close();
             }
         } catch (\Throwable) {
             return new self([], null, false);
         }
+    }
+
+    /**
+     * Reads every input of the build from an open connection. The build and the check for a stale build
+     * both read them here, so the two can't disagree. Throws when the database can't be read.
+     */
+    public static function in(Connection $connection): self
+    {
+        // Only read: no time is written, Symfony's global clock will do.
+        $enabledIds = new DatabaseExtensionStateStore($connection, new Clock())->enabledIds();
+        [$revision, $documents] = self::schemaHeadIn($connection);
+
+        return new self($enabledIds, self::activeThemeIn($connection), true, $revision, $documents);
     }
 
     /**
@@ -107,14 +119,11 @@ final readonly class CompileTimeState
      */
     public function hash(): string
     {
-        return $this->available ? self::hashOf($this->enabledIds, $this->activeTheme, $this->schemaRevision) : 'unavailable';
-    }
+        if (!$this->available) {
+            return 'unavailable';
+        }
 
-    /**
-     * @param list<string> $enabledIds Sorted
-     */
-    public static function hashOf(array $enabledIds, ?string $activeTheme, ?string $schemaRevision): string
-    {
-        return hash('xxh128', implode(',', $enabledIds).'|'.$activeTheme.(null === $schemaRevision ? '' : '|'.$schemaRevision));
+        // Deployed builds carry this hash: the same state must keep giving the same value.
+        return hash('xxh128', implode(',', $this->enabledIds).'|'.$this->activeTheme.(null === $this->schemaRevision ? '' : '|'.$this->schemaRevision));
     }
 }
