@@ -59,7 +59,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
     public function testAStaleBuildIsRebuiltAndTheRestMigratedThere(): void
     {
         // As a production image is built: no extensions, while the site has one enabled
-        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null));
+        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null, null));
 
         self::assertSame([['migrate' => true, 'marker' => '1']], $this->rebuilds, 'One rebuild, with migrations, whose processes know they are the rebuild.');
         self::assertSame(Command::SUCCESS, $event->getExitCode());
@@ -71,7 +71,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
     {
         $this->failRebuild = true;
 
-        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null));
+        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null, null));
 
         self::assertSame(Command::FAILURE, $event->getExitCode());
         self::assertStringContainsString('"bin/console quire:migrations:migrate" failed with exit code 1.', $output->fetch());
@@ -82,7 +82,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
     {
         putenv(StaleBuildMigrations::REBUILT.'=1');
 
-        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null));
+        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null, null));
 
         self::assertSame([], $this->rebuilds);
         self::assertSame(Command::FAILURE, $event->getExitCode());
@@ -91,7 +91,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
 
     public function testADryRunSaysWhatItDidntLookAtAndChangesNothing(): void
     {
-        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null), ['--dry-run' => true]);
+        [$event, $output] = $this->migrated(CompileTimeState::hashOf([], null, null), ['--dry-run' => true]);
 
         self::assertSame([], $this->rebuilds);
         self::assertSame(Command::SUCCESS, $event->getExitCode());
@@ -100,7 +100,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
 
     public function testAFailedMigrationIsLeftAsItFailed(): void
     {
-        [$event] = $this->migrated(CompileTimeState::hashOf([], null), exitCode: Command::FAILURE);
+        [$event] = $this->migrated(CompileTimeState::hashOf([], null, null), exitCode: Command::FAILURE);
 
         self::assertSame([], $this->rebuilds);
         self::assertSame(Command::FAILURE, $event->getExitCode());
@@ -108,7 +108,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
 
     public function testOtherCommandsAreLeftAlone(): void
     {
-        [$event] = $this->migrated(CompileTimeState::hashOf([], null), command: 'quire:migrations:status');
+        [$event] = $this->migrated(CompileTimeState::hashOf([], null, null), command: 'quire:migrations:status');
 
         self::assertSame([], $this->rebuilds);
         self::assertSame(Command::SUCCESS, $event->getExitCode());
@@ -135,7 +135,7 @@ final class StaleBuildMigrationsTest extends KernelTestCase
      */
     private function current(): string
     {
-        return CompileTimeState::hashOf(['acme-comments'], CompileTimeState::activeThemeIn($this->connection));
+        return CompileTimeState::hashOf(['acme-comments'], CompileTimeState::activeThemeIn($this->connection), null);
     }
 
     /**

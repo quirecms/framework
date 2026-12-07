@@ -40,7 +40,7 @@ final class StaleBuildDetector
     }
 
     /**
-     * Whether the enabled extensions or the theme changed since this build. False when the database
+     * Whether the enabled extensions, the theme or the content types made in the admin changed since this build. False when the database
      * can't be reached: carrying on with the current build is the best option then.
      */
     public function isStale(): bool
@@ -53,11 +53,12 @@ final class StaleBuildDetector
             /** @var list<string> $enabledIds */
             $enabledIds = $this->connection->fetchFirstColumn('SELECT id FROM quire.extension WHERE enabled ORDER BY id');
             $activeTheme = CompileTimeState::activeThemeIn($this->connection);
+            [$schemaRevision] = CompileTimeState::schemaHeadIn($this->connection);
         } catch (\Throwable) {
             return false;
         }
 
-        return CompileTimeState::hashOf($enabledIds, $activeTheme) !== $this->builtForHash;
+        return CompileTimeState::hashOf($enabledIds, $activeTheme, $schemaRevision) !== $this->builtForHash;
     }
 
     public function __invoke(RequestEvent $event): void
