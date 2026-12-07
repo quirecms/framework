@@ -118,6 +118,15 @@ final class RetentionTest extends ExtensionTestCase
         foreach ($mine as $id) {
             self::assertSame([$this->id('name') => 'Ada'], $this->values($id));
         }
+
+        // The subject's field purged: the address it was found by goes too
+        $email = $this->id('email');
+        $subject = $this->store([], [$email => 'ada@example.test', $this->id('name') => 'Ada'], 'ada@example.test', document: '0199a0f0-0000-7000-8000-0000000000f0');
+        self::assertSame(1, $participant->purge('form', 'contact', ['email'], 10));
+        $submission = $this->service(Submissions::class)->find($subject);
+        self::assertNotNull($submission);
+        self::assertNull($submission['subject_email']);
+        self::assertSame([$this->id('name') => 'Ada'], $submission['values']);
         self::assertSame([$phone => '071 000'], $this->values($other), 'Another form\'s field of the same name.');
     }
 

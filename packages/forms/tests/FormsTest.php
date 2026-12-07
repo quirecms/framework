@@ -86,7 +86,7 @@ final class FormsTest extends ExtensionTestCase
         self::assertIsArray($row);
         $values = json_decode($row['values'], true);
         self::assertIsArray($values);
-        self::assertSame('ada@example.test', $row['subject_email'], 'Its domain lowercased, for finding it again.');
+        self::assertSame('ada@example.test', $row['subject_email'], 'Lowercased whole, for finding it again.');
         self::assertContains('Ada Lovelace', $values);
         self::assertContains(4, $values, 'A whole number, not text.');
         self::assertContains(true, $values);
@@ -126,7 +126,7 @@ final class FormsTest extends ExtensionTestCase
         $this->send($this->filled());
         self::assertSame(1, $acknowledgements());
 
-        $this->send([...$this->filled(), 'email' => 'Ada@Example.test']);
+        $this->send([...$this->filled(), 'email' => 'ADA@example.TEST']);
         self::assertSame(0, $acknowledgements(), 'Sent again, it isn\'t acknowledged again: nobody can aim the site\'s mail at someone.');
         self::assertEquals(2, $this->connection()->fetchOne('SELECT count(*) FROM quire.forms_submission'), 'Kept and mailed to the site all the same.');
 
@@ -262,7 +262,7 @@ final class FormsTest extends ExtensionTestCase
      */
     private function filled(): array
     {
-        return ['name' => 'Ada Lovelace', 'email' => 'ada@EXAMPLE.test', 'topic' => 'Sales', 'seats' => '4', 'message' => "The draw is next week.\r\nCan we talk?", 'consent' => '1'];
+        return ['name' => 'Ada Lovelace', 'email' => 'Ada@EXAMPLE.test', 'topic' => 'Sales', 'seats' => '4', 'message' => "The draw is next week.\r\nCan we talk?", 'consent' => '1'];
     }
 
     private function token(): string
