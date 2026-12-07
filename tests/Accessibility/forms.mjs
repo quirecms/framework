@@ -18,6 +18,8 @@ const browser = await chromium.launch({ args: server ? [`--host-resolver-rules=M
 let violations = 0;
 
 async function check(page, what, colorScheme, width) {
+    // Colors are measured as they end up: e.g. the cookie banner fades in after a page loads
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity).map((animation) => animation.finished)));
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
