@@ -1,0 +1,33 @@
+{#
+    Removing a retired field's values, to confirm by typing its name. Variables: type (form values),
+    field (id, name, formerly, retired), rows (rows holding its values), base, problem (why it can't be
+    done), error (what to correct in the form).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Remove the values of “{field}”'|trans({field: field.name}, 'quire-admin') }}{% endblock %}
+
+{% block content %}
+    {% if problem %}
+        <p class="q-notice q-notice--error" role="alert">{{ problem }}</p>
+    {% else %}
+        <div class="q-notice q-notice--warning">
+            <p>{{ 'schema.purge.impact'|trans({count: rows}, 'quire-admin') }}</p>
+            <p>{{ 'This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them (bin/console quire:backup).'|trans({}, 'quire-admin') }}</p>
+        </div>
+        <form method="post" action="{{ path('quire_admin_schema_purge', {name: type.name, field: field.id}) }}" class="settings-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_schema') }}">
+            <input type="hidden" name="base" value="{{ base }}">
+            <div class="q-field">
+                <label for="confirm">{{ 'Type {name} to confirm'|trans({name: field.name}, 'quire-admin') }}</label>
+                {% if error %}<p class="q-error" id="confirm-error">{{ error }}</p>{% endif %}
+                <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+            </div>
+            <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds; the values are removed in the background.'|trans({}, 'quire-admin') }}</p>
+            <div class="editor__buttons">
+                <button type="submit" class="q-btn q-btn--danger">{{ 'Remove the values'|trans({}, 'quire-admin') }}</button>
+                <a href="{{ path('quire_admin_schema_type', {name: type.name}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

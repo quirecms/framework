@@ -1,0 +1,42 @@
+{#
+    The content types made in the admin. Variables: types (form values of each, with fields_in_use),
+    read_only (why they can't change here), moving (whether a change is still moving data), problems
+    (types the build leaves out, and why).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Content types'|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Content types'|trans({}, 'quire-admin'), current: 'schema'}) }}{% endblock %}
+
+{% block content %}
+    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
+    {% if moving %}<p class="q-notice q-notice--info" role="status">{{ 'A change is still moving data in the background. Other changes wait until it has finished.'|trans({}, 'quire-admin') }}</p>{% endif %}
+    {% if not read_only %}<p><a class="q-btn" href="{{ path('quire_admin_schema_new') }}">{{ 'Add a content type'|trans({}, 'quire-admin') }}</a></p>{% endif %}
+    <p class="q-help">{{ 'Content types made here are built into the site like those of extensions. Saving one rebuilds the site, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
+
+    {% if types is empty %}
+        <p>{{ 'No content types were made here yet.'|trans({}, 'quire-admin') }}</p>
+    {% else %}
+        <table class="q-table">
+            <caption class="q-sr">{{ 'Content types'|trans({}, 'quire-admin') }}</caption>
+            <thead><tr>
+                <th scope="col">{{ 'Content type'|trans({}, 'quire-admin') }}</th>
+                <th scope="col">{{ 'Fields'|trans({}, 'quire-admin') }}</th>
+            </tr></thead>
+            <tbody>
+                {# Each document's own label, as the admin wrote it: not a built type's, which may be left out #}
+                {% for document in types %}
+                    <tr>
+                        <th scope="row">
+                            <a href="{{ path('quire_admin_schema_type', {name: document.name}) }}">{{ document.existing ? document.name : document.label }}</a>
+                            <code class="q-meta">{{ document.name }}</code>
+                            {% if document.existing %}<span class="q-tag">{{ 'adds fields'|trans({}, 'quire-admin') }}</span>{% endif %}
+                        </th>
+                        <td>{{ document.fields_in_use }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

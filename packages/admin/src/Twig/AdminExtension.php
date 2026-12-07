@@ -11,6 +11,7 @@ use Quire\Admin\Navigation\AdminMenu;
 use Quire\Admin\Navigation\MenuItem;
 use Quire\Admin\Preferences\AdminPreferences;
 use Quire\Admin\Preferences\UnderTheHood;
+use Quire\Admin\Schema\SchemaProblems;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Translation\Labels;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -38,7 +39,19 @@ final readonly class AdminExtension
         private UrlGeneratorInterface $urls,
         private Inbox $inbox,
         private Labels $labels,
+        private SchemaProblems $schemaProblems,
     ) {
+    }
+
+    /**
+     * Content types made in the admin that the build left out, and why: for those who may change them.
+     *
+     * @return list<string>
+     */
+    #[AsTwigFunction(name: 'quire_admin_schema_problems')]
+    public function schemaProblems(): array
+    {
+        return $this->schemaProblems->forCurrentUser();
     }
 
     /**
