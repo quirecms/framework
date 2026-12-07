@@ -17,6 +17,7 @@ use Quire\Content\Type\ContentTypeDefinition;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Twig\Markup;
 
@@ -224,14 +225,34 @@ final readonly class ContentForm
     }
 
     /**
+     * Whether the type's form has a widget that takes files, so the editor sends it as multipart/form-data.
+     */
+    public function acceptsFiles(ContentTypeDefinition $type): bool
+    {
+        foreach ($type->fields as $field) {
+            $widget = $this->widget($field);
+
+            if (!$this->core->has($widget) && $this->extensionWidget($widget) instanceof AcceptsFilesInterface) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * What the form sent, as values to save, with what couldn't be read as errors.
+     *
+     * @param Content|null $item  The item being edited, for widgets that take files
+     * @param bool         $files Whether files that were sent are taken: only for an explicit save
      *
      * @return array{values: Values, errors: array<string, string>}
      */
-    public function read(ContentTypeDefinition $type, Request $request): array
+    public function read(ContentTypeDefinition $type, Request $request, ?Content $item = null, bool $files = false): array
     {
         $input = $request->request;
         $sent = $input->all('fields');
+        $uploads = $files ? $request->files->all('fields') : [];
         $fields = [];
         $errors = [];
 
@@ -239,9 +260,17 @@ final readonly class ContentForm
             $widget = $this->widget($field);
 
             try {
-                $fields[$name] = $this->core->has($widget)
-                    ? $this->core->value($widget, $field, $sent[$name] ?? null)
-                    : $this->extensionWidget($widget)->value($field, $sent[$name] ?? null);
+                if ($this->core->has($widget)) {
+                    $fields[$name] = $this->core->value($widget, $field, $sent[$name] ?? null);
+
+                    continue;
+                }
+
+                $implementation = $this->extensionWidget($widget);
+                $file = \is_array($uploads[$name] ?? null) ? $uploads[$name]['file'] ?? null : null;
+                $fields[$name] = $implementation instanceof AcceptsFilesInterface && $file instanceof UploadedFile && \UPLOAD_ERR_NO_FILE !== $file->getError()
+                    ? $implementation->valueWithFile($field, $sent[$name] ?? null, $file, $item)
+                    : $implementation->value($field, $sent[$name] ?? null);
             } catch (InvalidInputException $e) {
                 $errors['fields.'.$name] = $e->getMessage();
                 $fields[$name] = $sent[$name] ?? null;

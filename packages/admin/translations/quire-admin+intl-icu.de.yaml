@@ -1045,3 +1045,4 @@
 "Corrected: something was wrong": "Korrigiert: etwas war falsch"
 "What changed, for readers": "Was sich geändert hat, für Leserinnen und Leser"
 "Readers see it in the post's history, with the date. For a correction, say what was wrong and what it says now, e.g. \"An earlier version listed Old Town Field.\" Your own notes for editors stay in the version history.": "Leserinnen und Leser sehen es mit dem Datum im Verlauf des Beitrags. Sagen Sie bei einer Korrektur, was falsch war und was jetzt dasteht, z. B. „In einer früheren Fassung stand Old Town Field.“ Ihre eigenen Notizen für die Redaktion bleiben im Versionsverlauf."
+"The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files.": "Die Dateien waren größer, als der Server annimmt ({size}), daher wurde nichts gespeichert. Wählen Sie kleinere Dateien."

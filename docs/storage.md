@@ -107,7 +107,7 @@ bin/console quire:storage:gc --grace="7 days"
 
 It deletes two kinds of garbage, both only after the grace period:
 
-- **Objects that nothing refers to.** It finds out what refers to objects from PostgreSQL itself: every foreign key to `quire.storage_object`, in core's tables and every extension's, counts.
+- **Objects that nothing refers to.** It finds out what refers to objects from PostgreSQL itself: every foreign key to `quire.storage_object`, in core's tables and every extension's, counts. Content refers to its files through `quire.content_object`, which Quire keeps in step with the fields of items, kept revisions and pending changes whose type implements `HoldsStorageObjectsInterface`, so a file stays while any of them uses it.
 - **Files on a disk that no object records**, e.g. from an upload whose transaction was rolled back.
 
 Only disks in use are cleaned up: the objects and files of a disabled extension, or of one removed with Composer, are kept as they are, for when it's back.

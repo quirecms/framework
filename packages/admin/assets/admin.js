@@ -616,8 +616,21 @@ application.register('content-editor', class extends Controller {
         }
     }
 
-    async check() {
+    // The form's values without the files chosen in it: only an explicit save sends those.
+    withoutFiles() {
         const form = new FormData(this.form);
+
+        for (const [name, value] of [...form.entries()]) {
+            if (value instanceof File) {
+                form.delete(name);
+            }
+        }
+
+        return form;
+    }
+
+    async check() {
+        const form = this.withoutFiles();
         form.delete('intent');
         const [checks, placement] = await Promise.all([
             this.hasChecksTarget ? fetch(this.checkUrlValue, { method: 'POST', body: form, headers: { Accept: 'text/html' } }) : null,
@@ -661,7 +674,7 @@ application.register('content-editor', class extends Controller {
         }
 
         this.saving = true;
-        const form = new FormData(this.form);
+        const form = this.withoutFiles();
         form.set('intent', 'autosave');
 
         try {

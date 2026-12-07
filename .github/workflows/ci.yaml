@@ -171,6 +171,20 @@ jobs:
           cp "$RUNNER_TEMP/extend.php" extend.php
           rm -r assets/ci-consent src/Ci
           exit "$status"
+      - name: Check the editor's file control (quire/media, with axe-core)
+        run: |
+          # Posts with an image field and a private PDF field (tests/Accessibility/media-site), then the site's own extend.php back.
+          docker compose exec -T php bin/console quire:extension:enable quire-media --no-interaction
+          cp extend.php "$RUNNER_TEMP/extend.php"
+          cp tests/Accessibility/media-site/extend.php extend.php
+          docker compose exec -T php bin/console cache:clear
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          status=0
+          # An image chosen and saved in the editor as an editor does, then the editor without and with a file.
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            sh -c 'item=$(node upload.mjs https://quire.localhost media-site/photo.png) || { echo "$item"; exit 1; }; node check.mjs https://quire.localhost /admin/content/post/new "$item"' || status=$?
+          cp "$RUNNER_TEMP/extend.php" extend.php
+          exit "$status"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs

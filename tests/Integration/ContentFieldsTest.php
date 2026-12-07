@@ -114,7 +114,7 @@ final class ContentFieldsTest extends KernelTestCase
             'fields.subtitle' => 'At most 100 characters.',
             'fields.tags' => 'Expected a list of texts.',
             'fields.due' => 'Expected a date such as "2026-12-24".',
-            'fields.nope' => 'Posts have no field "nope". Their fields are: mood, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent.',
+            'fields.nope' => 'Posts have no field "nope". Their fields are: mood, picture, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent.',
         ], $violations);
     }
 
@@ -136,7 +136,7 @@ final class ContentFieldsTest extends KernelTestCase
         $updated = $this->writer->update(new UpdateContent($post->id, 1)->title('Changed')->field('mood', 'sad'));
 
         self::assertTrue($updated->field('legacy'), 'Saving other changes still works and keeps the value.');
-        self::assertSame(['fields.legacy' => 'Posts have no field "legacy". Their fields are: mood, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent.'], $this->violations(fn (): Content => $this->writer->update(new UpdateContent($post->id, 2)->field('legacy', false))));
+        self::assertSame(['fields.legacy' => 'Posts have no field "legacy". Their fields are: mood, picture, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent.'], $this->violations(fn (): Content => $this->writer->update(new UpdateContent($post->id, 2)->field('legacy', false))));
     }
 
     public function testRestoringARevisionKeepsValuesNoLongerDeclared(): void

@@ -18,6 +18,12 @@
 	root /app/public
 	encode zstd br gzip
 
+	# No request is larger than PHP accepts (post_max_size in conf.d/10-app.ini): larger ones are
+	# refused here, before anything reads them.
+	request_body {
+		max_size 40MB
+	}
+
 	# Security headers on every response. "?" sets one only when the response has none, so Quire's own
 	# stricter ones win (e.g. private pages can't be framed at all). HSTS tells browsers to use HTTPS for
 	# a year; development sets QUIRE_HSTS_MAX_AGE=0. See docs/docker.md, "Security headers".

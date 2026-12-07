@@ -22,6 +22,7 @@ use Quire\Content\Exception\ContentConflictException;
 use Quire\Content\Exception\ContentNotFoundException;
 use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\PendingRevisionConflictException;
+use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
 use Quire\Content\Internal\Relations;
 use Quire\Content\Revision\Internal\Values;
@@ -47,6 +48,7 @@ final readonly class PendingRevisionWriter
         private RevisionRepository $revisions,
         private ContentTypeRegistry $types,
         private Relations $relations,
+        private ContentObjects $objects,
         private Formatter $formatter,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
@@ -116,7 +118,9 @@ final readonly class PendingRevisionWriter
                 ],
             );
 
-            $pending = $this->pending->get(\is_string($id) ? $id : throw new \LogicException('INSERT … RETURNING id returned no ID.'));
+            $id = \is_string($id) ? $id : throw new \LogicException('INSERT … RETURNING id returned no ID.');
+            $this->objects->sync(ContentObjects::PENDING, $id, $this->types->get($content->type), $proposed->fields);
+            $pending = $this->pending->get($id);
 
             return [$pending, new PendingRevisionSaved($pending, created: true)];
         });
@@ -152,7 +156,13 @@ final readonly class PendingRevisionWriter
                 $fields[$name] = $value;
             }
 
-            $values['fields'] = Fields::normalize($this->types->get($content->type), $fields);
+            $type = $this->types->get($content->type);
+            $values['fields'] = Fields::normalize($type, $fields);
+
+            if ([] !== $violations = $this->objects->violations($type, $values['fields'])) {
+                throw new InvalidContentException($violations);
+            }
+
             $base = $current->base;
             $baseVersion = $current->baseVersion;
 
@@ -189,6 +199,7 @@ final readonly class PendingRevisionWriter
                 ],
             );
 
+            $this->objects->sync(ContentObjects::PENDING, $current->id, $type, $values['fields']);
             $pending = $this->pending->get($current->id);
 
             return [$pending, new PendingRevisionSaved($pending, created: false)];

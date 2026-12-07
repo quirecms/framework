@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Quire\Extension;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Quire\Extend\ContentType;
+use Quire\Extend\ExtenderContext;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Exception\DependencyException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Enables and disables extensions, and reports which ones run.
@@ -24,6 +27,9 @@ final readonly class ExtensionManager
         private ExtensionStateStoreInterface $state,
         private EventDispatcherInterface $dispatcher,
         private DependencyResolver $resolver = new DependencyResolver(),
+        /** @var list<array{owner: string, by: string, type: string, contentType: string, field: string}> */
+        #[Autowire(param: ContentType::FIELD_TYPE_USES_PARAMETER)]
+        private array $fieldTypeUses = [],
     ) {
     }
 
@@ -104,8 +110,16 @@ final readonly class ExtensionManager
     public function planDisable(array $ids): array
     {
         $this->assertNoThemes($ids);
+        $plan = $this->resolver->planDisable($this->installed->all(), $this->state->enabledIds(), $ids);
 
-        return $this->resolver->planDisable($this->installed->all(), $this->state->enabledIds(), $ids);
+        // Fields of an extension's type need the extension: the site's, a theme's, or an extension's that stays.
+        foreach ($this->fieldTypeUses as $use) {
+            if (\in_array($use['owner'], $plan, true) && !\in_array($use['by'], $plan, true)) {
+                throw new DependencyException(\sprintf('"%s" can\'t be disabled because %s content type "%s" has a field "%s" of its type "%s". Remove the field first.', $use['owner'], ExtenderContext::SITE === $use['by'] ? 'the site\'s' : \sprintf('"%s"\'s', $use['by']), $use['contentType'], $use['field'], $use['type']));
+            }
+        }
+
+        return $plan;
     }
 
     /**
