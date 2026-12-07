@@ -153,6 +153,32 @@ final class AdminSchemaTest extends KernelTestCase
         $revisions->apply([$form], null, null, null, static fn (): null => null);
     }
 
+    public function testAChangeMayLeaveADocumentOfAKindNoExtensionProvidesAsItWas(): void
+    {
+        $form = ['quire-schema' => 1, 'kind' => 'form', 'id' => self::uuid(40), 'name' => 'signup', 'fields' => [['id' => self::uuid(41), 'name' => 'email', 'type' => 'quire-forms.email', 'label' => 'Email']]];
+        // Made while forms were enabled
+        $head = $this->connection->fetchOne("INSERT INTO quire.schema_revision (status, documents, steps, created_at, applied_at) VALUES ('applied', CAST(? AS jsonb), '[]', now(), now()) RETURNING id", [json_encode([$form, self::event()], \JSON_THROW_ON_ERROR)]);
+        $this->connection->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (TRUE, ?)', [$head]);
+        \assert(\is_string($head));
+        $revisions = $this->revisions();
+
+        $changed = [...$form, 'fields' => [[...$form['fields'][0], 'label' => 'Your email']]];
+        try {
+            $revisions->apply([$changed, self::event()], $head, null, null, static fn (): null => null);
+            self::fail('A document changed now must build.');
+        } catch (SchemaChangeRefusedException $e) {
+            self::assertSame(['"signup" is left out: it\'s a "form", which no enabled extension provides.'], $e->problems);
+        }
+
+        $id = $revisions->apply([$form, [...self::event(), 'label' => 'Gathering']], $head, null, null, static fn (): null => null);
+
+        $json = $this->connection->fetchOne('SELECT documents FROM quire.schema_revision WHERE id = ?', [$id]);
+        self::assertIsString($json);
+        $documents = json_decode($json, true);
+        self::assertIsArray($documents);
+        self::assertEquals($form, $documents[0], 'Kept as it was, for when forms are enabled again.');
+    }
+
     public function testTwoDocumentsOfOneKindCantShareAName(): void
     {
         $twin = [...self::event(), 'id' => self::uuid(50), 'fields' => []];

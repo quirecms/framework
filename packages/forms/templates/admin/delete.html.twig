@@ -1,0 +1,16 @@
+{# Deleting one submission. Variables: name, label, submission (id), received #}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ 'Delete the submission?'|trans({}, domain) }}{% endblock %}
+
+{% block content %}
+    <p>{{ 'The submission of {date} to “{form}” is deleted with all its values. This can\'t be undone.'|trans({date: received|quire_admin_date('d MMM y, HH:mm'), form: label}, domain) }}</p>
+    <form method="post" action="{{ path('quire_forms_admin_delete', {name: name, id: submission.id}) }}" class="settings-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('quire_forms_admin') }}">
+        <div class="editor__buttons">
+            <button type="submit" class="q-btn q-btn--danger">{{ 'Delete the submission'|trans({}, domain) }}</button>
+            <a href="{{ path('quire_forms_admin_submission', {name: name, id: submission.id}) }}">{{ 'Cancel'|trans({}, domain) }}</a>
+        </div>
+    </form>
+{% endblock %}

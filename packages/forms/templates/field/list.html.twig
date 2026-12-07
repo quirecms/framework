@@ -1,0 +1,9 @@
+{# Variables: field, id, input (its name), value (what was chosen), error, described (IDs of its help and error) #}
+<fieldset class="quire-form__field quire-form__choices{% if error %} quire-form__field--error{% endif %}"{% if described|trim %} aria-describedby="{{ described|trim }}"{% endif %}>
+    <legend>{{ field.label() }}{% if field.definition.required %} <span class="quire-form__required">{{ '(required)'|trans({}, 'quire-forms') }}</span>{% endif %}</legend>
+    {% if field.definition.help %}<p class="quire-form__help" id="{{ id }}-help">{{ field.definition.help }}</p>{% endif %}
+    {% if error %}<p class="quire-form__error" id="{{ id }}-error">{{ error }}</p>{% endif %}
+    {% for choice in field.definition.choices %}
+        <label class="quire-form__check"><input type="checkbox" name="{{ input }}[]" value="{{ choice }}"{% if loop.first %} id="{{ id }}"{% endif %}{% if value is iterable and choice in value %} checked{% endif %}> {{ choice }}</label>
+    {% endfor %}
+</fieldset>

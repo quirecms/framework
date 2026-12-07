@@ -1,0 +1,31 @@
+{#
+    One submission, under the labels it was sent with. Variables: name, label, submission (id,
+    subject_email), received, rows (label, value, removed: when the value is removed).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-forms' %}
+
+{% block title %}{{ 'Submission of {date}'|trans({date: received|quire_admin_date('d MMM y, HH:mm')}, domain) }}{% endblock %}
+
+{% block content %}
+    <p><a href="{{ path('quire_forms_admin_form', {name: name}) }}">{{ '← {form}'|trans({form: label}, domain) }}</a></p>
+    <section class="q-panel">
+        {% if rows is empty %}
+            <p>{{ 'Its values were removed.'|trans({}, domain) }}</p>
+        {% else %}
+        <dl class="forms-submission">
+            {% for row in rows %}
+                <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd class="forms-submission__value">{{ row.value }}</dd>
+                    <dd class="q-help">{{ 'Removed on {date}'|trans({date: row.removed|quire_admin_date('d MMM y')}, domain) }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+    </section>
+    <p class="editor__buttons forms-actions">
+        {% if submission.subject_email %}<a class="q-btn" href="mailto:{{ submission.subject_email|url_encode }}">{{ 'Reply by email'|trans({}, domain) }}</a>{% endif %}
+        <a class="q-btn q-btn--danger" href="{{ path('quire_forms_admin_delete', {name: name, id: submission.id}) }}">{{ 'Delete…'|trans({}, domain) }}</a>
+    </p>
+{% endblock %}

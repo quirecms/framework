@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5acb7f395ce3b8646b29560dfca16e6b",
+    "content-hash": "95736a8d5755d3a31f3160dedf663618",
     "packages": [
         {
             "name": "composer/semver",
@@ -2173,7 +2173,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "71c465db37d9efd87135a679409c3071333383e2"
+                "reference": "61b65dcbd3b324a6983e37d3e5773a18656a7c48"
             },
             "require": {
                 "php": ">=8.5",
@@ -2262,7 +2262,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "5172a113012cf99fb94b1ecbe0a36c5403405086"
+                "reference": "2fe64bf70cae7dc6172b7eb94fa2a18c20098f6f"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2366,7 +2366,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "7951e2528ff231040a88acb3d4d1bc6f8c5196d3"
+                "reference": "0cd8092117e8a4b493d8d9d8819a52863349b596"
             },
             "require": {
                 "php": ">=8.5",
@@ -2428,7 +2428,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "6f6b25b936e62ee0a617195231b8f342ca1287ae"
+                "reference": "f6584c5d95ad9f32e155a9b33422ae24e63815d0"
             },
             "require": {
                 "php": ">=8.5",
@@ -9472,7 +9472,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "ddc3debc2085bab15a15b289663822c028f61c10"
+                "reference": "8464a0c1559857d554230ef08fab8f82bcf82013"
             },
             "require": {
                 "php": ">=8.5",
@@ -9534,12 +9534,77 @@
             }
         },
         {
+            "name": "quire/forms",
+            "version": "0.6.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "packages/forms",
+                "reference": "3c0397385e8cd4f29595103ef07545d36d3fd6e8"
+            },
+            "require": {
+                "php": ">=8.5",
+                "quire/core": "^0.6"
+            },
+            "require-dev": {
+                "quire/testing": "^0.6"
+            },
+            "type": "quire-extension",
+            "extra": {
+                "quire": {
+                    "title": "Forms",
+                    "description": "Forms on the site, e.g. a contact form: submissions mailed to the site and kept as long as visitors were told.",
+                    "requires": [
+                        "quire-admin"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "0.6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Quire\\Forms\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Quire\\Forms\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "YorvoLabs",
+                    "homepage": "https://quirecms.com"
+                }
+            ],
+            "description": "Forms for Quire: contact and other forms on the site, their submissions kept as long as the visitor was told, and mailed to the site.",
+            "homepage": "https://quirecms.com",
+            "keywords": [
+                "cms",
+                "contact form",
+                "forms",
+                "quire",
+                "submissions"
+            ],
+            "support": {
+                "email": "hello@quirecms.com",
+                "issues": "https://github.com/quirecms/framework/issues",
+                "security": "https://github.com/quirecms/framework/security/policy"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "quire/media",
             "version": "0.6.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "30c1d5e3056572db0b5574ac7d1f99e74869cdb6"
+                "reference": "db46a3469ba2a37877eda72cc3b38ac5dc701331"
             },
             "require": {
                 "ext-fileinfo": "*",
@@ -9606,7 +9671,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "a8f9156f0e108c9a3fcb56bfe09ec19315665c27"
+                "reference": "bf099ba8dd6fbf284f81d582dff5cec2b1e7d6b0"
             },
             "require": {
                 "php": ">=8.5",
@@ -9669,7 +9734,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "2fe144fe90a7c59175f28457a325c23162c59535"
+                "reference": "ddb2449558ac6bc66ef8a5c11671049bdf258a88"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",

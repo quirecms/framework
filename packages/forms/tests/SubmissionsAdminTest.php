@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Quire\Forms\Tests;
+
+use Quire\Forms\Internal\Admin\SubmissionsController;
+use Quire\Forms\Internal\FormDefinition;
+use Quire\Forms\Internal\Forms;
+use Quire\Forms\Internal\Submissions;
+use Quire\Testing\ExtensionTestCase;
+use Quire\Testing\TestInstallation;
+
+/**
+ * Submissions in the admin: only for those who may see them; each as it was sent; exported as CSV a
+ * spreadsheet can't run, and deleted, both after confirming it's them, and both in the audit log.
+ */
+final class SubmissionsAdminTest extends ExtensionTestCase
+{
+    #[\Override]
+    protected static array $extensions = ['quire-admin', 'quire-fixture-pages', 'quire-forms', 'quire-fixture-forms'];
+
+    #[\Override]
+    protected static function installedJson(): string
+    {
+        return TestInstallation::projectDir().'/tests/Fixtures/installed.json';
+    }
+
+    public function testOnlyThoseWhoMaySeeSubmissionsGetThem(): void
+    {
+        $id = $this->submit(['name' => 'Ada']);
+
+        $this->signIn('editor');
+        foreach (['/admin/forms', '/admin/forms/contact', '/admin/forms/contact/'.$id, '/admin/forms/contact/export.csv', '/admin/forms/contact/'.$id.'/delete'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+
+        $this->signIn('admin');
+        $crawler = $this->client->request('GET', '/admin/forms');
+        self::assertResponseIsSuccessful();
+        self::assertSame('1', trim($crawler->filter('tbody tr td')->text()));
+        self::assertStringContainsString('Contact', $crawler->filter('tbody th')->text());
+    }
+
+    public function testASubmissionShowsWithTheLabelsItWasSentWith(): void
+    {
+        $form = $this->form();
+        // Sent while "Your name" was called "Full name"
+        $declared = $form->declared;
+        \assert(\is_array($declared['fields']) && \is_array($declared['fields'][0]));
+        $declared['fields'][0]['label'] = 'Full name';
+        /** @var array<string, mixed> $declared */
+        $id = $this->service(Submissions::class)->store(Forms::definition([...$declared, 'owner' => 'x']), [$form->fields[0]->id => "Ada\nLovelace", $form->fields[1]->id => 'ada@example.test'], 'ada@example.test');
+        $this->signIn('admin');
+
+        $crawler = $this->client->request('GET', '/admin/forms/contact');
+        self::assertStringContainsString('ada@example.test', $crawler->filter('tbody')->text());
+
+        $crawler = $this->client->request('GET', '/admin/forms/contact/'.$id);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Full name', 'Your email'], $crawler->filter('.forms-submission dt')->each(static fn ($dt): string => $dt->text()));
+        self::assertStringContainsString('Removed on', $crawler->filter('.forms-submission')->text());
+        self::assertSame('mailto:ada%40example.test', $crawler->filter('a[href^="mailto:"]')->attr('href'));
+
+        $this->client->request('GET', '/admin/forms/other/'.$id);
+        self::assertResponseStatusCodeSame(404, 'Only under its own form.');
+    }
+
+    public function testTheExportIsAfterConfirmingAndRunsNothingInASpreadsheet(): void
+    {
+        $this->submit(['name' => '=HYPERLINK("https://evil.test","Click")', 'message' => "+1\nline", 'topic' => 'Sales']);
+        $this->signIn('admin');
+
+        $this->confirmedAgo(null);
+        $this->client->request('GET', '/admin/forms/contact/export.csv');
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $this->confirmedAgo(0);
+        ob_start();
+        $this->client->request('GET', '/admin/forms/contact/export.csv');
+        $csv = ob_get_clean().$this->client->getInternalResponse()->getContent();
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith('text/csv', (string) $this->client->getResponse()->headers->get('Content-Type'));
+        self::assertStringStartsWith("\u{FEFF}Received,", $csv);
+        self::assertStringContainsString('"\'=HYPERLINK(""https://evil.test"",""Click"")"', $csv);
+        self::assertStringContainsString("\"'+1\nline\"", $csv);
+        self::assertStringContainsString(',Sales,', $csv);
+        self::assertAudited(SubmissionsController::AUDIT_EXPORTED, 'contact');
+    }
+
+    public function testDeletingIsAfterConfirmingWithTheFormsToken(): void
+    {
+        $id = $this->submit(['name' => 'Ada']);
+        $this->signIn('admin');
+
+        $this->confirmedAgo(null);
+        $this->client->request('GET', '/admin/forms/contact/'.$id.'/delete');
+        self::assertStringContainsString('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $this->confirmedAgo(0);
+        $this->client->request('POST', '/admin/forms/contact/'.$id.'/delete', ['_token' => 'forged']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->service(Submissions::class)->find($id));
+
+        $crawler = $this->client->request('GET', '/admin/forms/contact/'.$id.'/delete');
+        $this->client->submit($crawler->filter('form.settings-form')->form());
+        self::assertResponseRedirects('/admin/forms/contact');
+        self::assertNull($this->service(Submissions::class)->find($id));
+        $entry = $this->assertAudited(SubmissionsController::AUDIT_DELETED, $id);
+        self::assertStringNotContainsString('Ada', (string) json_encode($entry->details), 'The log points to what was deleted; it doesn\'t copy it.');
+    }
+
+    public function testAFormNoLongerOnTheSiteStillListsItsSubmissions(): void
+    {
+        $form = $this->form();
+        /** @var array<string, mixed> $declared */
+        $declared = [...$form->declared, 'name' => 'old_survey', 'label' => 'Old survey', 'owner' => 'x'];
+        $id = $this->service(Submissions::class)->store(Forms::definition($declared), [$form->fields[0]->id => 'Ada'], null);
+        $this->signIn('admin');
+
+        $crawler = $this->client->request('GET', '/admin/forms');
+        self::assertStringContainsString('no longer on the site', $crawler->filter('tbody')->text());
+        $this->client->request('GET', '/admin/forms/old_survey/'.$id);
+        self::assertResponseIsSuccessful();
+    }
+
+    private function form(): FormDefinition
+    {
+        $form = $this->service(Forms::class)->get('contact');
+        \assert($form instanceof FormDefinition);
+
+        return $form;
+    }
+
+    /**
+     * @param array<string, string> $byName
+     */
+    private function submit(array $byName): string
+    {
+        $form = $this->form();
+        $values = [];
+
+        foreach ($form->fields as $field) {
+            if (isset($byName[$field->name()])) {
+                $values[$field->id] = $byName[$field->name()];
+            }
+        }
+
+        return $this->service(Submissions::class)->store($form, $values, null);
+    }
+}

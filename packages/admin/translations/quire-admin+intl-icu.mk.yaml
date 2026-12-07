@@ -1087,7 +1087,7 @@
 "The values of “{field}” are being removed, in the background.": "Вредностите на „{field}“ се отстрануваат во позадина."
 "The site is pinned, so content types made in the admin aren't built and can't be changed here. Move them into the site's code, or stop pinning.": "Сајтот е заклучен, па типовите содржина направени во админот не се вградуваат и не можат да се менуваат тука. Премести ги во кодот на сајтот или откажи го заклучувањето."
 "Changing content types takes the right to do so.": "За менување типови содржина е потребно право за тоа."
-"Content types made in the admin aren't built, so their items can't be shown or edited:": "Типовите содржина направени во админот не се вградуваат, па нивните ставки не можат да се прикажат ни уредат:"
+"Some content types or forms made in the admin aren't built, so they can't be used:": "Некои типови содржина или формулари направени во админот не се вградени, па не може да се користат:"
 "See content types": "Види типови содржина"
 "schema.capability.revisions": "Чувај претходни верзии"
 "schema.capability.scheduling": "Објави во одредено време"

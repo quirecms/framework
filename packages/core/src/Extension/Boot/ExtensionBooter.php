@@ -160,6 +160,7 @@ final readonly class ExtensionBooter
         // that doesn't build (an extension it uses was disabled, code took one of its names) is left out and
         // reported, never a site that doesn't start.
         $problems = [];
+        $byDocument = [];
 
         if ([] !== $adminDocuments) {
             $kinds = SchemaKinds::instances($container->getParameterBag()->all()[SchemaKinds::PARAMETER] ?? []);
@@ -172,7 +173,11 @@ final readonly class ExtensionBooter
                 $problems = array_values($leftOut);
 
                 foreach ($adminDocuments as $i => $document) {
+                    $id = \is_string($document['id'] ?? null) ? $document['id'] : '';
+
                     if (isset($leftOut[$i])) {
+                        $byDocument[$id] = $leftOut[$i];
+
                         continue;
                     }
 
@@ -186,13 +191,14 @@ final readonly class ExtensionBooter
                     } catch (ExtenderException $e) {
                         $container->getParameterBag()->clear();
                         $container->getParameterBag()->add($before);
-                        $problems[] = \sprintf('"%s" is left out: %s', \is_string($document['name'] ?? null) ? $document['name'] : '?', $e->getMessage());
+                        $problems[] = $byDocument[$id] = \sprintf('"%s" is left out: %s', \is_string($document['name'] ?? null) ? $document['name'] : '?', $e->getMessage());
                     }
                 }
             }
         }
 
         $container->setParameter(AdminLayer::PROBLEMS_PARAMETER, $problems);
+        $container->setParameter(AdminLayer::LEFT_OUT_PARAMETER, $byDocument);
 
         $container->setParameter(self::BOOT_ORDER_PARAMETER, $bootOrder);
         $container->setParameter(self::FILES_PARAMETER, $files);

@@ -1,0 +1,11 @@
+{#
+    To the address a visitor typed, which nobody has checked is theirs: only the form's own confirmation and
+    the site's name, never what they wrote. Variables: confirmation (the form's, or null)
+#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'We received your message on {site}.'|trans({site: site.title}, 'quire-forms') }}</p>
+    {% if confirmation %}<p>{{ confirmation }}</p>{% endif %}
+    <p>{{ 'If you didn\'t send anything, you can ignore this email.'|trans({}, 'quire-forms') }}</p>
+{% endblock %}

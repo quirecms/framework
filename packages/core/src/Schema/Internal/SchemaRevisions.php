@@ -100,11 +100,23 @@ final readonly class SchemaRevisions
             throw new SchemaChangeRefusedException([$e->getMessage()], $e);
         }
 
-        /** @var list<string> $left */
-        $left = $built->getParameterBag()->all()[AdminLayer::PROBLEMS_PARAMETER] ?? [];
+        // A document this change adds or changes must build. One it leaves as it was may stay left out, e.g.
+        // a form while the forms extension is disabled: its data is kept for when it's back.
+        /** @var array<string, string> $left */
+        $left = $built->getParameterBag()->all()[AdminLayer::LEFT_OUT_PARAMETER] ?? [];
+        $kept = array_column(array_filter($headDocuments, \is_array(...)), null, 'id');
+        $refused = array_filter($left, static function (string $message, string $id) use ($documents, $kept): bool {
+            foreach ($documents as $document) {
+                if (\is_array($document) && ($document['id'] ?? null) === $id) {
+                    return SchemaSteps::canonical($document) !== SchemaSteps::canonical($kept[$id] ?? null);
+                }
+            }
 
-        if ([] !== $left) {
-            throw new SchemaChangeRefusedException($left);
+            return true;
+        }, \ARRAY_FILTER_USE_BOTH);
+
+        if ([] !== $refused) {
+            throw new SchemaChangeRefusedException(array_values($refused));
         }
 
         $id = $this->connection->transactional(function () use ($documents, $headDocuments, $steps, $base, $authorId, $note): string {

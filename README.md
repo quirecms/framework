@@ -228,6 +228,7 @@ See [docs/security.md](docs/security.md).
 | `packages/privacy/` | `quire/privacy`, privacy and cookies: the services visitors are asked about, and the banner |
 | `packages/media/` | `quire/media`, file fields: images and PDFs in content, without their metadata |
 | `packages/seo/` | `quire/seo`, search and sharing: the sitemap and robots.txt |
+| `packages/forms/` | `quire/forms`, forms on the site: submissions mailed to the site and kept as long as visitors were told |
 | `packages/testing/` | `quire/testing`, for testing extensions and themes |
 | `skeleton/` | What only `quire/skeleton`, the starter project of new sites, has (it's built from the application) |
 | `config/`, `src/`, `templates/`, `public/` | The application that develops and tests Quire, and that new sites start from |

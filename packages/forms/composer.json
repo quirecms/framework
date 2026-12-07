@@ -1,0 +1,56 @@
+{
+    "name": "quire/forms",
+    "type": "quire-extension",
+    "description": "Forms for Quire: contact and other forms on the site, their submissions kept as long as the visitor was told, and mailed to the site.",
+    "keywords": [
+        "quire",
+        "cms",
+        "forms",
+        "contact form",
+        "submissions"
+    ],
+    "homepage": "https://quirecms.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "YorvoLabs",
+            "homepage": "https://quirecms.com"
+        }
+    ],
+    "support": {
+        "email": "hello@quirecms.com",
+        "issues": "https://github.com/quirecms/framework/issues",
+        "security": "https://github.com/quirecms/framework/security/policy"
+    },
+    "require": {
+        "php": ">=8.5",
+        "quire/core": "^0.6"
+    },
+    "require-dev": {
+        "quire/testing": "^0.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quire\\Forms\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quire\\Forms\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "quire": {
+            "title": "Forms",
+            "description": "Forms on the site, e.g. a contact form: submissions mailed to the site and kept as long as visitors were told.",
+            "requires": [
+                "quire-admin"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "0.6.x-dev"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

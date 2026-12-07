@@ -203,7 +203,7 @@ final class SchemaSteps
     /**
      * The documents as JSON with object keys sorted, so equal documents compare equal.
      */
-    private static function canonical(mixed $value): string
+    public static function canonical(mixed $value): string
     {
         $sort = static function (mixed $value) use (&$sort): mixed {
             if (!\is_array($value)) {

@@ -204,6 +204,25 @@ jobs:
             sh -c 'item=$(node upload.mjs https://quire.localhost media-site/photo.png) || { echo "$item"; exit 1; }; node check.mjs https://quire.localhost /admin/content/post/new "$item"' || status=$?
           cp "$RUNNER_TEMP/extend.php" extend.php
           exit "$status"
+      - name: Check a form on the site (quire/forms, with axe-core)
+        run: |
+          # A contact form of every field type (tests/Accessibility/forms-site) on a page, then the site's own extend.php back.
+          docker compose exec -T php bin/console quire:extension:enable quire-forms --no-interaction
+          cp extend.php "$RUNNER_TEMP/extend.php"
+          cp tests/Accessibility/forms-site/extend.php extend.php
+          docker compose exec -T php bin/console cache:clear
+          docker compose exec -T php bin/console quire:content:create page "Contact" --body "$(printf 'Write to us.\n\n[[form name=contact]]')" --publish
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          status=0
+          # The form, sent empty, and sent filled in, in a real browser
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            node forms.mjs https://quire.localhost /contact || status=$?
+          # Its submissions in the admin: the list, one submission, and deleting it
+          submission=$(docker compose exec -T database psql -U app -d app -Atc "select id from quire.forms_submission order by created_at desc limit 1")
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            node check.mjs https://quire.localhost /admin/forms /admin/forms/contact "/admin/forms/contact/$submission" "/admin/forms/contact/$submission/delete" || status=$?
+          cp "$RUNNER_TEMP/extend.php" extend.php
+          exit "$status"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs
