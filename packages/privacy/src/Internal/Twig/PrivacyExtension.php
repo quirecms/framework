@@ -33,11 +33,23 @@ final readonly class PrivacyExtension
 
     /**
      * The opener, once per page; nothing on a site that asks visitors nothing. Hidden until the consent
-     * loader runs, so it's never a dead button.
+     * loader runs, so it's never a dead button. With {state: false}, without the visitor's choice beside it.
+     *
+     * @param array<mixed> $options
      */
     #[AsTwigFunction('quire_consent_settings', needsEnvironment: true, isSafe: ['html'])]
-    public function settings(Environment $twig): string
+    public function settings(Environment $twig, array $options = []): string
     {
-        return $this->banner->takeOpener() ? $twig->render('@quire_privacy/opener.html.twig') : '';
+        foreach ($options as $key => $value) {
+            if ('state' !== $key) {
+                throw new \InvalidArgumentException(\sprintf('Unknown option "%s" for quire_consent_settings(); allowed: "state".', $key));
+            }
+
+            if (!\is_bool($value)) {
+                throw new \InvalidArgumentException('The option "state" of quire_consent_settings() must be true or false.');
+            }
+        }
+
+        return $this->banner->takeOpener() ? $twig->render('@quire_privacy/opener.html.twig', ['state' => $options['state'] ?? true]) : '';
     }
 }

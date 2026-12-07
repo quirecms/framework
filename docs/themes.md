@@ -125,6 +125,20 @@ Extensions render templates of their own, e.g. `@reviews/summary.html.twig`. A s
 <div class="card">{% include '@!reviews/summary.html.twig' %}</div>
 ```
 
+### Functions of an optional extension
+
+A theme that calls an extension's function doesn't compile while that extension is disabled: the function doesn't exist. Place the call inside Twig's `guard` tag, which checks for the function when the template compiles and leaves the call out without it:
+
+```twig
+<footer>
+    {% guard function quire_consent_settings %}
+        {{ quire_consent_settings({state: false}) }}
+    {% endguard %}
+</footer>
+```
+
+`{% else %}` inside the tag gives what to print instead. `quire_extension_enabled(id)` doesn't do this: it's checked when the page renders, after the template has compiled.
+
 ## Your first theme
 
 Generate a theme, and the site uses it right away:
