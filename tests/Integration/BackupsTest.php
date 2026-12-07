@@ -181,6 +181,34 @@ final class BackupsTest extends WebTestCase
         self::assertStringContainsString('It would replace the current data (1 content item).', $output);
     }
 
+    public function testTheRestorePreviewNamesContentTypesMadeInTheAdminThatWontBeBuilt(): void
+    {
+        $this->clientForNewDatabase('schema');
+        $connection = self::getContainer()->get(Connection::class);
+        $documents = [
+            ['quire-schema' => 1, 'kind' => 'content-type', 'id' => '00000000-0000-4000-8000-000000000001', 'name' => 'event', 'label' => 'Event', 'plural' => 'Events', 'fields' => []],
+            // Adds a field to a type of an extension that's gone
+            ['quire-schema' => 1, 'kind' => 'content-type', 'id' => '00000000-0000-4000-8000-000000000002', 'name' => 'talk', 'existing' => true, 'fields' => [
+                ['id' => '00000000-0000-4000-8000-000000000003', 'name' => 'room', 'type' => 'string', 'label' => 'Room', 'help' => null, 'required' => false, 'options' => []],
+            ]],
+        ];
+        $old = $connection->fetchOne("INSERT INTO quire.schema_revision (status, documents, steps, created_at) VALUES ('superseded', '[]', '[]', now()) RETURNING id");
+        $head = $connection->fetchOne("INSERT INTO quire.schema_revision (base_id, status, documents, steps, created_at) VALUES (?, 'applied', CAST(? AS jsonb), '[]', now()) RETURNING id", [$old, json_encode($documents)]);
+        $connection->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (TRUE, ?)', [$head]);
+
+        $backup = self::getContainer()->get(Backups::class)->inspect($this->backupWith('With a schema'));
+
+        self::assertEquals($documents, $backup->schemaDocuments, 'The head\'s, not an older revision\'s.');
+        $leftOut = self::getContainer()->get(Backups::class)->leftOut($backup);
+        self::assertCount(1, $leftOut);
+        self::assertStringContainsString('"talk"', $leftOut[0]);
+
+        $output = $this->console('quire:restore', ['file' => $this->directory.'/with-a-schema.dump', '--dry-run' => true]);
+        self::assertStringContainsString('these content types made in the admin won\'t be built', $output);
+        self::assertStringContainsString('The backup can be restored.', $output, 'A warning, not a refusal.');
+        self::assertSame([], self::getContainer()->get(Backups::class)->leftOut($this->contents()), 'Nothing made in the admin.');
+    }
+
     public function testBackupsOfNewerCodeAreRefused(): void
     {
         self::bootKernel();
@@ -271,10 +299,11 @@ final class BackupsTest extends WebTestCase
     /**
      * @param list<string> $migrations
      * @param list<string> $extensions
+     * @param list<mixed>  $schemaDocuments
      */
-    private function contents(array $migrations = [], array $extensions = []): BackupContents
+    private function contents(array $migrations = [], array $extensions = [], array $schemaDocuments = []): BackupContents
     {
-        return new BackupContents(null, 'app', '18.0', 8, $migrations, $extensions);
+        return new BackupContents(null, 'app', '18.0', 8, $migrations, $extensions, schemaDocuments: $schemaDocuments);
     }
 
     private function countRows(string $sql): int

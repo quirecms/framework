@@ -183,6 +183,7 @@ final readonly class Backups
             missingWhenMade: array_values(array_filter($missing, \is_string(...))),
             // Archives made before "complete" was written: complete when nothing was missing.
             complete: \is_bool($manifest['complete'] ?? null) ? $manifest['complete'] : [] === $missing,
+            schemaDocuments: $contents->schemaDocuments,
         );
     }
 
@@ -194,6 +195,15 @@ final readonly class Backups
     public function problems(BackupContents $backup, ?string $filesDirectory = null): array
     {
         return $this->checks->problems($backup, $filesDirectory);
+    }
+
+    /**
+     * @return list<string> The content types made in the admin that the site won't build once the backup is
+     *                      restored, and why: their items stay, but can't be shown or edited
+     */
+    public function leftOut(BackupContents $backup): array
+    {
+        return $this->checks->leftOut($backup);
     }
 
     /**
@@ -668,7 +678,8 @@ final readonly class Backups
             throw new BackupException(\sprintf('"%s" isn\'t a backup made by quire:backup or pg_dump --format=custom. %s', $file, $e->getMessage()), $e->getCode(), previous: $e);
         }
 
-        $tables = $this->copyData($this->tools->run('pg_restore', ['--data-only', '--schema='.DatabaseSchema::NAME, '--table=migration_versions', '--table=extension', '--table=storage_object', '--file=-', $dump]));
+        // Backups made before the admin had a schema have no schema_head nor schema_revision: pg_restore skips them
+        $tables = $this->copyData($this->tools->run('pg_restore', ['--data-only', '--schema='.DatabaseSchema::NAME, '--table=migration_versions', '--table=extension', '--table=storage_object', '--table=schema_head', '--table=schema_revision', '--file=-', $dump]));
 
         if (!isset($tables[MigrationStorage::TABLE])) {
             throw new BackupException(\sprintf('"%s" isn\'t a backup of Quire\'s data: it has no "%s" table. Make backups with quire:backup.', $file, MigrationStorage::TABLE));
@@ -684,6 +695,10 @@ final readonly class Backups
         $objects = array_count_values(array_map(static fn (array $row): string => (string) $row['disk'], $tables[DatabaseSchema::NAME.'.storage_object'] ?? []));
         ksort($objects);
 
+        $head = $tables[DatabaseSchema::NAME.'.schema_head'][0]['revision_id'] ?? null;
+        $revision = array_find($tables[DatabaseSchema::NAME.'.schema_revision'] ?? [], static fn (array $row): bool => null !== $head && $row['id'] === $head);
+        $documents = null === $revision ? [] : json_decode((string) $revision['documents'], true);
+
         return new BackupContents(
             createdAt: false === $createdAt ? null : $createdAt,
             database: $header('dbname'),
@@ -692,6 +707,7 @@ final readonly class Backups
             migrations: array_map(static fn (array $row): string => (string) $row['version'], $tables[MigrationStorage::TABLE]),
             enabledExtensions: $extensions,
             objects: $objects,
+            schemaDocuments: \is_array($documents) && array_is_list($documents) ? $documents : [],
         );
     }
 
