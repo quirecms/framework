@@ -1,0 +1,13 @@
+{#
+    A confirm link, to the address someone signed up. No images from elsewhere, nothing that tracks.
+    Variables: url, expires_at, sent_at, keep_days
+#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'Hello,'|trans({}, 'quire-newsletter') }}</p>
+    <p>{{ 'Someone, probably you, asked for the newsletter of {site} at this address. Press the button to confirm.'|trans({site: site.title}, 'quire-newsletter') }}</p>
+    <p><a href="{{ url }}">{{ 'Yes, send me the newsletter'|trans({}, 'quire-newsletter') }}</a></p>
+    <p>{{ 'The link works until {date}.'|trans({date: expires_at|quire_date}, 'quire-newsletter') }}</p>
+    <p>{{ 'Not you? Ignore this email: the address isn’t subscribed, and it’s deleted in {days} days.'|trans({days: keep_days}, 'quire-newsletter') }}</p>
+{% endblock %}

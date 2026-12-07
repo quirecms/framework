@@ -353,6 +353,40 @@
                     ]
                 }
             }
+        },
+        {
+            "name": "quire/newsletter",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "../../packages/newsletter",
+            "description": "Newsletter for Quire",
+            "extra": {
+                "quire": {
+                    "title": "Newsletter",
+                    "description": "A newsletter list visitors join and confirm by email, from the site or a form's opt-in box.",
+                    "requires": [
+                        "quire-forms"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-newsletter",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "extensions/newsletter",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-newsletter",
+                    "requires": [
+                        "quire-newsletter",
+                        "quire-fixture-forms",
+                        "quire-fixture-media"
+                    ]
+                }
+            }
         }
     ],
     "dev": true,

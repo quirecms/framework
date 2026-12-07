@@ -4,6 +4,7 @@
     {"path": "packages/core", "repository": "quirecms/core"},
     {"path": "packages/forms", "repository": "quirecms/forms"},
     {"path": "packages/media", "repository": "quirecms/media"},
+    {"path": "packages/newsletter", "repository": "quirecms/newsletter"},
     {"path": "packages/privacy", "repository": "quirecms/privacy"},
     {"path": "packages/seo", "repository": "quirecms/seo"},
     {"path": "packages/testing", "repository": "quirecms/testing"},

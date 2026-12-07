@@ -1,0 +1,26 @@
+{#
+    The newsletter's signup form: an address and nothing else. Themes can replace it, keeping the hidden
+    fields. Variables: token, source (where it is, e.g. footer), email (as typed), errors (by "email",
+    or "form"), wording (what the visitor agrees to)
+#}
+{% set domain = 'quire-newsletter' %}
+{% set id = 'newsletter-' ~ source %}
+<form id="{{ id }}" class="quire-form quire-newsletter-signup" method="post" action="{{ path('quire_newsletter_signup') }}" novalidate>
+    {% if errors.form is defined %}
+        <div class="quire-form__summary" role="alert" tabindex="-1"><p>{{ errors.form }}</p></div>
+    {% endif %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="source" value="{{ source }}">
+    <div class="quire-form__field{% if errors.email is defined %} quire-form__field--error{% endif %}">
+        <label for="{{ id }}-email">{{ 'Your email'|trans({}, domain) }}</label>
+        <p class="quire-form__help" id="{{ id }}-help">{{ wording }}</p>
+        {% if errors.email is defined %}<p class="quire-form__error" id="{{ id }}-error">{{ errors.email }}</p>{% endif %}
+        <input type="email" autocomplete="email" maxlength="254" id="{{ id }}-email" name="email" value="{{ email }}" required aria-required="true"{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="{{ id }}-help{% if errors.email is defined %} {{ id }}-error{% endif %}">
+    </div>
+    {# People don't see it; scripts fill it in #}
+    <div class="quire-form__trap" aria-hidden="true">
+        <label for="{{ id }}-website">{{ 'Leave this empty'|trans({}, domain) }}</label>
+        <input type="text" id="{{ id }}-website" name="website" value="" tabindex="-1" autocomplete="off">
+    </div>
+    <button type="submit" class="quire-form__submit">{{ 'Subscribe'|trans({}, domain) }}</button>
+</form>

@@ -1,0 +1,11 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello,'|trans({}, 'quire-newsletter') }}
+
+{{ 'Someone, probably you, asked for the newsletter of {site} at this address. Press the button to confirm.'|trans({site: site.title}, 'quire-newsletter') }}
+
+{{ 'Yes, send me the newsletter'|trans({}, 'quire-newsletter') }}: {{ url }}
+
+{{ 'The link works until {date}.'|trans({date: expires_at|quire_date}, 'quire-newsletter') }}
+
+{{ 'Not you? Ignore this email: the address isn’t subscribed, and it’s deleted in {days} days.'|trans({days: keep_days}, 'quire-newsletter') }}{% endblock %}

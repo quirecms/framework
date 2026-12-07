@@ -1,0 +1,14 @@
+{#
+    The newsletter's pages: the signup on a page of its own, what a signup answers, and what a confirm
+    link opens. Themes can replace it. Variables: heading, body
+#}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ heading }} – {{ site.title }}{% endblock %}
+
+{% block content %}
+    <section class="quire-form-page quire-newsletter-page">
+        <h1>{{ heading }}</h1>
+        {{ body|raw }}
+    </section>
+{% endblock %}
