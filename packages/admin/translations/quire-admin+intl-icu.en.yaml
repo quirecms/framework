@@ -1113,3 +1113,4 @@
 "schema.option.min": "Lowest"
 "schema.option.max": "Highest"
 "schema.option.choices": "Choices, one a line"
+'Published items of this type are public: anyone who visits the site can see them. Drafts are seen only in the admin.': 'Published items of this type are public: anyone who visits the site can see them. Drafts are seen only in the admin.'

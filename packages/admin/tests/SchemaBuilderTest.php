@@ -87,6 +87,9 @@ final class SchemaBuilderTest extends AdminTestCase
         $this->signIn('admin');
         $this->confirmedAgo(0);
 
+        $crawler = $this->client->request('GET', '/admin/schema/types/new');
+        self::assertStringContainsString('anyone who visits the site can see them', $crawler->filter('.schema-visibility')->text(), 'Who sees its items.');
+
         $this->client->request('POST', '/admin/schema/types/new', $this->event());
         self::assertResponseRedirects('/admin/schema');
         self::assertCount(1, $this->rebuilds);
@@ -116,6 +119,36 @@ final class SchemaBuilderTest extends AdminTestCase
 
         $crawler = $this->client->request('GET', '/admin/schema');
         self::assertStringContainsString('still moving data', $crawler->filter('.q-notice--info')->text());
+    }
+
+    public function testAFieldIdTheTypeDidntHaveMakesANewField(): void
+    {
+        $this->unpinned();
+        $this->signIn('admin');
+        $this->confirmedAgo(0);
+        $this->client->request('POST', '/admin/schema/types/new', $this->event());
+        $fields = $this->head()[0]['fields'] ?? [];
+        \assert(\is_array($fields) && \is_array($fields[0] ?? null) && \is_string($fields[0]['id'] ?? null));
+        $venue = $fields[0]['id'];
+
+        // Another type's field ID, posted for a new type's field: it isn't adopted
+        $base = $this->connection()->fetchOne('SELECT revision_id FROM quire.schema_head');
+        \assert(\is_string($base));
+        $talk = array_replace($this->event(), ['base' => $base, 'name' => 'talk', 'label' => 'Talk', 'plural' => 'Talks', 'fields' => [['id' => $venue, 'name' => 'room', 'label' => 'Room', 'type' => 'string', 'order' => '1']]]);
+        $this->client->request('POST', '/admin/schema/types/new', $talk);
+        self::assertResponseRedirects('/admin/schema');
+
+        $ids = [];
+
+        foreach ($this->head() as $document) {
+            foreach ((array) ($document['fields'] ?? []) as $field) {
+                \assert(\is_array($field));
+                $ids[] = \is_string($field['id'] ?? null) ? $field['id'] : '';
+            }
+        }
+
+        self::assertCount(3, $ids);
+        self::assertCount(3, array_unique($ids), 'The room field got an ID of its own.');
     }
 
     public function testWhatTheFormSaysIsCheckedAsUntrustedInput(): void
@@ -165,6 +198,19 @@ final class SchemaBuilderTest extends AdminTestCase
 
         $this->client->submit($crawler->filter('form.settings-form')->form(['confirm' => 'venue']));
         self::assertResponseStatusCodeSame(422);
+
+        // Without a fresh confirmation that it's them, the right name removes nothing
+        $crawler = $this->client->request('GET', $purge);
+        $form = $crawler->filter('form.settings-form')->form(['confirm' => 'seats']);
+        $revisions = $this->connection()->fetchOne('SELECT count(*) FROM quire.schema_revision');
+        $this->confirmedAgo(null);
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+        self::assertEquals($revisions, $this->connection()->fetchOne('SELECT count(*) FROM quire.schema_revision'), 'No revision recorded.');
+        $this->runJobs();
+        self::assertSame('{"seats": 40}', $this->connection()->fetchOne("SELECT fields::text FROM quire.content WHERE slug = 'talk'"));
+        $this->confirmedAgo(0);
 
         $crawler = $this->client->request('GET', $purge);
         $this->client->submit($crawler->filter('form.settings-form')->form(['confirm' => 'seats']));

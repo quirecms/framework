@@ -44,6 +44,7 @@
                         <label class="q-check"><input type="checkbox" name="capabilities[]" value="{{ capability }}"{% if capability in values.capabilities %} checked{% endif %}> {{ ('schema.capability.' ~ capability)|trans({}, 'quire-admin') }}</label>
                     {% endfor %}
                 </fieldset>
+                <p class="q-notice q-notice--info schema-visibility">{{ 'Published items of this type are public: anyone who visits the site can see them. Drafts are seen only in the admin.'|trans({}, 'quire-admin') }}</p>
             {% endif %}
 
             <h2>{{ 'Fields'|trans({}, 'quire-admin') }}</h2>
