@@ -8,18 +8,26 @@ use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\Version\Direction;
 use Doctrine\Migrations\Version\ExecutionResult;
 use Doctrine\Migrations\Version\Version;
+use Psr\Clock\ClockInterface;
+use Quire\Database\MigrationsFactory;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\Exception\ExtensionStateException;
+use Quire\Extension\ExtensionManager;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Extension\State\PinnedState;
+use Quire\Mail\MailSettings;
 use Quire\Routing\ShadowedRoutes;
 use Quire\Runtime\ServerContract;
 use Quire\Runtime\SiteReport;
+use Quire\Settings\Settings;
 use Quire\Storage\Internal\DiskFactory;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Storage\StorageDisks;
+use Quire\Theme\Themes;
 use Quire\User\CreateUser;
 use Quire\User\Role;
+use Quire\User\UserRepository;
 use Quire\User\UserWriter;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -150,6 +158,23 @@ final class AboutCommandTest extends KernelTestCase
         } finally {
             unlink($directory.'/login');
             rmdir($directory);
+        }
+    }
+
+    public function testTheReportSaysWhenEmailsWouldComeFromLocalhost(): void
+    {
+        $container = self::getContainer();
+        $settings = $container->get(Settings::class);
+        $report = static fn (): array => new SiteReport($container->get(InstalledExtensions::class), $container->get(ExtensionManager::class), $container->get(Themes::class), $settings, $container->get(UserRepository::class), $container->get(MigrationsFactory::SERVICE), [], 'test', '', $container->get(InstalledDisks::class), $container->get(Connection::class), $container->get(PinnedState::class), $container->get(ShadowedRoutes::class), $container->get(ClockInterface::class))->report()['warnings'];
+
+        self::assertCount(1, array_filter($report(), static fn (string $warning): bool => str_contains($warning, 'noreply@localhost')), 'No address and no sender.');
+
+        $settings->set(MailSettings::FROM, 'News <news@example.test>');
+
+        try {
+            self::assertSame([], array_filter($report(), static fn (string $warning): bool => str_contains($warning, 'noreply@localhost')), 'A sender is enough.');
+        } finally {
+            $settings->restoreDefault(MailSettings::FROM);
         }
     }
 

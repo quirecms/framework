@@ -1,0 +1,41 @@
+{#
+    Requests for a person's data, newest first. Variables: requests (rows with counts).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Personal data requests'|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block page_head %}
+    {% embed '@quire_admin/personal_data/_head.html.twig' with {title: block('title')} %}
+        {% block actions %}<a class="q-btn" href="{{ path('quire_admin_personal_data_new') }}">{{ 'New request'|trans({}, 'quire-admin') }}</a>{% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block content %}
+    <p>{{ 'When someone asks what the site keeps on them, or asks for it to be erased: every part of the site answers, from the account to what extensions keep. Email addresses are forgotten once a request ends.'|trans({}, 'quire-admin') }}</p>
+    {% if requests is empty %}
+        <p class="q-empty">{{ 'No requests yet.'|trans({}, 'quire-admin') }}</p>
+    {% else %}
+        <table class="q-table">
+            <caption class="q-sr">{{ 'Personal data requests'|trans({}, 'quire-admin') }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Request'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Email address'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Status'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Asked'|trans({}, 'quire-admin') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for request in requests %}
+                    <tr>
+                        <td><a href="{{ path('quire_admin_personal_data_request', {id: request.id}) }}">{{ ('personal_data.kind.' ~ request.kind)|trans({}, 'quire-admin') }}</a></td>
+                        <td>{{ request.email ?? '—' }}</td>
+                        <td>{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</td>
+                        <td>{{ request.created_at|quire_admin_when }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

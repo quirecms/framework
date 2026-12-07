@@ -25,6 +25,9 @@ use Quire\Mail\MailSettings;
 use Quire\Permission\Action as PermissionAction;
 use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
+use Quire\PersonalData\Internal\PersonalDataDelivery;
+use Quire\PersonalData\Internal\PersonalDataRequests;
+use Quire\PersonalData\Job\PrunePersonalDataRequests;
 use Quire\Routing\AdminAccessListener;
 use Quire\Schema\Internal\ContentTypeKind;
 use Quire\Schema\Job\ApplySchemaSteps;
@@ -48,6 +51,10 @@ use Quire\User\Security\SignInListener;
  */
 return [
     new Extend\Migrations('Quire\\Migrations', __DIR__.'/migrations'),
+
+    // Exports of a person's data, until they're downloaded (see docs/personal-data.md).
+    new Extend\Storage()
+        ->disk(PersonalDataDelivery::DISK, public: false, label: 'Exports of personal data'),
 
     // The stylesheets and scripts of Extend\Assets, before other fragments of the "head" slot.
     new Extend\Views()
@@ -112,7 +119,9 @@ return [
         ->ability('quire.permissions.manage', 'Change roles and what they may do', roles: [], group: 'admin')
         ->ability('quire.schema.manage', 'Make and change content types in the admin, and remove a retired field\'s values', roles: [], group: 'admin')
         ->ability(AuditLog::ABILITY, 'See the audit log: who did what, and when', roles: [], group: 'admin')
-        ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin'),
+        ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin')
+        // Strict: an erase can't be undone, and an export hands out everything about a person.
+        ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true),
 
     // What people do with the site: admin interfaces, APIs and the audit log go through them (see docs/extensions.md#extendactions).
     new Extend\Actions()
@@ -164,6 +173,7 @@ return [
         ->schedule('quire.collect-garbage', '30 3 * * *', CollectGarbage::class)
         ->schedule('quire.prune-audit-log', '45 3 * * *', PruneAuditLog::class)
         ->schedule('quire.prune-failed-jobs', '50 3 * * *', PruneFailedJobs::class)
+        ->schedule('quire.prune-personal-data', '55 3 * * *', PrunePersonalDataRequests::class)
         ->schedule('quire.recheck-content', '15 4 * * *', RecheckContent::class)
         ->schedule('quire.apply-schema-steps', '35 * * * *', ApplySchemaSteps::class),
 

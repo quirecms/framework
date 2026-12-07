@@ -26,6 +26,7 @@ final class PublicUrlPathTest extends TestCase
         yield 'sub-delims, colon and at' => ["/a-b_c.d~e!f\$g&h'i(j)k*l+m,n;o=p:q@r"];
         yield 'a trailing slash' => ['/docs/'];
         yield 'at the limit' => ['/'.str_repeat('a', 1999)];
+        yield 'dots inside a segment' => ['/docs/0.6/..hidden/file..txt/...'];
     }
 
     /**
@@ -49,6 +50,11 @@ final class PublicUrlPathTest extends TestCase
         yield 'XML' => ['/<loc>x</loc>'];
         yield 'a quote' => ['/"x"'];
         yield 'past the limit' => ['/'.str_repeat('a', 2000)];
+        yield 'a dot segment' => ['/docs/./install'];
+        yield 'a parent segment' => ['/docs/../admin'];
+        yield 'a trailing parent segment' => ['/docs/..'];
+        yield 'an encoded parent segment' => ['/docs/%2E%2e/admin'];
+        yield 'a half-encoded dot segment' => ['/docs/.%2e'];
     }
 
     #[DataProvider('valid')]

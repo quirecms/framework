@@ -10,6 +10,7 @@ use Quire\Admin\Controller\ContentListController;
 use Quire\Admin\Controller\DashboardController;
 use Quire\Admin\Controller\ExtensionsController;
 use Quire\Admin\Controller\IntentController;
+use Quire\Admin\Controller\PersonalDataController;
 use Quire\Admin\Controller\PreferencesController;
 use Quire\Admin\Controller\RolesController;
 use Quire\Admin\Controller\SchemaController;
@@ -94,6 +95,11 @@ return [
         ->add('/schema/types/new', 'quire_admin_schema_new', [SchemaController::class, 'edit'], ['GET', 'HEAD', 'POST'])
         ->add('/schema/types/{name}', 'quire_admin_schema_type', [SchemaController::class, 'edit'], ['GET', 'HEAD', 'POST'], ['name' => '[a-z][a-z0-9_]{0,63}'])
         ->add('/schema/types/{name}/fields/{field}/purge', 'quire_admin_schema_purge', [SchemaController::class, 'purge'], ['GET', 'HEAD', 'POST'], ['name' => '[a-z][a-z0-9_]{0,63}', 'field' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'])
+        ->get('/personal-data', 'quire_admin_personal_data', PersonalDataController::class)
+        ->add('/personal-data/new', 'quire_admin_personal_data_new', [PersonalDataController::class, 'create'], ['GET', 'HEAD', 'POST'])
+        ->get('/personal-data/{id}', 'quire_admin_personal_data_request', [PersonalDataController::class, 'show'], requirements: ['id' => Requirement::UUID])
+        ->get('/personal-data/{id}/download', 'quire_admin_personal_data_download', [PersonalDataController::class, 'download'], requirements: ['id' => Requirement::UUID])
+        ->post('/personal-data/{id}/{action}', 'quire_admin_personal_data_act', [PersonalDataController::class, 'act'], requirements: ['id' => Requirement::UUID, 'action' => 'run|close'])
         ->get('/audit', 'quire_admin_audit', AuditController::class)
         ->get('/audit/export', 'quire_admin_audit_export', [AuditController::class, 'export'])
         ->post('/audit/undo', 'quire_admin_audit_undo', [AuditController::class, 'undo'])
@@ -132,6 +138,7 @@ return [
         ->menu('quire-admin.users', 'Users', 'quire_admin_users', ability: UsersController::ABILITY, section: 'users', order: 10)
         ->menu('quire-admin.roles', 'Roles', 'quire_admin_roles', ability: RolesController::ABILITY, section: 'users', order: 20)
         ->menu('quire-admin.access', 'Check access', 'quire_admin_access', ability: RolesController::ABILITY, section: 'users', order: 30)
+        ->menu('quire-admin.personal-data', 'Personal data requests', 'quire_admin_personal_data', ability: PersonalDataController::ABILITY, section: 'users', order: 40)
         ->inbox(ChangesInbox::class)
         ->inbox(ScheduledChecksInbox::class)
         ->inbox(ReportOnlyInbox::class, ability: SetupController::ABILITY),

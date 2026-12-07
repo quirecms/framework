@@ -1,0 +1,54 @@
+{#
+    A new request for a person's data. Variables: values (kind, email, verification, note), errors.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'New personal data request'|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
+
+{% block content %}
+    <form method="post" action="{{ path('quire_admin_personal_data_new') }}" class="settings-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_personal_data') }}">
+        <fieldset class="q-field">
+            <legend>{{ 'What they ask for'|trans({}, 'quire-admin') }}</legend>
+            <ul class="q-choices">
+                <li>
+                    <input type="radio" id="kind-export" name="kind" value="export"{% if values.kind == 'export' %} checked{% endif %}>
+                    <label for="kind-export">{{ 'A copy of what the site keeps on them'|trans({}, 'quire-admin') }}</label>
+                </li>
+                <li>
+                    <input type="radio" id="kind-erase" name="kind" value="erase"{% if values.kind == 'erase' %} checked{% endif %}>
+                    <label for="kind-erase">{{ 'Erase what the site keeps on them (can\'t be undone)'|trans({}, 'quire-admin') }}</label>
+                </li>
+            </ul>
+        </fieldset>
+        <div class="q-field">
+            <label for="email">{{ 'Their email address'|trans({}, 'quire-admin') }}</label>
+            {% if errors.email is defined %}<p class="q-error" id="email-error">{{ errors.email }}</p>{% endif %}
+            <input type="email" id="email" name="email" value="{{ values.email }}" required autocomplete="off"{% if errors.email is defined %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+        </div>
+        <fieldset class="q-field">
+            <legend>{{ 'How it\'s checked that it\'s them'|trans({}, 'quire-admin') }}</legend>
+            {% if errors.verification is defined %}<p class="q-error" id="verification-error">{{ errors.verification }}</p>{% endif %}
+            <ul class="q-choices">
+                <li>
+                    <input type="radio" id="verification-email" name="verification" value="email"{% if values.verification == 'email' %} checked{% endif %}>
+                    <label for="verification-email">{{ 'Email them a link to confirm (recommended)'|trans({}, 'quire-admin') }}</label>
+                </li>
+                <li>
+                    <input type="radio" id="verification-admin" name="verification" value="admin"{% if values.verification == 'admin' %} checked{% endif %}>
+                    <label for="verification-admin">{{ 'I checked it another way'|trans({}, 'quire-admin') }}</label>
+                </li>
+            </ul>
+            <label for="note">{{ 'How you checked it'|trans({}, 'quire-admin') }}</label>
+            <p class="q-help" id="note-help">{{ 'Needed when you checked it another way. It\'s kept with the request.'|trans({}, 'quire-admin') }}</p>
+            {% if errors.note is defined %}<p class="q-error" id="note-error">{{ errors.note }}</p>{% endif %}
+            <textarea id="note" name="note" rows="2" maxlength="1000" aria-describedby="note-help{% if errors.note is defined %} note-error{% endif %}"{% if errors.note is defined %} aria-invalid="true"{% endif %}>{{ values.note }}</textarea>
+        </fieldset>
+        <div class="editor__buttons">
+            <button type="submit" class="q-btn">{{ 'Start the request'|trans({}, 'quire-admin') }}</button>
+            <a href="{{ path('quire_admin_personal_data') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+        </div>
+    </form>
+{% endblock %}

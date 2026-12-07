@@ -1,0 +1,9 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello,'|trans({}, 'quire') }}
+
+{{ 'Your data is ready. Download it here, as a zip file:'|trans({}, 'quire') }}
+
+{{ url|raw }}
+
+{{ 'The link works for {hours} hours, at most {downloads} times. Then the file is deleted.'|trans({ hours: hours, downloads: downloads }, 'quire') }}{% endblock %}

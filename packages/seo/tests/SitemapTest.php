@@ -88,6 +88,7 @@ final class SitemapTest extends ExtensionTestCase
 
         $this->signIn('admin');
         $asAdmin = [$this->fetch('/sitemap.xml'), $this->fetch('/sitemap-content-notice-1.xml')];
+        self::assertFalse($this->client->getResponse()->headers->has('Set-Cookie'), 'The same response for everyone: no session cookie.');
         $this->signOut();
         $asGuest = [$this->fetch('/sitemap.xml'), $this->fetch('/sitemap-content-notice-1.xml')];
 

@@ -1,0 +1,14 @@
+{# Variables: parts (label, removed, retained, reasons per part), waits (whether something waits for an admin) #}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'Hello,'|trans({}, 'quire') }}</p>
+    <p>{{ 'What we kept on this email address is erased:'|trans({}, 'quire') }}</p>
+    <ul>
+        {% for part in parts %}
+            <li>{{ '{part}: {removed} erased, {retained} kept'|trans({ part: part.label, removed: part.removed, retained: part.retained }, 'quire') }}{% for reason in part.reasons %} {{ reason }}{% endfor %}</li>
+        {% endfor %}
+    </ul>
+    {% if waits %}<p>{{ 'What’s kept waits for someone at the site, who will let you know.'|trans({}, 'quire') }}</p>{% endif %}
+    <p>{{ 'Copies in our backups are deleted as the backups rotate.'|trans({}, 'quire') }}</p>
+{% endblock %}

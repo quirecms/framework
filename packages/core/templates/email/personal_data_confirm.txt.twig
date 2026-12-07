@@ -1,0 +1,9 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello,'|trans({}, 'quire') }}
+
+{% if kind == 'export' %}{{ 'Someone asked {site} for a copy of what it keeps on this email address. If it was you, confirm it here:'|trans({ site: site.title }, 'quire') }}{% else %}{{ 'Someone asked {site} to erase what it keeps on this email address. If it was you, confirm it here:'|trans({ site: site.title }, 'quire') }}{% endif %}
+
+{{ url|raw }}
+
+{{ 'The link works for {days, plural, one {# day} other {# days}}.'|trans({ days: days }, 'quire') }} {{ 'If it wasn’t you, ignore this email: nothing changed.'|trans({}, 'quire') }}{% endblock %}

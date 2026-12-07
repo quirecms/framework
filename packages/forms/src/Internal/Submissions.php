@@ -60,6 +60,16 @@ final readonly class Submissions
     }
 
     /**
+     * One page of the submissions whose subject is this address, oldest first.
+     *
+     * @return list<array{id: string, form: string, values: array<string, mixed>, subject_email: ?string, created_at: string, definition: array<string, mixed>}>
+     */
+    public function ofSubject(string $email, int $limit, int $offset): array
+    {
+        return $this->hydrate($this->connection->fetchAllAssociative(self::SELECT.' WHERE lower(s.subject_email) = lower(?) ORDER BY s.created_at, s.id LIMIT ? OFFSET ?', [$email, $limit, $offset]));
+    }
+
+    /**
      * Each form with submissions: how many, and its label as last sent.
      *
      * @return array<string, array{count: int, label: string}> By form name

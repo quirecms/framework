@@ -23,6 +23,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Loader\ChainLoader;
@@ -150,6 +151,39 @@ final class MailerTest extends ExtensionTestCase
         $email = self::getMailerMessage(1);
         self::assertInstanceOf(Email::class, $email);
         self::assertSame('"News" <news@example.test>', $email->getFrom()[0]->toString());
+    }
+
+    public function testWithoutAConfiguredAddressTheSenderIsTheTrustedHostsThenLocalhost(): void
+    {
+        $container = self::getContainer();
+        /** @var \ArrayObject<int, RawMessage> $sent */
+        $sent = new \ArrayObject();
+        $recorder = new readonly class($sent) implements MailerInterface {
+            /** @param \ArrayObject<int, RawMessage> $sent */
+            public function __construct(private \ArrayObject $sent)
+            {
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): void
+            {
+                $this->sent->append($message);
+            }
+        };
+        $address = new SiteAddress($container->get(RouterInterface::class), $container->get(RequestStack::class));
+        $postman = new Postman($this->settings, $address, $container->get(TranslatorInterface::class), $container->get(Environment::class), $container->get('twig.mime_body_renderer'), $recorder);
+        $container->get(RequestStack::class)->push(Request::create('https://www.mail.example.test/'));
+
+        try {
+            Request::setTrustedHosts(['^(www\\.)?mail\\.example\\.test$']);
+            $postman->send($this->hello());
+            Request::setTrustedHosts([]);
+            $postman->send($this->hello());
+        } finally {
+            Request::setTrustedHosts([]);
+        }
+
+        $from = array_map(static fn (RawMessage $email): string => $email instanceof Email ? $email->getFrom()[0]->getAddress() : '', $sent->getArrayCopy());
+        self::assertSame(['noreply@mail.example.test', 'noreply@localhost'], $from, 'A host the site trusts, else localhost: never a host it doesn\'t.');
     }
 
     public function testAVisitorsInputCantAddHeaders(): void

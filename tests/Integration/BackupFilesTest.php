@@ -393,8 +393,7 @@ final class BackupFilesTest extends WebTestCase
         }
 
         $container->get(Connection::class)->executeStatement('UPDATE quire.extension SET enabled = false WHERE id = ?', [$extension]);
-        /** @var array<string, array<mixed>> $config */
-        $config = $container->getParameter(StorageDisks::PARAMETER);
+        $config = $this->disks($container->getParameter(StorageDisks::PARAMETER));
         $disks = new StorageDisks(
             [...array_filter($config, static fn (array $disk): bool => $extension !== $disk['owner']), 'site-files' => ['adapter' => 'local', 'public' => false, 'path' => $this->directory.'/site-files', 'owner' => 'site']],
             new DiskFactory($container->get('router'), new UriSigner('test')),
@@ -482,5 +481,19 @@ final class BackupFilesTest extends WebTestCase
     private function disk(string $name): \Quire\Storage\Disk
     {
         return self::getContainer()->get(StorageDisks::class)->get($name);
+    }
+
+    /**
+     * The disks parameter, whatever disks the site that PHPStan reads declares.
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function disks(mixed $value): array
+    {
+        \assert(\is_array($value));
+        /** @var array<string, array<mixed>> $disks */
+        $disks = $value;
+
+        return $disks;
     }
 }

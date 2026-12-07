@@ -16,6 +16,7 @@ use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\PinnedState;
 use Quire\Health\HealthCheckInterface;
+use Quire\Mail\MailSettings;
 use Quire\Routing\ShadowedRoutes;
 use Quire\Schema\Internal\AdminLayer;
 use Quire\Settings\Settings;
@@ -257,6 +258,12 @@ final readonly class SiteReport
             }
         } catch (\Throwable $e) {
             $warnings[] = \sprintf('Whether changes to the schema finished moving their data couldn\'t be checked (%s).', $e::class);
+        }
+
+        $from = $this->settings->get(MailSettings::FROM);
+
+        if ('' === $this->siteUri && (!\is_string($from) || '' === trim($from))) {
+            $warnings[] = 'Neither the site\'s address (DEFAULT_URI) nor the sender ("quire.mail.from") is set, so emails sent outside a request (the worker, the console) come from noreply@localhost, which mail providers reject. Set either.';
         }
 
         if ('' === $this->siteUri) {
