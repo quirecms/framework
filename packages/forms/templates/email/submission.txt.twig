@@ -1,0 +1,10 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Someone sent the form “{form}” on {site}.'|trans({form: form, site: site.title}, 'quire-forms') }}
+{% for row in rows %}
+
+{{ row.label }}:
+{{ row.value }}{% endfor %}
+
+
+{{ 'Reply to this email to answer them, when the form asked for their address.'|trans({}, 'quire-forms') }}{% endblock %}

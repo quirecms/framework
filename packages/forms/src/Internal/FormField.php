@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Quire\Forms\Internal;
+
+use Quire\Content\Field\FieldDefinition;
+use Quire\Forms\FieldPrivacy;
+
+/**
+ * @internal
+ */
+final readonly class FormField
+{
+    public function __construct(
+        public string $id,
+        public FieldDefinition $definition,
+        public FieldPrivacy $privacy,
+        public bool $subject,
+    ) {
+    }
+
+    public function name(): string
+    {
+        return $this->definition->name;
+    }
+
+    public function label(): string
+    {
+        return (string) $this->definition->label;
+    }
+}

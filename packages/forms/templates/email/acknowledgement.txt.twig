@@ -1,0 +1,9 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'We received your message on {site}.'|trans({site: site.title}, 'quire-forms') }}
+{% if confirmation %}
+
+{{ confirmation }}{% endif %}
+
+
+{{ 'If you didn\'t send anything, you can ignore this email.'|trans({}, 'quire-forms') }}{% endblock %}

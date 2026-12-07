@@ -1,0 +1,10 @@
+{# Variables: form (its label), rows (label, value), sent_at #}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'Someone sent the form “{form}” on {site}.'|trans({form: form, site: site.title}, 'quire-forms') }}</p>
+    <table role="presentation" cellpadding="6">
+        {% for row in rows %}<tr><th align="left" valign="top">{{ row.label }}</th><td style="white-space: pre-wrap">{{ row.value }}</td></tr>{% endfor %}
+    </table>
+    <p>{{ 'Reply to this email to answer them, when the form asked for their address.'|trans({}, 'quire-forms') }}</p>
+{% endblock %}

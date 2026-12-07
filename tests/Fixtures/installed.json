@@ -289,6 +289,23 @@
             }
         },
         {
+            "name": "quire/forms",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "../../packages/forms",
+            "description": "Forms for Quire",
+            "extra": {
+                "quire": {
+                    "title": "Forms",
+                    "description": "Forms on the site, e.g. a contact form: submissions mailed to the site and kept as long as visitors were told.",
+                    "requires": [
+                        "quire-admin"
+                    ]
+                }
+            }
+        },
+        {
             "name": "quire/media",
             "version": "0.1.0.0",
             "pretty_version": "0.1.0",
@@ -316,6 +333,22 @@
                     "id": "quire-fixture-media",
                     "requires": [
                         "quire-media",
+                        "quire-fixture-pages"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-forms",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "extensions/forms",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-forms",
+                    "requires": [
+                        "quire-forms",
                         "quire-fixture-pages"
                     ]
                 }

@@ -1,0 +1,5 @@
+{# Variables: field, id, input (its name), value (what was typed), error, described (IDs of its help and error) #}
+<div class="quire-form__field{% if error %} quire-form__field--error{% endif %}">
+    {{ include('@quire_forms/field/_label.html.twig') }}
+    <input type="text"{% if field.definition.maxLength %} maxlength="{{ field.definition.maxLength }}"{% endif %} id="{{ id }}" name="{{ input }}" value="{{ value is iterable ? '' : value }}"{% if field.definition.required %} required aria-required="true"{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if described|trim %} aria-describedby="{{ described|trim }}"{% endif %}>
+</div>

@@ -1,0 +1,42 @@
+{#
+    A form on the site. Themes can replace it, or one field type's template (field/<type>.html.twig).
+
+    Variables: form (name, label, fields: each with name(), label(), definition: type, required, help,
+    choices, min, max, maxLength), token, back (the page it's on), entered (what was typed, by field
+    name), errors (messages by field name, and "form" for the whole form)
+#}
+<form id="form-{{ form.name }}" class="quire-form" method="post" action="{{ path('quire_forms_submit', {name: form.name}) }}" novalidate>
+    {% if errors is not empty %}
+        <div class="quire-form__summary" role="alert" tabindex="-1">
+            <p>{{ errors.form ?? 'The form wasn\'t sent: check the fields marked below.'|trans({}, 'quire-forms') }}</p>
+            {% if errors|filter((message, name) => name != 'form') is not empty %}
+                <ul>
+                    {% for field in form.fields|filter(field => errors[field.name()] is defined) %}
+                        <li><a href="#form-{{ form.name }}-{{ field.name() }}">{{ field.label() }}: {{ errors[field.name()] }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endif %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% for field in form.fields %}
+        {% set id = 'form-' ~ form.name ~ '-' ~ field.name() %}
+        {% set type = field.definition.type == 'quire-forms.email' ? 'email' : field.definition.type %}
+        {{ include('@quire_forms/field/' ~ type ~ '.html.twig', {
+            field: field,
+            id: id,
+            input: 'fields[' ~ field.name() ~ ']',
+            value: entered[field.name()] ?? null,
+            error: errors[field.name()] ?? null,
+            described: (field.definition.help ? id ~ '-help ' : '') ~ (errors[field.name()] is defined ? id ~ '-error' : ''),
+        }) }}
+    {% endfor %}
+    {# People don't see it; scripts fill it in #}
+    <div class="quire-form__trap" aria-hidden="true">
+        <label for="form-{{ form.name }}-website">{{ 'Leave this empty'|trans({}, 'quire-forms') }}</label>
+        <input type="text" id="form-{{ form.name }}-website" name="website" value="" tabindex="-1" autocomplete="off">
+    </div>
+    <p class="quire-form__privacy">{{ 'What you send is kept only as long as needed to answer it.'|trans({}, 'quire-forms') }}</p>
+    <button type="submit" class="quire-form__submit">{{ 'Send'|trans({}, 'quire-forms') }}</button>
+</form>

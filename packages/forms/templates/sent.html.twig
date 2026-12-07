@@ -1,0 +1,4 @@
+{# What a page shows in place of a form once it's sent. Variables: form #}
+<div id="form-{{ form.name }}" class="quire-form quire-form--sent" role="status">
+    <p>{{ form.confirmation ?? 'Thank you, your message was sent.'|trans({}, 'quire-forms') }}</p>
+</div>
