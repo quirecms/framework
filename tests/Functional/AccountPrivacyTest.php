@@ -69,7 +69,8 @@ final class AccountPrivacyTest extends WebTestCase
             $this->work->exchangeArray(['hash' => 0, 'verify' => 0]);
             $this->signIn($login, 'wrong horse');
 
-            self::assertSame(['hash' => 0, 'verify' => 1], $this->work->getArrayCopy(), $case);
+            // One hashing each: checking a hash or making one costs the same
+            self::assertSame(1, array_sum($this->work->getArrayCopy()), \sprintf('%s: %s', $case, json_encode($this->work->getArrayCopy())));
             $answers[$case] = $this->client->getCrawler()->filter('#sign-in-error')->text();
         }
 

@@ -2262,7 +2262,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "4798789d9985efeab7e86842e93f04832ac8ae04"
+                "reference": "5172a113012cf99fb94b1ecbe0a36c5403405086"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2295,7 +2295,7 @@
                 "symfony/property-access": "^8.1",
                 "symfony/rate-limiter": "^8.1",
                 "symfony/routing": "^8.1",
-                "symfony/security-bundle": "^8.1",
+                "symfony/security-bundle": "^8.2",
                 "symfony/service-contracts": "^3.6",
                 "symfony/string": "^8.1",
                 "symfony/translation": "^8.1",
@@ -9669,7 +9669,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "98955f7d855a8feb8f339b2d01e8983aa3b9e20e"
+                "reference": "2fe144fe90a7c59175f28457a325c23162c59535"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",
@@ -9680,7 +9680,7 @@
                 "symfony/css-selector": "^8.1",
                 "symfony/filesystem": "^8.1",
                 "symfony/framework-bundle": "^8.1",
-                "symfony/security-bundle": "^8.1",
+                "symfony/security-bundle": "^8.2",
                 "symfony/twig-bundle": "^8.1"
             },
             "type": "library",

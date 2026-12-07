@@ -47,7 +47,7 @@
         "symfony/property-access": "^8.1",
         "symfony/rate-limiter": "^8.1",
         "symfony/routing": "^8.1",
-        "symfony/security-bundle": "^8.1",
+        "symfony/security-bundle": "^8.2",
         "symfony/service-contracts": "^3.6",
         "symfony/string": "^8.1",
         "symfony/translation": "^8.1",
@@ -64,7 +64,7 @@
         "symfony/mailer": "<8.1.12",
         "symfony/routing": "<8.1.12",
         "symfony/security-core": "<8.1.12",
-        "symfony/security-http": "<8.2",
+        "symfony/security-http": "<8.1.12",
         "twig/twig": "<3.31.1"
     },
     "autoload": {
