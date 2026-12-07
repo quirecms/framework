@@ -56,3 +56,7 @@ A request is recorded with its kind, times, how the person's identity was checke
 ## For extensions
 
 An extension that keeps personal data takes part by implementing `Quire\PersonalData\PersonalDataExporterInterface` and `Quire\PersonalData\PersonalDataEraserInterface` in a service: see [extensions](extensions.md#personal-data). The interfaces are experimental until two packages besides core take part, so they may still change.
+
+### Recognizing an address without keeping it
+
+`Quire\PersonalData\AddressFingerprints::of(EmailAddress $email, string $purpose)` gives 32 bytes that recognize the address later, e.g. on a list of addresses never to mail again. It's keyed with the site's own key, made at install and kept in the database (so in backups), not with the app secret, so rotating `APP_SECRET` after an incident doesn't forget them. The purpose starts with the extension's ID (e.g. `acme-crm.blocked`), and each purpose gets fingerprints of its own. A fingerprint can't be read back, but whoever has the database can check a guessed address against it. Experimental.

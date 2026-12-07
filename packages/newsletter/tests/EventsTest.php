@@ -7,7 +7,10 @@ namespace Quire\Newsletter\Tests;
 use Quire\Newsletter\Internal\Http\EventsController;
 use Quire\Newsletter\Internal\Issues;
 use Quire\Newsletter\Internal\NewsletterData;
+use Quire\Newsletter\Internal\Suppression;
+use Quire\Newsletter\Internal\Tokens;
 use Quire\Newsletter\Internal\Webhook;
+use Quire\PersonalData\AddressFingerprints;
 use Quire\PersonalData\EmailAddress;
 use Quire\Runtime\SiteReport;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -84,6 +87,29 @@ final class EventsTest extends NewsletterTestCase
         // A person's request to forget them doesn't undo a complaint
         $this->service(NewsletterData::class)->erase(EmailAddress::parse('angry@example.test'), 1);
         self::assertEquals(2, $this->connection()->fetchOne('SELECT count(*) FROM quire.newsletter_suppression'));
+    }
+
+    public function testASuppressionOutlivesTheAppSecret(): void
+    {
+        $this->event(['RecordType' => 'SpamComplaint', 'Email' => 'angry@example.test']);
+
+        // Keyed with the site's own key, kept in the database, not the app secret, which is rotated after
+        // an incident: a fingerprint is what AddressFingerprints makes, whatever the app secret is
+        $this->signUp('angry@example.test');
+        $this->jobs();
+
+        self::assertNull($this->statusOf('angry@example.test'));
+        self::assertSame([], $this->mails());
+        self::assertSame($this->service(AddressFingerprints::class)->of(EmailAddress::parse('angry@example.test'), Suppression::PURPOSE), Tokens::bytes($this->connection()->fetchOne('SELECT hash FROM quire.newsletter_suppression')), 'Keyed with the site\'s own key.');
+        self::assertNotSame($this->service(AddressFingerprints::class)->of(EmailAddress::parse('angry@example.test'), 'quire-newsletter.other'), $this->service(AddressFingerprints::class)->of(EmailAddress::parse('angry@example.test'), Suppression::PURPOSE), 'A fingerprint per purpose.');
+    }
+
+    public function testAnEventForSomethingThatIsntAnAddressChangesNothing(): void
+    {
+        $this->event(['RecordType' => 'SpamComplaint', 'Email' => 'not an address']);
+
+        self::assertResponseIsSuccessful();
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.newsletter_suppression'));
     }
 
     public function testASoftBounceOrAnythingElseChangesNothing(): void

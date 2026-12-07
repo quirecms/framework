@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use Psr\Clock\ClockInterface;
 use Quire\Audit\AuditLog;
+use Quire\PersonalData\AddressFingerprints;
 use Quire\PersonalData\EmailAddress;
 use Quire\PersonalData\ErasePage;
 use Quire\PersonalData\ExportGroup;
@@ -41,6 +42,28 @@ final class PersonalDataTest extends ExtensionTestCase
                 EmailAddress::parse($invalid);
                 self::fail(\sprintf('"%s" is refused.', $invalid));
             } catch (\InvalidArgumentException) {
+            }
+        }
+    }
+
+    public function testAddressFingerprintsAreKeyedWithTheSitesKeyAndOnePerPurpose(): void
+    {
+        $fingerprints = new AddressFingerprints($this->service(PersonalDataKey::class));
+        $ada = EmailAddress::parse('Ada@Example.org');
+        $one = $fingerprints->of($ada, 'acme-crm.blocked');
+
+        self::assertSame(32, \strlen($one));
+        self::assertSame($one, $fingerprints->of(EmailAddress::parse('ada@example.org'), 'acme-crm.blocked'), 'The same person whatever the case.');
+        self::assertNotSame($one, $fingerprints->of($ada, 'acme-crm.other'), 'One list can\'t be matched against another\'s.');
+        self::assertNotSame($one, $this->service(PersonalDataKey::class)->fingerprint($ada), 'Nor against core\'s own.');
+        self::assertNotSame($one, hash_hmac('sha256', "purpose:acme-crm.blocked\nada@example.org", self::getContainer()->getParameter('kernel.secret'), true), 'Not the app secret, which is rotated.');
+
+        foreach (['', 'blocked', 'Acme.blocked', "acme.blocked\nx"] as $purpose) {
+            try {
+                $fingerprints->of($ada, $purpose);
+                self::fail('Refused: '.$purpose);
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('starts with the extension\'s ID', $e->getMessage());
             }
         }
     }

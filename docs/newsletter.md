@@ -43,7 +43,7 @@ With Postmark, the newsletter hears of addresses that bounce for good or complai
 1. Run `bin/console quire:newsletter:webhook`. It shows a URL (`/newsletter/events/postmark`) and HTTP Basic credentials, once; the password is kept only as a hash. Running it again makes new ones and ends the old ones.
 2. In Postmark, add a webhook to the stream that sends issues, for Bounce, Spam Complaint and Subscription Change, with that URL and those credentials.
 
-A hard bounce or a spam complaint deletes the subscriber, and keeps a keyed hash of the address (not the address) so it's never mailed again: typed in again, it gets the same answer as any address, and nothing is sent. Erasing a person's data doesn't remove that hash. An unsubscribe at Postmark unsubscribes the address. Soft bounces change nothing. Requests without the credentials get 401; every other gets the same answer, whatever address it names.
+A hard bounce or a spam complaint deletes the subscriber, and keeps a fingerprint of the address (not the address; keyed with the site's own key, so rotating the app secret doesn't forget it) so it's never mailed again: typed in again, it gets the same answer as any address, and nothing is sent. Erasing a person's data doesn't remove that hash. An unsubscribe at Postmark unsubscribes the address. Soft bounces change nothing. Requests without the credentials get 401; every other gets the same answer, whatever address it names.
 
 The site report says when issues are sent without the webhook set up, or when it has been quiet for 30 days while issues went out.
 
