@@ -59,12 +59,20 @@ final readonly class PersonalDataDelivery
         $status = $this->requests->run($id);
         $request = $this->requests->get($id);
 
+        if (null === $request['email']) {
+            return; // ended already, e.g. the same job delivered twice
+        }
+
         if (PersonalDataRequests::EXPORT === $request['kind'] && PersonalDataRequests::DONE === $status) {
-            $this->requests->attachExport($id, $this->storeExport($id));
+            // A retry after the mail failed sends the zip already made: the request no longer holds the rows
+            if (null === $request['export_object_id']) {
+                $this->requests->attachExport($id, $this->storeExport($id));
+            }
+
             $this->mail($request['email'], 'email/personal_data_export', 'Your data from {site}', ['url' => $this->mailer->link('quire_personal_data_download', ['id' => $id, 'secret' => $this->requests->issueSecret($id, 'download')]), 'hours' => PersonalDataRequests::EXPORT_HOURS, 'downloads' => PersonalDataRequests::DOWNLOADS]);
             $this->requests->end($id, PersonalDataRequests::DONE);
         } elseif (PersonalDataRequests::ERASE === $request['kind'] && \in_array($status, [PersonalDataRequests::DONE, PersonalDataRequests::NEEDS_ADMIN], true)) {
-            $this->mail($request['email'], 'email/personal_data_erased', 'Your data on {site} is erased', ['parts' => self::parts($request['progress']), 'waits' => PersonalDataRequests::NEEDS_ADMIN === $status]);
+            $this->mail($request['email'], 'email/personal_data_erased', PersonalDataRequests::NEEDS_ADMIN === $status ? 'Your data on {site} is partly erased' : 'Your data on {site} is erased', ['parts' => self::parts($request['progress']), 'waits' => PersonalDataRequests::NEEDS_ADMIN === $status]);
 
             if (PersonalDataRequests::DONE === $status) {
                 $this->requests->end($id, PersonalDataRequests::DONE);

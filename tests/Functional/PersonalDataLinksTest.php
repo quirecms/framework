@@ -12,6 +12,8 @@ use Quire\PersonalData\EmailAddress;
 use Quire\PersonalData\Internal\PersonalDataDelivery;
 use Quire\PersonalData\Internal\PersonalDataRequests;
 use Quire\PersonalData\Job\PrunePersonalDataRequests;
+use Quire\PersonalData\Job\RunPersonalDataRequest;
+use Quire\Storage\ObjectStore;
 use Quire\Testing\ExtensionTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -131,6 +133,112 @@ final class PersonalDataLinksTest extends ExtensionTestCase
         self::assertSame([PersonalDataRequests::EXPIRED, null], [$request['status'], $request['email']]);
         self::assertFalse($this->connection()->fetchOne('SELECT 1 FROM quire.storage_object WHERE id = ?', [$object]), 'The file is gone, not left for the collector.');
         self::assertNull($this->connection()->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE id = ?', [$export]));
+    }
+
+    public function testTheExportedRowsLeaveTheRequestOnceTheZipIsMade(): void
+    {
+        $this->createUser('Ada Lovelace', email: 'ada@example.org');
+        $id = $this->checked(PersonalDataRequests::EXPORT, 'ada@example.org');
+        $this->runJobs();
+
+        $progress = $this->requests()->get($id)['progress'];
+        self::assertStringNotContainsString('ada-lovelace', (string) json_encode($progress), 'The zip is the only copy.');
+        self::assertGreaterThan(0, PersonalDataRequests::counts($progress)['quire.accounts']['exported'] ?? 0, 'The count stays.');
+    }
+
+    public function testAttachingTheZipTakesTheRowsOutOfTheRequest(): void
+    {
+        $this->createUser('Ada Lovelace', email: 'ada@example.org');
+        $id = $this->requests()->create(PersonalDataRequests::EXPORT, EmailAddress::parse('ada@example.org'), PersonalDataRequests::BY_ADMIN, 'In person', null);
+        $this->requests()->run($id);
+        self::assertStringContainsString('ada-lovelace', (string) json_encode($this->requests()->get($id)['progress']));
+
+        $this->requests()->attachExport($id, $this->service(ObjectStore::class)->store(PersonalDataDelivery::DISK, 'zip', 'application/zip')->id);
+
+        $progress = $this->requests()->get($id)['progress'];
+        self::assertStringNotContainsString('ada-lovelace', (string) json_encode($progress), 'Before the request ends: a failing mail mustn\'t keep a second copy.');
+        self::assertGreaterThan(0, PersonalDataRequests::counts($progress)['quire.accounts']['exported'] ?? 0);
+    }
+
+    public function testARetryAfterTheZipWasMadeSendsTheSameZip(): void
+    {
+        $this->createUser('Ada Lovelace', email: 'ada@example.org');
+        $id = $this->checked(PersonalDataRequests::EXPORT, 'ada@example.org');
+        $this->runJobs();
+        $object = $this->connection()->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE id = ?', [$id]);
+        self::assertIsString($object);
+
+        // As if the job failed after the zip was attached, before the request ended
+        $this->connection()->executeStatement('UPDATE quire.personal_data_request SET email = ? WHERE id = ?', ['ada@example.org', $id]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RunPersonalDataRequest($id));
+        $this->runJobs();
+
+        self::assertSame($object, $this->connection()->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE id = ?', [$id]));
+        self::assertEquals(1, $this->connection()->fetchOne('SELECT count(*) FROM quire.storage_object WHERE disk = ?', [PersonalDataDelivery::DISK]), 'No second zip left behind.');
+        self::assertStringContainsString('ada-lovelace', $this->zip($this->download($this->link('personal-data/'.$id.'/download/')))['personal-data.json'] ?? '');
+        self::assertNull($this->requests()->get($id)['email']);
+
+        // The same job once more, after the request ended: nothing happens
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RunPersonalDataRequest($id));
+        $this->runJobs();
+        self::assertEquals(1, $this->connection()->fetchOne('SELECT count(*) FROM quire.storage_object WHERE disk = ?', [PersonalDataDelivery::DISK]));
+    }
+
+    public function testARequestStillHoldingAnAddressDaysAfterItRanExpires(): void
+    {
+        $clock = self::mockTime(new \DateTimeImmutable('2026-12-01 10:00:00+00:00'));
+        \assert($clock instanceof MockClock);
+        $this->createUser('Ada Lovelace', email: 'ada@example.org');
+        $export = $this->requests()->create(PersonalDataRequests::EXPORT, EmailAddress::parse('ada@example.org'), PersonalDataRequests::BY_ADMIN, 'In person', null);
+        $waiting = $this->requests()->create(PersonalDataRequests::ERASE, EmailAddress::parse('ada@example.org'), PersonalDataRequests::BY_ADMIN, 'In person', null);
+
+        // Run, but nothing after it: as when making the zip or the mail keeps failing
+        self::assertSame(PersonalDataRequests::DONE, $this->requests()->run($export));
+        self::assertSame(PersonalDataRequests::NEEDS_ADMIN, $this->requests()->run($waiting));
+
+        $clock->modify('+6 days');
+        $this->service(PersonalDataDelivery::class)->prune();
+        $before = $this->requests()->get($export);
+        self::assertSame('ada@example.org', $before['email'], 'Not before its days are over.');
+
+        $clock->modify('+2 days');
+        $this->service(PersonalDataDelivery::class)->prune();
+
+        $request = $this->requests()->get($export);
+        self::assertSame([PersonalDataRequests::EXPIRED, null], [$request['status'], $request['email']]);
+        self::assertStringNotContainsString('ada-lovelace', (string) json_encode($request['progress']));
+        self::assertGreaterThan(0, PersonalDataRequests::counts($request['progress'])['quire.accounts']['exported'] ?? 0);
+        self::assertSame('ada@example.org', $this->requests()->get($waiting)['email'], 'A request waiting for an admin keeps its address.');
+    }
+
+    public function testAnEraseThatWaitsForAnAdminSaysSo(): void
+    {
+        $this->createUser('Ada Lovelace', email: 'ada@example.org');
+        $this->checked(PersonalDataRequests::ERASE, 'ada@example.org');
+        $this->runJobs();
+
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertSame('Your data on Quire is partly erased', $message->getSubject());
+    }
+
+    /**
+     * A request checked by an admin, running in the background.
+     */
+    private function checked(string $kind, string $email): string
+    {
+        $id = $this->requests()->create($kind, EmailAddress::parse($email), PersonalDataRequests::BY_ADMIN, 'In person', null);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RunPersonalDataRequest($id));
+
+        return $id;
+    }
+
+    private function download(string $link): string
+    {
+        $this->client->request('POST', $link);
+        self::assertResponseIsSuccessful();
+
+        return $this->client->getInternalResponse()->getContent();
     }
 
     private function requests(): PersonalDataRequests

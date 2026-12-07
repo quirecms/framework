@@ -255,6 +255,7 @@
 "Confirm your request to erase your data on {site}": "Bestätigen Sie Ihre Anfrage, Ihre Daten bei {site} zu löschen"
 "Your data from {site}": "Ihre Daten von {site}"
 "Your data on {site} is erased": "Ihre Daten bei {site} sind gelöscht"
+"Your data on {site} is partly erased": "Ihre Daten bei {site} sind teilweise gelöscht"
 "Hello,": "Hallo,"
 "Someone asked {site} for a copy of what it keeps on this email address. If it was you, confirm it here:": "Jemand hat {site} um eine Kopie dessen gebeten, was zu dieser E-Mail-Adresse gespeichert ist. Wenn Sie das waren, bestätigen Sie es hier:"
 "Someone asked {site} to erase what it keeps on this email address. If it was you, confirm it here:": "Jemand hat {site} gebeten, zu löschen, was zu dieser E-Mail-Adresse gespeichert ist. Wenn Sie das waren, bestätigen Sie es hier:"

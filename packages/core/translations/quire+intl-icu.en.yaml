@@ -257,6 +257,7 @@
 "Confirm your request to erase your data on {site}": "Confirm your request to erase your data on {site}"
 "Your data from {site}": "Your data from {site}"
 "Your data on {site} is erased": "Your data on {site} is erased"
+"Your data on {site} is partly erased": "Your data on {site} is partly erased"
 "Hello,": "Hello,"
 "Someone asked {site} for a copy of what it keeps on this email address. If it was you, confirm it here:": "Someone asked {site} for a copy of what it keeps on this email address. If it was you, confirm it here:"
 "Someone asked {site} to erase what it keeps on this email address. If it was you, confirm it here:": "Someone asked {site} to erase what it keeps on this email address. If it was you, confirm it here:"

@@ -63,6 +63,9 @@ final readonly class PersonalDataRequests
     /** How long a failed request is kept for a rerun before it expires */
     public const int FAILED_DAYS = 30;
 
+    /** How long a request may hold its address after it was confirmed, e.g. while its mail keeps failing */
+    public const int FINISH_DAYS = 7;
+
     /** How long ended requests are kept, without their address, to show what was done: two years */
     public const int KEEP_DAYS = 730;
 
@@ -183,14 +186,7 @@ final readonly class PersonalDataRequests
      */
     public function end(string $id, string $status): void
     {
-        $progress = $this->get($id)['progress'];
-
-        foreach ($progress as $part => $state) {
-            if (\is_array($state)) {
-                unset($state['groups']);
-                $progress[$part] = $state;
-            }
-        }
+        $progress = $this->stripped($this->get($id)['progress']);
 
         $this->connection->executeStatement(
             'UPDATE quire.personal_data_request SET email = NULL, confirm_hash = NULL, status = ?, progress = ?, completed_at = coalesce(completed_at, ?) WHERE id = ?',
@@ -262,9 +258,10 @@ final readonly class PersonalDataRequests
 
     public function attachExport(string $id, string $objectId): void
     {
+        // The zip is the export's only copy from here: the rows leave the request, their count stays
         $this->connection->executeStatement(
-            'UPDATE quire.personal_data_request SET export_object_id = ?, export_expires_at = ?, export_downloads = 0 WHERE id = ?',
-            [$objectId, $this->clock->now()->modify(\sprintf('+%d hours', self::EXPORT_HOURS))->format(Instant::SQL), $id],
+            'UPDATE quire.personal_data_request SET export_object_id = ?, export_expires_at = ?, export_downloads = 0, progress = ? WHERE id = ?',
+            [$objectId, $this->clock->now()->modify(\sprintf('+%d hours', self::EXPORT_HOURS))->format(Instant::SQL), json_encode((object) $this->stripped($this->get($id)['progress']), \JSON_THROW_ON_ERROR), $id],
         );
     }
 
@@ -283,8 +280,9 @@ final readonly class PersonalDataRequests
     }
 
     /**
-     * The daily clean-up: unconfirmed and long-failed requests expire, exports past their hours are
-     * deleted, and requests older than the retention are forgotten.
+     * The daily clean-up: unconfirmed and long-failed requests expire, as do requests still holding an
+     * address days after they were confirmed (e.g. their mail kept failing; except those waiting for an
+     * admin); exports past their hours are deleted, and requests older than the retention are forgotten.
      *
      * @return list<string> IDs of the stored export files no longer referenced, to delete
      */
@@ -293,8 +291,16 @@ final readonly class PersonalDataRequests
         $now = $this->clock->now();
 
         foreach ($this->connection->fetchFirstColumn(
-            'SELECT id FROM quire.personal_data_request WHERE (status = ? AND created_at <= ?) OR (status = ? AND created_at <= ?)',
-            [self::AWAITING_CONFIRMATION, $now->modify(\sprintf('-%d days', self::CONFIRM_DAYS))->format(Instant::SQL), self::FAILED, $now->modify(\sprintf('-%d days', self::FAILED_DAYS))->format(Instant::SQL)],
+            'SELECT id FROM quire.personal_data_request WHERE email IS NOT NULL AND (
+                 (status = ? AND created_at <= ?)
+                 OR (status = ? AND created_at <= ?)
+                 OR (status IN (?, ?, ?) AND coalesce(confirmed_at, created_at) <= ?)
+             )',
+            [
+                self::AWAITING_CONFIRMATION, $now->modify(\sprintf('-%d days', self::CONFIRM_DAYS))->format(Instant::SQL),
+                self::FAILED, $now->modify(\sprintf('-%d days', self::FAILED_DAYS))->format(Instant::SQL),
+                self::CONFIRMED, self::RUNNING, self::DONE, $now->modify(\sprintf('-%d days', self::FINISH_DAYS))->format(Instant::SQL),
+            ],
         ) as $id) {
             \assert(\is_string($id));
             $this->end($id, self::EXPIRED);
@@ -310,11 +316,11 @@ final readonly class PersonalDataRequests
     }
 
     /**
-     * @return array{kind: string, status: string, email: ?string, progress: array<mixed>}
+     * @return array{kind: string, status: string, email: ?string, progress: array<mixed>, export_object_id: ?string}
      */
     public function get(string $id): array
     {
-        $row = $this->connection->fetchAssociative('SELECT kind, status, email, progress FROM quire.personal_data_request WHERE id = ?', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT kind, status, email, progress, export_object_id FROM quire.personal_data_request WHERE id = ?', [$id]);
 
         if (false === $row || !\is_string($row['kind']) || !\is_string($row['status']) || !\is_string($row['progress'])) {
             throw new \InvalidArgumentException(\sprintf('There\'s no request "%s".', $id));
@@ -322,7 +328,7 @@ final readonly class PersonalDataRequests
 
         $progress = json_decode($row['progress'], true);
 
-        return ['kind' => $row['kind'], 'status' => $row['status'], 'email' => \is_string($row['email']) ? $row['email'] : null, 'progress' => \is_array($progress) ? $progress : []];
+        return ['kind' => $row['kind'], 'status' => $row['status'], 'email' => \is_string($row['email']) ? $row['email'] : null, 'progress' => \is_array($progress) ? $progress : [], 'export_object_id' => \is_string($row['export_object_id']) ? $row['export_object_id'] : null];
     }
 
     /**
@@ -343,10 +349,38 @@ final readonly class PersonalDataRequests
 
             $counts[$part] = \array_key_exists('removed', $state)
                 ? ['removed' => \is_int($state['removed']) ? $state['removed'] : 0, 'retained' => \is_int($state['retained'] ?? null) ? $state['retained'] : 0]
-                : ['exported' => array_sum(array_map(static fn (mixed $g): int => \is_array($g) && \is_array($g['items'] ?? null) ? \count($g['items']) : 0, \is_array($state['groups'] ?? null) ? $state['groups'] : []))];
+                : ['exported' => \is_int($state['exported'] ?? null) ? $state['exported'] : self::rows($state)];
         }
 
         return $counts;
+    }
+
+    /**
+     * The progress without the exported rows, with their count instead.
+     *
+     * @param array<mixed> $progress
+     *
+     * @return array<mixed>
+     */
+    private function stripped(array $progress): array
+    {
+        foreach ($progress as $part => $state) {
+            if (\is_array($state) && \array_key_exists('groups', $state)) {
+                $state['exported'] = self::rows($state);
+                unset($state['groups']);
+                $progress[$part] = $state;
+            }
+        }
+
+        return $progress;
+    }
+
+    /**
+     * @param array<mixed> $state
+     */
+    private static function rows(array $state): int
+    {
+        return array_sum(array_map(static fn (mixed $g): int => \is_array($g) && \is_array($g['items'] ?? null) ? \count($g['items']) : 0, \is_array($state['groups'] ?? null) ? $state['groups'] : []));
     }
 
     /**

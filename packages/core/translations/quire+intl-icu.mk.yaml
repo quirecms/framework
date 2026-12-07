@@ -256,6 +256,7 @@
 "Confirm your request to erase your data on {site}": "Потврдете го барањето за бришење на Вашите податоци на {site}"
 "Your data from {site}": "Вашите податоци од {site}"
 "Your data on {site} is erased": "Вашите податоци на {site} се избришани"
+"Your data on {site} is partly erased": "Вашите податоци на {site} се делумно избришани"
 "Hello,": "Здраво,"
 "Someone asked {site} for a copy of what it keeps on this email address. If it was you, confirm it here:": "Некој побара од {site} копија од она што го чува за оваа е-адреса. Ако сте биле Вие, потврдете овде:"
 "Someone asked {site} to erase what it keeps on this email address. If it was you, confirm it here:": "Некој побара од {site} да го избрише она што го чува за оваа е-адреса. Ако сте биле Вие, потврдете овде:"

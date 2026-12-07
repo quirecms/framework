@@ -16,7 +16,7 @@ Data is found by **email address**. Addresses match whatever their case: `Ada@Ex
 
 Starting an erasure and downloading a copy ask you to confirm it's you again. A request that failed can be run again, from where it stopped.
 
-Every night, requests nobody confirmed expire, copies past their 72 hours are deleted, and failed requests expire after 30 days. Ended requests are deleted after two years.
+Every night, requests nobody confirmed expire, copies past their 72 hours are deleted, and failed requests expire after 30 days. A request that still holds the address 7 days after it was confirmed, e.g. because its email kept failing, expires too, unless it's waiting for you. Ended requests are deleted after two years.
 
 ## On the command line
 
@@ -50,7 +50,7 @@ The export file is readable only by you. It's the person's data: hand it to them
 
 ## What's kept after a request
 
-A request is recorded with its kind, times, how the person's identity was checked, and how many rows each part exported, erased or kept. Once it ends, its email address is deleted and only a one-way fingerprint stays (HMAC-SHA256 with a key the site made when it was installed), so a repeated request is recognized without keeping the address. The audit log names the request, never the address.
+A request is recorded with its kind, times, how the person's identity was checked, and how many rows each part exported, erased or kept. An export's rows stay only in its zip file. Once it ends, its email address is deleted and only a one-way fingerprint stays (HMAC-SHA256 with a key the site made when it was installed), so a repeated request is recognized without keeping the address. The audit log names the request, never the address.
 
 ## For extensions
 
