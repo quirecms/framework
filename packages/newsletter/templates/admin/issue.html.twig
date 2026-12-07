@@ -34,16 +34,20 @@
     </form>
 
     {% if preview is not null %}
+        <section class="q-section">
         <h2>{{ 'Preview'|trans({}, domain) }}</h2>
         <div class="q-card" style="max-width: 600px">{{ preview|raw }}</div>
+        </section>
     {% endif %}
 
     {% if issue and draft %}
+        <section class="q-section">
         <h2>{{ 'Send it'|trans({}, domain) }}</h2>
-        <form method="post" action="{{ path('quire_newsletter_admin_test', {id: issue.id}) }}">
+        <form method="post" action="{{ path('quire_newsletter_admin_test', {id: issue.id}) }}" class="editor__buttons">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_newsletter_admin') }}">
             <button type="submit" class="q-btn q-btn--soft">{{ 'Send a test to me'|trans({}, domain) }}</button>
+            <a class="q-btn" href="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}">{{ '{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}'|trans({count: audience}, domain) }}</a>
         </form>
-        <p><a class="q-btn" href="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}">{{ '{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}'|trans({count: audience}, domain) }}</a></p>
+        </section>
     {% endif %}
 {% endblock %}
