@@ -18,8 +18,8 @@ use Quire\Storage\StoredObject;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
 use Symfony\Component\DomCrawler\Field\FileFormField;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * File fields (quire/media): uploaded in the editor without JavaScript, cleaned of metadata, stored by

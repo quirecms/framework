@@ -131,6 +131,11 @@ final readonly class Uploads
     /**
      * Whether someone may refer to an object in a field of the item: the item already uses it (its fields,
      * a kept revision or a pending change), or they uploaded it within the storage collector's grace period.
+     *
+     * Every path where people name a file by its ID must ask this before the value is written, so an ID
+     * copied from another item can't attach that item's file. Today the only such path is the editor's
+     * widget (FileWidget::value()); PHP and console writers are the operator's and aren't checked. A new
+     * path, e.g. an API, asks here too.
      */
     public function mayReference(string $objectId, ?string $contentId, ?string $userId): bool
     {
