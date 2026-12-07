@@ -1,0 +1,50 @@
+{
+    "name": "quire/media",
+    "type": "quire-extension",
+    "description": "Files in Quire content: images and PDFs uploaded in the editor, cleaned of their metadata, delivered by the content's rules.",
+    "keywords": ["quire", "cms", "media", "uploads", "files"],
+    "homepage": "https://quirecms.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "YorvoLabs",
+            "homepage": "https://quirecms.com"
+        }
+    ],
+    "support": {
+        "email": "hello@quirecms.com",
+        "issues": "https://github.com/quirecms/framework/issues",
+        "security": "https://github.com/quirecms/framework/security/policy"
+    },
+    "require": {
+        "php": ">=8.5",
+        "ext-fileinfo": "*",
+        "quire/admin": "^0.6",
+        "quire/core": "^0.6"
+    },
+    "require-dev": {
+        "quire/testing": "^0.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quire\\Media\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quire\\Media\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "quire": {
+            "title": "Media",
+            "description": "File fields for content: images and PDFs uploaded in the editor, without their metadata, and downloads that follow who may see the content.",
+            "requires": ["quire-admin"]
+        },
+        "branch-alias": {
+            "dev-main": "0.6.x-dev"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
