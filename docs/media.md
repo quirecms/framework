@@ -26,7 +26,7 @@ new Extend\ContentType('publication')
 
 An extension that declares a field of this type depends on `quire/media`: list `quire-media` in its `requires`. While a content type has such a field, `quire/media` can't be disabled.
 
-A field's value is `{id, name, type, size}`, and for images also `width`, `height` and `alt`. Editors give alt text with the image, or mark it decorative (`alt` is then `""`).
+A field's value is `{id, name, type, size}`, and for images also `width`, `height` and `alt`. Editors give alt text with the image, or mark it decorative (`alt` is then `""`). The [check before publishing](content.md#checks-before-publishing) `quire-media.alt-text` reports an image that has neither.
 
 ## Where files go
 

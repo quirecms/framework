@@ -6,6 +6,7 @@ use Quire\Admin\Extend\Admin;
 use Quire\Extend;
 use Quire\Media\FileField;
 use Quire\Media\Internal\Admin\FileWidget;
+use Quire\Media\Internal\Check\AltTextCheck;
 use Quire\Media\Internal\Console\TakedownCommand;
 use Quire\Media\Internal\Http\DownloadController;
 use Quire\Media\Internal\Http\PreviewController;
@@ -36,6 +37,9 @@ return [
         ->disk(FileField::PRIVATE_DISK, public: false, label: 'Files in content, delivered by Quire'),
 
     new Extend\Migrations('Quire\\Media\\Migrations', __DIR__.'/migrations'),
+
+    new Extend\ContentChecks()
+        ->check('quire-media.alt-text', AltTextCheck::class, 'Images in file fields have alt text'),
 
     new Extend\Routes()
         ->get('/_quire/files/{id}/{field}/{name}', DownloadController::ROUTE, DownloadController::class, requirements: ['id' => '[0-9a-f-]{36}', 'field' => '[a-z][a-z0-9_]{0,63}', 'name' => '[^/]{1,200}']),

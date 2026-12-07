@@ -123,7 +123,7 @@ final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInt
 
         $alt = \is_string($submitted['alt'] ?? null) ? trim($submitted['alt']) : '';
 
-        // Decorative: alt="" on purpose. No text and not decorative: left out, for the alt-text check to report.
+        // Decorative: alt="" on purpose. No text and not decorative: left out, for the alt-text check to report (Internal\Check).
         return match (true) {
             isset($submitted['decorative']) => [...$value, 'alt' => ''],
             '' !== $alt => [...$value, 'alt' => mb_substr($alt, 0, 1000)],

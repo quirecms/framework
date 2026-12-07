@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use Quire\Content\Check\CheckResult;
+use Quire\Content\Check\ContentChecker;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Media\FileField;
@@ -49,6 +51,20 @@ final class MediaTest extends ExtensionTestCase
         $bytes = (string) stream_get_contents($this->service(ObjectStore::class)->read($object));
         self::assertStringNotContainsString('SN123456789', $bytes, 'The camera\'s serial number is gone.');
         self::assertStringNotContainsString('Ohrid', $bytes, 'The place is gone.');
+    }
+
+    public function testAnImageWithoutAltTextIsReportedUnlessDecorative(): void
+    {
+        $this->signIn();
+        $checker = $this->service(ContentChecker::class);
+        $found = static fn (Content $item): array => array_map(static fn (CheckResult $result): ?string => $result->finding->property, array_filter($checker->check($item)->results, static fn (CheckResult $result): bool => 'quire-media.alt-text' === $result->check));
+
+        $undescribed = $this->save(null, ['title' => 'Undescribed'], ['cover' => 'photo.png']);
+        self::assertSame(['fields.cover'], array_values($found($undescribed)));
+
+        $decorative = $this->save(null, ['title' => 'Decorative', 'fields[cover][decorative]' => '1'], ['cover' => 'photo.png']);
+        self::assertSame('', \is_array($decorative->fields['cover'] ?? null) ? $decorative->fields['cover']['alt'] ?? null : null);
+        self::assertSame([], $found($decorative));
     }
 
     public function testAPdfIsDeliveredToVisitorsOnlyWhenTheItemIsPublic(): void
