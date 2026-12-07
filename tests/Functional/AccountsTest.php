@@ -173,7 +173,8 @@ final class AccountsTest extends WebTestCase
         self::assertSame('Reset your password', $this->email()->getSubject());
         $link = $this->link($this->email());
         $this->forgot('grace@example.com');
-        self::assertEmailCount(0, message: 'At most one email every 2 minutes.');
+        // The test's requests together: still only the first
+        self::assertEmailCount(1, message: 'At most one email every 2 minutes.');
 
         $this->client->request('GET', $link);
         self::assertResponseRedirects('/reset-password', message: 'The token leaves the address.');
@@ -367,7 +368,9 @@ final class AccountsTest extends WebTestCase
 
     private function email(): Email
     {
-        $message = self::getMailerMessage();
+        // The latest: the test's earlier requests' emails are there too
+        $messages = self::getMailerMessages();
+        $message = end($messages);
         self::assertInstanceOf(Email::class, $message);
 
         return $message;

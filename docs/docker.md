@@ -224,7 +224,7 @@ docker compose --env-file prod.env exec -T php bin/console quire:about --format=
     "contract": 2,
     "quire": {"version": "v0.1.0", "reference": "744b987…"},
     "php": "8.5.12",
-    "symfony": "8.1.9",
+    "symfony": "8.2.0",
     "environment": "prod",
     "site": {"title": "Tournament News", "locale": "en", "timezone": "Europe/Skopje", "url": "https://example.com", "installed": true},
     "extensions": [{"id": "quire-admin", "package": "quire/admin", "version": "v0.1.0", "type": "extension", "status": "enabled"}],

@@ -9,17 +9,18 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * Signing in with a password takes the same work whether the account exists or not: the password
- * typed for an account that doesn't exist, or has no password (single sign-on only), is checked against
- * a dummy hash made with the site's own hasher settings. Without it, the answer came back without
- * hashing for those, many times faster than for a real account with a wrong password. The dummy hash is
- * kept in the cache: made in the request, it would make the first such answer slower instead.
+ * typed for an account that doesn't exist is checked against a dummy hash made with the site's own
+ * hasher settings. Without it, the answer came back without hashing, many times faster than for a real
+ * account with a wrong password. The dummy hash is kept in the cache: made in the request, it would make
+ * the first such answer slower instead. An account without a password (single sign-on only) is left to
+ * Symfony, which hashes the typed password for it: checking it here too would make it twice as slow as
+ * the others.
  *
  * As Spring Security and Django do. A fix in the frozen core: identity moves to YorvoID, whose
  * flows have their own equal-work rule.
@@ -58,16 +59,12 @@ final readonly class EqualWorkSignIn
         }
 
         try {
-            $user = $passport->getUser();
+            // Loads it: a missing one throws
+            $passport->getUser();
         } catch (UserNotFoundException $e) {
             $this->checkDummy($badge->getPassword());
 
             throw $e;
-        }
-
-        // Symfony refuses an account without a password without hashing: the check is done here instead.
-        if ($user instanceof PasswordAuthenticatedUserInterface && null === $user->getPassword()) {
-            $this->checkDummy($badge->getPassword());
         }
     }
 

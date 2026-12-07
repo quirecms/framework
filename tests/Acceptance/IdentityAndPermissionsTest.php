@@ -194,7 +194,9 @@ final class IdentityAndPermissionsTest extends WebTestCase
 
     private function email(string $subject): Email
     {
-        $message = self::getMailerMessage();
+        // The latest: the test's earlier requests' emails are there too
+        $messages = self::getMailerMessages();
+        $message = end($messages);
         self::assertInstanceOf(Email::class, $message);
         self::assertSame($subject, $message->getSubject());
 

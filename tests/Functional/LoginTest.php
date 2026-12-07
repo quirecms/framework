@@ -16,6 +16,7 @@ use Quire\User\UserWriter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -23,6 +24,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  */
 final class LoginTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private const string PASSWORD = 'correct horse';
 
     private KernelBrowser $client;
@@ -192,6 +195,21 @@ final class LoginTest extends WebTestCase
         $this->client->getCookieJar()->clear();
         $this->client->getCookieJar()->set($remember);
         self::assertSame('anonymous', $this->whoAmI());
+    }
+
+    public function testTheKeptCookieExpiresBySystemTimeWhateverTheSitesClock(): void
+    {
+        // A development site moved to another date: the browser keeps cookies by its own time
+        self::mockTime(new \DateTimeImmutable('2020-01-01 12:00:00+00:00'));
+        $this->user('ada');
+        $this->signIn('ada', self::PASSWORD, ['_remember_me' => 'on']);
+
+        $remember = $this->client->getCookieJar()->get('REMEMBERME');
+        self::assertInstanceOf(Cookie::class, $remember, 'Expired before it was set.');
+        self::assertGreaterThan(time() + 86400, (int) $remember->getExpiresTime());
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set($remember);
+        self::assertSame('ada', $this->whoAmI(), 'Accepted back.');
     }
 
     public function testReturnsToTheRequestedPageButNeverToAnotherSite(): void
