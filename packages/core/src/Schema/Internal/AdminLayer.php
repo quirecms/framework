@@ -50,7 +50,7 @@ final class AdminLayer
 
     private const string NAME = '/^[a-z][a-z0-9_]{0,63}$/';
 
-    private const array CAPABILITIES = [Capability::REVISIONS, Capability::SCHEDULING, Capability::EXCERPT, Capability::LISTABLE, Capability::SEARCHABLE, Capability::AUTHOR, Capability::HIERARCHICAL];
+    public const array CAPABILITIES = [Capability::REVISIONS, Capability::SCHEDULING, Capability::EXCERPT, Capability::LISTABLE, Capability::SEARCHABLE, Capability::AUTHOR, Capability::HIERARCHICAL];
 
     private const array OPTIONS = ['choices', 'min', 'max', 'maxLength'];
 

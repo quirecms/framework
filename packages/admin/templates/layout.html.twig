@@ -115,6 +115,13 @@
             </header>
 
             <main class="q-main" id="main" tabindex="-1">
+                {% set schema_problems = quire_admin_schema_problems() %}
+                {% if schema_problems is not empty %}
+                    <div class="q-notice q-notice--warning">
+                        <p>{{ 'Content types made in the admin aren\'t built, so their items can\'t be shown or edited:'|trans({}, 'quire-admin') }} <a href="{{ path('quire_admin_schema') }}">{{ 'See content types'|trans({}, 'quire-admin') }}</a></p>
+                        <ul>{% for problem in schema_problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+                    </div>
+                {% endif %}
                 {% for type, messages in app.flashes %}
                     {% if type == 'command' %}
                         {# What was just done, as console commands (see AsCommandListener). #}

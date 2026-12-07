@@ -6,6 +6,7 @@ namespace Quire\Admin\Controller;
 
 use Quire\Admin\Permission\AbilityCatalog;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Content\ContentRepository;
 use Quire\Permission\AccessExplainer;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\InvalidRoleException;
@@ -56,6 +57,7 @@ final readonly class RolesController
         private Delegation $delegation,
         private ConfirmGuard $confirm,
         private Labels $labels,
+        private ContentRepository $content,
     ) {
     }
 
@@ -164,6 +166,7 @@ final readonly class RolesController
             'version' => $this->version($current),
             'users' => Role::GUEST === $role ? null : $this->users->count($role),
             'problems' => $this->catalog->problems($role, $target),
+            'exposed' => $this->exposed($added),
         ]));
     }
 
@@ -325,6 +328,26 @@ final readonly class RolesController
             'explanation' => $explanation,
             'holders' => $holders,
         ]));
+    }
+
+    /**
+     * For each content type's "view" ability being given: how many published items the role will see.
+     *
+     * @param list<string> $added
+     *
+     * @return array<string, int> By ability
+     */
+    private function exposed(array $added): array
+    {
+        $exposed = [];
+
+        foreach ($added as $name) {
+            if (1 === preg_match('/^content\.([a-z][a-z0-9_]*)\.view$/', $name, $match)) {
+                $exposed[$name] = $this->content->query($match[1])->withoutVisibilityScope()->published()->count();
+            }
+        }
+
+        return $exposed;
     }
 
     /**

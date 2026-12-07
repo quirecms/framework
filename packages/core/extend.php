@@ -109,6 +109,7 @@ return [
         ->ability('quire.extensions.manage', 'Enable, disable and purge extensions', roles: [], group: 'admin')
         ->ability('quire.users.manage', 'Add, change, suspend and delete users', roles: [], group: 'admin')
         ->ability('quire.permissions.manage', 'Change roles and what they may do', roles: [], group: 'admin')
+        ->ability('quire.schema.manage', 'Make and change content types in the admin, and remove a retired field\'s values', roles: [], group: 'admin')
         ->ability(AuditLog::ABILITY, 'See the audit log: who did what, and when', roles: [], group: 'admin')
         ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin'),
 

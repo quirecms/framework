@@ -12,6 +12,7 @@ use Quire\Admin\Controller\ExtensionsController;
 use Quire\Admin\Controller\IntentController;
 use Quire\Admin\Controller\PreferencesController;
 use Quire\Admin\Controller\RolesController;
+use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Controller\SetupController;
 use Quire\Admin\Controller\ThemesController;
@@ -89,6 +90,10 @@ return [
         ->get('/extensions', 'quire_admin_extensions', ExtensionsController::class)
         ->get('/extensions/{id}/{action}', 'quire_admin_extension_confirm', [ExtensionsController::class, 'confirm'], requirements: ['id' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'enable|disable|purge'])
         ->post('/extensions/{id}/{action}', 'quire_admin_extension_act', [ExtensionsController::class, 'act'], requirements: ['id' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'enable|disable|purge'])
+        ->get('/schema', 'quire_admin_schema', SchemaController::class)
+        ->add('/schema/types/new', 'quire_admin_schema_new', [SchemaController::class, 'edit'], ['GET', 'HEAD', 'POST'])
+        ->add('/schema/types/{name}', 'quire_admin_schema_type', [SchemaController::class, 'edit'], ['GET', 'HEAD', 'POST'], ['name' => '[a-z][a-z0-9_]{0,63}'])
+        ->add('/schema/types/{name}/fields/{field}/purge', 'quire_admin_schema_purge', [SchemaController::class, 'purge'], ['GET', 'HEAD', 'POST'], ['name' => '[a-z][a-z0-9_]{0,63}', 'field' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'])
         ->get('/audit', 'quire_admin_audit', AuditController::class)
         ->get('/audit/export', 'quire_admin_audit_export', [AuditController::class, 'export'])
         ->post('/audit/undo', 'quire_admin_audit_undo', [AuditController::class, 'undo'])
@@ -121,6 +126,7 @@ return [
         ->menu('quire-admin.settings', 'Settings', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10)
         ->menu('quire-admin.themes', 'Themes', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20)
         ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 30)
+        ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 35)
         ->menu('quire-admin.setup', 'Setup', SetupController::ROUTE, ability: SetupController::ABILITY, section: 'site', order: 40)
         ->menu('quire-admin.audit', 'Activity', 'quire_admin_audit', ability: AuditController::ABILITY, section: 'activity', order: 10)
         ->menu('quire-admin.users', 'Users', 'quire_admin_users', ability: UsersController::ABILITY, section: 'users', order: 10)

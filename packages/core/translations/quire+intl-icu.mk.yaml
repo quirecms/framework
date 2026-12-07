@@ -249,3 +249,4 @@
 "Change roles and what they may do": "Менување на улогите и што смеат да прават"
 "See the audit log: who did what, and when": "Гледање на дневникот на активности: кој што направил и кога"
 "See the site and the admin as another user, without changing anything": "Гледање на сајтот и администрацијата како друг корисник, без да се менува ништо"
+"Make and change content types in the admin, and remove a retired field's values": "Прави и менува типови содржина во админот и отстранува вредности на повлечено поле"

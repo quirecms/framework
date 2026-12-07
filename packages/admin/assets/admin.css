@@ -852,6 +852,16 @@
     .extension-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3); }
     .extension-card--disabled { background: var(--q-paper); }
 
+    /* The content type builder: a card per field, its inputs in a grid that wraps on narrow screens */
+    .schema-form { max-width: 60rem; }
+    .schema-fields { display: grid; gap: var(--q-space-4); margin: 0 0 var(--q-space-4); padding: 0; list-style: none; }
+    .schema-field { padding: var(--q-space-4) var(--q-space-5); }
+    .schema-field--retired { background: var(--q-paper); }
+    .schema-field__legend { padding: 0; margin-bottom: var(--q-space-3); font-weight: 600; }
+    .schema-field__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); align-items: start; gap: var(--q-space-3) var(--q-space-4); }
+    .schema-field__options > summary { display: inline-flex; align-items: center; min-height: var(--q-target); color: var(--q-accent); cursor: pointer; }
+    .schema-field__checks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3) var(--q-space-5); margin: var(--q-space-3) 0 0; }
+
     @media (max-width: 64rem) {
         .settings-doc__layout { grid-template-columns: minmax(0, 1fr); }
     }

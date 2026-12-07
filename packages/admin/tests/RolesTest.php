@@ -29,9 +29,9 @@ final class RolesTest extends AdminTestCase
 
         $rows = $crawler->filter('tbody tr')->each(static fn (Crawler $row): string => trim((string) preg_replace('/\s+/', ' ', $row->text())));
         self::assertSame([
-            'Everyone guest everyone 2 of 24 Quire',
-            'Member member · 1 change from the defaults No users 1 of 24 Quire',
-            'Editor editor 1 user 15 of 24 Quire',
+            'Everyone guest everyone 2 of 25 Quire',
+            'Member member · 1 change from the defaults No users 1 of 25 Quire',
+            'Editor editor 1 user 15 of 25 Quire',
             'Admin admin 1 user everything but strict abilities Quire',
         ], $rows);
     }
@@ -77,6 +77,27 @@ final class RolesTest extends AdminTestCase
         $crawler = $this->client->submit($this->tick($crawler->selectButton('Review the changes')->form(), ['content.post.view', 'content.page.view', 'quire.settings.manage']));
         self::assertSelectorTextContains('main', 'This applies to everyone, including visitors who aren\'t signed in.');
         self::assertSame('for everyone', $crawler->filter('.review-list__added .q-tag--warn')->text());
+    }
+
+    public function testGivingAContentTypesViewAbilitySaysHowManyPublishedItemsBecomeVisible(): void
+    {
+        $this->signIn();
+        $this->content('post', 'Spring draw')->published()->create();
+        $this->content('post', 'Autumn draw')->published()->create();
+        $this->content('post', 'Winter draw')->create();
+        $crawler = $this->client->request('GET', '/admin/roles/member');
+        $form = $this->tick($crawler->selectButton('Review the changes')->form(), ['content.post.view', 'content.page.view']);
+
+        // Not without a fresh confirmation that it's them
+        $this->confirmedAgo(null);
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+        self::assertSame([], $this->service(Permissions::class)->abilitiesOf('member'));
+
+        $this->confirmedAgo(0);
+        $crawler = $this->client->submit($form);
+        self::assertSame(['View (Posts) content.post.view 2 published items become visible', 'View (Pages) content.page.view no published item yet'], $crawler->filter('.review-list__added')->each(static fn (Crawler $li): string => $li->text()), 'Drafts aren\'t counted.');
     }
 
     public function testSavingWhatSomeoneChangedMeanwhileIsRefused(): void
