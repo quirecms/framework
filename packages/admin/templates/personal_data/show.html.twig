@@ -1,0 +1,73 @@
+{#
+    One request for a person's data and its result. Variables: request (its row), parts (label, removed,
+    retained, reasons; for an erase), counts (per part), account (the account's ID while it waits for an
+    admin), downloadable (whether the export can be downloaded).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ ('personal_data.kind.' ~ request.kind)|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
+
+{% block content %}
+    <dl class="q-facts">
+        <dt>{{ 'Status'|trans({}, 'quire-admin') }}</dt>
+        <dd>{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</dd>
+        <dt>{{ 'Email address'|trans({}, 'quire-admin') }}</dt>
+        <dd>{{ request.email ?? 'Forgotten: the request ended.'|trans({}, 'quire-admin') }}</dd>
+        <dt>{{ 'Asked'|trans({}, 'quire-admin') }}</dt>
+        <dd>{{ request.created_at|quire_admin_when }}{% if request.created_by_name %} · {{ request.created_by_name }}{% endif %}</dd>
+        <dt>{{ 'Checked'|trans({}, 'quire-admin') }}</dt>
+        <dd>{{ ('personal_data.verified.' ~ (request.verified_by ?? 'none'))|trans({}, 'quire-admin') }}{% if request.verification_note %}: {{ request.verification_note }}{% endif %}</dd>
+    </dl>
+
+    {% if request.kind == 'erase' and parts is not empty %}
+        <table class="q-table">
+            <caption>{{ 'What each part erased and kept'|trans({}, 'quire-admin') }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Part'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Erased'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Kept'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col">{{ 'Why kept'|trans({}, 'quire-admin') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part in parts %}
+                    <tr><td>{{ part.label }}</td><td>{{ part.removed|quire_admin_number }}</td><td>{{ part.retained|quire_admin_number }}</td><td>{{ part.reasons|join(' ') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% elseif request.kind == 'export' and counts is not empty %}
+        <ul>
+            {% for part, count in counts %}<li>{{ '{part}: {count, plural, one {# row} other {# rows}}'|trans({part: part, count: count.exported ?? 0}, 'quire-admin') }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if downloadable %}
+        <p><a class="q-btn q-btn--ghost" href="{{ path('quire_admin_personal_data_download', {id: request.id}) }}">{{ 'Download the export'|trans({}, 'quire-admin') }}</a></p>
+    {% endif %}
+
+    {% if request.status == 'failed' %}
+        <form method="post" action="{{ path('quire_admin_personal_data_act', {id: request.id, action: 'run'}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_personal_data') }}">
+            <p class="q-notice q-notice--error">{{ 'A part failed. The others\' progress is kept.'|trans({}, 'quire-admin') }}</p>
+            <button type="submit" class="q-btn">{{ 'Run it again'|trans({}, 'quire-admin') }}</button>
+        </form>
+    {% elseif request.status == 'needs_admin' %}
+        <section aria-labelledby="waits">
+            <h2 id="waits">{{ 'Waiting for you'|trans({}, 'quire-admin') }}</h2>
+            {% if account %}
+                <p>{{ 'Their account is kept until you delete it, choosing who gets its content.'|trans({}, 'quire-admin') }} <a href="{{ path('quire_admin_user_delete', {id: account}) }}">{{ 'Delete the account'|trans({}, 'quire-admin') }}</a></p>
+            {% endif %}
+            <form method="post" action="{{ path('quire_admin_personal_data_act', {id: request.id, action: 'close'}) }}" class="settings-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_personal_data') }}">
+                <div class="q-field">
+                    <label for="close-note">{{ 'What was done'|trans({}, 'quire-admin') }}</label>
+                    <textarea id="close-note" name="note" rows="2" maxlength="1000" required></textarea>
+                </div>
+                <button type="submit" class="q-btn">{{ 'Close the request'|trans({}, 'quire-admin') }}</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

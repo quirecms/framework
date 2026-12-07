@@ -1,0 +1,12 @@
+{#
+    The head of the personal data pages. Variables: title; the "actions" block, when embedded.
+#}
+<header class="q-page-head">
+    <div>
+        <p class="q-page-head__eyebrow">{{ 'section.users'|trans({}, 'quire-admin') }}</p>
+        <h1>{{ title }}</h1>
+    </div>
+    <div class="q-page-head__actions">
+        {% block actions %}{% endblock %}
+    </div>
+</header>

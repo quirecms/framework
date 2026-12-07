@@ -277,7 +277,7 @@ final readonly class PersonalDataRequests
             throw new \InvalidArgumentException('Only a request that waits for an admin can be closed.');
         }
 
-        $this->connection->executeStatement('UPDATE quire.personal_data_request SET verification_note = concat_ws(?, verification_note, ?) WHERE id = ?', ["\n", $note, $id]);
+        $this->connection->executeStatement('UPDATE quire.personal_data_request SET verification_note = concat_ws(chr(10), verification_note, ?::text) WHERE id = ?', [$note, $id]);
         $this->end($id, self::CLOSED);
         $this->audit->record('personal_data.request_closed', 'personal_data_request', $id, null, [], actorId: $actorId);
     }

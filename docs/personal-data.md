@@ -4,6 +4,20 @@ People may ask a site what it keeps on them, and ask for it to be deleted. Quire
 
 Data is found by **email address**. Addresses match whatever their case: `Ada@Example.org` and `ada@example.org` are the same person.
 
+## In the admin
+
+**People → Personal data requests** answers requests. Admins have this right only when it's granted to them: **People → Roles → Admin**, "Answer requests for a person's data".
+
+1. **New request**: whether they ask for a copy or for erasure, their email address, and how it's checked that it's them:
+   - **Email them a link to confirm** (recommended): the request runs once they open the link and confirm, within 7 days. The same email goes out whether or not the site knows the address, so a request reveals nothing to whoever made it.
+   - **I checked it another way**, e.g. in person: say how in the note, which stays with the request. It runs at once.
+2. **A copy** is zipped and mailed to them as a link that works 3 times within 72 hours. You can download it from the request too.
+3. **Erasing** mails them what each part erased and kept, and why. An account waits for you: delete it under People, choosing who gets its content, then close the request with a note of what you did.
+
+Starting an erasure and downloading a copy ask you to confirm it's you again. A request that failed can be run again, from where it stopped.
+
+Every night, requests nobody confirmed expire, copies past their 72 hours are deleted, and failed requests expire after 30 days. Ended requests are deleted after two years.
+
 ## On the command line
 
 The operator vouches for the person's identity, so nothing is mailed to them.

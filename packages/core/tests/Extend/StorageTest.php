@@ -102,10 +102,7 @@ final class StorageTest extends ExtenderTestCase
      */
     private function disks(array $configured, array $declared = []): array
     {
-        /** @var array<string, array<string, mixed>> $disks */
-        $disks = $this->built($configured, $declared)->getParameter(StorageDisks::PARAMETER);
-
-        return $disks;
+        return $this->diskMap($this->built($configured, $declared)->getParameter(StorageDisks::PARAMETER));
     }
 
     /**
@@ -136,8 +133,7 @@ final class StorageTest extends ExtenderTestCase
     private function disksAndDormant(array $configured, array $declared = []): array
     {
         $builder = $this->built($configured, $declared);
-        /** @var array<string, array<string, mixed>> $disks */
-        $disks = $builder->getParameter(StorageDisks::PARAMETER);
+        $disks = $this->diskMap($builder->getParameter(StorageDisks::PARAMETER));
         /** @var array<string, array<string, mixed>> $dormant */
         $dormant = $builder->getParameter(StorageDisks::DORMANT_PARAMETER);
 
@@ -159,5 +155,19 @@ final class StorageTest extends ExtenderTestCase
         }
 
         self::fail('The configuration was accepted: '.json_encode($configured));
+    }
+
+    /**
+     * The disks parameter, whatever disks the site that PHPStan reads declares.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function diskMap(mixed $value): array
+    {
+        \assert(\is_array($value));
+        /** @var array<string, array<string, mixed>> $disks */
+        $disks = $value;
+
+        return $disks;
     }
 }
