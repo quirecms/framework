@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Tests\Extension;
 
 use PHPUnit\Framework\TestCase;
+use Quire\Extend\ExtenderContext;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Exception\DependencyException;
@@ -74,6 +75,23 @@ final class ExtensionManagerTest extends TestCase
             self::assertSame(['quire-comments', 'quire-reviews'], $state->enabledIds(), 'Nothing changed.');
             self::assertSame([], $this->events);
         }
+    }
+
+    public function testAnExtensionWhoseFieldTypeTheSiteUsesStaysEnabled(): void
+    {
+        $state = new InMemoryExtensionStateStore(['quire-comments', 'quire-reviews']);
+        $uses = [['owner' => 'quire-comments', 'by' => ExtenderContext::SITE, 'type' => 'quire-comments.thread', 'contentType' => 'post', 'field' => 'discussion']];
+        $manager = new ExtensionManager(new InstalledExtensions($this->composer->installedJsonPath()), $state, new EventDispatcher(), fieldTypeUses: $uses);
+
+        try {
+            $manager->disable(['quire-comments', 'quire-reviews']);
+            self::fail('An extension whose type the site uses was disabled.');
+        } catch (DependencyException $e) {
+            self::assertSame('"quire-comments" can\'t be disabled because the site\'s content type "post" has a field "discussion" of its type "quire-comments.thread". Remove the field first.', $e->getMessage());
+            self::assertSame(['quire-comments', 'quire-reviews'], $state->enabledIds(), 'Nothing changed.');
+        }
+
+        self::assertSame(['quire-reviews'], $manager->disable(['quire-reviews']), 'Others still can be.');
     }
 
     public function testDisablingAnUninstalledExtensionCleansUpItsState(): void

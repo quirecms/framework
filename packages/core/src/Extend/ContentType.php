@@ -34,6 +34,9 @@ use Quire\Content\Type\ContentTypeRegistry;
  */
 final class ContentType implements ExtenderInterface
 {
+    /** @internal Parameter: list<{owner, by, type, contentType, field}>, fields of another extension's type */
+    public const string FIELD_TYPE_USES_PARAMETER = 'quire.content.field_type_uses';
+
     private const string ID_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/';
 
     private const string CAPABILITY_PATTERN = '/^[a-z][a-z0-9_]*$/';
@@ -382,6 +385,16 @@ final class ContentType implements ExtenderInterface
         $type = $d['type'] instanceof FieldType ? $d['type']->value : $d['type'];
         $types = $this->fieldTypes($context);
         $class = $types[$type] ?? throw $context->error($where, \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', array_keys($types))));
+        $typeOwner = $this->fieldTypeOwner($context, $type);
+
+        // A field of another extension's type depends on that extension: the type must be there whenever the field is.
+        if (null !== $typeOwner && $typeOwner !== $context->id) {
+            if (!\in_array($context->id, [ExtenderContext::SITE, ExtenderContext::CORE], true) && !\in_array($typeOwner, $context->requires, true)) {
+                throw $context->error($where, \sprintf('The type "%s" is the extension "%s"\'s: add "%2$s" to the extension\'s requirements ("extra.quire.requires" in its composer.json).', $type, $typeOwner));
+            }
+
+            $context->appendToParameter(self::FIELD_TYPE_USES_PARAMETER, ['owner' => $typeOwner, 'by' => $context->id, 'type' => $type, 'contentType' => $this->id, 'field' => $d['name']]);
+        }
         $accepted = FieldTypeInstances::get($class)->options();
         $accepting = fn (string $option): string => $this->quotedList(array_keys(array_filter($types, static fn (string $c): bool => \in_array($option, FieldTypeInstances::get($c)->options(), true))));
         $unknownOptions = array_diff(array_keys($d['options']), $accepted, ['choices', 'min', 'max', 'maxLength']);
@@ -489,6 +502,23 @@ final class ContentType implements ExtenderInterface
         }
 
         return $types;
+    }
+
+    /**
+     * The extension that declared a type, or null for core's.
+     */
+    private function fieldTypeOwner(ExtenderContext $context, string $type): ?string
+    {
+        /** @var list<array{name: string, class: string, owner: string}> $registered */
+        $registered = $context->container()->getParameterBag()->all()[FieldTypes::PARAMETER] ?? [];
+
+        foreach ($registered as $declared) {
+            if ($declared['name'] === $type) {
+                return $declared['owner'];
+            }
+        }
+
+        return null;
     }
 
     /**

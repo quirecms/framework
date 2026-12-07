@@ -9,6 +9,7 @@ use Quire\Extend\Actions;
 use Quire\Extend\Assets;
 use Quire\Extend\Auth;
 use Quire\Extend\ContentChecks;
+use Quire\Extend\ContentType;
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\ExtenderException;
 use Quire\Extend\ExtenderInterface;
@@ -90,6 +91,7 @@ final readonly class ExtensionBooter
         $container->setParameter(Actions::PARAMETER, []);
         $container->setParameter(Head::PARAMETER, []);
         $container->setParameter(PublicUrls::PARAMETER, []);
+        $container->setParameter(ContentType::FIELD_TYPE_USES_PARAMETER, []);
 
         if (null !== $coreExtendFile) {
             $container->addResource(new FileResource($coreExtendFile));
@@ -102,7 +104,7 @@ final readonly class ExtensionBooter
 
             if (is_file($file)) {
                 $container->addResource(new FileResource($file));
-                $this->run(new ExtenderContext($manifest->id, $manifest->path, $container, $bootOrder), $file);
+                $this->run(new ExtenderContext($manifest->id, $manifest->path, $container, $bootOrder, requires: $manifest->requires), $file);
             } else {
                 $container->addResource(new FileExistenceResource($file));
             }
@@ -132,7 +134,7 @@ final readonly class ExtensionBooter
 
             if (is_file($file)) {
                 $container->addResource(new FileResource($file));
-                $this->run(new ExtenderContext($theme->id, $theme->path, $container, $bootOrder, theme: true), $file);
+                $this->run(new ExtenderContext($theme->id, $theme->path, $container, $bootOrder, theme: true, requires: $theme->requires), $file);
             }
         }
 

@@ -9,6 +9,8 @@ use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldStorage;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extend\ContentType;
+use Quire\Extend\ExtenderContext;
+use Quire\Extend\ExtenderException;
 use Quire\Extend\FieldTypes;
 
 final class FieldTypesTest extends ExtenderTestCase
@@ -45,6 +47,28 @@ final class FieldTypesTest extends ExtenderTestCase
 
         $this->apply(new FieldTypes()->type('acme-reviews.stars', StarsField::class));
         $this->assertExtenderFails(new FieldTypes()->type('acme-reviews.stars', StarsField::class), 'The type is already declared by "acme-reviews".');
+    }
+
+    public function testAFieldOfAnotherExtensionsTypeRequiresThatExtension(): void
+    {
+        $this->apply(new FieldTypes()->type('acme-reviews.stars', StarsField::class));
+        $field = new ContentType('product')->field('rating', 'acme-reviews.stars');
+
+        try {
+            $field->extend(new ExtenderContext('acme-shop', __DIR__, $this->container, ['acme-reviews', 'acme-shop']));
+            self::fail('A field of a type its extension doesn\'t require was accepted.');
+        } catch (ExtenderException $e) {
+            self::assertStringContainsString('The type "acme-reviews.stars" is the extension "acme-reviews"\'s: add "acme-reviews" to the extension\'s requirements', $e->getMessage());
+        }
+
+        $field->extend(new ExtenderContext('acme-shop', __DIR__, $this->container, ['acme-reviews', 'acme-shop'], requires: ['acme-reviews']));
+        new ContentType('page')->field('stars', 'acme-reviews.stars')->extend(new ExtenderContext(ExtenderContext::SITE, __DIR__, $this->container, ['acme-reviews']));
+        $this->apply(new ContentType('review')->field('stars', 'acme-reviews.stars'));
+
+        self::assertSame([
+            ['owner' => 'acme-reviews', 'by' => 'acme-shop', 'type' => 'acme-reviews.stars', 'contentType' => 'product', 'field' => 'rating'],
+            ['owner' => 'acme-reviews', 'by' => ExtenderContext::SITE, 'type' => 'acme-reviews.stars', 'contentType' => 'page', 'field' => 'stars'],
+        ], $this->container->getParameter(ContentType::FIELD_TYPE_USES_PARAMETER), 'Recorded, except the extension\'s own fields.');
     }
 
     public function testFieldsOfTheTypeAreChecked(): void
