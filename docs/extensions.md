@@ -96,6 +96,8 @@ With `pinned: true`, the enable and disable commands refuse to make changes. To 
 
 While the site is pinned, every time its migrations run (`quire:migrations:migrate`, on each start of its container and at installation) Quire records the pinned extensions and theme in the database. Nothing uses that record while it stays pinned.
 
+A pinned application is built without the database, so without content types made in the admin. While a pinned site has some, its `schema` check in `/_quire/health` and `quire:about` fails: stop pinning, or move them into the site's code.
+
 ### Stop pinning
 
 To manage the extensions and the theme in the admin again, remove `pinned`, `enabled` and `theme` from the configuration and deploy. The site keeps what it ran pinned: the first time its migrations run unpinned, Quire enables the extensions it recorded (with those they require), disables any others, makes the recorded theme the site's theme, and rebuilds the site. It does this the way the admin would, so the changes are checked and in the audit log, and it does it once: from then on, the database decides.
@@ -1241,6 +1243,6 @@ Extensions are compiled into the application, so it must be rebuilt after the en
 
 You can run the same refresh by hand with `bin/console quire:app:refresh`. Its output from automatic runs is logged to `var/log/quire-refresh.log`.
 
-`/_quire/health` reports a failing `extensions` check while the running application doesn't match the enabled extensions.
+`/_quire/health` reports a failing `extensions` check while the running application doesn't match the enabled extensions. `quire:about` warns about a content type made in the admin that the build left out, e.g. because an extension it needs was disabled.
 
 When extensions are pinned in configuration, nothing changes at runtime, so none of this applies.

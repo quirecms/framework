@@ -7,15 +7,25 @@ namespace App\Tests\Integration;
 use Doctrine\DBAL\Connection;
 use Quire\Audit\AuditLog;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Database\MigrationsFactory;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\Boot\OfflineBoot;
+use Quire\Extension\ExtensionManager;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Extension\State\PinnedState;
+use Quire\Health\Check\SchemaCheck;
+use Quire\Routing\ShadowedRoutes;
+use Quire\Runtime\SiteReport;
 use Quire\Schema\Internal\AdminLayer;
 use Quire\Schema\Internal\SchemaChangeRefusedException;
 use Quire\Schema\Internal\SchemaRevisions;
+use Quire\Settings\Settings;
+use Quire\Storage\Internal\InstalledDisks;
+use Quire\Theme\Themes;
+use Quire\User\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\NativeClock;
 
@@ -78,6 +88,40 @@ final class AdminSchemaTest extends KernelTestCase
         $types = $this->types($container->getParameterBag()->all());
         self::assertSame('core', $types['page']['owner'] ?? null, 'Code keeps the name.');
         self::assertArrayHasKey('event', $types);
+    }
+
+    public function testAPinnedSiteWithTypesMadeInTheAdminIsNotHealthy(): void
+    {
+        self::assertTrue(new SchemaCheck($this->connection, true)->check()->healthy, 'Nothing made in the admin.');
+
+        $this->revisions()->apply([self::event()], null, null, null, static fn (): null => null);
+
+        $status = new SchemaCheck($this->connection, true)->check();
+        self::assertFalse($status->healthy);
+        self::assertSame('The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built. Stop pinning, or move it into the site\'s code.', $status->message);
+        self::assertTrue(new SchemaCheck($this->connection, false)->check()->healthy, 'Built with them when not pinned.');
+    }
+
+    public function testTypesLeftOutOfTheBuildAreReportedAsWarnings(): void
+    {
+        $container = self::getContainer();
+        $report = new SiteReport(
+            $container->get(InstalledExtensions::class),
+            $container->get(ExtensionManager::class),
+            $container->get(Themes::class),
+            $container->get(Settings::class),
+            $container->get(UserRepository::class),
+            $container->get(MigrationsFactory::SERVICE),
+            [],
+            'test',
+            'https://example.org',
+            $container->get(InstalledDisks::class),
+            $container->get(PinnedState::class),
+            $container->get(ShadowedRoutes::class),
+            schemaProblems: ['"event" is left out: the field type "quire-media.file" isn\'t registered'],
+        );
+
+        self::assertSame(['A content type made in the admin isn\'t built, so its items can\'t be shown or edited ("event" is left out: the field type "quire-media.file" isn\'t registered). Enable what it needs again, or change it in the admin.'], $report->report()['warnings']);
     }
 
     public function testApplyingBuildsWithTheNewHeadAndRecordsIt(): void

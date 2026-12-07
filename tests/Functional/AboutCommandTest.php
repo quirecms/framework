@@ -61,7 +61,7 @@ final class AboutCommandTest extends KernelTestCase
         self::assertGreaterThan(0, $report['migrations']['executed']);
         self::assertSame(['executed' => 0, 'pending' => 0], $report['migrations']['site'], 'The app has none of its own.');
         self::assertSame('ok', $report['health']['status']);
-        self::assertSame(['cache', 'database', 'extensions'], array_keys($report['health']['checks']));
+        self::assertSame(['cache', 'database', 'extensions', 'schema'], array_keys($report['health']['checks']));
         self::assertSame([], $report['warnings']);
         self::assertNotNull($report['site']['title']);
         self::assertFalse($report['site']['installed'], 'No admin yet.');

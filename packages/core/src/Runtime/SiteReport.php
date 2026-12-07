@@ -13,6 +13,7 @@ use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\PinnedState;
 use Quire\Health\HealthCheckInterface;
 use Quire\Routing\ShadowedRoutes;
+use Quire\Schema\Internal\AdminLayer;
 use Quire\Settings\Settings;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Theme\Themes;
@@ -77,6 +78,9 @@ final readonly class SiteReport
         // The site's own (doctrine:migrations:migrate), when the app has DoctrineMigrationsBundle
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
         private ?DependencyFactory $siteMigrations = null,
+        /** @var list<string> Content types made in the admin that the build left out, and why */
+        #[Autowire(param: AdminLayer::PROBLEMS_PARAMETER)]
+        private array $schemaProblems = [],
     ) {
     }
 
@@ -207,6 +211,10 @@ final readonly class SiteReport
             }
         } catch (\Throwable $e) {
             $warnings[] = \sprintf('Whether the site lost what it ran pinned couldn\'t be checked (%s).', $e::class);
+        }
+
+        foreach ($this->schemaProblems as $problem) {
+            $warnings[] = \sprintf('A content type made in the admin isn\'t built, so its items can\'t be shown or edited (%s). Enable what it needs again, or change it in the admin.', $problem);
         }
 
         if ('' === $this->siteUri) {
