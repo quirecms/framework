@@ -69,6 +69,11 @@ jobs:
       - name: List the repositories
         id: repositories
         run: echo "names=$(jq -r 'map(.repository | split("/")[1]) | join(",")' .github/split.json)" >> "$GITHUB_OUTPUT"
+      # One token for all of them: a missing repository would fail it for every package, so it's named first.
+      - name: The repositories exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/split-repositories.sh
       # A GitHub App of the organisation, installed on those repositories, with permission to write
       # their contents and workflows. Its token lasts an hour and can't write anywhere else.
       - name: Get a token for the repositories
