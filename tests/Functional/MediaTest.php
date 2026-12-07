@@ -8,6 +8,7 @@ use Quire\Content\Check\CheckResult;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
+use Quire\Content\Event\ContentUpdated;
 use Quire\Media\FileField;
 use Quire\Media\Internal\Takedown;
 use Quire\Media\Internal\Twig\MediaRuntime;
@@ -17,6 +18,7 @@ use Quire\Storage\StoredObject;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
 use Symfony\Component\DomCrawler\Field\FileFormField;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DomCrawler\Form;
 
 /**
@@ -209,7 +211,14 @@ final class MediaTest extends ExtensionTestCase
         self::assertIsArray($cover);
         $object = $this->object($cover);
 
+        $heard = [];
+        $this->service(EventDispatcherInterface::class)->addListener(ContentUpdated::class, static function (ContentUpdated $event) use (&$heard): void {
+            $heard[] = [$event->content->id, $event->content->version - $event->before->version, \array_key_exists('cover', $event->content->fields)];
+        });
+
         $uses = $this->service(Takedown::class)->remove($object->id, 'consent withdrawn');
+
+        self::assertSame([[$item->id, 1, false]], $heard, 'Caches of lists hear of it; open editor forms get a conflict.');
 
         self::assertSame([$item->id], $uses['items']);
         self::assertGreaterThan(0, $uses['revisions']);

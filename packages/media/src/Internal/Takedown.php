@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Quire\Media\Internal;
 
 use Doctrine\DBAL\Connection;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Quire\Audit\AuditLog;
+use Quire\Content\Content;
+use Quire\Content\ContentRepository;
+use Quire\Content\Event\ContentUpdated;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Storage\StoredObject;
@@ -26,6 +30,8 @@ final readonly class Takedown
         private ObjectStore $objects,
         private StorageDisks $disks,
         private AuditLog $audit,
+        private ContentRepository $content,
+        private EventDispatcherInterface $dispatcher,
     ) {
     }
 
@@ -66,6 +72,10 @@ final readonly class Takedown
             throw new \InvalidArgumentException(\sprintf('No stored file has the ID "%s".', $objectId));
         }
 
+        /** @var list<string> $changed Items whose own fields use it */
+        $changed = $this->connection->fetchFirstColumn('SELECT DISTINCT content_id FROM quire.content_object WHERE object_id = ? AND content_id IS NOT NULL', [$object->id]);
+        $before = array_filter(array_map($this->content->find(...), $changed));
+
         $uses = $this->connection->transactional(function () use ($object, $reason): array {
             $uses = $this->uses($object->id);
             /** @var list<array{content_id: ?string, revision_id: ?string, pending_revision_id: ?string, field: string}> $rows */
@@ -78,7 +88,8 @@ final readonly class Takedown
                     null !== $row['revision_id'] => ['quire.content_revision', $row['revision_id']],
                     default => ['quire.content_pending_revision', (string) $row['pending_revision_id']],
                 };
-                $this->connection->executeStatement(\sprintf('UPDATE %s SET fields = fields - CAST(? AS text) WHERE id = ?', $table), [$row['field'], $id]);
+                // An item's version moves on, so an editor's form opened before gets a conflict instead of saving the file back.
+                $this->connection->executeStatement(\sprintf('UPDATE %s SET fields = fields - CAST(? AS text)%s WHERE id = ?', $table, 'quire.content' === $table ? ', version = version + 1' : ''), [$row['field'], $id]);
             }
 
             $this->connection->executeStatement('DELETE FROM quire.content_object WHERE object_id = ?', [$object->id]);
@@ -97,6 +108,15 @@ final readonly class Takedown
 
         // After the commit: a file whose row is gone is only garbage, which the collector would delete anyway.
         $this->disks->get($object->disk)->files->delete($object->key);
+
+        // What lists or caches items (the sitemap, the latest items) hears of the change, as from any save.
+        foreach ($before as $item) {
+            $after = $this->content->find($item->id);
+
+            if ($after instanceof Content) {
+                $this->dispatcher->dispatch(new ContentUpdated($item, $after));
+            }
+        }
 
         return $uses;
     }
