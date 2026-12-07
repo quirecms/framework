@@ -7,6 +7,7 @@ namespace Quire;
 use Composer\Autoload\ClassLoader;
 use League\CommonMark\Extension\ExtensionInterface as CommonMarkExtensionInterface;
 use Quire\Action\ActionInterface;
+use Quire\Clock\Internal\CookieClockPass;
 use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\ContentRenderer;
@@ -96,6 +97,7 @@ final class QuireBundle extends AbstractBundle
         $container->addCompilerPass(new SlotsPass());
         $container->addCompilerPass(new AssetsPass());
         $container->addCompilerPass(new PermissionsPass());
+        $container->addCompilerPass(new CookieClockPass());
         $container->addCompilerPass(new RelationFieldsPass());
         $container->addCompilerPass(new MailTransportsPass());
         $container->addCompilerPass(new SetupStepsPass());
