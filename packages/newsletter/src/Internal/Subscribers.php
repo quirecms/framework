@@ -35,6 +35,8 @@ final readonly class Subscribers
 
     /**
      * Makes the address pending (new, or unsubscribed before), or refreshes what a pending one agreed to.
+     * An earlier unsubscribe stays on record until the address is confirmed again: typing an address
+     * doesn't erase its owner's opt-out.
      * Each write is its own transaction (a savepoint inside the caller's), so a failure leaves the caller's
      * own work usable.
      *
@@ -48,7 +50,7 @@ final readonly class Subscribers
                 <<<'SQL'
                     INSERT INTO quire.newsletter_subscriber (email, status, source, wording, created_at)
                     VALUES (?, 'pending', ?, ?, ?)
-                    ON CONFLICT (email) DO UPDATE SET status = 'pending', source = EXCLUDED.source, wording = EXCLUDED.wording, unsubscribed_at = NULL
+                    ON CONFLICT (email) DO UPDATE SET status = 'pending', source = EXCLUDED.source, wording = EXCLUDED.wording
                         WHERE quire.newsletter_subscriber.status <> 'subscribed'
                     RETURNING id
                     SQL,
@@ -94,8 +96,8 @@ final readonly class Subscribers
                 return null;
             }
 
-            $selector = $this->random(16);
-            $verifier = $this->random(32);
+            $selector = Tokens::random(16);
+            $verifier = Tokens::random(32);
             $this->connection->executeStatement(
                 'INSERT INTO quire.newsletter_confirmation (subscriber_id, selector, verifier_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
                 [$subscriberId, $selector, hash('sha256', $verifier, true), $now->format(Instant::SQL), $now->modify(\sprintf('+%d days', self::CONFIRM_DAYS))->format(Instant::SQL)],
@@ -114,7 +116,7 @@ final readonly class Subscribers
      */
     public function find(string $token): ?array
     {
-        [$selector, $verifier] = $this->parse($token) ?? [null, null];
+        [$selector, $verifier] = Tokens::parse($token) ?? [null, null];
 
         if (null === $selector || null === $verifier) {
             return null;
@@ -122,7 +124,7 @@ final readonly class Subscribers
 
         $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.', c.verifier_hash, c.expires_at AS link_expires_at FROM quire.newsletter_confirmation c JOIN quire.newsletter_subscriber s ON s.id = c.subscriber_id WHERE c.selector = ?', [$selector]);
 
-        if (false === $row || !hash_equals($this->bytes($row['verifier_hash']), hash('sha256', $verifier, true))) {
+        if (false === $row || !hash_equals(Tokens::bytes($row['verifier_hash']), hash('sha256', $verifier, true))) {
             return null;
         }
 
@@ -139,7 +141,7 @@ final readonly class Subscribers
      */
     public function confirm(string $token): bool
     {
-        [$selector, $verifier] = $this->parse($token) ?? [null, null];
+        [$selector, $verifier] = Tokens::parse($token) ?? [null, null];
 
         if (null === $selector || null === $verifier) {
             return false;
@@ -149,7 +151,7 @@ final readonly class Subscribers
 
         return 1 === (int) $this->connection->executeStatement(
             <<<'SQL'
-                UPDATE quire.newsletter_subscriber s SET status = 'subscribed', confirmed_at = ?
+                UPDATE quire.newsletter_subscriber s SET status = 'subscribed', confirmed_at = ?, unsubscribed_at = NULL
                 FROM quire.newsletter_confirmation c
                 WHERE c.subscriber_id = s.id AND c.selector = ? AND c.verifier_hash = ? AND c.expires_at > ? AND s.status = 'pending'
                 SQL,
@@ -159,24 +161,21 @@ final readonly class Subscribers
     }
 
     /**
-     * @return array{string, string}|null Selector and verifier
+     * Takes the address off the list, from an unsubscribe link: idempotent.
      */
-    private function parse(string $token): ?array
+    public function unsubscribe(string $id): void
     {
-        return 1 === preg_match('/^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/D', $token, $parts) ? [$parts[1], $parts[2]] : null;
+        $this->connection->executeStatement("UPDATE quire.newsletter_subscriber SET status = 'unsubscribed', unsubscribed_at = ? WHERE id = ? AND status = 'subscribed'", [$this->clock->now()->format(Instant::SQL), $id]);
     }
 
     /**
-     * @param int<1, max> $bytes
+     * Puts an address that unsubscribed back on the list, from its unsubscribe link, which proves the
+     * address is theirs.
      */
-    private function random(int $bytes): string
+    public function resubscribe(string $id): void
     {
-        return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '=');
-    }
-
-    private function bytes(mixed $value): string
-    {
-        return \is_resource($value) ? (string) stream_get_contents($value) : (\is_string($value) ? $value : '');
+        $now = $this->clock->now()->format(Instant::SQL);
+        $this->connection->executeStatement("UPDATE quire.newsletter_subscriber SET status = 'subscribed', source = 'resubscribe', confirmed_at = ?, unsubscribed_at = NULL WHERE id = ? AND status = 'unsubscribed'", [$now, $id]);
     }
 
     /**

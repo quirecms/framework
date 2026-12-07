@@ -30,7 +30,7 @@ final readonly class Mailer
     public function send(Mail $mail): void
     {
         if (null === $mail->unsubscribe ? !$this->transports->configured() : !$this->transports->bulkConfigured()) {
-            throw new MailNotConfiguredException();
+            throw new MailNotConfiguredException(null !== $mail->unsubscribe);
         }
 
         $this->postman->send($mail);

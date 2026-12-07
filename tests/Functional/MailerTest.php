@@ -263,7 +263,8 @@ final class MailerTest extends ExtensionTestCase
             try {
                 $mailer($bulk)->send($this->hello()->bulk($url));
                 self::fail('Sent without a bulk transport.');
-            } catch (MailNotConfiguredException) {
+            } catch (MailNotConfiguredException $e) {
+                self::assertStringContainsString('MAILER_BULK_DSN', $e->getMessage());
             }
         }
         self::assertEmailCount(0, message: 'Never through the transactional transport.');

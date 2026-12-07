@@ -47,7 +47,10 @@ final readonly class NewsletterData implements PersonalDataExporterInterface, Pe
             return new ExportPage([]);
         }
 
-        return new ExportPage([new ExportGroup('Newsletter subscription', [[
+        $issues = $this->connection->fetchAllAssociative('SELECT i.subject, d.sent_at FROM quire.newsletter_delivery d JOIN quire.newsletter_issue i ON i.id = d.issue_id WHERE d.subscriber_id = ? AND d.sent_at IS NOT NULL ORDER BY d.sent_at', [$subscriber['id']]);
+        $sent = array_map(static fn (array $row): array => ['Issue' => \is_string($row['subject']) ? $row['subject'] : '', 'Sent' => \is_string($row['sent_at']) ? $row['sent_at'] : ''], $issues);
+
+        return new ExportPage([...[new ExportGroup('Newsletter subscription', [[
             'Email' => $subscriber['email'],
             'Status' => $subscriber['status'],
             'Signed up' => $subscriber['created_at'],
@@ -56,12 +59,12 @@ final readonly class NewsletterData implements PersonalDataExporterInterface, Pe
             'Last confirm link' => $subscriber['last_link_at'] ?? '',
             'Confirmed' => $subscriber['confirmed_at'] ?? '',
             'Unsubscribed' => $subscriber['unsubscribed_at'] ?? '',
-        ]])]);
+        ]])], ...[] === $sent ? [] : [new ExportGroup('Newsletter issues sent', $sent)]]);
     }
 
     public function erase(EmailAddress $email, int $page): ErasePage
     {
-        // Its confirm links go with it (cascade)
+        // Its confirm links, deliveries and unsubscribe links go with it (cascade)
         $removed = (int) $this->connection->executeStatement('DELETE FROM quire.newsletter_subscriber WHERE email = ?', [$email->value]);
         $this->limits->forget($email->value);
 

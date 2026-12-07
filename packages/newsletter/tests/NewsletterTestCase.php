@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Newsletter\Tests;
 
 use Psr\Cache\CacheItemPoolInterface;
+use Quire\Http\SiteAddress;
 use Quire\Mail\Internal\Transports;
 use Quire\Newsletter\Internal\SignupForm;
 use Quire\Testing\ExtensionTestCase;
@@ -12,7 +13,9 @@ use Quire\Testing\TestInstallation;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Routing\RouterInterface;
 
 abstract class NewsletterTestCase extends ExtensionTestCase
 {
@@ -43,7 +46,18 @@ abstract class NewsletterTestCase extends ExtensionTestCase
         $clock = self::mockTime(new \DateTimeImmutable('2026-12-10 10:00:00+00:00'));
         \assert($clock instanceof MockClock);
         $this->clock = $clock;
-        self::getContainer()->set(Transports::class, new Transports(['smtp://smtp.example.test:587']));
+        // A real site's address is https: bulk email's unsubscribe links must be
+        $container = self::getContainer();
+        $container->set(SiteAddress::class, new SiteAddress($container->get(RouterInterface::class), $container->get(RequestStack::class), 'https://localhost'));
+        self::getContainer()->set(Transports::class, new Transports(['smtp://smtp.example.test:587'], $this->bulkTransport()));
+    }
+
+    /**
+     * The bulk transport the site has, if any.
+     */
+    protected function bulkTransport(): ?string
+    {
+        return null;
     }
 
     /**
@@ -137,5 +151,26 @@ abstract class NewsletterTestCase extends ExtensionTestCase
         $key = hash_hmac('sha256', 'quire-newsletter|'.$email, self::getContainer()->getParameter('kernel.secret'));
         // The rate limiter keeps a state under the SHA-1 of its ID and key
         $this->service(CacheItemPoolInterface::class)->deleteItem(sha1('quire_newsletter_resend-'.$key));
+    }
+
+    /**
+     * An address on the list, as if it had confirmed.
+     */
+    protected function subscribed(string $email, string $confirmed = '2026-12-01 10:05:00+00'): string
+    {
+        $id = $this->connection()->fetchOne("INSERT INTO quire.newsletter_subscriber (email, status, source, wording, created_at, confirmed_at) VALUES (?, 'subscribed', 'footer', 'x', '2026-12-01 10:00:00+00', ?) RETURNING id", [$email, $confirmed]);
+        \assert(\is_string($id));
+
+        return $id;
+    }
+
+    /**
+     * The path of a mail's unsubscribe link, from the header mail clients use.
+     */
+    protected function unsubscribeLink(Email $mail): string
+    {
+        \assert(1 === preg_match('~^<https://[^/>]+(/newsletter/unsubscribe/[A-Za-z0-9_.-]+)>$~', (string) $mail->getHeaders()->get('List-Unsubscribe')?->getBodyAsString(), $match));
+
+        return $match[1];
     }
 }
