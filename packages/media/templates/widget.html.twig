@@ -24,11 +24,11 @@
         {% if 'image' in kinds %}{{ 'Location and camera details are removed from photos.'|trans({}, 'quire-media') }}{% endif -%}
     </p>
     {% if 'image' in kinds and (not value or value.width is defined) %}
-        <div class="q-field">
+        <div class="media-field__alt">
             <label for="{{ control.id }}-alt">{{ 'Alt text'|trans({}, 'quire-media') }}</label>
             <input type="text" id="{{ control.id }}-alt" name="{{ control.name }}[alt]" value="{{ value.alt ?? '' }}" maxlength="1000" aria-describedby="{{ control.id }}-alt-help">
             <p class="q-help" id="{{ control.id }}-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, 'quire-media') }}</p>
-            <label class="q-check"><input type="checkbox" name="{{ control.name }}[decorative]" value="1"{{ value and value.alt is defined and value.alt is same as('') ? ' checked' }}> {{ 'Decorative: it adds nothing to the text'|trans({}, 'quire-media') }}</label>
         </div>
+        <label class="q-check"><input type="checkbox" name="{{ control.name }}[decorative]" value="1"{{ value and value.alt is defined and value.alt is same as('') ? ' checked' }}> {{ 'Decorative: it adds nothing to the text'|trans({}, 'quire-media') }}</label>
     {% endif %}
 </div>

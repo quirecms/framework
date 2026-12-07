@@ -1,0 +1,7 @@
+/* The editor's file control (quire/media) */
+.media-field__current { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3); }
+.media-field__thumb { display: block; max-width: min(12rem, 100%); max-height: 9rem; width: auto; height: auto; object-fit: contain; border: 1px solid var(--q-line); border-radius: var(--q-radius-sm); background: var(--q-surface); }
+.media-field__name { margin: 0; overflow-wrap: anywhere; }
+.media-field__alt { display: grid; gap: var(--q-space-1); }
+.media-field__alt > label { font-weight: 600; }
+.media-field input[type="file"] { max-width: 100%; }

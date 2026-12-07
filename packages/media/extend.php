@@ -46,6 +46,9 @@ return [
     new Extend\Views()
         ->namespace('quire_media', __DIR__.'/templates'),
 
+    new Extend\Assets()
+        ->stylesheet('quire-media/admin.css', group: 'admin'),
+
     new Extend\Console()
         ->command(TakedownCommand::class),
 
