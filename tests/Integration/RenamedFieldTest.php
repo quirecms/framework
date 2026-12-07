@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Tests\Support\ContentTypesParameter;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Command\UpdateContent;
 use Quire\Content\ContentRepository;
@@ -24,7 +25,8 @@ final class RenamedFieldTest extends ExtensionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $types = $this->typesWith(self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER), 'page', new FieldDefinition('subtitle', FieldType::String, 'admin', maxLength: 200, sortable: true, formerly: ['strapline']));
+        $types = ContentTypesParameter::with(self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER), 'page', new FieldDefinition('subtitle', FieldType::String, 'admin', maxLength: 200, sortable: true, formerly: ['strapline']));
+        $types = ContentTypesParameter::with($types, 'page', new FieldDefinition('linked', FieldType::Relation, 'admin', options: ['types' => ['post']], formerly: ['related']));
         self::getContainer()->set(ContentTypeRegistry::class, new ContentTypeRegistry($types));
     }
 
@@ -61,6 +63,20 @@ final class RenamedFieldTest extends ExtensionTestCase
         self::assertSame('{"subtitle": "Changed"}', $this->connection()->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$id]));
     }
 
+    public function testALinkRemovedWhileItsFieldIsRenamedStaysRemoved(): void
+    {
+        $writer = $this->service(ContentWriter::class);
+        $target = $writer->create(new CreateContent('post', 'Linked'))->id;
+        $id = $this->stored(['related' => [$target]]);
+        $this->connection()->executeStatement("INSERT INTO quire.content_relation (source_id, field, target_id, position) VALUES (?, 'related', ?, 0)", [$id, $target]);
+        $item = $this->service(ContentRepository::class)->get($id);
+        self::assertSame([$target], $item->fields['linked'] ?? null);
+
+        $writer->update(new UpdateContent($id, $item->version)->field('linked', []));
+
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.content_relation WHERE source_id = ?', [$id]), 'Nothing left to move back under the new name.');
+    }
+
     public function testQueriesFindItUnderEitherName(): void
     {
         $this->stored(['subtitle' => 'b']);
@@ -82,23 +98,5 @@ final class RenamedFieldTest extends ExtensionTestCase
         $this->connection()->executeStatement('UPDATE quire.content SET fields = CAST(? AS jsonb) WHERE id = ?', [json_encode((object) $fields), $id]);
 
         return $id;
-    }
-
-    /**
-     * The content types parameter with a field added, and another taken out (as the admin renames one).
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private function typesWith(mixed $types, string $type, FieldDefinition $field, ?string $instead = null): array
-    {
-        \assert(\is_array($types) && \is_array($types[$type] ?? null) && \is_array($types[$type]['fields'] ?? null));
-        $fields = $types[$type]['fields'];
-        unset($fields[$instead ?? $field->name]);
-        $fields[$field->name] = $field->toArray();
-        $types[$type]['fields'] = $fields;
-        /** @var array<string, array<string, mixed>> $result */
-        $result = $types;
-
-        return $result;
     }
 }

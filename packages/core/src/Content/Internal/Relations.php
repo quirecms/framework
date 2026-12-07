@@ -90,7 +90,8 @@ final readonly class Relations
                 continue;
             }
 
-            $this->connection->executeStatement('DELETE FROM quire.content_relation WHERE source_id = ? AND field = ?', [$sourceId, $name]);
+            // Under each of its names while it's renamed: a link removed now can't come back from an old one
+            $this->connection->executeStatement('DELETE FROM quire.content_relation WHERE source_id = ? AND field = ANY(CAST(? AS text[]))', [$sourceId, $this->array($field->names())]);
             $targets = $this->targets($field, $value);
 
             if ([] !== $targets) {

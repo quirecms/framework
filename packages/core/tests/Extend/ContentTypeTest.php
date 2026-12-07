@@ -10,6 +10,7 @@ use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Content\Type\Exception\UnknownContentTypeException;
 use Quire\Extend\ContentType;
 use Quire\Extend\ExtenderContext;
+use Quire\Extend\ExtenderException;
 use Quire\Schema\SchemaIds;
 
 final class ContentTypeTest extends ExtenderTestCase
@@ -219,6 +220,35 @@ final class ContentTypeTest extends ExtenderTestCase
             new ContentType('event')->field('venue', FieldType::String)->field('place', FieldType::String, id: SchemaIds::field('content-type', 'event', 'venue')),
             'The field "venue" (of "acme-reviews") already has the ID',
         );
+    }
+
+    public function testOnlyTheAdminRenamesFields(): void
+    {
+        $this->assertExtenderFails(new ContentType('event')->field('place', FieldType::String)->formerly('place', ['venue']), 'Only changes made in the admin rename fields');
+
+        new ContentType('event')->field('place', FieldType::String)->formerly('place', ['venue'])->extend(new ExtenderContext(ExtenderContext::ADMIN, __DIR__, $this->container, []));
+
+        self::assertSame(['place', 'venue'], $this->registry()->get('event')->fields['place']->names());
+    }
+
+    public function testFormerNamesAreOtherFieldNamesAndNoOtherFieldsNames(): void
+    {
+        $admin = fn (ContentType $type): null => $type->extend(new ExtenderContext(ExtenderContext::ADMIN, __DIR__, $this->container, []));
+
+        foreach ([
+            'Former names are field names other than its own.' => new ContentType('event')->field('place', FieldType::String)->formerly('place', ['place']),
+            'Former names are field names other than its own' => new ContentType('event')->field('place', FieldType::String)->formerly('place', ['Venue']),
+            'The name "seats" is the field "place"\'s, now or before.' => new ContentType('event')->field('place', FieldType::String)->formerly('place', ['seats'])->field('seats', FieldType::Int),
+        ] as $message => $type) {
+            $this->setUp();
+
+            try {
+                $admin($type);
+                self::fail('Refused: '.$message);
+            } catch (ExtenderException $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
     }
 
     private function registry(): ContentTypeRegistry

@@ -491,6 +491,10 @@ Only the values being saved are checked. Values an item already has stay as they
 
 Quire creates and drops the database indexes of sortable and filterable fields itself: when the container starts and after an extension is enabled. In development, run `bin/console quire:content:sync-indexes` after changing a declaration. Indexes are built without blocking writes.
 
+A field renamed in the admin keeps its ID, and its values move to the new name in the background (the `quire.apply-schema-steps` [job](jobs.md#scheduled-tasks)). Until they have, the field reads its value under the new name, or else under the first of its former names (`$field->names()` lists them all), saves under the new name only, and is filtered and sorted under any of them through `Quire\Content\Field\FieldExpression`, which its index uses too. Once the values have moved, a second revision of the admin's schema drops the former names. Other changes to the schema wait until then, except one that undoes the rename. A field retired in the admin is left out of the build and its values stay, until it's renamed back or its values are removed (purged) the same way. Only the admin renames fields for now; a field renamed in code reads as one removed and another added.
+
+An extension that keeps values of a type's fields outside the item, e.g. one row per field of a form's submission, moves them too by implementing `Quire\Schema\SchemaDataParticipantInterface` (experimental). Quire calls `count()`, then `rename()` or `purge()` in batches until nothing is left, with every name the field's values may be under. A batch can be repeated after an interruption, so it must change only rows still holding an old name, and a row holding both the new name and an old one keeps the new one.
+
 Read the registered types by injecting `Quire\Content\Type\ContentTypeRegistry`:
 
 ```php

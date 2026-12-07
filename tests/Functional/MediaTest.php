@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Tests\Support\ContentTypesParameter;
 use Quire\Content\Check\CheckResult;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Command\CreateContent;
@@ -256,8 +257,8 @@ final class MediaTest extends ExtensionTestCase
     {
         // "notes" renamed to "attachment" in the admin
         $parameter = self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER);
-        $notes = new ContentTypeRegistry($this->typesWith($parameter, 'publication', new FieldDefinition('unused', 'string', 'site')))->get('publication')->fields['notes'];
-        $types = $this->typesWith($parameter, 'publication', new FieldDefinition('attachment', $notes->type, $notes->owner, options: $notes->options, typeClass: $notes->typeClass, formerly: ['notes']), instead: 'notes');
+        $notes = new ContentTypeRegistry(ContentTypesParameter::with($parameter, 'publication', new FieldDefinition('unused', 'string', 'site')))->get('publication')->fields['notes'];
+        $types = ContentTypesParameter::with($parameter, 'publication', new FieldDefinition('attachment', $notes->type, $notes->owner, options: $notes->options, typeClass: $notes->typeClass, formerly: ['notes']), instead: 'notes');
         self::getContainer()->set(ContentTypeRegistry::class, new ContentTypeRegistry($types));
 
         $upload = $this->service(Uploads::class)->store(new UploadedFile($this->copy('doc.pdf', 'doc.pdf'), 'doc.pdf', 'application/pdf', null, true), $notes, $this->createUser('Ada Lovelace')->id);
@@ -456,23 +457,5 @@ final class MediaTest extends ExtensionTestCase
         self::assertInstanceOf(StoredObject::class, $object);
 
         return $object;
-    }
-
-    /**
-     * The content types parameter with a field added, and another taken out (as the admin renames one).
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private function typesWith(mixed $types, string $type, FieldDefinition $field, ?string $instead = null): array
-    {
-        \assert(\is_array($types) && \is_array($types[$type] ?? null) && \is_array($types[$type]['fields'] ?? null));
-        $fields = $types[$type]['fields'];
-        unset($fields[$instead ?? $field->name]);
-        $fields[$field->name] = $field->toArray();
-        $types[$type]['fields'] = $fields;
-        /** @var array<string, array<string, mixed>> $result */
-        $result = $types;
-
-        return $result;
     }
 }

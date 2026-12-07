@@ -37,6 +37,7 @@ Core and extensions declare tasks that run on a schedule:
 | `quire.prune-audit-log` | Daily at 03:45 | Deletes [audit log](audit.md) entries older than `quire.audit.retention_days` days (default 365) |
 | `quire.prune-failed-jobs` | Daily at 03:50 | Deletes jobs that failed after their retries once they're older than `quire.jobs.failed_retention_days` days (default 7, at least 1) |
 | `quire.recheck-content` | Daily at 04:15 | Runs the [content checks](content.md#checks-before-publishing) on every item again and stores what they find, e.g. for links to pages that went away |
+| `quire.apply-schema-steps` | Hourly at :35, and right after a change to the admin's schema and after migrations | Moves the values of fields renamed or purged in the admin, in batches, and finishes the change once they've moved. A run stopped midway, or a backup restored midway, picks up where it was. `bin/console quire:about` warns when a change has been moving data for more than a day. |
 
 Workers dispatch them: every worker checks the schedule every 15 seconds, and each occurrence runs **once**, however many workers and servers there are. That needs no lock and no shared cache: each task has a row in `quire.job_schedule`, and the worker that moves it forward runs the occurrence, in the same transaction. When no worker ran at the time, e.g. during a deployment, the most recent missed occurrence runs when one starts again, and older ones are skipped. A task appearing for the first time, e.g. from a newly enabled extension, starts with its next occurrence.
 

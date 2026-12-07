@@ -27,6 +27,7 @@ use Quire\Theme\Themes;
 use Quire\User\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The schema made in the admin: built after the site's own extend.php as code is, applied as revisions
@@ -64,6 +65,20 @@ final class AdminSchemaTest extends KernelTestCase
         self::assertSame('admin', $types['event']['owner'] ?? null);
         self::assertSame(['venue', 'seats'], $this->fieldNames($types['event']));
         self::assertSame([self::uuid(2), self::uuid(3)], array_column(array_values(\is_array($types['event']['fields'] ?? null) ? $types['event']['fields'] : []), 'id'), 'Its fields keep their documents\' IDs.');
+    }
+
+    public function testARetiredFieldIsLeftOutOfTheBuildAndARenamedOneReadsItsFormerNames(): void
+    {
+        $event = self::event();
+        \assert(\is_array($event['fields']) && \is_array($event['fields'][0]) && \is_array($event['fields'][1]));
+        $event['fields'][0] = [...$event['fields'][0], 'name' => 'place', 'formerly' => ['venue']];
+        $event['fields'][1] = [...$event['fields'][1], 'retired' => true];
+
+        $types = $this->typesBuiltWith([$event]);
+
+        self::assertSame(['place'], $this->fieldNames($types['event']));
+        $fields = \is_array($types['event']['fields'] ?? null) ? $types['event']['fields'] : [];
+        self::assertSame(['venue'], \is_array($fields['place'] ?? null) ? $fields['place']['formerly'] ?? null : null);
     }
 
     public function testFieldsAddedToATypeOfCodeKeepItsOwner(): void
@@ -105,6 +120,21 @@ final class AdminSchemaTest extends KernelTestCase
         self::assertSame(['The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built and its items can\'t be shown or edited. Stop pinning, or move it into the site\'s code.'], $after['errors']);
         self::assertSame('ok', $after['health']['status'], 'Its code\'s pages still serve: no reason to take it out of a load balancer.');
         self::assertSame([], $this->report(pinned: false)->report()['errors'], 'Built with them when not pinned.');
+    }
+
+    public function testAChangeMovingDataForMoreThanADayIsReportedAsAWarning(): void
+    {
+        $steps = '[{"kind": "rename", "document": "event", "field": "'.self::uuid(2).'", "from": ["venue"], "to": "place", "phase": "data", "changed": 0}]';
+        $insert = "INSERT INTO quire.schema_revision (status, documents, steps, created_at, applied_at) VALUES ('applied', '[]', CAST(? AS jsonb), ?, ?)";
+        $hoursAgo = static fn (int $hours): string => new NativeClock()->now()->modify(\sprintf('-%d hours', $hours))->format('Y-m-d H:i:sP');
+        $this->connection->executeStatement($insert, [$steps, $hoursAgo(23), $hoursAgo(23)]);
+        self::assertSame([], $this->report()->report()['warnings'], 'Not yet.');
+
+        $this->connection->executeStatement($insert, [$steps, $hoursAgo(25), $hoursAgo(25)]);
+        self::assertSame(['A change to the schema made in the admin has been moving data for more than a day. Check that background jobs run ("bin/console messenger:consume"), and look for errors in the log: the change finishes on its own once they do.'], $this->report()->report()['warnings']);
+
+        $this->connection->executeStatement("UPDATE quire.schema_revision SET steps = jsonb_set(steps, '{0,phase}', '\"done\"')");
+        self::assertSame([], $this->report()->report()['warnings'], 'Finished.');
     }
 
     public function testTypesLeftOutOfTheBuildAreReportedAsWarnings(): void
@@ -204,6 +234,10 @@ final class AdminSchemaTest extends KernelTestCase
         yield 'too many fields' => [[[...$event, 'fields' => array_map(static fn (int $i): array => self::field(100 + $i, 'f'.$i), range(1, 101))]], 'up to 100 fields'];
         yield 'infinite bound' => [[[...$event, 'fields' => [[...self::field(2, 'n'), 'type' => 'float', 'options' => ['min' => \INF]]]]], '"min" is a number'];
         yield 'existing with a label' => [[[...$event, 'existing' => true]], 'has no "label"'];
+        yield 'own former name' => [[[...$event, 'fields' => [[...self::field(2, 'venue'), 'formerly' => ['venue']]]]], 'former names are up to 5'];
+        yield 'too many former names' => [[[...$event, 'fields' => [[...self::field(2, 'venue'), 'formerly' => ['a', 'b', 'c', 'd', 'e', 'f']]]]], 'former names are up to 5'];
+        yield 'former name not a name' => [[[...$event, 'fields' => [[...self::field(2, 'venue'), 'formerly' => ['Robert\'); DROP TABLE']]]]], 'former names are up to 5'];
+        yield 'retired not a bool' => [[[...$event, 'fields' => [[...self::field(2, 'venue'), 'retired' => 'yes']]]], '"retired" is true or false'];
     }
 
     /**
@@ -268,6 +302,7 @@ final class AdminSchemaTest extends KernelTestCase
             connection: $this->connection,
             pinnedState: $container->get(PinnedState::class),
             shadowedRoutes: $container->get(ShadowedRoutes::class),
+            clock: new NativeClock(),
             pinned: $pinned,
             schemaProblems: $schemaProblems,
         );
@@ -306,7 +341,7 @@ final class AdminSchemaTest extends KernelTestCase
             }
         };
 
-        return new SchemaRevisions($this->connection, new NativeClock(), $this->offline, $extensions, $rebuilder, self::getContainer()->get(AuditLog::class));
+        return new SchemaRevisions($this->connection, new NativeClock(), $this->offline, $extensions, $rebuilder, self::getContainer()->get(AuditLog::class), self::getContainer()->get(MessageBusInterface::class));
     }
 
     /**

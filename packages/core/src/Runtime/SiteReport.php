@@ -7,6 +7,8 @@ namespace Quire\Runtime;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Database\MigrationsFactory;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\ExtensionManager;
@@ -74,6 +76,7 @@ final readonly class SiteReport
         private Connection $connection,
         private PinnedState $pinnedState,
         private ShadowedRoutes $shadowedRoutes,
+        private ClockInterface $clock,
         #[Autowire(param: Themes::PINNED_PARAMETER)]
         private bool $pinned = false,
         /** @var list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}> */
@@ -248,6 +251,14 @@ final readonly class SiteReport
             $warnings[] = \sprintf('A content type made in the admin isn\'t built, so its items can\'t be shown or edited (%s). Enable what it needs again, or change it in the admin.', $problem);
         }
 
+        try {
+            if ($this->schemaStepOpenForADay()) {
+                $warnings[] = 'A change to the schema made in the admin has been moving data for more than a day. Check that background jobs run ("bin/console messenger:consume"), and look for errors in the log: the change finishes on its own once they do.';
+            }
+        } catch (\Throwable $e) {
+            $warnings[] = \sprintf('Whether changes to the schema finished moving their data couldn\'t be checked (%s).', $e::class);
+        }
+
         if ('' === $this->siteUri) {
             $warnings[] = 'The site\'s address isn\'t set (DEFAULT_URI, "framework.router.default_uri"), so canonical URLs name whatever host a visitor used, and a sitemap (quire/seo) isn\'t served. Set it to the address the site is found at, e.g. "https://example.com".';
         }
@@ -285,5 +296,13 @@ final readonly class SiteReport
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function schemaStepOpenForADay(): bool
+    {
+        return true === $this->connection->fetchOne(
+            "SELECT EXISTS (SELECT 1 FROM quire.schema_revision WHERE status = 'applied' AND applied_at < ? AND jsonb_path_exists(steps, '$[*] ? (@.phase == \"data\" || @.phase == \"contract\")'))",
+            [$this->clock->now()->modify('-1 day')->format(Instant::SQL)],
+        );
     }
 }

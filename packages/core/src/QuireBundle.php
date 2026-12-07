@@ -47,6 +47,7 @@ use Quire\Permission\Internal\ContentAbilities;
 use Quire\Permission\Internal\PermissionsPass;
 use Quire\PublicUrl\PublicUrlProviderInterface;
 use Quire\Routing\ExtensionRouteLoader;
+use Quire\Schema\SchemaDataParticipantInterface;
 use Quire\Settings\SettingValidatorInterface;
 use Quire\Setup\Internal\SetupStepsPass;
 use Quire\Storage\Internal\DiskConfig;
@@ -380,6 +381,7 @@ final class QuireBundle extends AbstractBundle
         // Content checks too: core's own classes are registered again by services.php.
         $builder->registerForAutoconfiguration(ContentCheckInterface::class)->addTag(ContentChecks::TAG);
         $builder->registerForAutoconfiguration(WrittenValueGuardInterface::class)->addTag(WrittenValueGuards::TAG);
+        $builder->registerForAutoconfiguration(SchemaDataParticipantInterface::class)->addTag(SchemaDataParticipantInterface::TAG);
         $builder->registerForAutoconfiguration(ActionInterface::class)->addTag(Actions::TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);
