@@ -94,6 +94,24 @@ A submission's page in the admin lists its links: when each was sent, until when
 
 Themes can replace the email (`@quire_forms/email/download.html.twig` and `.txt.twig`), the page a link opens (`download.html.twig`), and what's shown after sending (`delivered.html.twig`, with `again.html.twig`). `Form::delivers()` and `quire_form()`'s `deliver` option are experimental, and may change before 1.0.
 
+## Opt-in boxes
+
+A form can offer an unticked box that hands the visitor's address to another extension when it's ticked, e.g. quire/newsletter's subscription:
+
+```php
+new Form('pdf')
+    // …
+    ->optIn('newsletter', 'quire-newsletter.subscribe', 'Also send me the newsletter', 'Optional. We ask you to confirm in the email.'),
+```
+
+The box is never ticked to start with and never required, and the form needs a subject (the address). The choice is kept with the submission, under the version of the form the visitor saw: that's the record of what they agreed to. The action runs in the background after the submission is kept; if it fails, the failure is logged, and the submission and the form's own mail are unaffected. A form that mails the visitor itself (one that [delivers a file](#delivering-a-file)) carries what the action adds, e.g. a confirm button, in that mail rather than sending a second one. While no enabled extension provides the action, the box isn't shown, and the site report says so.
+
+### For extensions: opt-in actions and the submission guard
+
+An extension provides an action by implementing `Quire\Forms\OptInActionInterface` (tagged automatically): `id()`, e.g. `acme-crm.lead`; `optIn(OptIn $optIn)`, with the address, the form, the submission, the version and whether the form mails the visitor itself; and `mailBlock(OptIn $optIn)`, what to add to that mail (`MailBlock`: HTML and text), or null. Both run in jobs, never in the visitor's request.
+
+An extension with a form of its own (e.g. a signup) protects it as quire/forms protects its forms, with `Quire\Forms\SubmissionGuard`: show `token($name)` in a hidden `token` field and the hidden `website` field, then `check($request, $name)` before anything else. It returns `GuardResult::Passed`, or why not: `NotFromTheSite` (refuse, 403), `TooOften` (429, 5 in 15 minutes per form and address), `Script` (answer as if it worked, keep nothing) or `Expired` (show the form again). Its name starts with the extension's ID, e.g. `acme-crm.signup`. Both are experimental.
+
 ## What's taken
 
 A form is sent to `POST /forms/<name>`. Without a session, Quire takes it only when:

@@ -140,6 +140,24 @@ final class Form implements ExtenderInterface
     }
 
     /**
+     * An unticked box that hands the visitor's address to another extension's action when ticked, e.g.
+     * ->optIn('newsletter', 'quire-newsletter.subscribe', 'Also send me the newsletter'). It's never
+     * ticked to start with and never required; the form needs a subject (the address). Its choice is kept
+     * with the submission, under the version of the form the visitor saw. While no enabled extension
+     * provides the action, the box isn't shown, and the site report says so.
+     *
+     * @param string      $action The action's ID (see {@see \Quire\Forms\OptInActionInterface})
+     * @param string|null $hint   What the visitor agrees to, under the label
+     */
+    public function optIn(string $name, string $action, string $label, ?string $hint = null, ?FieldPrivacy $privacy = null): self
+    {
+        $this->field($name, 'bool', $label, help: $hint, privacy: $privacy ?? FieldPrivacy::none(days: 730));
+        $this->fields[\count($this->fields) - 1]['optIn'] = $action;
+
+        return $this;
+    }
+
+    /**
      * Mails the visitor a link to download an item's file, instead of mailing the site the submission.
      * The file is in a field of a content type that withholds it (ContentType::field(withheld: true, or
      * withheld: "<its bool field>" to choose per item, e.g. "Ask for an email before the PDF")), so it's
@@ -234,6 +252,10 @@ final class Form implements ExtenderInterface
             \assert(\is_array($privacy));
             $personal = $personal || FieldPrivacy::NONE !== $privacy['category'];
 
+            if (isset($field['optIn']) && (!\is_string($field['optIn']) || 1 !== preg_match('/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_.-]*$/', $field['optIn']))) {
+                return $at.'\'s opt-in action is an ID starting with its extension\'s, e.g. "quire-newsletter.subscribe".';
+            }
+
             if (true === $field['subject']) {
                 if (FormKind::EMAIL !== $field['type']) {
                     return $at.' can\'t be the subject: the subject is an email address ("quire-forms.email").';
@@ -241,6 +263,10 @@ final class Form implements ExtenderInterface
 
                 ++$subjects;
             }
+        }
+
+        if (1 !== $subjects && [] !== array_filter($fields, static fn (array $field): bool => isset($field['optIn']))) {
+            return 'A form with an opt-in marks one email field as its subject (subject: true): the address the opt-in is for.';
         }
 
         if ($personal && 1 !== $subjects) {

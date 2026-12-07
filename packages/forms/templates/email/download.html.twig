@@ -1,6 +1,7 @@
 {#
     A download link, to the address a visitor typed. Nothing they wrote, no images from elsewhere,
-    nothing that tracks. Variables: title, url, expires_at, uses, sent_at
+    nothing that tracks. Variables: title, url, expires_at, uses, sent_at, blocks (what
+    opt-in actions add, e.g. a newsletter's confirm button: html, text)
 #}
 {% extends 'email/layout.html.twig' %}
 
@@ -9,5 +10,6 @@
     <p>{{ 'Here is your download of “{title}”.'|trans({title: title}, 'quire-forms') }}</p>
     <p><a href="{{ url }}">{{ 'Download it'|trans({}, 'quire-forms') }}</a></p>
     <p>{{ 'The link works until {date}, for {uses} downloads.'|trans({date: expires_at|quire_date, uses: uses}, 'quire-forms') }}</p>
+    {% for block in blocks|default([]) %}{{ block.html|raw }}{% endfor %}
     <p>{{ 'Why you got this: someone, probably you, entered this address on {site} on {date} to get this file. We use it only to send you this link. Not you? Reply to this email and we\'ll remove it.'|trans({site: site.title, date: sent_at|quire_date}, 'quire-forms') }}</p>
 {% endblock %}

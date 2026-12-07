@@ -7,8 +7,8 @@ namespace Quire\Forms\Tests;
 use Psr\Cache\CacheItemPoolInterface;
 use Quire\Forms\Internal\FormDefinition;
 use Quire\Forms\Internal\Forms;
-use Quire\Forms\Internal\Http\SubmitController;
 use Quire\Forms\Internal\Submissions;
+use Quire\Forms\SubmissionGuard;
 use Quire\Mail\Internal\Transports;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
@@ -239,7 +239,7 @@ final class FormsTest extends ExtensionTestCase
     {
         Request::setTrustedProxies(['127.0.0.1'], Request::HEADER_X_FORWARDED_FOR);
 
-        for ($i = 0; $i < SubmitController::LIMIT; ++$i) {
+        for ($i = 0; $i < SubmissionGuard::LIMIT; ++$i) {
             $this->send($this->filled(), ['HTTP_SEC_FETCH_SITE' => 'same-origin', 'HTTP_X_FORWARDED_FOR' => '203.0.113.7']);
             self::assertResponseRedirects();
         }

@@ -72,6 +72,7 @@
             "Quire\\Privacy\\Tests\\": "packages/privacy/tests/",
             "Quire\\Media\\Tests\\": "packages/media/tests/",
             "Quire\\Seo\\Tests\\": "packages/seo/tests/",
+            "Quire\\Fixtures\\Forms\\": "tests/Fixtures/extensions/forms/src/",
             "Quire\\Fixtures\\Hello\\": "tests/Fixtures/extensions/hello/src/",
             "Quire\\Fixtures\\Pages\\": "tests/Fixtures/extensions/pages/src/",
             "Quire\\Fixtures\\Recipes\\": "tests/Fixtures/extensions/recipes/src/",

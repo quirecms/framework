@@ -64,7 +64,7 @@ final class DeliveryTest extends ExtensionTestCase
 
         $form = new Crawler($render('pdf', $this->report->id));
         self::assertSame($this->report->id, $form->filter('input[name="target"]')->attr('value'));
-        self::assertSame(['fields[email]'], $form->filter('[name^="fields"]')->each(static fn (Crawler $input): string => (string) $input->attr('name')));
+        self::assertSame(['fields[email]', 'fields[newsletter]'], $form->filter('[name^="fields"]')->each(static fn (Crawler $input): string => (string) $input->attr('name')));
 
         self::assertSame('', $render('pdf', $this->publication('Open report', gated: false)->id), 'Not withheld: it\'s downloaded directly, the form would be a detour.');
         self::assertSame('', $render('cover', $this->report->id), 'A field nobody withholds is never delivered.');

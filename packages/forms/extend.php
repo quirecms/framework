@@ -35,6 +35,10 @@ return [
             __DIR__.'/src/Internal/Admin/CsvExport.php',
             __DIR__.'/src/Internal/Delivery/DeliveryTarget.php',
             __DIR__.'/src/Internal/Job/SendDownloadLink.php',
+            __DIR__.'/src/Internal/Job/RunOptIn.php',
+            __DIR__.'/src/OptIn.php',
+            __DIR__.'/src/MailBlock.php',
+            __DIR__.'/src/GuardResult.php',
         ]),
 
     new Extend\Migrations('Quire\\Forms\\Migrations', __DIR__.'/migrations'),

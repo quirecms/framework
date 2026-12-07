@@ -10,6 +10,7 @@ use Quire\Forms\Internal\Delivery\DeliveryTarget;
 use Quire\Forms\Internal\Delivery\DeliveryTargets;
 use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\Job\SendDownloadLink;
+use Quire\Forms\SubmissionGuard;
 use Quire\Storage\ObjectStore;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,7 @@ final readonly class DownloadController
 
     public function download(Request $request, string $token): Response
     {
-        if (!SubmitController::fromTheSite($request)) {
+        if (!SubmissionGuard::fromTheSite($request)) {
             return $this->secure(new Response('Downloads are asked for from the site\'s own pages.', Response::HTTP_FORBIDDEN, ['Content-Type' => 'text/plain; charset=UTF-8']));
         }
 
@@ -69,7 +70,7 @@ final readonly class DownloadController
 
     public function renew(Request $request, string $token): Response
     {
-        if (!SubmitController::fromTheSite($request)) {
+        if (!SubmissionGuard::fromTheSite($request)) {
             return $this->secure(new Response('New links are asked for from the site\'s own pages.', Response::HTTP_FORBIDDEN, ['Content-Type' => 'text/plain; charset=UTF-8']));
         }
 

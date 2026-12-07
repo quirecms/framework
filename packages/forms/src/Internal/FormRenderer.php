@@ -32,6 +32,7 @@ final readonly class FormRenderer
         private ContentRepository $content,
         private Security $security,
         private Delivery\ReplyTo $replyTo,
+        private OptInActions $actions,
     ) {
     }
 
@@ -98,6 +99,8 @@ final readonly class FormRenderer
         return $this->twig->render('@quire_forms/form.html.twig', [
             'form' => $form,
             'token' => $this->tokens->issue($form->name, $target ?? ''),
+            // An opt-in whose action no enabled extension provides isn't offered (the site report says so)
+            'hidden' => array_values(array_map(static fn (FormField $field): string => $field->name(), array_filter($form->fields, fn (FormField $field): bool => null !== $field->optIn && !$this->actions->has($field->optIn)))),
             'target' => $target,
             'back' => $back,
             'entered' => $entered,

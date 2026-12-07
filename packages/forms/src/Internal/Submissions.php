@@ -52,6 +52,16 @@ final readonly class Submissions
     }
 
     /**
+     * The ID of the version of the form a submission was sent with.
+     */
+    public function versionOf(string $id): ?string
+    {
+        $version = $this->connection->fetchOne('SELECT version_id FROM quire.forms_submission WHERE id = ?', [$id]);
+
+        return \is_string($version) ? $version : null;
+    }
+
+    /**
      * @return array{id: string, form: string, values: array<string, mixed>, subject_email: ?string, created_at: string, definition: array<string, mixed>}|null
      */
     public function find(string $id): ?array
