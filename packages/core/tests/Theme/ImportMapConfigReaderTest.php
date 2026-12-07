@@ -112,7 +112,8 @@ final class ImportMapConfigReaderTest extends TestCase
 
         $written = include $this->directory.'/importmap.php';
         self::assertIsArray($written);
-        self::assertSame(['app', '@hotwired/stimulus'], array_keys($written));
+        // Which ones, whatever their order (Symfony sorts them since 8.2)
+        self::assertEqualsCanonicalizing(['app', '@hotwired/stimulus'], array_keys($written));
         self::assertSame(['version' => '3.2.1'], $written['@hotwired/stimulus']);
     }
 

@@ -122,7 +122,8 @@ final class SetupTest extends AdminTestCase
             $this->client->request('POST', '/admin/setup/test-mail', ['_token' => $token]);
         }
 
-        self::assertEmailCount(0, message: 'The last one, above the limit.');
+        // The test's requests together: the last one, above the limit, sent none
+        self::assertEmailCount(SetupController::TEST_MAILS, message: 'The last one, above the limit.');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.q-notice--error', 'test e-mails in the last hour');
     }
