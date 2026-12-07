@@ -23,6 +23,9 @@ use Quire\PersonalData\PersonalDataExporterInterface;
  */
 final readonly class PersonalDataRequests
 {
+    /** Strict: admins don't have it unless granted */
+    public const string ABILITY = 'quire.personal_data.manage';
+
     public const string EXPORT = 'export';
 
     public const string ERASE = 'erase';
@@ -48,6 +51,20 @@ final readonly class PersonalDataRequests
     public const string BY_ADMIN = 'admin_checked';
 
     public const string BY_OPERATOR = 'operator';
+
+    /** How long a confirmation link works */
+    public const int CONFIRM_DAYS = 7;
+
+    /** How long an export can be downloaded, and how often */
+    public const int EXPORT_HOURS = 72;
+
+    public const int DOWNLOADS = 3;
+
+    /** How long a failed request is kept for a rerun before it expires */
+    public const int FAILED_DAYS = 30;
+
+    /** How long ended requests are kept, without their address, to show what was done: two years */
+    public const int KEEP_DAYS = 730;
 
     public function __construct(
         private Connection $connection,
@@ -137,11 +154,7 @@ final readonly class PersonalDataRequests
         $this->save($id, $progress, $status, completed: true);
         $this->audit->record('personal_data.request_completed', 'personal_data_request', $id, null, ['kind' => $request['kind'], 'status' => $status, 'counts' => self::counts($progress)]);
 
-        // An export's address is forgotten once the file is delivered (end()); an erase's once it's done
-        if (self::ERASE === $request['kind'] && self::DONE === $status) {
-            $this->end($id, self::DONE);
-        }
-
+        // The caller ends it (end()) once the person has the result: the address is needed until then
         return $status;
     }
 
@@ -180,9 +193,120 @@ final readonly class PersonalDataRequests
         }
 
         $this->connection->executeStatement(
-            'UPDATE quire.personal_data_request SET email = NULL, status = ?, progress = ?, completed_at = coalesce(completed_at, ?) WHERE id = ?',
+            'UPDATE quire.personal_data_request SET email = NULL, confirm_hash = NULL, status = ?, progress = ?, completed_at = coalesce(completed_at, ?) WHERE id = ?',
             [$status, json_encode((object) $progress, \JSON_THROW_ON_ERROR), $this->clock->now()->format(Instant::SQL), $id],
         );
+    }
+
+    /**
+     * A new secret for the request's confirmation link or its export's download link, stored only as a
+     * SHA-256 hash: the table alone gives nobody working links. A new one replaces the last.
+     *
+     * @param 'confirm'|'download' $link
+     */
+    public function issueSecret(string $id, string $link): string
+    {
+        $secret = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->connection->executeStatement(\sprintf('UPDATE quire.personal_data_request SET %s_hash = decode(?, \'hex\') WHERE id = ?', 'confirm' === $link ? 'confirm' : 'download'), [hash('sha256', $secret), $id]);
+
+        return $secret;
+    }
+
+    /**
+     * Confirms a request through the link mailed to the address, within its days.
+     *
+     * @return bool Whether it was confirmed now
+     */
+    public function confirm(string $id, string $secret): bool
+    {
+        $confirmed = $this->connection->executeStatement(
+            "UPDATE quire.personal_data_request SET status = ?, verified_by = ?, confirmed_at = ?, confirm_hash = NULL WHERE id = ? AND status = ? AND confirm_hash = decode(?, 'hex') AND created_at > ?",
+            [self::CONFIRMED, self::BY_EMAIL_LINK, $this->clock->now()->format(Instant::SQL), $id, self::AWAITING_CONFIRMATION, hash('sha256', $secret), $this->clock->now()->modify(\sprintf('-%d days', self::CONFIRM_DAYS))->format(Instant::SQL)],
+        );
+
+        if (1 === $confirmed) {
+            $this->audit->record('personal_data.request_confirmed', 'personal_data_request', $id, null, ['verified_by' => self::BY_EMAIL_LINK]);
+        }
+
+        return 1 === $confirmed;
+    }
+
+    /**
+     * Whether a confirmation link would still work, without using it (for the page that asks to confirm).
+     */
+    public function mayConfirm(string $id, string $secret): bool
+    {
+        return false !== $this->connection->fetchOne(
+            "SELECT 1 FROM quire.personal_data_request WHERE id = ? AND status = ? AND confirm_hash = decode(?, 'hex') AND created_at > ?",
+            [$id, self::AWAITING_CONFIRMATION, hash('sha256', $secret), $this->clock->now()->modify(\sprintf('-%d days', self::CONFIRM_DAYS))->format(Instant::SQL)],
+        );
+    }
+
+    /**
+     * The export's stored file, for its download link: within its hours, a few times.
+     *
+     * @param bool $take Count this as one of the downloads
+     *
+     * @return string|null The stored object's ID; null when the link doesn't work
+     */
+    public function download(string $id, string $secret, bool $take): ?string
+    {
+        $parameters = [$id, hash('sha256', $secret), $this->clock->now()->format(Instant::SQL), self::DOWNLOADS];
+        $where = "id = ? AND download_hash = decode(?, 'hex') AND export_object_id IS NOT NULL AND export_expires_at > ? AND export_downloads < ?";
+        $object = $take
+            ? $this->connection->fetchOne('UPDATE quire.personal_data_request SET export_downloads = export_downloads + 1 WHERE '.$where.' RETURNING export_object_id', $parameters)
+            : $this->connection->fetchOne('SELECT export_object_id FROM quire.personal_data_request WHERE '.$where, $parameters);
+
+        return \is_string($object) ? $object : null;
+    }
+
+    public function attachExport(string $id, string $objectId): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE quire.personal_data_request SET export_object_id = ?, export_expires_at = ?, export_downloads = 0 WHERE id = ?',
+            [$objectId, $this->clock->now()->modify(\sprintf('+%d hours', self::EXPORT_HOURS))->format(Instant::SQL), $id],
+        );
+    }
+
+    /**
+     * An admin closes a request that waited for them, e.g. once they deleted the account.
+     */
+    public function close(string $id, string $note, ?string $actorId): void
+    {
+        if (self::NEEDS_ADMIN !== $this->get($id)['status']) {
+            throw new \InvalidArgumentException('Only a request that waits for an admin can be closed.');
+        }
+
+        $this->connection->executeStatement('UPDATE quire.personal_data_request SET verification_note = concat_ws(?, verification_note, ?) WHERE id = ?', ["\n", $note, $id]);
+        $this->end($id, self::CLOSED);
+        $this->audit->record('personal_data.request_closed', 'personal_data_request', $id, null, [], actorId: $actorId);
+    }
+
+    /**
+     * The daily clean-up: unconfirmed and long-failed requests expire, exports past their hours are
+     * deleted, and requests older than the retention are forgotten.
+     *
+     * @return list<string> IDs of the stored export files no longer referenced, to delete
+     */
+    public function prune(): array
+    {
+        $now = $this->clock->now();
+
+        foreach ($this->connection->fetchFirstColumn(
+            'SELECT id FROM quire.personal_data_request WHERE (status = ? AND created_at <= ?) OR (status = ? AND created_at <= ?)',
+            [self::AWAITING_CONFIRMATION, $now->modify(\sprintf('-%d days', self::CONFIRM_DAYS))->format(Instant::SQL), self::FAILED, $now->modify(\sprintf('-%d days', self::FAILED_DAYS))->format(Instant::SQL)],
+        ) as $id) {
+            \assert(\is_string($id));
+            $this->end($id, self::EXPIRED);
+        }
+
+        $objects = $this->connection->fetchFirstColumn(
+            'UPDATE quire.personal_data_request r SET export_object_id = NULL, download_hash = NULL FROM (SELECT id, export_object_id AS object FROM quire.personal_data_request WHERE export_object_id IS NOT NULL AND export_expires_at <= ? FOR UPDATE) old WHERE r.id = old.id RETURNING old.object',
+            [$now->format(Instant::SQL)],
+        );
+        $this->connection->executeStatement('DELETE FROM quire.personal_data_request WHERE created_at <= ? AND email IS NULL', [$now->modify(\sprintf('-%d days', self::KEEP_DAYS))->format(Instant::SQL)]);
+
+        return array_values(array_filter($objects, is_string(...)));
     }
 
     /**

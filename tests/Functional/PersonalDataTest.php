@@ -164,8 +164,10 @@ final class PersonalDataTest extends ExtensionTestCase
     {
         $requests = $this->service(PersonalDataRequests::class);
         $id = $requests->create(PersonalDataRequests::ERASE, EmailAddress::parse('nobody@example.org'), PersonalDataRequests::BY_OPERATOR, null, null);
-
         self::assertSame(PersonalDataRequests::DONE, $requests->run($id));
+        self::assertSame('nobody@example.org', $requests->get($id)['email'], 'Kept until the person has the result.');
+
+        $requests->end($id, PersonalDataRequests::DONE);
 
         $row = $this->connection()->fetchAssociative("SELECT email, encode(email_hmac, 'hex') AS hmac, progress::text AS progress FROM quire.personal_data_request WHERE id = ?", [$id]);
         self::assertIsArray($row);

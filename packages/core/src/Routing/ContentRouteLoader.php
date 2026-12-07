@@ -11,6 +11,7 @@ use Quire\Http\Controller\ContentController;
 use Quire\Http\Controller\EmptyModuleController;
 use Quire\Http\Controller\LoginController;
 use Quire\Http\Controller\PasswordResetController;
+use Quire\Http\Controller\PersonalDataController;
 use Quire\Http\Controller\RegistrationController;
 use Quire\Http\Controller\StorageController;
 use Quire\Http\Controller\ThemePreviewController;
@@ -20,6 +21,7 @@ use Quire\User\CurrentUser;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Config\ContainerParametersResource;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
@@ -159,6 +161,9 @@ final class ContentRouteLoader extends Loader
             PasswordResetController::RESET_ROUTE => ['/reset-password/{token}', PasswordResetController::class.'::reset', ['GET', 'HEAD', 'POST'], ['token' => '[0-9a-f]{32}\.[A-Za-z0-9_-]+']],
             PasswordResetController::WELCOME_ROUTE => ['/accept-invitation/{token}', PasswordResetController::class.'::welcome', ['GET', 'HEAD', 'POST'], ['token' => '[0-9a-f]{32}\.[A-Za-z0-9_-]+']],
             PasswordResetController::NEW_PASSWORD_ROUTE => ['/new-password/{token}', PasswordResetController::class.'::newPassword', ['GET', 'HEAD', 'POST'], ['token' => '[0-9a-f]{32}\.[A-Za-z0-9_-]+']],
+            // Links mailed to a person who asked for their data
+            PersonalDataController::CONFIRM_ROUTE => ['/personal-data/{id}/confirm/{secret}', PersonalDataController::class.'::confirm', ['GET', 'HEAD', 'POST'], ['id' => Requirement::UUID, 'secret' => '[A-Za-z0-9_-]{43}']],
+            PersonalDataController::DOWNLOAD_ROUTE => ['/personal-data/{id}/download/{secret}', PersonalDataController::class.'::download', ['GET', 'HEAD', 'POST'], ['id' => Requirement::UUID, 'secret' => '[A-Za-z0-9_-]{43}']],
         ];
 
         foreach ($accounts as $name => [$path, $controller, $methods, $requirements]) {

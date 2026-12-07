@@ -1,0 +1,24 @@
+{#
+    Downloading the export of one's data, from the link in the email. Opening the link only shows this
+    button, so mail scanners that open links don't use up a download.
+
+    Variables: downloads (how often the link works)
+    Blocks: account (everything on the page), and in it account_heading.
+#}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'Download your data'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
+
+{% block content %}
+    <section class="sign-in account">
+        {% block account %}
+            {% block account_heading %}
+                <h1>{{ 'Download your data'|quire_trans({}, 'quire') }}</h1>
+                <p class="account-intro">{{ 'What this site keeps on your email address, as a zip file. The link works {downloads} times at most.'|quire_trans({ downloads: downloads }, 'quire') }}</p>
+            {% endblock %}
+            <form method="post" class="form">
+                <p><button type="submit">{{ 'Download'|quire_trans({}, 'quire') }}</button></p>
+            </form>
+        {% endblock %}
+    </section>
+{% endblock %}

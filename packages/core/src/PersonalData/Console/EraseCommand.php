@@ -60,6 +60,10 @@ final readonly class EraseCommand
 
         $io->table(['Part', 'Erased', 'Kept', 'Why kept'], $rows);
 
+        if (PersonalDataRequests::DONE === $status) {
+            $this->requests->end($id, PersonalDataRequests::DONE);
+        }
+
         return match ($status) {
             PersonalDataRequests::DONE => (static function () use ($io): int {
                 $io->success('Erased.');

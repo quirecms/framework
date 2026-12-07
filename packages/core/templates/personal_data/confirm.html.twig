@@ -1,0 +1,28 @@
+{#
+    Confirming a request for one's data, from the link in the email. Opening the link only shows this
+    button, so mail scanners that open links don't confirm.
+
+    Variables: kind ("export" or "erase")
+    Blocks: account (everything on the page), and in it account_heading.
+#}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'Confirm your request'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
+
+{% block content %}
+    <section class="sign-in account">
+        {% block account %}
+            {% block account_heading %}
+                <h1>{{ 'Confirm your request'|quire_trans({}, 'quire') }}</h1>
+                {% if kind == 'export' %}
+                    <p class="account-intro">{{ 'You asked for a copy of what this site keeps on your email address. We’ll email you a link to download it.'|quire_trans({}, 'quire') }}</p>
+                {% else %}
+                    <p class="account-intro">{{ 'You asked for what this site keeps on your email address to be erased. This can’t be undone.'|quire_trans({}, 'quire') }}</p>
+                {% endif %}
+            {% endblock %}
+            <form method="post" class="form">
+                <p><button type="submit">{{ (kind == 'export' ? 'Yes, send me my data' : 'Yes, erase my data')|quire_trans({}, 'quire') }}</button></p>
+            </form>
+        {% endblock %}
+    </section>
+{% endblock %}

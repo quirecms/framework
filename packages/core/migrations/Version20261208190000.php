@@ -36,6 +36,8 @@ final class Version20261208190000 extends AbstractMigration
                 confirmed_at TIMESTAMP(6) WITH TIME ZONE DEFAULT NULL,
                 completed_at TIMESTAMP(6) WITH TIME ZONE DEFAULT NULL,
                 progress JSONB DEFAULT '{}' NOT NULL,
+                confirm_hash BYTEA DEFAULT NULL,
+                download_hash BYTEA DEFAULT NULL,
                 export_object_id UUID DEFAULT NULL,
                 export_downloads INT DEFAULT 0 NOT NULL,
                 export_expires_at TIMESTAMP(6) WITH TIME ZONE DEFAULT NULL,
