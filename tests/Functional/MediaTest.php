@@ -181,6 +181,19 @@ final class MediaTest extends ExtensionTestCase
         self::assertSame('consent withdrawn', $entry->details['reason'] ?? null);
     }
 
+    /**
+     * Over post_max_size, PHP drops the whole form: the editor says why instead of "the form expired".
+     */
+    public function testAFormLargerThanTheServerAcceptsIsExplained(): void
+    {
+        $this->signIn();
+        $this->client->request('POST', '/admin/content/publication/new', server: ['CONTENT_LENGTH' => '99999999', 'CONTENT_TYPE' => 'multipart/form-data; boundary=x']);
+
+        self::assertResponseRedirects('/admin/content/publication/new');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'larger than the server accepts');
+    }
+
     public function testSomeoneElsesUploadCantBePreviewed(): void
     {
         $admin = $this->signIn();

@@ -1047,3 +1047,4 @@
 "Corrected: something was wrong": "Corrected: something was wrong"
 "What changed, for readers": "What changed, for readers"
 "Readers see it in the post's history, with the date. For a correction, say what was wrong and what it says now, e.g. \"An earlier version listed Old Town Field.\" Your own notes for editors stay in the version history.": "Readers see it in the post's history, with the date. For a correction, say what was wrong and what it says now, e.g. \"An earlier version listed Old Town Field.\" Your own notes for editors stay in the version history."
+"The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files.": "The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files."

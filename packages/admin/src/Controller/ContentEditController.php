@@ -120,6 +120,11 @@ final readonly class ContentEditController
     {
         $definition = $this->type($type);
         $this->assertCanCreate($definition);
+
+        if ($this->tooLarge($request)) {
+            return new RedirectResponse($this->urls->generate('quire_admin_content_new', ['type' => $type]), Response::HTTP_SEE_OTHER);
+        }
+
         $this->assertToken($request);
         $intent = $request->request->getString('intent', 'save');
         // Files are stored only on an explicit save, never for a preview.
@@ -157,6 +162,11 @@ final readonly class ContentEditController
     {
         $definition = $this->type($type);
         $item = $this->item($definition, $id);
+
+        if ($this->tooLarge($request)) {
+            return new RedirectResponse($this->urls->generate('quire_admin_content_edit', ['type' => $type, 'id' => $item->id]), Response::HTTP_SEE_OTHER);
+        }
+
         $this->assertToken($request);
         $intent = $request->request->getString('intent', 'save');
         // Files are stored only on an explicit save: never for an autosave or a preview.
@@ -772,6 +782,23 @@ final readonly class ContentEditController
         if (!$this->security->isGranted(ContentLists::ability($type, 'create'))) {
             throw new AccessDeniedHttpException(\sprintf('You may not create %s.', strtolower($type->pluralLabel)));
         }
+    }
+
+    /**
+     * Whether PHP dropped the form because it was larger than post_max_size: it then gets no fields and no
+     * files, only the length it refused. Says so, instead of an expired form.
+     */
+    private function tooLarge(Request $request): bool
+    {
+        if (0 !== $request->request->count() || 0 !== $request->files->count() || (int) $request->server->get('CONTENT_LENGTH') <= 0) {
+            return false;
+        }
+
+        $session = $request->getSession();
+        \assert($session instanceof FlashBagAwareSessionInterface);
+        $session->getFlashBag()->add('error', $this->translator->trans('The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files.', ['size' => \ini_get('post_max_size')], 'quire-admin'));
+
+        return true;
     }
 
     private function assertToken(Request $request): void

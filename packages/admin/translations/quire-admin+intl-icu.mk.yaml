@@ -1043,3 +1043,4 @@
 "Corrected: something was wrong": "Исправено: нешто беше погрешно"
 "What changed, for readers": "Што се промени, за читателите"
 "Readers see it in the post's history, with the date. For a correction, say what was wrong and what it says now, e.g. \"An earlier version listed Old Town Field.\" Your own notes for editors stay in the version history.": "Читателите го гледаат во историјата на објавата, со датумот. За исправка, кажете што беше погрешно и што пишува сега, на пр. „Претходна верзија го наведуваше Old Town Field.“ Вашите белешки за уредниците остануваат во историјата на верзиите."
+"The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files.": "Датотеките беа поголеми отколку што серверот прифаќа ({size}), па ништо не е зачувано. Изберете помали датотеки."
