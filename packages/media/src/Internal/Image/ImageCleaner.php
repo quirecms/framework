@@ -37,7 +37,8 @@ final class ImageCleaner
      */
     public function clean(string $bytes, string $mimeType): string
     {
-        $clean = match ($mimeType) {
+        // The cleaned image, and its structure: everything kept but the compressed image data
+        [$clean, $structure] = match ($mimeType) {
             'image/jpeg' => $this->jpeg($bytes),
             'image/png' => $this->png($bytes),
             'image/webp' => $this->webp($bytes),
@@ -45,21 +46,25 @@ final class ImageCleaner
             default => throw new UnreadableImageException(\sprintf('"%s" isn\'t an image type Quire cleans.', $mimeType)),
         };
 
-        // A damaged file can hide metadata inside what looked like image data: such a file is refused.
+        // A safety net under the walkers: no kept segment or chunk may carry metadata, e.g. XMP inside a
+        // color profile. Compressed image data isn't searched: random bytes there match a signature now and then.
         foreach (self::METADATA_SIGNATURES as $signature) {
-            if (str_contains($clean, $signature)) {
+            if (str_contains($structure, $signature)) {
                 throw new UnreadableImageException('The image is damaged: metadata is left in it.');
             }
         }
 
-        if (substr_count($clean, "II\x2A\x00") + substr_count($clean, "MM\x00\x2A") > 1) {
+        if (substr_count($structure, "II\x2A\x00") + substr_count($structure, "MM\x00\x2A") > 1) {
             throw new UnreadableImageException('The image is damaged: metadata is left in it.');
         }
 
         return $clean;
     }
 
-    private function jpeg(string $bytes): string
+    /**
+     * @return array{string, string} The image, and its structure without the entropy-coded data
+     */
+    private function jpeg(string $bytes): array
     {
         $length = \strlen($bytes);
 
@@ -68,6 +73,7 @@ final class ImageCleaner
         }
 
         $out = "\xFF\xD8";
+        $structure = '';
         $orientation = 1;
         $offset = 2;
         $scanned = false;
@@ -121,6 +127,7 @@ final class ImageCleaner
 
             if ($this->keepsJpegSegment($marker, $data, $frame)) {
                 $out .= "\xFF".\chr($marker).$segment;
+                $structure .= "\xFF".\chr($marker).$segment;
             }
 
             if (0xDA !== $marker) {
@@ -164,9 +171,10 @@ final class ImageCleaner
             $exif = "Exif\x00\x00".$this->tiffWithOrientation($orientation);
             $jfif = str_starts_with(substr($out, 2), "\xFF\xE0") ? 4 + $this->number('n', $out, 4) : 2;
             $out = substr($out, 0, $jfif)."\xFF\xE1".pack('n', \strlen($exif) + 2).$exif.substr($out, $jfif);
+            $structure .= $exif;
         }
 
-        return $out;
+        return [$out, $structure];
     }
 
     /**
@@ -259,7 +267,10 @@ final class ImageCleaner
         }
     }
 
-    private function png(string $bytes): string
+    /**
+     * @return array{string, string} The image, and its chunks without the compressed image data
+     */
+    private function png(string $bytes): array
     {
         if (!str_starts_with($bytes, self::PNG_SIGNATURE)) {
             throw new UnreadableImageException('Not a PNG image.');
@@ -268,6 +279,7 @@ final class ImageCleaner
         $length = \strlen($bytes);
         $offset = 8;
         $out = self::PNG_SIGNATURE;
+        $structure = '';
         $orientation = 1;
         $ended = false;
 
@@ -297,9 +309,11 @@ final class ImageCleaner
             if (\in_array($type, self::PNG_KEPT, true)) {
                 if ('IEND' === $type && 1 !== $orientation) {
                     $out .= $this->pngChunk('eXIf', $this->tiffWithOrientation($orientation));
+                    $structure .= $this->tiffWithOrientation($orientation);
                 }
 
                 $out .= substr($bytes, $offset, $size + 12);
+                $structure .= \in_array($type, ['IDAT', 'fdAT'], true) ? $type : $type.$data;
             }
 
             $offset += $size + 12;
@@ -315,7 +329,7 @@ final class ImageCleaner
             throw new UnreadableImageException('The PNG image is cut off or malformed.');
         }
 
-        return $out;
+        return [$out, $structure];
     }
 
     private function pngChunk(string $type, string $data): string
@@ -323,7 +337,10 @@ final class ImageCleaner
         return pack('N', \strlen($data)).$type.$data.pack('N', crc32($type.$data) & 0xFFFFFFFF);
     }
 
-    private function webp(string $bytes): string
+    /**
+     * @return array{string, string} The image, and its chunks without the compressed image data
+     */
+    private function webp(string $bytes): array
     {
         if (\strlen($bytes) < 20 || !str_starts_with($bytes, 'RIFF') || 'WEBP' !== substr($bytes, 8, 4)) {
             throw new UnreadableImageException('Not a WebP image.');
@@ -389,12 +406,19 @@ final class ImageCleaner
         }
 
         $body = 'WEBP';
+        $structure = '';
 
         foreach ($chunks as [$type, $data]) {
             $body .= $type.pack('V', \strlen($data)).$data.(1 === (\strlen($data) & 1) ? "\x00" : '');
+            // An animation frame's header (16 bytes) is structure; its frame data is image data
+            $structure .= match ($type) {
+                'VP8 ', 'VP8L', 'ALPH' => $type,
+                'ANMF' => $type.substr($data, 0, 16),
+                default => $type.$data,
+            };
         }
 
-        return 'RIFF'.pack('V', \strlen($body)).$body;
+        return ['RIFF'.pack('V', \strlen($body)).$body, $structure];
     }
 
     /**
@@ -424,7 +448,10 @@ final class ImageCleaner
         return \chr($alpha ? 0x10 : 0x00)."\x00\x00\x00".$three($width - 1).$three($height - 1);
     }
 
-    private function gif(string $bytes): string
+    /**
+     * @return array{string, string} The image, and its blocks without the compressed image data
+     */
+    private function gif(string $bytes): array
     {
         $length = \strlen($bytes);
 
@@ -440,6 +467,7 @@ final class ImageCleaner
         }
 
         $out = substr($bytes, 0, $offset);
+        $structure = $out;
         $images = 0;
 
         while (true) {
@@ -469,6 +497,7 @@ final class ImageCleaner
 
                 $end = $this->gifSubBlocksEnd($bytes, $offset + $header);
                 $out .= substr($bytes, $offset, $end - $offset);
+                $structure .= substr($bytes, $offset, $header);
                 $offset = $end;
                 ++$images;
 
@@ -497,6 +526,7 @@ final class ImageCleaner
                 }
 
                 $out .= $block;
+                $structure .= $block;
             }
 
             $offset = $end;
@@ -506,7 +536,7 @@ final class ImageCleaner
             throw new UnreadableImageException('The GIF image has no image data.');
         }
 
-        return $out;
+        return [$out, $structure];
     }
 
     private function gifSubBlocksEnd(string $bytes, int $offset): int

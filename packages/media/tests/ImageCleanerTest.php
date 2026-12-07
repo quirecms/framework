@@ -124,6 +124,34 @@ final class ImageCleanerTest extends TestCase
     }
 
     /**
+     * Only the safety net catches this: a color profile segment is kept whole, so XMP inside it would stay.
+     */
+    public function testMetadataHiddenInAKeptSegmentIsRefused(): void
+    {
+        $jpeg = $this->fixture('photo.jpg');
+        $profile = "ICC_PROFILE\x00\x01\x01".'<x:xmpmeta xmlns:x="adobe:ns:meta/">Ohrid</x:xmpmeta>';
+        $bytes = substr($jpeg, 0, 2)."\xFF\xE2".pack('n', \strlen($profile) + 2).$profile.substr($jpeg, 2);
+
+        $this->expectException(UnreadableImageException::class);
+        new ImageCleaner()->clean($bytes, 'image/jpeg');
+    }
+
+    /**
+     * Compressed image data is random bytes: a run that happens to spell a metadata signature isn't metadata.
+     */
+    public function testSignaturesByChanceInImageDataAreKept(): void
+    {
+        $jpeg = $this->fixture('photo.jpg');
+        // The main image's scan, after the thumbnail's
+        $sos = strrpos($jpeg, "\xFF\xDA");
+        self::assertIsInt($sos);
+        $data = $sos + 2 + 256 * \ord($jpeg[$sos + 2]) + \ord($jpeg[$sos + 3]);
+        $bytes = substr($jpeg, 0, $data)."8BIMII\x2A\x00".substr($jpeg, $data);
+
+        self::assertStringContainsString("8BIMII\x2A\x00", new ImageCleaner()->clean($bytes, 'image/jpeg'));
+    }
+
+    /**
      * Damaged in random places, an image is refused or comes out clean: never an error, never kept with
      * its metadata.
      */
