@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Content\Revision;
 
 use Doctrine\DBAL\Connection;
+use Quire\Content\Internal\FieldRenames;
 use Quire\Content\Internal\Row;
 
 /**
@@ -14,10 +15,11 @@ use Quire\Content\Internal\Row;
  */
 final readonly class RevisionRepository
 {
-    private const string COLUMNS = 'id, content_id, content_version, title, excerpt, body, body_format, fields, author_id, message, created_at, approved_by';
+    private const string COLUMNS = 'id, content_id, content_version, title, excerpt, body, body_format, fields, author_id, message, created_at, approved_by, (SELECT ct.type FROM quire.content ct WHERE ct.id = content_id) AS content_type';
 
     public function __construct(
         private Connection $connection,
+        private FieldRenames $renames,
     ) {
     }
 
@@ -83,7 +85,7 @@ final readonly class RevisionRepository
             excerpt: $row->nullableString('excerpt'),
             body: $row->string('body'),
             bodyFormat: $row->string('body_format'),
-            fields: $row->jsonObject('fields'),
+            fields: $this->renames->read($row->string('content_type'), $row->jsonObject('fields')),
             authorId: $row->nullableString('author_id'),
             message: $row->nullableString('message'),
             createdAt: $row->date('created_at'),

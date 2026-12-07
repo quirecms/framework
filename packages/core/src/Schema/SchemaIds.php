@@ -16,7 +16,10 @@ namespace Quire\Schema;
  */
 final class SchemaIds
 {
-    /** UUIDv5 namespace of Quire's schema elements */
+    /**
+     * UUIDv5 namespace of Quire's schema elements. Never change it, nor how names are joined: stored IDs
+     * depend on both, and a test holds one ID to what other UUIDv5 implementations make.
+     */
     private const string NAMESPACE = '8f1d6c52-3e0b-4f7a-9c41-6b2a0d9e5f13';
 
     /**

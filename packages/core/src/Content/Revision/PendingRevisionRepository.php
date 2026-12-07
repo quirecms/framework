@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Exception\ContentNotFoundException;
+use Quire\Content\Internal\FieldRenames;
 use Quire\Content\Internal\Row;
 
 /**
@@ -18,11 +19,12 @@ use Quire\Content\Internal\Row;
  */
 final readonly class PendingRevisionRepository
 {
-    private const string COLUMNS = 'id, content_id, base_version, base, title, excerpt, body, body_format, fields, message, state, author_id, version, created_at, updated_at, publish_at, publish_problem, scheduled_by';
+    private const string COLUMNS = 'id, content_id, base_version, base, title, excerpt, body, body_format, fields, message, state, author_id, version, created_at, updated_at, publish_at, publish_problem, scheduled_by, (SELECT ct.type FROM quire.content ct WHERE ct.id = content_id) AS content_type';
 
     public function __construct(
         private Connection $connection,
         private ContentRepository $content,
+        private FieldRenames $renames,
     ) {
     }
 
@@ -201,8 +203,8 @@ final readonly class PendingRevisionRepository
             id: $row->string('id'),
             contentId: $row->string('content_id'),
             baseVersion: $row->int('base_version'),
-            base: Snapshot::fromArray($row->jsonObject('base')),
-            proposed: new Snapshot($row->string('title'), $row->nullableString('excerpt'), $row->string('body'), $row->string('body_format'), $row->jsonObject('fields')),
+            base: Snapshot::fromArray($this->withFieldsRead($row->string('content_type'), $row->jsonObject('base'))),
+            proposed: new Snapshot($row->string('title'), $row->nullableString('excerpt'), $row->string('body'), $row->string('body_format'), $this->renames->read($row->string('content_type'), $row->jsonObject('fields'))),
             message: $row->nullableString('message'),
             state: ReviewState::from($row->string('state')),
             authorId: $row->nullableString('author_id'),
@@ -213,5 +215,21 @@ final readonly class PendingRevisionRepository
             publishProblem: $row->nullableString('publish_problem'),
             scheduledBy: $row->nullableString('scheduled_by'),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $snapshot
+     *
+     * @return array<string, mixed>
+     */
+    private function withFieldsRead(string $type, array $snapshot): array
+    {
+        if (\is_array($snapshot['fields'] ?? null)) {
+            /** @var array<string, mixed> $fields */
+            $fields = $snapshot['fields'];
+            $snapshot['fields'] = $this->renames->read($type, $fields);
+        }
+
+        return $snapshot;
     }
 }

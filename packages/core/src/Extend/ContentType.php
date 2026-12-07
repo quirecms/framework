@@ -71,6 +71,9 @@ final class ContentType implements ExtenderInterface
     /** @var list<array<string, mixed>> */
     private array $fields = [];
 
+    /** @var array<string, list<string>> Former names of fields, by field */
+    private array $formerly = [];
+
     public function __construct(
         private readonly string $id,
         private readonly bool $existing = false,
@@ -175,6 +178,20 @@ final class ContentType implements ExtenderInterface
         ?string $id = null,
     ): self {
         $this->fields[] = ['name' => $name, 'type' => $type, 'default' => $default, 'required' => $required, 'choices' => $choices, 'min' => $min, 'max' => $max, 'maxLength' => $maxLength, 'sortable' => $sortable, 'filterable' => $filterable, 'label' => $label, 'help' => $help, 'group' => $group, 'widget' => $widget, 'order' => $order, 'options' => $options, 'id' => $id];
+
+        return $this;
+    }
+
+    /**
+     * Names a field had before, while a change made in the admin moves its values to its new name.
+     *
+     * @internal For the admin's schema layer: code renames come with the comparison of code changes
+     *
+     * @param list<string> $names
+     */
+    public function formerly(string $field, array $names): self
+    {
+        $this->formerly[$field] = $names;
 
         return $this;
     }
@@ -358,6 +375,10 @@ final class ContentType implements ExtenderInterface
             }
 
             foreach ($fields as $other) {
+                if ([] !== $taken = array_intersect($field->names(), $other->names())) {
+                    throw $context->error(\sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $field->name), \sprintf('The name "%s" is the field "%s"\'s, now or before.', reset($taken), $other->name));
+                }
+
                 if ($other->id === $field->id) {
                     throw $context->error(\sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $field->name), \sprintf('The field "%s" (of "%s") already has the ID %s.', $other->name, $other->owner, $field->id));
                 }
@@ -390,6 +411,7 @@ final class ContentType implements ExtenderInterface
     {
         /** @var array{name: string, type: FieldType|string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, maxLength: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: ?int, options: array<string, mixed>, id: ?string} $d */
         $d = $declaration;
+        $d['formerly'] = $this->formerly[$d['name']] ?? [];
         $where = \sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $d['name']);
         $type = $d['type'] instanceof FieldType ? $d['type']->value : $d['type'];
         $types = $this->fieldTypes($context);
@@ -416,6 +438,8 @@ final class ContentType implements ExtenderInterface
             null !== $d['min'] && null !== $d['max'] && $d['min'] > $d['max'] => 'min can\'t be larger than max.',
             null !== $d['maxLength'] && !\in_array('maxLength', $accepted, true) => \sprintf('maxLength only applies to %s fields.', $accepting('maxLength')),
             null !== $d['maxLength'] && $d['maxLength'] < 1 => 'maxLength must be at least 1.',
+            [] !== $d['formerly'] && ExtenderContext::ADMIN !== $context->id => 'Only changes made in the admin rename fields, for now.',
+            [] !== array_filter($d['formerly'], static fn (string $old): bool => 1 !== preg_match(self::FIELD_PATTERN, $old) || $old === $d['name']) => 'Former names are field names other than its own.',
             null !== $d['id'] && !SchemaIds::isValid($d['id']) => 'The ID must be a UUID in lowercase, e.g. "0192f5d4-7b6e-7c3a-9f1e-2d4b6a8c0e1f".',
             [] !== $unknownOptions => \sprintf('Fields of type "%s" have no option "%s".%s', $type, reset($unknownOptions), [] === array_diff($accepted, ['choices', 'min', 'max', 'maxLength']) ? '' : \sprintf(' Their options: %s.', implode(', ', array_diff($accepted, ['choices', 'min', 'max', 'maxLength'])))),
             ($d['sortable'] || $d['filterable']) && FieldType::String->value === $type && ($d['maxLength'] ?? 0) > self::MAX_INDEXED_LENGTH => \sprintf('Indexed string fields can have a maxLength of at most %d, so their index entries fit.', self::MAX_INDEXED_LENGTH),
@@ -447,6 +471,7 @@ final class ContentType implements ExtenderInterface
             options: $d['options'],
             typeClass: $class,
             id: $d['id'] ?? SchemaIds::field('content-type', $this->id, $d['name']),
+            formerly: array_values(array_unique($d['formerly'])),
         );
 
         $error = match (true) {
@@ -490,6 +515,7 @@ final class ContentType implements ExtenderInterface
             options: $field->options,
             typeClass: $field->typeClass,
             id: $field->id,
+            formerly: $field->formerly,
         );
     }
 

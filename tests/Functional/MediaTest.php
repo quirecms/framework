@@ -14,6 +14,7 @@ use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
 use Quire\Content\Event\ContentUpdated;
 use Quire\Content\Exception\InvalidContentException;
+use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Revision\PendingRevisionWriter;
 use Quire\Content\Type\ContentTypeRegistry;
@@ -251,6 +252,24 @@ final class MediaTest extends ExtensionTestCase
         self::assertSame($notes['id'], \is_array($item->fields['notes'] ?? null) ? $item->fields['notes']['id'] : null);
     }
 
+    public function testATakedownWhileTheFieldIsRenamedRemovesTheFileUnderEveryName(): void
+    {
+        // "notes" renamed to "attachment" in the admin
+        $parameter = self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER);
+        $notes = new ContentTypeRegistry($this->typesWith($parameter, 'publication', new FieldDefinition('unused', 'string', 'site')))->get('publication')->fields['notes'];
+        $types = $this->typesWith($parameter, 'publication', new FieldDefinition('attachment', $notes->type, $notes->owner, options: $notes->options, typeClass: $notes->typeClass, formerly: ['notes']), instead: 'notes');
+        self::getContainer()->set(ContentTypeRegistry::class, new ContentTypeRegistry($types));
+
+        $upload = $this->service(Uploads::class)->store(new UploadedFile($this->copy('doc.pdf', 'doc.pdf'), 'doc.pdf', 'application/pdf', null, true), $notes, $this->createUser('Ada Lovelace')->id);
+        $item = $this->service(ContentWriter::class)->create(new CreateContent('publication', 'Renamed', fields: ['attachment' => $upload]));
+        // Its value hasn't moved yet, though the record of its file has: the value and the record disagree on the name
+        $this->connection()->executeStatement("UPDATE quire.content SET fields = jsonb_build_object('notes', fields -> 'attachment') WHERE id = ?", [$item->id]);
+
+        $this->service(Takedown::class)->remove($upload['id'], 'Copyright notice');
+
+        self::assertSame('{}', $this->connection()->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$item->id]), 'Gone under the old name: it can\'t come back.');
+    }
+
     public function testAFileStaysWhenTheItemIsSavedAgain(): void
     {
         $this->signIn();
@@ -437,5 +456,23 @@ final class MediaTest extends ExtensionTestCase
         self::assertInstanceOf(StoredObject::class, $object);
 
         return $object;
+    }
+
+    /**
+     * The content types parameter with a field added, and another taken out (as the admin renames one).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function typesWith(mixed $types, string $type, FieldDefinition $field, ?string $instead = null): array
+    {
+        \assert(\is_array($types) && \is_array($types[$type] ?? null) && \is_array($types[$type]['fields'] ?? null));
+        $fields = $types[$type]['fields'];
+        unset($fields[$instead ?? $field->name]);
+        $fields[$field->name] = $field->toArray();
+        $types[$type]['fields'] = $fields;
+        /** @var array<string, array<string, mixed>> $result */
+        $result = $types;
+
+        return $result;
     }
 }

@@ -177,6 +177,11 @@ final class AdminLayer
             $fields = $document['fields'] ?? [];
 
             foreach ($fields as $field) {
+                // Retired: not built, its values kept until they're purged or it's back
+                if (true === ($field['retired'] ?? false)) {
+                    continue;
+                }
+
                 /** @var array<string, mixed> $options */
                 $options = $field['options'] ?? [];
                 /** @var list<string> $choices */
@@ -197,6 +202,13 @@ final class AdminLayer
                     help: \is_string($field['help'] ?? null) ? $field['help'] : null,
                     id: \is_string($field['id'] ?? null) ? $field['id'] : null,
                 );
+
+                /** @var list<string> $formerly */
+                $formerly = $field['formerly'] ?? [];
+
+                if ([] !== $formerly && \is_string($field['name'] ?? null)) {
+                    $type->formerly($field['name'], $formerly);
+                }
             }
 
             $extenders[] = $type;
@@ -229,7 +241,7 @@ final class AdminLayer
                 continue;
             }
 
-            $unknown = array_diff(array_keys($field), ['id', 'name', 'type', 'label', 'help', 'required', 'options']);
+            $unknown = array_diff(array_keys($field), ['id', 'name', 'type', 'label', 'help', 'required', 'options', 'formerly', 'retired']);
 
             if ([] !== $unknown) {
                 $problems[] = \sprintf('%s has keys Quire doesn\'t know: %s.', $at, implode(', ', $unknown));
@@ -248,6 +260,16 @@ final class AdminLayer
                 $problems[] = $at.'\'s name starts with a lowercase letter, then up to 63 lowercase letters, digits or underscores, is used once, and isn\'t one of the item\'s own properties.';
             } else {
                 $names[$name] = true;
+            }
+
+            $formerly = $field['formerly'] ?? [];
+
+            if (!\is_array($formerly) || !array_is_list($formerly) || \count($formerly) > 5 || [] !== array_filter($formerly, static fn (mixed $old): bool => !\is_string($old) || 1 !== preg_match(self::NAME, $old) || $old === $name)) {
+                $problems[] = $at.'\'s former names are up to 5 field names other than its own.';
+            }
+
+            if (null !== ($field['retired'] ?? null) && !\is_bool($field['retired'])) {
+                $problems[] = $at.'\'s "retired" is true or false.';
             }
 
             if (!\in_array($field['type'] ?? null, $types, true)) {

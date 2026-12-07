@@ -91,21 +91,15 @@ final readonly class FieldIndexes
         $existing = $this->existing();
         $result = ['created' => [], 'dropped' => []];
 
+        // A failed build's index is dropped first, so it's built again under its name
         foreach ($existing as $name => $valid) {
-            if (isset($desired[$name]) && $valid) {
-                continue;
+            if (!$valid) {
+                $this->drop($name, ' (invalid: a build failed)', $dryRun, $output, $result);
+                unset($existing[$name]);
             }
-
-            $output(\sprintf('%s %s%s', $dryRun ? 'Would drop' : 'Dropping', $name, $valid ? '' : ' (invalid: a build failed)'));
-
-            if (!$dryRun) {
-                $this->connection->executeStatement(\sprintf('DROP INDEX CONCURRENTLY IF EXISTS %s.%s', DatabaseSchema::NAME, $this->connection->quoteSingleIdentifier($name)));
-            }
-
-            $result['dropped'][] = $name;
-            unset($existing[$name]);
         }
 
+        // New indexes before the old ones go, so queries keep one, e.g. when a renamed field's index replaces the one reading both names
         foreach ($desired as $name => $index) {
             if (isset($existing[$name])) {
                 continue;
@@ -120,7 +114,28 @@ final readonly class FieldIndexes
             $result['created'][] = $name;
         }
 
+        foreach (array_keys($existing) as $name) {
+            if (!isset($desired[$name])) {
+                $this->drop($name, '', $dryRun, $output, $result);
+            }
+        }
+
         return $result;
+    }
+
+    /**
+     * @param \Closure(string): void                              $output
+     * @param array{created: list<string>, dropped: list<string>} $result
+     */
+    private function drop(string $name, string $note, bool $dryRun, \Closure $output, array &$result): void
+    {
+        $output(\sprintf('%s %s%s', $dryRun ? 'Would drop' : 'Dropping', $name, $note));
+
+        if (!$dryRun) {
+            $this->connection->executeStatement(\sprintf('DROP INDEX CONCURRENTLY IF EXISTS %s.%s', DatabaseSchema::NAME, $this->connection->quoteSingleIdentifier($name)));
+        }
+
+        $result['dropped'][] = $name;
     }
 
     private function create(string $sql): void

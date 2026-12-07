@@ -15,13 +15,14 @@ namespace Quire\Content\Field;
 final class FieldExpression
 {
     /**
-     * E.g. `((fields ->> 'rating')::numeric)` for a numeric field.
+     * E.g. `((fields ->> 'rating')::numeric)` for a numeric field; while a field is renamed, its value
+     * under the new name or else a former one.
      *
      * @param string $column The JSONB column, possibly qualified, e.g. "c.fields"
      */
     public static function value(FieldDefinition $field, string $column = 'fields'): string
     {
-        $text = \sprintf("(%s ->> '%s')", $column, $field->name);
+        $text = self::named($field, static fn (string $name): string => \sprintf("(%s ->> '%s')", $column, $name));
 
         return match ($field->storage()) {
             FieldStorage::Number => \sprintf('(%s::numeric)', $text),
@@ -36,7 +37,17 @@ final class FieldExpression
      */
     public static function json(FieldDefinition $field, string $column = 'fields'): string
     {
-        return \sprintf("(%s -> '%s')", $column, $field->name);
+        return self::named($field, static fn (string $name): string => \sprintf("(%s -> '%s')", $column, $name));
+    }
+
+    /**
+     * The value under the field's name, or while it's renamed under the first former name with one.
+     *
+     * @param \Closure(string): string $read
+     */
+    private static function named(FieldDefinition $field, \Closure $read): string
+    {
+        return [] === $field->formerly ? $read($field->name) : \sprintf('coalesce(%s)', implode(', ', array_map($read, $field->names())));
     }
 
     private function __construct()

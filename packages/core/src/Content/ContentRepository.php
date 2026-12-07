@@ -6,6 +6,7 @@ namespace Quire\Content;
 
 use Doctrine\DBAL\Connection;
 use Quire\Content\Exception\ContentNotFoundException;
+use Quire\Content\Internal\FieldRenames;
 use Quire\Content\Internal\Row;
 use Quire\Content\Query\ContentQuery;
 use Quire\Content\Query\Internal\QueryRunner;
@@ -26,6 +27,7 @@ final readonly class ContentRepository
     public function __construct(
         private Connection $connection,
         private QueryRunner $queries,
+        private FieldRenames $renames,
     ) {
     }
 
@@ -76,7 +78,7 @@ final readonly class ContentRepository
 
         $row = $this->connection->fetchAssociative(\sprintf('SELECT %s FROM quire.content WHERE id = ?', self::COLUMNS), [$id]);
 
-        return false === $row ? null : self::hydrate($row);
+        return false === $row ? null : self::hydrate($row, $this->renames);
     }
 
     /**
@@ -97,7 +99,7 @@ final readonly class ContentRepository
         $items = [];
 
         foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT %s FROM quire.content WHERE id = ANY(CAST(? AS uuid[]))', self::COLUMNS), ['{'.implode(',', $ids).'}']) as $row) {
-            $item = self::hydrate($row);
+            $item = self::hydrate($row, $this->renames);
             $items[$item->id] = $item;
         }
 
@@ -127,7 +129,7 @@ final readonly class ContentRepository
 
         $row = $this->connection->fetchAssociative(\sprintf('SELECT %s FROM quire.content WHERE id = ? FOR UPDATE', self::COLUMNS), [$id]);
 
-        return false === $row ? throw ContentNotFoundException::forId($id) : self::hydrate($row);
+        return false === $row ? throw ContentNotFoundException::forId($id) : self::hydrate($row, $this->renames);
     }
 
     /**
@@ -135,7 +137,7 @@ final readonly class ContentRepository
      *
      * @param array<string, mixed> $row
      */
-    public static function hydrate(array $row): Content
+    public static function hydrate(array $row, ?FieldRenames $renames = null): Content
     {
         $row = new Row($row);
 
@@ -153,7 +155,7 @@ final readonly class ContentRepository
             excerpt: $row->nullableString('excerpt'),
             body: $row->string('body'),
             bodyFormat: $row->string('body_format'),
-            fields: $row->jsonObject('fields'),
+            fields: $renames?->read($row->string('type'), $row->jsonObject('fields')) ?? $row->jsonObject('fields'),
             authorId: $row->nullableString('author_id'),
             version: $row->int('version'),
             publishedAt: $row->nullableDate('published_at'),

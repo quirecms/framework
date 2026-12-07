@@ -199,6 +199,7 @@ final class ContentTypeTest extends ExtenderTestCase
         $bySite = $this->registry()->get('event')->fields;
 
         self::assertSame(SchemaIds::field('content-type', 'event', 'venue'), $byExtension['venue']->id);
+        // Stored IDs depend on this value: never update it to match a changed implementation
         self::assertSame('1826db0c-92d8-5e52-9a89-965b19bf23c8', $byExtension['venue']->id, 'UUIDv5, as other implementations make it.');
         self::assertSame([$byExtension['venue']->id, $byExtension['seats']->id], [$bySite['venue']->id, $bySite['seats']->id]);
         self::assertNotSame($byExtension['venue']->id, $byExtension['seats']->id);
