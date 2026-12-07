@@ -18,12 +18,26 @@ final readonly class Transports
     /** Parameter: the DSNs of the site's mail transports, set by {@see MailTransportsPass} */
     public const string PARAMETER = 'quire.mail.transports';
 
+    /** Parameter: the DSN of the transport for bulk email, set by {@see MailTransportsPass} */
+    public const string BULK_PARAMETER = 'quire.mail.bulk_transport';
+
+    /** Parameter: what the bulk transport is when MAILER_BULK_DSN isn't set */
+    public const string NO_BULK_PARAMETER = 'quire.mail.no_bulk_transport';
+
+    /** The bulk transport's name among framework.mailer's transports, chosen by the X-Transport header */
+    public const string BULK = 'bulk';
+
+    /** The environment variable of the bulk transport's DSN */
+    public const string BULK_ENV = 'MAILER_BULK_DSN';
+
     /**
      * @param list<string> $transports
      */
     public function __construct(
         #[Autowire(param: self::PARAMETER)]
         private array $transports = [],
+        #[Autowire(param: self::BULK_PARAMETER)]
+        private ?string $bulk = null,
     ) {
     }
 
@@ -33,6 +47,15 @@ final readonly class Transports
     public function configured(): bool
     {
         return array_any($this->transports, self::sends(...));
+    }
+
+    /**
+     * Whether bulk email (newsletters) sends: its own transport is set, and isn't "null://". Never the
+     * site's other transports.
+     */
+    public function bulkConfigured(): bool
+    {
+        return null !== $this->bulk && self::sends($this->bulk);
     }
 
     /**

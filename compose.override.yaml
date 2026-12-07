@@ -27,6 +27,8 @@ services:
       APP_ENV: "${APP_ENV:-dev}"
       # Emails go to Mailpit; read them at the address "docker compose port mailer 8025" shows.
       MAILER_DSN: smtp://mailer:1025
+      # Bulk email (newsletters) too
+      MAILER_BULK_DSN: smtp://mailer:1025
       # Moves Quire's clock by this many seconds (dev only): the browser tests run the demo site at one date
       QUIRE_CLOCK_OFFSET: "${QUIRE_CLOCK_OFFSET:-}"
       # >>> development only
@@ -64,6 +66,7 @@ services:
     environment:
       APP_ENV: "${APP_ENV:-dev}"
       MAILER_DSN: smtp://mailer:1025
+      MAILER_BULK_DSN: smtp://mailer:1025
       QUIRE_CLOCK_OFFSET: "${QUIRE_CLOCK_OFFSET:-}"
       # >>> development only
       QUIRE_TEST_S3_ENDPOINT: http://s3:8333
