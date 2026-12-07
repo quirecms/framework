@@ -30,6 +30,15 @@ final class StaleBuildDetectorTest extends KernelTestCase
         $this->connection->executeStatement("INSERT INTO quire.extension (id, enabled, updated_at) VALUES ('acme-comments', true, now()), ('acme-seo', false, now())");
     }
 
+    private function applySchema(): string
+    {
+        $revision = $this->connection->fetchOne("INSERT INTO quire.schema_revision (status, documents, steps, created_at, applied_at) VALUES ('applied', '[]', '[]', now(), now()) RETURNING id");
+        self::assertIsString($revision);
+        $this->connection->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (true, ?)', [$revision]);
+
+        return $revision;
+    }
+
     protected function tearDown(): void
     {
         $this->connection->executeStatement('DELETE FROM quire.extension');
@@ -38,14 +47,14 @@ final class StaleBuildDetectorTest extends KernelTestCase
 
     public function testNothingHappensWhileTheBuildMatches(): void
     {
-        $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT)));
+        $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null)));
 
         self::assertSame([], $this->spawned);
     }
 
     public function testAChangeElsewhereTriggersARefresh(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT));
+        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
         $this->connection->executeStatement("UPDATE quire.extension SET enabled = true WHERE id = 'acme-seo'");
 
         $this->request($detector);
@@ -56,7 +65,7 @@ final class StaleBuildDetectorTest extends KernelTestCase
 
     public function testAThemeChangeElsewhereTriggersARefresh(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT));
+        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
         $this->connection->executeStatement("INSERT INTO quire.setting (name, value, updated_at) VALUES ('theme.active', '\"acme-dark\"', now())");
 
         try {
@@ -68,9 +77,26 @@ final class StaleBuildDetectorTest extends KernelTestCase
         self::assertCount(1, $this->spawned);
     }
 
+    public function testABuildWithTheAdminsContentTypesMatchesUntilTheyChange(): void
+    {
+        $revision = $this->applySchema();
+
+        try {
+            $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, $revision)));
+            self::assertSame([], $this->spawned, 'Built with them: nothing to do.');
+
+            $this->now += 60;
+            $this->request($this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null)));
+            self::assertCount(1, $this->spawned, 'Built before them: refreshed.');
+        } finally {
+            $this->connection->executeStatement('DELETE FROM quire.schema_head');
+            $this->connection->executeStatement('DELETE FROM quire.schema_revision');
+        }
+    }
+
     public function testChecksAtMostOncePerInterval(): void
     {
-        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT));
+        $detector = $this->detector(CompileTimeState::hashOf(['acme-comments'], Themes::DEFAULT, null));
         $this->request($detector);
 
         $this->connection->executeStatement("UPDATE quire.extension SET enabled = true WHERE id = 'acme-seo'");

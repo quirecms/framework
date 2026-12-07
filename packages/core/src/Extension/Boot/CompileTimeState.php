@@ -113,7 +113,7 @@ final readonly class CompileTimeState
     /**
      * @param list<string> $enabledIds Sorted
      */
-    public static function hashOf(array $enabledIds, ?string $activeTheme, ?string $schemaRevision = null): string
+    public static function hashOf(array $enabledIds, ?string $activeTheme, ?string $schemaRevision): string
     {
         return hash('xxh128', implode(',', $enabledIds).'|'.$activeTheme.(null === $schemaRevision ? '' : '|'.$schemaRevision));
     }
