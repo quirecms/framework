@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Quire\Forms\Internal;
 
+use Quire\Content\Content;
+use Quire\Content\ContentRepository;
 use Quire\Forms\Internal\Delivery\DeliveryTargets;
+use Quire\User\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Environment;
 
@@ -25,12 +29,15 @@ final readonly class FormRenderer
         private RenderToken $tokens,
         private Environment $twig,
         private RequestStack $requests,
+        private ContentRepository $content,
+        private Security $security,
     ) {
     }
 
     /**
      * The form, or its confirmation once sent; empty for a name no form has, and for a form that
-     * delivers a file without a file visitors may get (see {@see DeliveryTargets}).
+     * delivers a file without a file visitors may get (see {@see DeliveryTargets}): then those who
+     * may edit the item get a note saying why, so a misconfigured gate isn't silently missing.
      *
      * @param string|null $target The ID of the item whose file it delivers
      */
@@ -43,7 +50,11 @@ final readonly class FormRenderer
         }
 
         if (null !== $form->delivers && null !== $target) {
-            return $this->targets->find($target, $form->delivers['field'], $form->delivers['type']) instanceof Delivery\DeliveryTarget ? $this->form($form, [], [], null, $target) : '';
+            if ($this->targets->find($target, $form->delivers['field'], $form->delivers['type']) instanceof Delivery\DeliveryTarget) {
+                return $this->form($form, [], [], null, $target);
+            }
+
+            return $this->mayEdit($target) ? $this->twig->render('@quire_forms/unavailable.html.twig', ['form' => $form, 'field' => $form->delivers['field']]) : '';
         }
 
         $request = $this->requests->getCurrentRequest();
@@ -89,5 +100,19 @@ final readonly class FormRenderer
             'entered' => $entered,
             'errors' => $errors,
         ]);
+    }
+
+    private function mayEdit(string $contentId): bool
+    {
+        $item = 1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $contentId) ? $this->content->find($contentId) : null;
+
+        if (!$item instanceof Content) {
+            return false;
+        }
+
+        $user = $this->security->getUser();
+
+        return $this->security->isGranted(\sprintf('content.%s.edit_any', $item->type), $item)
+            || ($user instanceof User && $item->authorId === $user->id && $this->security->isGranted(\sprintf('content.%s.edit_own', $item->type), $item));
     }
 }

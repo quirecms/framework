@@ -20,5 +20,6 @@ return [
 
     // The pages fixture's notices, some for members only (an extension's visibility rule)
     Extend\ContentType::existing('notice')
-        ->field('leaflet', 'quire-media.file', options: ['accept' => ['pdf']]),
+        ->field('leaflet', 'quire-media.file', options: ['accept' => ['pdf']], withheld: 'leaflet_gated')
+        ->field('leaflet_gated', 'bool', default: false),
 ];

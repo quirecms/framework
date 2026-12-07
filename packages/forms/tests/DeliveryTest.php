@@ -9,6 +9,7 @@ use Quire\Content\Content;
 use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\FormRenderer;
 use Quire\Forms\Internal\FormsData;
+use Quire\Forms\Internal\RenderToken;
 use Quire\Mail\Internal\Transports;
 use Quire\Media\FileField;
 use Quire\PersonalData\EmailAddress;
@@ -218,6 +219,40 @@ final class DeliveryTest extends ExtensionTestCase
         $this->client->request('POST', $url, [], [], ['HTTP_SEC_FETCH_SITE' => self::SAME_ORIGIN]);
         self::assertResponseStatusCodeSame(410);
         self::assertSame(0, $this->uses(), 'Nothing spent on a file it can\'t send.');
+    }
+
+    /**
+     * A members-only item's file goes to no address, even when a member asks: the address isn't theirs
+     * to prove, so the file would reach whoever typed it.
+     */
+    public function testAMembersOnlyItemsFileIsNeverDelivered(): void
+    {
+        $object = $this->service(ObjectStore::class)->store(FileField::PRIVATE_DISK, "%PDF-1.4\n%%EOF\n");
+        $notice = $this->content('notice', 'Members meeting')
+            ->fields(['audience' => 'members', 'leaflet' => ['id' => $object->id, 'name' => 'agenda.pdf', 'type' => 'application/pdf', 'size' => $object->size], 'leaflet_gated' => true])
+            ->published(new \DateTimeImmutable('2020-01-01'))
+            ->create();
+
+        $this->signIn('member');
+        self::assertSame('', $this->service(FormRenderer::class)->render('leaflet', $notice->id), 'Not shown, though the member sees the page.');
+
+        $token = $this->service(RenderToken::class)->issue('leaflet', $notice->id);
+        $this->clock->modify('+5 seconds');
+        $this->client->request('POST', '/forms/leaflet', ['token' => $token, 'back' => '/', 'website' => '', 'target' => $notice->id, 'fields' => ['email' => 'someone@example.test']], [], ['HTTP_SEC_FETCH_SITE' => self::SAME_ORIGIN]);
+        self::assertResponseStatusCodeSame(410, 'A forged token still gets nothing.');
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.forms_link'));
+    }
+
+    public function testThoseWhoMayEditTheItemAreToldWhyTheFormIsntShown(): void
+    {
+        $open = $this->publication('Open report', gated: false);
+
+        self::assertSame('', $this->service(FormRenderer::class)->render('pdf', $open->id), 'Visitors see nothing.');
+
+        $this->signIn();
+        $note = $this->service(FormRenderer::class)->render('pdf', $open->id);
+        self::assertStringContainsString('Visitors don’t see the form “Get the PDF” here.', $note);
+        self::assertStringNotContainsString('<form', $note);
     }
 
     public function testTheTokenBindsTheFormToItsItem(): void

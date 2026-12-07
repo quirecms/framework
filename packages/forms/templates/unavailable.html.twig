@@ -1,0 +1,7 @@
+{#
+    Shown only to those who may edit the item, in place of a form that delivers a file but can't here.
+    Variables: form, field (the file field it delivers)
+#}
+<div class="quire-form quire-form--note" role="note">
+    <p>{{ 'Visitors don’t see the form “{form}” here. It shows when the item is published and visible to everyone, and its “{field}” file is on a private disk and withheld (for example, “Ask for an email before the PDF” is on).'|trans({form: form.label, field: field}, 'quire-forms') }}</p>
+</div>

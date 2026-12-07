@@ -80,7 +80,7 @@ The publication's template shows the form for its item:
 {% if item.fields.gated %}{{ quire_form('pdf', {deliver: item}) }}{% endif %}
 ```
 
-The form is signed for that item: it can't be sent for another one. It shows nothing for an item whose file isn't withheld, isn't published, can't be seen by visitors, or is on a public disk (a public URL can be shared, so asking for an address would protect nothing).
+The form is signed for that item: it can't be sent for another one. It shows nothing for an item whose file isn't withheld, isn't published, can't be seen by every visitor (e.g. a members-only item: the address isn't proven, so the file would reach whoever typed it), or is on a public disk (a public URL can be shared, so asking for an address would protect nothing). Those who may edit the item see a note saying why instead, and themes can replace it (`unavailable.html.twig`).
 
 When the form is sent:
 

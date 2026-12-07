@@ -30,4 +30,9 @@ return [
         ->label('Get the cover')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
         ->delivers('publication', 'cover'),
+    // The pages fixture's notices, some for members only
+    new Form('leaflet')
+        ->label('Get the leaflet')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->delivers('notice', 'leaflet'),
 ];
