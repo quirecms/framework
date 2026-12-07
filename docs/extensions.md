@@ -638,6 +638,7 @@ final class ColorField extends AbstractFieldType
 
 - **Names** start with your extension's ID and a dot (the site's own with `custom.`). Declare a type before the fields that use it. An extension that uses another extension's type requires that extension.
 - **Types are plain classes**, created with `new` and used while the application is built too (to check declared defaults). So they have no constructor arguments and keep no state: what they need comes from the field's definition. Checks that need services, e.g. that a referenced record exists, belong in listeners of the [content events](#reading-and-writing-content).
+- **Values that refer to stored files**: implement `Quire\Content\Field\HoldsStorageObjectsInterface` too, whose `objectIds($value, $field)` lists the [storage objects](storage.md) a value uses. Quire records them with the item, its kept revisions and its pending changes in the same transaction, refuses a save that names a file that doesn't exist, and the storage collector keeps the files while anything records them. A field that names a file people choose must also check that the person may use that file: see how [`quire/media`](media.md#uploads) does it.
 
 #### `Extend\Formatter`
 
@@ -942,6 +943,8 @@ final readonly class LocationWidget implements FieldWidgetInterface
 ```
 
 Fields can also name one of core's widgets, e.g. `field('summary', 'text', widget: 'markdown')` for a Markdown editor. A widget nothing provides falls back to a text box.
+
+A widget that takes a file implements `Quire\Admin\Content\Form\AcceptsFilesInterface` too. The editor's form is then sent as `multipart/form-data`, and the widget's file input is named after the control with `[file]` appended (`name="{{ control.name }}[file]"`), so the control can send other values beside it. When a file was chosen, `valueWithFile($field, $submitted, $file, $item)` is called instead of `value()`, with the item being edited (null for a new one). Files aren't sent with autosaves and previews.
 
 An action changes the item, so the list offers it only on items the user may edit (`ContentAccess::mayEdit()`, which asks rules about the item), and there only when `isAvailable($item)` says so: check the action's own abilities there, e.g. with `Security::isGranted()`, passing the item. When `apply($item)` throws a `ContentActionException`, its message is shown for that item; other exceptions are logged, and the editor sees that something went wrong.
 
