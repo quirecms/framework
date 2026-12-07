@@ -48,29 +48,7 @@ final class TypeForm
      */
     public static function values(?array $document): array
     {
-        $fields = [];
-
-        foreach ((array) ($document['fields'] ?? []) as $field) {
-            if (!\is_array($field)) {
-                continue;
-            }
-
-            $options = \is_array($field['options'] ?? null) ? $field['options'] : [];
-            $fields[] = [
-                'id' => self::text($field['id'] ?? ''),
-                'name' => self::text($field['name'] ?? ''),
-                'type' => self::text($field['type'] ?? 'string'),
-                'label' => self::text($field['label'] ?? ''),
-                'help' => self::text($field['help'] ?? ''),
-                'required' => true === ($field['required'] ?? false),
-                'retired' => true === ($field['retired'] ?? false),
-                'choices' => implode("\n", array_filter((array) ($options['choices'] ?? []), \is_string(...))),
-                'min' => self::number($options['min'] ?? null),
-                'max' => self::number($options['max'] ?? null),
-                'maxLength' => self::number($options['maxLength'] ?? null),
-                'formerly' => array_values(array_filter((array) ($field['formerly'] ?? []), \is_string(...))),
-            ];
-        }
+        $fields = array_values(array_map(self::fieldValues(...), array_filter((array) ($document['fields'] ?? []), \is_array(...))));
 
         return [
             'name' => self::text($document['name'] ?? ''),
@@ -83,10 +61,34 @@ final class TypeForm
     }
 
     /**
-     * The document the posted form describes.
+     * One field of a document as form values.
      *
-     * Fields keep their IDs, so a field whose name changed is renamed, its values kept. A row without a
-     * name nor a label is left out; one without an ID is a new field and gets one.
+     * @param array<mixed> $field
+     *
+     * @return array{id: string, name: string, type: string, label: string, help: string, required: bool, retired: bool, choices: string, min: string, max: string, maxLength: string, formerly: list<string>}
+     */
+    public static function fieldValues(array $field): array
+    {
+        $options = \is_array($field['options'] ?? null) ? $field['options'] : [];
+
+        return [
+            'id' => self::text($field['id'] ?? ''),
+            'name' => self::text($field['name'] ?? ''),
+            'type' => self::text($field['type'] ?? 'string'),
+            'label' => self::text($field['label'] ?? ''),
+            'help' => self::text($field['help'] ?? ''),
+            'required' => true === ($field['required'] ?? false),
+            'retired' => true === ($field['retired'] ?? false),
+            'choices' => implode("\n", array_filter((array) ($options['choices'] ?? []), \is_string(...))),
+            'min' => self::number($options['min'] ?? null),
+            'max' => self::number($options['max'] ?? null),
+            'maxLength' => self::number($options['maxLength'] ?? null),
+            'formerly' => array_values(array_filter((array) ($field['formerly'] ?? []), \is_string(...))),
+        ];
+    }
+
+    /**
+     * The document the posted form describes.
      *
      * @param array<mixed>      $post     The request's body
      * @param array<mixed>|null $document The document being changed, or null for a new type
@@ -111,6 +113,26 @@ final class TypeForm
             $result['capabilities'] = array_values(array_filter((array) ($post['capabilities'] ?? []), \is_string(...)));
         }
 
+        $result['fields'] = self::fields($post, $document);
+
+        return $result;
+    }
+
+    /**
+     * The fields the posted rows describe, in their order.
+     *
+     * Fields keep their IDs, so a field whose name changed is renamed, its values kept. A row without a
+     * name nor a label is left out; one without an ID is a new field and gets one. $extra adds a kind's
+     * own keys to each field from its row.
+     *
+     * @param array<mixed>                                                              $post
+     * @param array<mixed>|null                                                         $document
+     * @param (\Closure(array<mixed>, array<string, mixed>): array<string, mixed>)|null $extra
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function fields(array $post, ?array $document, ?\Closure $extra = null): array
+    {
         // Ids the document had: a posted ID it didn't have is someone else's, and makes a new field
         $known = [];
 
@@ -150,13 +172,16 @@ final class TypeForm
                 $field['retired'] = true;
             }
 
+            if ($extra instanceof \Closure) {
+                $field = $extra($row, $field);
+            }
+
             $rows[] = [is_numeric($row['order'] ?? null) ? (float) $row['order'] : \count($rows), \count($rows), $field];
         }
 
         usort($rows, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
-        $result['fields'] = array_column($rows, 2);
 
-        return $result;
+        return array_column($rows, 2);
     }
 
     /**
@@ -196,7 +221,7 @@ final class TypeForm
         return \is_int($value) || \is_float($value) ? (string) $value : '';
     }
 
-    private static function uuid(): string
+    public static function uuid(): string
     {
         $bytes = random_bytes(16);
         $bytes[6] = \chr(\ord($bytes[6]) & 0x0F | 0x40);

@@ -70,6 +70,16 @@ final readonly class Submissions
     }
 
     /**
+     * How many of a form's submissions hold a value of this field.
+     */
+    public function holding(string $form, string $fieldId): int
+    {
+        $count = $this->connection->fetchOne('SELECT count(*) FROM quire.forms_submission WHERE form = ? AND jsonb_exists("values", ?)', [$form, $fieldId]);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
      * Each form with submissions: how many, and its label as last sent.
      *
      * @return array<string, array{count: int, label: string}> By form name

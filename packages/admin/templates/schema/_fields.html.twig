@@ -1,0 +1,72 @@
+{#
+    The field cards of a schema document's editor, with one blank card to add a field. Variables: fields
+    (form values, see TypeForm::fieldValues), blank_rows, field_types, purge (route and document name of
+    the page removing a retired field's values, or null), blank_extra (a kind's own keys for the blank
+    card), type_labels (labels of a kind's own field types). A kind's editor embeds it and fills the block field_extra, which sees field, i and prefix.
+#}
+{% set blank = {id: '', name: '', type: 'string', label: '', help: '', required: false, retired: false, choices: '', min: '', max: '', maxLength: '', formerly: []}|merge(blank_extra|default({})) %}
+{% set rows = fields|merge(blank_rows > 0 ? range(1, blank_rows)|map(r => blank) : []) %}
+<ol class="schema-fields">
+    {% for field in rows %}
+        {% set i = loop.index0 %}
+        {% set prefix = 'fields[' ~ i ~ ']' %}
+        <li class="q-card schema-field{% if field.retired %} schema-field--retired{% endif %}">
+            <fieldset class="q-plain">
+                <legend class="schema-field__legend">{{ field.id ? (field.label ?: field.name) : 'New field'|trans({}, 'quire-admin') }}{% if field.retired %} <span class="q-tag">{{ 'retired'|trans({}, 'quire-admin') }}</span>{% endif %}</legend>
+                <input type="hidden" name="{{ prefix }}[id]" value="{{ field.id }}">
+                <div class="schema-field__grid">
+                    <div class="q-field">
+                        <label for="field-{{ i }}-name">{{ 'Name'|trans({}, 'quire-admin') }}</label>
+                        <input type="text" id="field-{{ i }}-name" name="{{ prefix }}[name]" value="{{ field.name }}" spellcheck="false" autocomplete="off">
+                        {% if field.formerly is not empty %}<p class="q-meta">{{ 'was {names}'|trans({names: field.formerly|join(', ')}, 'quire-admin') }}</p>{% endif %}
+                    </div>
+                    <div class="q-field">
+                        <label for="field-{{ i }}-label">{{ 'Label'|trans({}, 'quire-admin') }}</label>
+                        <input type="text" id="field-{{ i }}-label" name="{{ prefix }}[label]" value="{{ field.label }}" maxlength="100">
+                    </div>
+                    <div class="q-field">
+                        <label for="field-{{ i }}-type">{{ 'Type'|trans({}, 'quire-admin') }}</label>
+                        <select id="field-{{ i }}-type" name="{{ prefix }}[type]"{% if field.id %} aria-describedby="field-{{ i }}-type-help"{% endif %}>
+                            {% for type in field_types %}<option value="{{ type }}"{% if type == field.type %} selected{% endif %}>{{ type_labels[type] ?? ('schema.type.' ~ type)|trans({}, 'quire-admin') }}</option>{% endfor %}
+                        </select>
+                        {% if field.id %}<p class="q-help" id="field-{{ i }}-type-help">{{ 'Values already saved aren\'t converted.'|trans({}, 'quire-admin') }}</p>{% endif %}
+                    </div>
+                    <div class="q-field">
+                        <label for="field-{{ i }}-order">{{ 'Order'|trans({}, 'quire-admin') }}</label>
+                        <input type="number" id="field-{{ i }}-order" name="{{ prefix }}[order]" value="{{ i + 1 }}" step="1" inputmode="numeric">
+                    </div>
+                </div>
+                <div class="q-field">
+                    <label for="field-{{ i }}-help">{{ 'Help'|trans({}, 'quire-admin') }}</label>
+                    <input type="text" id="field-{{ i }}-help" name="{{ prefix }}[help]" value="{{ field.help }}" maxlength="500">
+                </div>
+                <details class="schema-field__options">
+                    <summary>{{ 'Options'|trans({}, 'quire-admin') }}</summary>
+                    <p class="q-help">{{ 'Only the options of the field\'s type are kept.'|trans({}, 'quire-admin') }}</p>
+                    <div class="schema-field__grid">
+                        {% for option in ['maxLength', 'min', 'max'] %}
+                            <div class="q-field">
+                                <label for="field-{{ i }}-{{ option }}">{{ ('schema.option.' ~ option)|trans({}, 'quire-admin') }}</label>
+                                <input type="text" id="field-{{ i }}-{{ option }}" name="{{ prefix }}[{{ option }}]" value="{{ field[option] }}" inputmode="decimal">
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="q-field">
+                        <label for="field-{{ i }}-choices">{{ 'schema.option.choices'|trans({}, 'quire-admin') }}</label>
+                        <textarea id="field-{{ i }}-choices" name="{{ prefix }}[choices]" rows="3">{{ field.choices }}</textarea>
+                    </div>
+                </details>
+                <p class="schema-field__checks">
+                    <label class="q-check"><input type="checkbox" name="{{ prefix }}[required]" value="1"{% if field.required %} checked{% endif %}> {{ 'Required'|trans({}, 'quire-admin') }}</label>
+                    {% if field.id %}
+                        <label class="q-check"><input type="checkbox" name="{{ prefix }}[retired]" value="1"{% if field.retired %} checked{% endif %}> {{ 'Retired'|trans({}, 'quire-admin') }}</label>
+                        {% if field.retired and purge %}
+                            <a class="q-link-btn q-link-btn--danger" href="{{ path(purge.route, {name: purge.name, field: field.id}) }}">{{ 'Remove its values'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ field.name }})</span></a>
+                        {% endif %}
+                    {% endif %}
+                </p>
+                {% block field_extra %}{% endblock %}
+            </fieldset>
+        </li>
+    {% endfor %}
+</ol>

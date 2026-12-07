@@ -5,3 +5,5 @@
 .forms-submission dd { margin: 0; }
 .forms-submission__value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .forms-actions { margin-top: var(--q-space-4, 1rem); }
+.forms-privacy { margin-top: var(--q-space-4, 1rem); }
+.schema-form > fieldset > .q-check { display: block; margin-block: var(--q-space-3, .75rem) var(--q-space-5, 1.5rem); }

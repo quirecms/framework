@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Quire\Forms\Internal\Admin;
 
 use Psr\Clock\ClockInterface;
+use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Audit\AuditLog;
 use Quire\Clock\Instant;
 use Quire\Forms\Internal\FormDefinition;
+use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\Forms;
 use Quire\Forms\Internal\Retention;
 use Quire\Forms\Internal\SubmissionRows;
 use Quire\Forms\Internal\Submissions;
+use Quire\Schema\Internal\SchemaRevisions;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,6 +53,7 @@ final readonly class SubmissionsController
 
     public function __construct(
         private Security $security,
+        private SchemaRevisions $revisions,
         private Environment $twig,
         private Forms $forms,
         private Submissions $submissions,
@@ -70,15 +74,22 @@ final readonly class SubmissionsController
         $rows = [];
 
         foreach ($this->forms->all() as $form) {
-            $rows[$form->name] = ['name' => $form->name, 'label' => $form->label, 'count' => $counts[$form->name]['count'] ?? 0, 'built' => true];
+            $rows[$form->name] = ['name' => $form->name, 'label' => $form->label, 'count' => $counts[$form->name]['count'] ?? 0, 'built' => true, 'made_here' => null !== $form->document];
+        }
+
+        // Forms made in the admin that the build left out, so they can be changed
+        foreach ($this->revisions->head()[1] as $document) {
+            if (\is_array($document) && FormKind::NAME === ($document['kind'] ?? null) && \is_string($document['name'] ?? null) && !isset($rows[$document['name']])) {
+                $rows[$document['name']] = ['name' => $document['name'], 'label' => \is_string($document['label'] ?? null) ? $document['label'] : $document['name'], 'count' => $counts[$document['name']]['count'] ?? 0, 'built' => false, 'made_here' => true];
+            }
         }
 
         // Forms no longer on the site keep their submissions until they expire, or are deleted
         foreach ($counts as $name => $count) {
-            $rows[$name] ??= ['name' => $name, 'label' => $count['label'], 'count' => $count['count'], 'built' => false];
+            $rows[$name] ??= ['name' => $name, 'label' => $count['label'], 'count' => $count['count'], 'built' => false, 'made_here' => false];
         }
 
-        return $this->render('index', ['forms' => array_values($rows)]);
+        return $this->render('index', ['forms' => array_values($rows), 'may_build' => $this->security->isGranted(SchemaController::ABILITY)]);
     }
 
     public function form(Request $request, string $name): Response
