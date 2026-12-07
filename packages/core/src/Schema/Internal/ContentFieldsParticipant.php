@@ -122,18 +122,39 @@ final readonly class ContentFieldsParticipant implements SchemaDataParticipantIn
             }
 
             // A row the new name already has is a duplicate: it goes, the others take the new name
-            $key = 'content_object' === $place ? 'content_id, revision_id, pending_revision_id, object_id' : 'source_id, target_id';
-            // MATERIALIZED: the planner may otherwise run the batch's query again, and change more rows than the limit
-            $batch = \sprintf('WITH batch AS MATERIALIZED (SELECT ctid FROM %s WHERE %s LIMIT :limit)', $table, $where);
-            $deleted = (int) $this->connection->executeStatement(\sprintf(
-                '%2$s DELETE FROM %1$s o WHERE o.ctid IN (SELECT ctid FROM batch) AND EXISTS (SELECT 1 FROM %1$s n WHERE n.field = :to AND (%3$s) IS NOT DISTINCT FROM (%4$s))',
+            $key = 'content_object' === $place ? ['content_id', 'revision_id', 'pending_revision_id', 'object_id'] : ['source_id', 'target_id'];
+            $columns = static fn (string $alias): string => implode(', ', array_map(static fn (string $column): string => $alias.'.'.$column, $key));
+
+            // One statement over one batch: a row the new name already has, or that another row of the batch
+            // becomes, is a duplicate and goes; the others take the new name. Neither touches what the other
+            // does, so the order the two run in doesn't matter. MATERIALIZED: the planner may otherwise run the
+            // batch's query again, and change more rows than the limit.
+            $changed = $this->connection->fetchOne(\sprintf(
+                <<<'SQL'
+                    WITH batch AS MATERIALIZED (
+                        SELECT ctid, row_number() OVER (PARTITION BY %3$s ORDER BY ctid) AS n, %3$s
+                        FROM (SELECT ctid, %3$s FROM %1$s WHERE %2$s LIMIT :limit) b
+                    ),
+                    duplicate AS (
+                        DELETE FROM %1$s o USING batch b
+                        WHERE o.ctid = b.ctid AND (b.n > 1 OR EXISTS (SELECT 1 FROM %1$s n WHERE n.field = :to AND (%4$s) IS NOT DISTINCT FROM (%5$s)))
+                        RETURNING o.ctid
+                    ),
+                    renamed AS (
+                        UPDATE %1$s SET field = :to
+                        WHERE ctid IN (SELECT ctid FROM batch) AND ctid NOT IN (SELECT ctid FROM duplicate)
+                        RETURNING ctid
+                    )
+                    SELECT (SELECT count(*) FROM duplicate) + (SELECT count(*) FROM renamed)
+                    SQL,
                 $table,
-                $batch,
-                implode(', ', array_map(static fn (string $c): string => 'n.'.trim($c), explode(',', $key))),
-                implode(', ', array_map(static fn (string $c): string => 'o.'.trim($c), explode(',', $key))),
+                $where,
+                implode(', ', $key),
+                $columns('n'),
+                $columns('b'),
             ), [...$parameters, 'to' => $to]);
 
-            return $deleted + (int) $this->connection->executeStatement(\sprintf('%2$s UPDATE %1$s SET field = :to WHERE ctid IN (SELECT ctid FROM batch)', $table, $batch), [...$parameters, 'to' => $to]);
+            return is_numeric($changed) ? (int) $changed : 0;
         }
 
         $column = 'content_pending_revision.base' === $place ? "base -> 'fields'" : 'fields';

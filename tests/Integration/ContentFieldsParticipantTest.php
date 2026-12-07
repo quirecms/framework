@@ -64,6 +64,30 @@ final class ContentFieldsParticipantTest extends ExtensionTestCase
         self::assertSame(['subtitle'], $this->connection()->fetchFirstColumn('SELECT field FROM quire.content_relation WHERE source_id = ?', [$item->id]));
     }
 
+    public function testRecordsTheNewNameAlreadyHasGoInTheSameBatchAsTheRestMove(): void
+    {
+        $writer = $this->service(ContentWriter::class);
+        $item = $writer->create(new CreateContent('post', 'Linked'))->id;
+        $targets = array_map(static fn (int $n): string => $writer->create(new CreateContent('post', 'Target '.$n))->id, range(1, 4));
+
+        // Three links the new name already has, then one under two old names: renamed alone, either would collide
+        foreach (\array_slice($targets, 0, 3) as $position => $target) {
+            $this->connection()->executeStatement("INSERT INTO quire.content_relation (source_id, field, target_id, position) VALUES (?, 'strapline', ?, ?), (?, 'subtitle', ?, ?)", [$item, $target, $position, $item, $target, $position]);
+        }
+
+        $this->connection()->executeStatement("INSERT INTO quire.content_relation (source_id, field, target_id, position) VALUES (?, 'strapline', ?, 3), (?, 'tagline', ?, 3)", [$item, $targets[3], $item, $targets[3]]);
+        $participant = new ContentFieldsParticipant($this->connection());
+
+        $batches = 0;
+
+        while ($participant->rename('content-type', 'post', ['strapline', 'tagline'], 'subtitle', 2) > 0) {
+            ++$batches;
+        }
+
+        self::assertSame(3, $batches, '5 records, 2 a batch.');
+        self::assertSame(array_fill(0, 4, 'subtitle'), $this->connection()->fetchFirstColumn('SELECT field FROM quire.content_relation WHERE source_id = ? ORDER BY position', [$item]));
+    }
+
     public function testPurgingRemovesEveryName(): void
     {
         $id = $this->stored(['subtitle' => 'New', 'strapline' => 'Old', 'other' => 1]);

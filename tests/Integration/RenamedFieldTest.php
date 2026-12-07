@@ -63,6 +63,13 @@ final class RenamedFieldTest extends ExtensionTestCase
         self::assertSame('{"subtitle": "Changed"}', $this->connection()->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$id]));
     }
 
+    public function testAValueGivenUnderTheFormerNameIsntStoredUnderIt(): void
+    {
+        $id = $this->service(ContentWriter::class)->create(new CreateContent('page', 'Old name', fields: ['subtitle' => 'New', 'strapline' => 'Old']))->id;
+
+        self::assertSame('{"subtitle": "New"}', $this->connection()->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$id]), 'Nothing a later read could take for the field\'s value.');
+    }
+
     public function testALinkRemovedWhileItsFieldIsRenamedStaysRemoved(): void
     {
         $writer = $this->service(ContentWriter::class);
