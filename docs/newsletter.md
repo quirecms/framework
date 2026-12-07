@@ -26,6 +26,15 @@ An issue is a subject and a text in Markdown, sanitized like content, without im
 
 An issue is sent once, to the addresses subscribed when it's sent, through the **bulk email transport** (`MAILER_BULK_DSN`, see [email](mail.md#bulk-email)); without one, no issue is sent, and the site report says so. It goes out in the background, a batch a minute (the "Issues sent a minute" setting, 50 by default). That paces how fast mails are handed to the transport, not how fast the provider delivers them: a provider with its own limits queues them. Each mail is marked sent as soon as the transport takes it; a worker that stops is taken over after 10 minutes, so a mail may go twice, but none is lost. An address that unsubscribes meanwhile is skipped.
 
+### In the admin
+
+**Site → Newsletter** shows the issues and the subscribers, by status (subscribed, unconfirmed, unsubscribed), with where each signed up. It takes the right "Manage the newsletter", which no role has until it's given, admins included: addresses are personal data, and an issue goes to all of them.
+
+- **Write an issue** starts a draft; `?item=<id>` starts it from a published item (its title, summary and a link to it). A draft shows a preview as subscribers get it.
+- **Send a test to me** mails the draft to your own account's address, as subscribers get it, with an unsubscribe link that works for nobody.
+- **Send it to N subscribers** asks you to confirm it's you (if you didn't in the last few minutes), says how many it goes to, and sends it once. The audit log records who sent it, and to how many.
+- **Download all as CSV** asks the same, and is recorded in the audit log. A value that a spreadsheet would read as a formula starts with `'`.
+
 ## Unsubscribing
 
 Every issue carries its own unsubscribe link, in its footer and in the headers mail programs use for their own "Unsubscribe" button (RFC 8058 one-click). The link works as long as the address is on the site's records.

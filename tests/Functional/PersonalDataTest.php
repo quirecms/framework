@@ -58,7 +58,7 @@ final class PersonalDataTest extends ExtensionTestCase
         self::assertNotSame($one, $this->service(PersonalDataKey::class)->fingerprint($ada), 'Nor against core\'s own.');
         self::assertNotSame($one, hash_hmac('sha256', "purpose:acme-crm.blocked\nada@example.org", self::getContainer()->getParameter('kernel.secret'), true), 'Not the app secret, which is rotated.');
 
-        foreach (['', 'blocked', 'Acme.blocked', "acme.blocked\nx"] as $purpose) {
+        foreach (['', 'blocked', 'Acme.blocked', "acme.blocked\nx", "acme.blocked\n"] as $purpose) {
             try {
                 $fingerprints->of($ada, $purpose);
                 self::fail('Refused: '.$purpose);

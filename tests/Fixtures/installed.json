@@ -366,7 +366,8 @@
                     "title": "Newsletter",
                     "description": "A newsletter list visitors join and confirm by email, from the site or a form's opt-in box.",
                     "requires": [
-                        "quire-forms"
+                        "quire-forms",
+                        "quire-admin"
                     ]
                 }
             }

@@ -1,0 +1,49 @@
+{#
+    An issue: written and saved as a draft, previewed, tried on oneself, then sent. A sent issue is shown,
+    not changed. Variables: issue (null for a new one; id, status, sent_at, recipients), subject, body,
+    error, preview (the issue's HTML as subscribers get it), audience (how many it would go to now)
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-newsletter' %}
+{% set draft = issue is null or issue.status == 'draft' %}
+
+{% block title %}{{ issue ? issue.subject : 'Write an issue'|trans({}, domain) }}{% endblock %}
+
+{% block content %}
+    {% if error %}<div class="q-notice q-notice--error" role="alert"><p>{{ error }}</p></div>{% endif %}
+    {% if not draft %}
+        <p>{{ ('issue.' ~ issue.status)|trans({}, domain) }}{% if issue.recipients is not null %}: {{ '{count, plural, one {# subscriber} other {# subscribers}}'|trans({count: issue.recipients}, domain) }}{% endif %}</p>
+    {% endif %}
+    <form method="post" action="{{ issue ? path('quire_newsletter_admin_issue', {id: issue.id}) : path('quire_newsletter_admin_new') }}" class="settings-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('quire_newsletter_admin') }}">
+        <div class="q-field">
+            <label for="subject">{{ 'Subject'|trans({}, domain) }}</label>
+            <input type="text" id="subject" name="subject" value="{{ subject }}" maxlength="200" required{% if not draft %} readonly{% endif %}>
+        </div>
+        <div class="q-field">
+            <label for="body">{{ 'Text'|trans({}, domain) }}</label>
+            <p class="q-help" id="body-help">{{ 'In Markdown. Images aren’t sent: mail programs would load them from the site, and tell it who read what. Every issue ends with why the subscriber gets it, and a link to unsubscribe.'|trans({}, domain) }}</p>
+            <textarea id="body" name="body" rows="16" maxlength="100000" required aria-describedby="body-help"{% if not draft %} readonly{% endif %}>{{ body }}</textarea>
+        </div>
+        {% if draft %}
+            <div class="editor__buttons">
+                <button type="submit" class="q-btn">{{ 'Save the draft'|trans({}, domain) }}</button>
+                <a href="{{ path('quire_newsletter_admin') }}">{{ 'Back to the newsletter'|trans({}, domain) }}</a>
+            </div>
+        {% endif %}
+    </form>
+
+    {% if preview is not null %}
+        <h2>{{ 'Preview'|trans({}, domain) }}</h2>
+        <div class="q-card" style="max-width: 600px">{{ preview|raw }}</div>
+    {% endif %}
+
+    {% if issue and draft %}
+        <h2>{{ 'Send it'|trans({}, domain) }}</h2>
+        <form method="post" action="{{ path('quire_newsletter_admin_test', {id: issue.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_newsletter_admin') }}">
+            <button type="submit" class="q-btn q-btn--soft">{{ 'Send a test to me'|trans({}, domain) }}</button>
+        </form>
+        <p><a class="q-btn" href="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}">{{ '{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}'|trans({count: audience}, domain) }}</a></p>
+    {% endif %}
+{% endblock %}

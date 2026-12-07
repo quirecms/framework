@@ -1,0 +1,81 @@
+{#
+    The newsletter: its issues, and its subscribers by status. Variables: status (the list shown:
+    subscribed, pending, unsubscribed), counts (by status), subscribers (email, source, created_at,
+    confirmed_at, unsubscribed_at), page, more, issues (id, subject, status, created_at, sent_at,
+    recipients), bulk (whether the site sends bulk email)
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-newsletter' %}
+
+{% block title %}{{ 'Newsletter'|trans({}, domain) }}{% endblock %}
+
+{% block content %}
+    {% if not bulk %}
+        <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN.'|trans({}, domain) }}</p></div>
+    {% endif %}
+
+    <h2>{{ 'Issues'|trans({}, domain) }}</h2>
+    <p><a class="q-btn" href="{{ path('quire_newsletter_admin_new') }}">{{ 'Write an issue'|trans({}, domain) }}</a></p>
+    {% if issues is empty %}
+        <p>{{ 'No issues yet.'|trans({}, domain) }}</p>
+    {% else %}
+        <table class="q-table">
+            <caption class="q-sr">{{ 'Issues'|trans({}, domain) }}</caption>
+            <thead><tr>
+                <th scope="col">{{ 'Subject'|trans({}, domain) }}</th>
+                <th scope="col">{{ 'Status'|trans({}, domain) }}</th>
+                <th scope="col">{{ 'Sent to'|trans({}, domain) }}</th>
+            </tr></thead>
+            <tbody>
+                {% for issue in issues %}
+                    <tr>
+                        <th scope="row"><a href="{{ path('quire_newsletter_admin_issue', {id: issue.id}) }}">{{ issue.subject }}</a></th>
+                        <td>{{ ('issue.' ~ issue.status)|trans({}, domain) }}</td>
+                        <td>{{ issue.recipients ?? '–' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h2>{{ 'Subscribers'|trans({}, domain) }}</h2>
+    <p class="q-help">{{ 'Nobody is subscribed until they confirm by email. Unconfirmed and unsubscribed addresses are deleted after 30 days.'|trans({}, domain) }}</p>
+    <nav aria-label="{{ 'Subscribers by status'|trans({}, domain) }}">
+        <ul class="q-choices">
+            {% for name in ['subscribed', 'pending', 'unsubscribed'] %}
+                <li><a href="{{ path('quire_newsletter_admin', {status: name}) }}"{% if name == status %} aria-current="page"{% endif %}>{{ ('status.' ~ name)|trans({}, domain) }} ({{ counts[name] ?? 0 }})</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+    <p><a href="{{ path('quire_newsletter_admin_export') }}">{{ 'Download all as CSV'|trans({}, domain) }}</a></p>
+    {% if subscribers is empty %}
+        <p>{{ 'None.'|trans({}, domain) }}</p>
+    {% else %}
+        <table class="q-table">
+            <caption class="q-sr">{{ ('status.' ~ status)|trans({}, domain) }}</caption>
+            <thead><tr>
+                <th scope="col">{{ 'Email'|trans({}, domain) }}</th>
+                <th scope="col">{{ 'Where'|trans({}, domain) }}</th>
+                <th scope="col">{{ 'Signed up'|trans({}, domain) }}</th>
+                <th scope="col">{{ status == 'unsubscribed' ? 'Unsubscribed'|trans({}, domain) : 'Confirmed'|trans({}, domain) }}</th>
+            </tr></thead>
+            <tbody>
+                {% for subscriber in subscribers %}
+                    {% set when = status == 'unsubscribed' ? subscriber.unsubscribed_at : subscriber.confirmed_at %}
+                    <tr>
+                        <th scope="row">{{ subscriber.email }}</th>
+                        <td>{{ subscriber.source }}</td>
+                        <td>{{ subscriber.created_at|quire_admin_date('d MMM y') }}</td>
+                        <td>{{ when ? when|quire_admin_date('d MMM y') : '–' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if page > 1 or more %}
+            <nav aria-label="{{ 'Pages'|trans({}, domain) }}"><p>
+                {% if page > 1 %}<a href="{{ path('quire_newsletter_admin', {status: status, page: page - 1}) }}">{{ 'Newer'|trans({}, domain) }}</a>{% endif %}
+                {% if more %}<a href="{{ path('quire_newsletter_admin', {status: status, page: page + 1}) }}">{{ 'Older'|trans({}, domain) }}</a>{% endif %}
+            </p></nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

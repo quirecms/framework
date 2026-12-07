@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Quire\Admin\Extend\Admin;
 use Quire\Csp\Csp;
 use Quire\Csp\PolicyKind;
 use Quire\Extend;
+use Quire\Newsletter\Internal\Admin\NewsletterController;
 use Quire\Newsletter\Internal\Http\ConfirmController;
 use Quire\Newsletter\Internal\Http\EventsController;
 use Quire\Newsletter\Internal\Http\SignupController;
@@ -55,4 +57,19 @@ return [
 
     new Extend\Jobs()
         ->schedule('quire-newsletter.prune', '55 3 * * *', PruneSubscribers::class),
+
+    // Addresses are personal data, and an issue goes to all of them: even admins need the right
+    new Extend\Permissions()
+        ->ability(NewsletterController::ABILITY, 'Manage the newsletter: see its subscribers, and write and send issues', roles: [], group: 'admin', strict: true),
+
+    new Extend\Routes(group: 'admin')
+        ->get('/newsletter', NewsletterController::ROUTE, [NewsletterController::class, 'index'])
+        ->get('/newsletter/subscribers.csv', NewsletterController::ROUTE.'_export', [NewsletterController::class, 'export'])
+        ->add('/newsletter/issues/new', NewsletterController::ROUTE.'_new', [NewsletterController::class, 'create'], ['GET', 'HEAD', 'POST'])
+        ->add('/newsletter/issues/{id}', NewsletterController::ROUTE.'_issue', [NewsletterController::class, 'issue'], ['GET', 'HEAD', 'POST'], requirements: ['id' => '[0-9a-f-]{36}'])
+        ->post('/newsletter/issues/{id}/test', NewsletterController::ROUTE.'_test', [NewsletterController::class, 'test'], requirements: ['id' => '[0-9a-f-]{36}'])
+        ->add('/newsletter/issues/{id}/send', NewsletterController::ROUTE.'_send', [NewsletterController::class, 'send'], ['GET', 'HEAD', 'POST'], requirements: ['id' => '[0-9a-f-]{36}']),
+
+    new Admin()
+        ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35),
 ];
