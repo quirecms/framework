@@ -88,6 +88,19 @@ final class ContentFieldsParticipantTest extends ExtensionTestCase
         self::assertSame(array_fill(0, 4, 'subtitle'), $this->connection()->fetchFirstColumn('SELECT field FROM quire.content_relation WHERE source_id = ? ORDER BY position', [$item]));
     }
 
+    public function testRecordsOfOneKeyUnderTwoOldNamesBecomeOne(): void
+    {
+        $writer = $this->service(ContentWriter::class);
+        $item = $writer->create(new CreateContent('post', 'Linked'))->id;
+        $target = $writer->create(new CreateContent('post', 'Target'))->id;
+        // No record under the new name: only the batch itself has the duplicate
+        $this->connection()->executeStatement("INSERT INTO quire.content_relation (source_id, field, target_id, position) VALUES (?, 'strapline', ?, 0), (?, 'tagline', ?, 0)", [$item, $target, $item, $target]);
+
+        self::assertSame(2, new ContentFieldsParticipant($this->connection())->rename('content-type', 'post', ['strapline', 'tagline'], 'subtitle', 2));
+
+        self::assertSame(['subtitle'], $this->connection()->fetchFirstColumn('SELECT field FROM quire.content_relation WHERE source_id = ?', [$item]));
+    }
+
     public function testPurgingRemovesEveryName(): void
     {
         $id = $this->stored(['subtitle' => 'New', 'strapline' => 'Old', 'other' => 1]);
