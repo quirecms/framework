@@ -267,7 +267,7 @@ final readonly class ContentForm
                 }
 
                 $implementation = $this->extensionWidget($widget);
-                $file = $uploads[$name] ?? null;
+                $file = \is_array($uploads[$name] ?? null) ? $uploads[$name]['file'] ?? null : null;
                 $fields[$name] = $implementation instanceof AcceptsFilesInterface && $file instanceof UploadedFile && \UPLOAD_ERR_NO_FILE !== $file->getError()
                     ? $implementation->valueWithFile($field, $sent[$name] ?? null, $file, $item)
                     : $implementation->value($field, $sent[$name] ?? null);

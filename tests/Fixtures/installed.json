@@ -287,6 +287,38 @@
                     }
                 }
             }
+        },
+        {
+            "name": "quire/media",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "../../packages/media",
+            "description": "Files in Quire content",
+            "extra": {
+                "quire": {
+                    "title": "Media",
+                    "description": "File fields for content.",
+                    "requires": [
+                        "quire-admin"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-media",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "extensions/media",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-media",
+                    "requires": [
+                        "quire-media"
+                    ]
+                }
+            }
         }
     ],
     "dev": true,

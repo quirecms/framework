@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 /**
  * A field widget that takes a file, e.g. an attachment's. Implemented next to
  * {@see FieldWidgetInterface}: when a type's form has such a widget, the editor sends it as
- * multipart/form-data, and the widget reads the file chosen for its control's name.
+ * multipart/form-data. The widget's file input is named after the control with "[file]" appended
+ * (`name="{{ control.name }}[file]"`), so the control can send other values beside it, such as alt text.
  *
  * Only an explicit save sends files: autosaves, checks and previews never do, and the editor never
  * stores what they send. A widget stores the file itself (it's the field's to decide where and how),
@@ -26,7 +27,7 @@ interface AcceptsFilesInterface
      * The field's value from what the form sent for the control's name and the file chosen for it.
      *
      * @param mixed        $submitted What the form sent for the control's name, as for {@see FieldWidgetInterface::value()}
-     * @param UploadedFile $file      The file chosen for the control's name; may be an upload that failed ({@see UploadedFile::isValid()})
+     * @param UploadedFile $file      The file chosen in the control's "[file]" input; may be an upload that failed ({@see UploadedFile::isValid()})
      * @param Content|null $item      The item being edited; null for a new one
      *
      * @throws InvalidInputException when the file can't be taken, e.g. "The file is larger than 20 MB."

@@ -1,0 +1,34 @@
+{# The editor's control for a file field. The label points at the file input; the current file, alt text and Remove go with it. #}
+<div class="q-stack media-field">
+    {% if value %}
+        {% set url = path('quire_media_preview', {id: value.id, item: item}) %}
+        <div class="media-field__current">
+            {% if value.width is defined %}
+                <img class="media-field__thumb" src="{{ url }}" alt="" width="{{ value.width }}" height="{{ value.height }}" loading="lazy">
+            {% endif %}
+            <p class="media-field__name"><a href="{{ url }}">{{ value.name }}</a> <span class="q-muted">{{ 'File size: {size}'|trans({size: (value.size / 1024)|round(0, 'ceil') ~ ' KB'}, 'quire-media') }}</span></p>
+        </div>
+        <input type="hidden" name="{{ control.name }}[id]" value="{{ value.id }}">
+        <input type="hidden" name="{{ control.name }}[name]" value="{{ value.name }}">
+        <label class="q-check"><input type="checkbox" name="{{ control.name }}[remove]" value="1"> {{ 'Remove the file'|trans({}, 'quire-media') }}</label>
+        <p class="q-help">{{ 'Or choose another to replace it:'|trans({}, 'quire-media') }}</p>
+    {% endif %}
+    {# Required only while there's no file: one that's there already counts #}
+    <input type="file" name="{{ control.name }}[file]" id="{{ control.id }}" accept="{{ accept }}"
+        {{- control.required and not value ? ' required' }}{{ control.invalid ? ' aria-invalid="true"' }}
+        aria-describedby="{{ control.id }}-limits{{ control.describedBy ? ' ' ~ control.describedBy }}">
+    <p class="q-help" id="{{ control.id }}-limits">
+        {%- if 'image' in kinds and 'pdf' in kinds -%}{{ 'Images (JPEG, PNG, WebP, GIF) or a PDF, up to {size} MB.'|trans({size: limit}, 'quire-media') }}
+        {%- elseif 'image' in kinds -%}{{ 'An image (JPEG, PNG, WebP, GIF), up to {size} MB.'|trans({size: limit}, 'quire-media') }}
+        {%- else -%}{{ 'A PDF, up to {size} MB.'|trans({size: limit}, 'quire-media') }}{%- endif %}
+        {% if 'image' in kinds %}{{ 'Location and camera details are removed from photos.'|trans({}, 'quire-media') }}{% endif -%}
+    </p>
+    {% if 'image' in kinds and (not value or value.width is defined) %}
+        <div class="q-field">
+            <label for="{{ control.id }}-alt">{{ 'Alt text'|trans({}, 'quire-media') }}</label>
+            <input type="text" id="{{ control.id }}-alt" name="{{ control.name }}[alt]" value="{{ value.alt ?? '' }}" maxlength="1000" aria-describedby="{{ control.id }}-alt-help">
+            <p class="q-help" id="{{ control.id }}-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, 'quire-media') }}</p>
+            <label class="q-check"><input type="checkbox" name="{{ control.name }}[decorative]" value="1"{{ value and value.alt is defined and value.alt is same as('') ? ' checked' }}> {{ 'Decorative: it adds nothing to the text'|trans({}, 'quire-media') }}</label>
+        </div>
+    {% endif %}
+</div>
