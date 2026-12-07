@@ -93,11 +93,16 @@ final readonly class PublicUrls
     /**
      * Whether a path is one a provider may list: relative to where Quire is mounted, starting with a
      * single "/", of RFC 3986's path characters only (others percent-encoded), with no query or fragment,
-     * at most 2,000 characters.
+     * no "." or ".." segment, at most 2,000 characters.
      */
     public static function isValidPath(string $path): bool
     {
-        return \strlen($path) <= self::PATH_MAX && 1 === preg_match(self::PATH_PATTERN, $path);
+        if (\strlen($path) > self::PATH_MAX || 1 !== preg_match(self::PATH_PATTERN, $path)) {
+            return false;
+        }
+
+        // No "." or ".." segment, encoded or not: a crawler would resolve it to another page
+        return array_all(explode('/', $path), static fn (string $segment): bool => !\in_array(str_replace('%2e', '.', strtolower($segment)), ['.', '..'], true));
     }
 
     /**
