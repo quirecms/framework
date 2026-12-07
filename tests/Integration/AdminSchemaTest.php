@@ -63,6 +63,7 @@ final class AdminSchemaTest extends KernelTestCase
 
         self::assertSame('admin', $types['event']['owner'] ?? null);
         self::assertSame(['venue', 'seats'], $this->fieldNames($types['event']));
+        self::assertSame([self::uuid(2), self::uuid(3)], array_column(array_values(\is_array($types['event']['fields'] ?? null) ? $types['event']['fields'] : []), 'id'), 'Its fields keep their documents\' IDs.');
     }
 
     public function testFieldsAddedToATypeOfCodeKeepItsOwner(): void
@@ -71,6 +72,8 @@ final class AdminSchemaTest extends KernelTestCase
 
         self::assertSame('core', $types['page']['owner'] ?? null);
         self::assertContains('subtitle', $this->fieldNames($types['page']));
+        $ids = array_column(\is_array($types['page']['fields'] ?? null) ? $types['page']['fields'] : [], 'id', 'name');
+        self::assertSame(self::uuid(10), $ids['subtitle'] ?? null);
     }
 
     public function testADocumentThatDoesntBuildIsLeftOutAndTheRestIsBuilt(): void

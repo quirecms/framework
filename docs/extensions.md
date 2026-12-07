@@ -483,6 +483,7 @@ Fields hold an item's structured data, next to its title and body. Values are st
 | `sortable`, `filterable` | Listings can sort or filter by the field, and it gets a database index. Not available for `text` and `json`; `list` fields can be filtered but not sorted. Indexed `string` fields have a `maxLength` of 255 unless you set one, and at most 1000. |
 | `label`, `help`, `group`, `widget`, `order` | How admin forms present the field. Without a `widget`, the type's own is used. |
 | `options` | The type's own options: `types`, `multiple`, `limit` and `inverse` for `relation` (see [content](content.md#relation-fields)), and those of extensions' types (see [below](#extendfieldtypes)) |
+| `id` | The field's stable ID, a lowercase UUID. By default it's made from the type's and the field's names, so it's the same on every build and wherever the type is declared (the site's `extend.php` or an extension). Renaming a field without saying what it was before reads as one field removed and another added. Give it only to keep a field exported from the admin as the same field. |
 
 Field names are lowercase letters, digits and underscores, and unique per type: if two extensions declare the same field for a type, Quire refuses to start and names both.
 

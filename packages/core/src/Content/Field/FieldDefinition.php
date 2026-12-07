@@ -32,6 +32,7 @@ final readonly class FieldDefinition
      * @param int                                   $order      Position among the type's fields in admin forms
      * @param array<string, mixed>                  $options    The type's own options
      * @param class-string<FieldTypeInterface>|null $typeClass  The type's class; found for core's types
+     * @param string|null                           $id         Its stable ID: the admin's document gives it, code gets one from its names
      */
     public function __construct(
         public string $name,
@@ -52,6 +53,7 @@ final readonly class FieldDefinition
         public int $order = 0,
         public array $options = [],
         ?string $typeClass = null,
+        public ?string $id = null,
     ) {
         $this->type = $type instanceof FieldType ? $type->value : $type;
         $this->typeClass = $typeClass ?? FieldType::tryFrom($this->type)?->class() ?? throw new \LogicException(\sprintf('The field "%s" has the type "%s", which isn\'t one of core\'s: pass its class.', $name, $this->type));
@@ -173,6 +175,7 @@ final readonly class FieldDefinition
             'widget' => $this->widget,
             'order' => $this->order,
             'options' => $this->options,
+            'id' => $this->id,
         ];
     }
 
@@ -183,7 +186,7 @@ final readonly class FieldDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>} $field */
+        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>, id?: ?string} $field */
         $field = $data;
 
         return new self(
@@ -205,6 +208,7 @@ final readonly class FieldDefinition
             order: $field['order'],
             options: $field['options'],
             typeClass: $field['type_class'],
+            id: $field['id'] ?? null,
         );
     }
 }

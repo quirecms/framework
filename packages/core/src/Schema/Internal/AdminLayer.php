@@ -195,6 +195,7 @@ final class AdminLayer
                     maxLength: \is_int($maxLength) ? $maxLength : null,
                     label: \is_string($field['label'] ?? null) ? $field['label'] : null,
                     help: \is_string($field['help'] ?? null) ? $field['help'] : null,
+                    id: \is_string($field['id'] ?? null) ? $field['id'] : null,
                 );
             }
 
