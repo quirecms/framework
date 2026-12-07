@@ -1,0 +1,11 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{{ 'Hello,'|trans({}, 'quire-forms') }}
+
+{{ 'Here is your download of “{title}”.'|trans({title: title}, 'quire-forms') }}
+
+{{ 'Download it'|trans({}, 'quire-forms') }}: {{ url }}
+
+{{ 'The link works until {date}, for {uses} downloads.'|trans({date: expires_at|quire_date, uses: uses}, 'quire-forms') }}
+
+{{ 'Why you got this: someone, probably you, entered this address on {site} on {date} to get this file. We use it only to send you this link. Not you? Reply to this email and we\'ll remove it.'|trans({site: site.title, date: sent_at|quire_date}, 'quire-forms') }}{% endblock %}

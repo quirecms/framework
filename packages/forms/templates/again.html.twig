@@ -1,0 +1,9 @@
+{# "Send it again" for a form that delivers a file. Variables: form, field (the address's), email, token, back, target #}
+<form class="quire-form__again" method="post" action="{{ path('quire_forms_submit', {name: form.name}) }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <input type="hidden" name="target" value="{{ target }}">
+    {% if field %}<input type="hidden" name="fields[{{ field }}]" value="{{ email }}">{% endif %}
+    <button type="submit" class="quire-form__submit">{{ 'Send it again'|trans({}, 'quire-forms') }}</button>
+    <a href="{{ back }}#form-{{ form.name }}">{{ 'Use a different address'|trans({}, 'quire-forms') }}</a>
+</form>

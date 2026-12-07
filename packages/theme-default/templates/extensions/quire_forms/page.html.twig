@@ -1,12 +1,12 @@
 {# quire/forms's page for a form sent with something to correct, in this theme's article layout. #}
 {% extends 'layout.html.twig' %}
 
-{% block title %}{{ form.label }} – {{ site.title }}{% endblock %}
+{% block title %}{{ heading ?? form.label }} – {{ site.title }}{% endblock %}
 
 {% block content %}
     <article class="qd-entry">
         <header class="qd-container qd-article-head"><div class="qd-inner">
-            <h1>{{ form.label }}</h1>
+            <h1>{{ heading ?? form.label }}</h1>
         </div></header>
         <div class="qd-container qd-article-body">
             <div></div>

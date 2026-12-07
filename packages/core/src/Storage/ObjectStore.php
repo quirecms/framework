@@ -111,9 +111,9 @@ final readonly class ObjectStore
     /**
      * @see Disk::temporaryUrl()
      */
-    public function temporaryUrl(StoredObject $object, \DateTimeInterface $expiresAt): string
+    public function temporaryUrl(StoredObject $object, \DateTimeInterface $expiresAt, ?string $downloadAs = null): string
     {
-        return $this->disks->get($object->disk)->temporaryUrl($object->key, $expiresAt);
+        return $this->disks->get($object->disk)->temporaryUrl($object->key, $expiresAt, $downloadAs);
     }
 
     /**

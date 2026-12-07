@@ -89,6 +89,9 @@ final readonly class SiteReport
         /** @var list<string> Content types made in the admin that the build left out, and why */
         #[Autowire(param: AdminLayer::PROBLEMS_PARAMETER)]
         private array $schemaProblems = [],
+        /** @var iterable<SiteWarningsInterface> */
+        #[AutowireIterator(SiteWarningsInterface::TAG)]
+        private iterable $extensionWarnings = [],
     ) {
     }
 
@@ -281,6 +284,14 @@ final readonly class SiteReport
         foreach ($this->translations as $artifact) {
             if ('loaded' !== $artifact['status']) {
                 $warnings[] = \sprintf('The language package "%s" isn\'t loaded: %s', $artifact['name'], $artifact['reason']);
+            }
+        }
+
+        foreach ($this->extensionWarnings as $source) {
+            try {
+                array_push($warnings, ...$source->warnings());
+            } catch (\Throwable $e) {
+                $warnings[] = \sprintf('An extension\'s warnings couldn\'t be checked (%s, %s).', $source::class, $e::class);
             }
         }
 

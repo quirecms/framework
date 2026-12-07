@@ -393,6 +393,7 @@ final class QuireBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(PersonalDataEraserInterface::class)->addTag(PersonalDataRegistry::ERASER_TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);
+        $builder->registerForAutoconfiguration(Runtime\SiteWarningsInterface::class)->addTag(Runtime\SiteWarningsInterface::TAG);
         // Public URL providers too; only those Extend\PublicUrls registered are asked.
         $builder->registerForAutoconfiguration(PublicUrlProviderInterface::class)->addTag(PublicUrls::TAG);
         // Sources from core's own parts only (see Csp\Internal\CspSourcesPass).

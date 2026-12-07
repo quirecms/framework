@@ -35,6 +35,7 @@ A field's value is `{id, name, type, size}`, and for images also `width`, `heigh
   - to anyone who may see the item's page, when the item is public and the field isn't private;
   - to those who may edit the item, always.
   - Anyone else gets "not found", whether the file exists or not.
+  - A **withheld** field's files aren't delivered here to anyone but those who may edit the item. Declare it with `withheld: true`, or with the name of a bool field of the type to choose per item, e.g. `->field('pdf', 'quire-media.file', options: ['accept' => ['pdf']], withheld: 'gated')->field('gated', 'bool', label: 'Ask for an email before the PDF')`. Another extension may then deliver the file its own way, e.g. a form that [mails a link to it](forms.md#delivering-a-file). Without one, the file is unavailable to visitors, never open. This is experimental, and may change before 1.0.
   - Files are always downloaded, never opened as a page of the site, and never kept by a shared cache.
 
 Both disks can be put elsewhere, e.g. on S3, like any [storage disk](storage.md#putting-a-disk-elsewhere). Private files are then still delivered through Quire.

@@ -52,9 +52,10 @@ final readonly class DiskFactory
                 'local' === $config->adapter => $this->urls->generate(StorageController::FILE_ROUTE, ['disk' => $name, 'key' => $key], $absolute ? UrlGeneratorInterface::ABSOLUTE_URL : UrlGeneratorInterface::ABSOLUTE_PATH),
                 default => $files->publicUrl($key),
             },
-            temporaryUrl: fn (string $key, \DateTimeInterface $expiresAt): string => 's3' === $config->adapter
-                ? $files->temporaryUrl($key, $expiresAt)
-                : $this->signer->sign($this->urls->generate(StorageController::SIGNED_ROUTE, ['disk' => $name, 'key' => $key], UrlGeneratorInterface::ABSOLUTE_URL), $expiresAt),
+            temporaryUrl: fn (string $key, \DateTimeInterface $expiresAt, ?string $downloadAs): string => 's3' === $config->adapter
+                ? $files->temporaryUrl($key, $expiresAt, null === $downloadAs ? [] : ['get_object_options' => ['ResponseContentDisposition' => StorageController::disposition($downloadAs)]])
+                // The name is in the signed URL, so it can't be changed
+                : $this->signer->sign($this->urls->generate(StorageController::SIGNED_ROUTE, ['disk' => $name, 'key' => $key] + (null === $downloadAs ? [] : ['download' => $downloadAs]), UrlGeneratorInterface::ABSOLUTE_URL), $expiresAt),
         );
     }
 

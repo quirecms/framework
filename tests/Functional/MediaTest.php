@@ -107,6 +107,33 @@ final class MediaTest extends ExtensionTestCase
     }
 
     /**
+     * A withheld file ("Ask for an email before the PDF") isn't served to visitors by the file route, as
+     * data on the field, with nothing listening: with no extension delivering it (none here), it's
+     * unavailable, never open. Editors still get it; turned off, it's served again.
+     */
+    public function testAWithheldFileIsntServedToVisitors(): void
+    {
+        $object = $this->service(ObjectStore::class)->store(FileField::PRIVATE_DISK, (string) file_get_contents(self::FIXTURES.'doc.pdf'));
+        $item = $this->content('publication', 'Gated report')
+            ->fields(['pdf' => ['id' => $object->id, 'name' => 'report.pdf', 'type' => 'application/pdf', 'size' => $object->size], 'gated' => true])
+            ->published(new \DateTimeImmutable('2020-01-01'))
+            ->create();
+        $url = '/_quire/files/'.$item->id.'/pdf/report.pdf';
+
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(404, 'Withheld from visitors.');
+
+        $this->signIn();
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful('Not from those who may edit it.');
+
+        $this->signOut();
+        $this->connection()->executeStatement('UPDATE quire.content SET fields = jsonb_set(fields, \'{gated}\', \'false\') WHERE id = ?', [$item->id]);
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful('Turned off, it\'s served again.');
+    }
+
+    /**
      * A file is delivered as its page is: an extension's visibility rule that hides the page from guests
      * hides its files too.
      */

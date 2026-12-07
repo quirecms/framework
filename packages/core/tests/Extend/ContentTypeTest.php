@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Tests\Extend;
 
+use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeRegistry;
@@ -11,6 +12,8 @@ use Quire\Content\Type\Exception\UnknownContentTypeException;
 use Quire\Extend\ContentType;
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\ExtenderException;
+use Quire\Extend\FieldTypes;
+use Quire\Fixtures\Hello\Field\AttachmentField;
 use Quire\Schema\SchemaIds;
 
 final class ContentTypeTest extends ExtenderTestCase
@@ -220,6 +223,37 @@ final class ContentTypeTest extends ExtenderTestCase
             new ContentType('event')->field('venue', FieldType::String)->field('place', FieldType::String, id: SchemaIds::field('content-type', 'event', 'venue')),
             'The field "venue" (of "acme-reviews") already has the ID',
         );
+    }
+
+    public function testAFileFieldIsWithheldAlwaysOrByTheItemsBoolField(): void
+    {
+        $this->apply(new FieldTypes()->type('acme-reviews.attachment', AttachmentField::class));
+        $this->apply(new ContentType('report')
+            ->field('pdf', 'acme-reviews.attachment', withheld: 'gated')
+            ->field('gated', FieldType::Bool)
+            ->field('appendix', 'acme-reviews.attachment', withheld: true)
+            ->field('cover', 'acme-reviews.attachment'));
+        $fields = $this->registry()->get('report')->fields;
+
+        self::assertSame([true, false, false], [$fields['pdf']->isWithheld(['gated' => true]), $fields['pdf']->isWithheld(['gated' => false]), $fields['pdf']->isWithheld([])], 'Per item, by its flag; off when unset.');
+        self::assertTrue($fields['appendix']->isWithheld([]));
+        self::assertFalse($fields['cover']->isWithheld(['gated' => true]));
+        self::assertSame('gated', FieldDefinition::fromArray($fields['pdf']->toArray())->withheld, 'Kept through the compiled container.');
+    }
+
+    public function testOnlyFilesAreWithheldAndOnlyByABoolField(): void
+    {
+        $fails = function (ContentType $type, string $message): void {
+            $this->setUp();
+            $this->apply(new FieldTypes()->type('acme-reviews.attachment', AttachmentField::class));
+            $this->assertExtenderFails($type, $message);
+        };
+
+        $fails(new ContentType('report')->field('title2', FieldType::String, withheld: true), 'Only fields that hold files can be withheld.');
+        $fails(new ContentType('report')->field('pdf', 'acme-reviews.attachment', withheld: 'Gated'), 'withheld is true, or the name of the item\'s bool field');
+        $fails(new ContentType('report')->field('pdf', 'acme-reviews.attachment', withheld: 'pdf'), 'withheld is true, or the name of the item\'s bool field');
+        $fails(new ContentType('report')->field('pdf', 'acme-reviews.attachment', withheld: 'gated'), 'The field is withheld when "gated" is on, which isn\'t a bool field of the type.');
+        $fails(new ContentType('report')->field('pdf', 'acme-reviews.attachment', withheld: 'gated')->field('gated', FieldType::String), 'which isn\'t a bool field of the type.');
     }
 
     public function testOnlyTheAdminRenamesFields(): void

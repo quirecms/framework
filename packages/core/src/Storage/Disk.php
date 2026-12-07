@@ -18,11 +18,11 @@ use League\Flysystem\FilesystemOperator;
 final readonly class Disk
 {
     /**
-     * @param string                                       $adapter      "local", "s3" or "service"
-     * @param string                                       $owner        ID of the extension that declared the disk, or "site"
-     * @param string                                       $location     Where the files are, for people, e.g. "s3: photos at https://…"
-     * @param \Closure(string, bool): string               $publicUrl    Builds the URL of a file on a public disk
-     * @param \Closure(string, \DateTimeInterface): string $temporaryUrl Builds a signed, expiring URL
+     * @param string                                                $adapter      "local", "s3" or "service"
+     * @param string                                                $owner        ID of the extension that declared the disk, or "site"
+     * @param string                                                $location     Where the files are, for people, e.g. "s3: photos at https://…"
+     * @param \Closure(string, bool): string                        $publicUrl    Builds the URL of a file on a public disk
+     * @param \Closure(string, \DateTimeInterface, ?string): string $temporaryUrl Builds a signed, expiring URL, with the name it downloads as
      */
     public function __construct(
         public string $name,
@@ -56,9 +56,11 @@ final readonly class Disk
      * A URL that works until it expires, e.g. for a download that only members may get: check that the
      * viewer may have the file, then send them there. Signed by the service for S3 disks, by Quire
      * otherwise.
+     *
+     * @param string|null $downloadAs The file name it downloads as (saved, not shown); null: shown in the browser where it can be
      */
-    public function temporaryUrl(string $key, \DateTimeInterface $expiresAt): string
+    public function temporaryUrl(string $key, \DateTimeInterface $expiresAt, ?string $downloadAs = null): string
     {
-        return ($this->temporaryUrl)($key, $expiresAt);
+        return ($this->temporaryUrl)($key, $expiresAt, $downloadAs);
     }
 }

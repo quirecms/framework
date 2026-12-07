@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Forms\Internal;
 
 use Doctrine\DBAL\Connection;
+use Quire\Forms\Internal\Delivery\Links;
 use Quire\PersonalData\EmailAddress;
 use Quire\PersonalData\ErasePage;
 use Quire\PersonalData\ExportGroup;
@@ -28,6 +29,7 @@ final readonly class FormsData implements PersonalDataExporterInterface, Persona
     public function __construct(
         private Connection $connection,
         private Submissions $submissions,
+        private Links $links,
     ) {
     }
 
@@ -54,6 +56,10 @@ final readonly class FormsData implements PersonalDataExporterInterface, Persona
                 // Two fields of one label stay apart
                 $key = \array_key_exists($row['label'], $item) || '' === $row['label'] ? $row['label'].' ('.$row['id'].')' : $row['label'];
                 $item[$key] = $row['value'];
+            }
+
+            foreach ($this->links->of($submission['id']) as $i => $link) {
+                $item[\sprintf('Download link %d', $i + 1)] = \sprintf('sent %s, works until %s, used %d of %d times', $link['created_at'], $link['expires_at'], $link['uses'], $link['max_uses']);
             }
 
             $groups[$label][] = $item;

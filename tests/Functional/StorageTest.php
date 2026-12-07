@@ -119,6 +119,16 @@ final class StorageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Members only.', $this->client->getInternalResponse()->getContent());
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+        self::assertResponseHeaderSame('Content-Disposition', 'inline');
+
+        // Saved under the name the site gives it, which is part of the signature
+        $named = $this->objects->temporaryUrl($object, new \DateTimeImmutable('+5 minutes'), 'Notes für Mitglieder.txt');
+        $this->client->request('GET', $named);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename="Notes f_r Mitglieder.txt"; filename*=utf-8\'\'Notes%20f%C3%BCr%20Mitglieder.txt');
+        $this->client->request('GET', str_replace('download=', 'download=evil', $named));
+        self::assertResponseStatusCodeSame(403, 'The name is signed.');
 
         $this->client->request('GET', str_replace('_hash=', '_hash=x', $signed));
         self::assertResponseStatusCodeSame(403, 'Tampered.');

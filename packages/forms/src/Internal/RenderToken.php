@@ -31,18 +31,22 @@ final readonly class RenderToken
     ) {
     }
 
-    public function issue(string $form): string
+    /**
+     * @param string $target What else the form is bound to, e.g. the file it delivers ("" for none)
+     */
+    public function issue(string $form, string $target = ''): string
     {
         $time = (string) $this->clock->now()->getTimestamp();
         $nonce = bin2hex(random_bytes(16));
 
-        return $time.'.'.$nonce.'.'.$this->mac($form, $time, $nonce);
+        return $time.'.'.$nonce.'.'.$this->mac($form, $time, $nonce, $target);
     }
 
     /**
-     * Whether the token is this form's, from long enough ago, and not sent before; spends it if so.
+     * Whether the token is this form's (and target's), from long enough ago, and not sent before; spends
+     * it if so.
      */
-    public function spend(string $form, string $token): bool
+    public function spend(string $form, string $token, string $target = ''): bool
     {
         if (1 !== preg_match('/^(\d{1,12})\.([0-9a-f]{32})\.([0-9a-f]{64})$/D', $token, $parts)) {
             return false;
@@ -51,7 +55,7 @@ final readonly class RenderToken
         [, $time, $nonce, $mac] = $parts;
         $age = $this->clock->now()->getTimestamp() - (int) $time;
 
-        if (!hash_equals($this->mac($form, $time, $nonce), $mac) || $age < self::MIN_SECONDS || $age > self::MAX_SECONDS) {
+        if (!hash_equals($this->mac($form, $time, $nonce, $target), $mac) || $age < self::MIN_SECONDS || $age > self::MAX_SECONDS) {
             return false;
         }
 
@@ -66,8 +70,8 @@ final readonly class RenderToken
         return true;
     }
 
-    private function mac(string $form, string $time, string $nonce): string
+    private function mac(string $form, string $time, string $nonce, string $target): string
     {
-        return hash_hmac('sha256', 'quire-forms|'.$form.'|'.$time.'|'.$nonce, $this->secret);
+        return hash_hmac('sha256', 'quire-forms|'.$form.'|'.$time.'|'.$nonce.'|'.$target, $this->secret);
     }
 }
