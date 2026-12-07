@@ -8,6 +8,7 @@ use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
 use Quire\Content\Field\FieldTypeInstances;
 use Quire\Content\Field\FieldTypeInterface;
+use Quire\Content\Field\HoldsStorageObjectsInterface;
 use Quire\Content\Permalink\PermalinkPattern;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
@@ -157,6 +158,9 @@ final class ContentType implements ExtenderInterface
      * @param int|null             $order      Position in admin forms; defaults to declaration order
      * @param array<string, mixed> $options    The type's own options, for types of extensions
      * @param string|null          $id         Its stable ID (a UUID), to keep a field exported from the admin as the same field; by default one made from the type's and the field's names
+     * @param bool|string          $withheld   For a field that holds files: they aren't served to those who may not edit the item, always (true)
+     *                                         or when the item's bool field of this name is on. They're then unavailable unless an extension
+     *                                         delivers them its own way, e.g. quire/forms mailing a link (@experimental)
      */
     public function field(
         string $name,
@@ -176,8 +180,9 @@ final class ContentType implements ExtenderInterface
         ?int $order = null,
         array $options = [],
         ?string $id = null,
+        bool|string $withheld = false,
     ): self {
-        $this->fields[] = ['name' => $name, 'type' => $type, 'default' => $default, 'required' => $required, 'choices' => $choices, 'min' => $min, 'max' => $max, 'maxLength' => $maxLength, 'sortable' => $sortable, 'filterable' => $filterable, 'label' => $label, 'help' => $help, 'group' => $group, 'widget' => $widget, 'order' => $order, 'options' => $options, 'id' => $id];
+        $this->fields[] = ['name' => $name, 'type' => $type, 'default' => $default, 'required' => $required, 'choices' => $choices, 'min' => $min, 'max' => $max, 'maxLength' => $maxLength, 'sortable' => $sortable, 'filterable' => $filterable, 'label' => $label, 'help' => $help, 'group' => $group, 'widget' => $widget, 'order' => $order, 'options' => $options, 'id' => $id, 'withheld' => $withheld];
 
         return $this;
     }
@@ -388,6 +393,14 @@ final class ContentType implements ExtenderInterface
             $nextOrder = max($nextOrder, $field->order) + 10;
         }
 
+        foreach ($fields as $field) {
+            $flag = \is_string($field->withheld) ? $fields[$field->withheld] ?? null : null;
+
+            if (\is_string($field->withheld) && FieldType::Bool->value !== $flag?->type) {
+                throw $context->error(\sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $field->name), \sprintf('The field is withheld when "%s" is on, which isn\'t a bool field of the type.', $field->withheld));
+            }
+        }
+
         uasort($fields, static fn (FieldDefinition $a, FieldDefinition $b): int => $a->order <=> $b->order);
 
         return new ContentTypeDefinition(
@@ -409,7 +422,7 @@ final class ContentType implements ExtenderInterface
      */
     private function fieldDefinition(ExtenderContext $context, array $declaration, int $defaultOrder): FieldDefinition
     {
-        /** @var array{name: string, type: FieldType|string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, maxLength: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: ?int, options: array<string, mixed>, id: ?string} $d */
+        /** @var array{name: string, type: FieldType|string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, maxLength: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: ?int, options: array<string, mixed>, id: ?string, withheld: bool|string} $d */
         $d = $declaration;
         $d['formerly'] = $this->formerly[$d['name']] ?? [];
         $where = \sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $d['name']);
@@ -472,11 +485,14 @@ final class ContentType implements ExtenderInterface
             typeClass: $class,
             id: $d['id'] ?? SchemaIds::field('content-type', $this->id, $d['name']),
             formerly: array_values(array_unique($d['formerly'])),
+            withheld: $d['withheld'],
         );
 
         $error = match (true) {
             $d['sortable'] && !$field->storage()->canBeSorted() => \sprintf('Fields of type "%s" can\'t be sortable.', $type),
             $d['filterable'] && !$field->storage()->canBeFiltered() => \sprintf('Fields of type "%s" can\'t be filterable.', $type),
+            false !== $d['withheld'] && !$field->implementation() instanceof HoldsStorageObjectsInterface => 'Only fields that hold files can be withheld.',
+            \is_string($d['withheld']) && (1 !== preg_match(self::FIELD_PATTERN, $d['withheld']) || $d['withheld'] === $d['name']) => 'withheld is true, or the name of the item\'s bool field that turns it on.',
             default => $field->implementation()->definitionError($field),
         };
 
@@ -516,6 +532,7 @@ final class ContentType implements ExtenderInterface
             typeClass: $field->typeClass,
             id: $field->id,
             formerly: $field->formerly,
+            withheld: $field->withheld,
         );
     }
 

@@ -53,7 +53,8 @@ final readonly class FileAccess
             return null;
         }
 
-        return $this->mayEdit($item) || (!FileField::isPrivate($field) && $this->maySee($item, $request)) ? [$item, $field, $value] : null;
+        // A withheld file goes to visitors only the way an extension delivers it, if one does; never from here
+        return $this->mayEdit($item) || (!FileField::isPrivate($field) && !$field->isWithheld($item->fields) && $this->maySee($item, $request)) ? [$item, $field, $value] : null;
     }
 
     public function mayEdit(Content $item): bool

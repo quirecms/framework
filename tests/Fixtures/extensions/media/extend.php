@@ -5,14 +5,15 @@ declare(strict_types=1);
 use Quire\Extend;
 
 /*
- * A test extension with file fields: a publication with a private PDF and a cover image, and a person
+ * A test extension with file fields: a publication with a PDF (withheld when it's gated) and a cover image, and a person
  * with a photo that's only for editors; and a leaflet on the pages fixture's notices.
  */
 return [
     new Extend\ContentType('publication')
         ->label('Publication')
         ->capabilities('revisions', 'listable')
-        ->field('pdf', 'quire-media.file', options: ['accept' => ['pdf'], 'maxSize' => 1])
+        ->field('pdf', 'quire-media.file', options: ['accept' => ['pdf'], 'maxSize' => 1], withheld: 'gated')
+        ->field('gated', 'bool', default: false, label: 'Ask for an email before the PDF')
         ->field('cover', 'quire-media.file', options: ['accept' => ['image']])
         ->field('notes', 'quire-media.file', options: ['accept' => ['pdf', 'image'], 'private' => true])
         ->permalink('/publications/{slug}'),

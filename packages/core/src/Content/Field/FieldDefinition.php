@@ -34,6 +34,7 @@ final readonly class FieldDefinition
      * @param class-string<FieldTypeInterface>|null $typeClass  The type's class; found for core's types
      * @param string|null                           $id         Its stable ID: the admin's document gives it, code gets one from its names
      * @param list<string>                          $formerly   Names it had before, while its values move to the new one: read when the new one is missing, removed by every write
+     * @param bool|string                           $withheld   Its files aren't served to those who may not edit the item: always (true), or when the item's bool field of this name is on; another extension may deliver them its own way (see {@see isWithheld()})
      */
     public function __construct(
         public string $name,
@@ -56,9 +57,23 @@ final readonly class FieldDefinition
         ?string $typeClass = null,
         public ?string $id = null,
         public array $formerly = [],
+        public bool|string $withheld = false,
     ) {
         $this->type = $type instanceof FieldType ? $type->value : $type;
         $this->typeClass = $typeClass ?? FieldType::tryFrom($this->type)?->class() ?? throw new \LogicException(\sprintf('The field "%s" has the type "%s", which isn\'t one of core\'s: pass its class.', $name, $this->type));
+    }
+
+    /**
+     * Whether the item's files in this field are withheld from those who may not edit it: the generic
+     * file route doesn't serve them, so they're unavailable unless an extension delivers them its own way.
+     *
+     * @experimental Until a second extension besides quire/forms delivers withheld files
+     *
+     * @param array<string, mixed> $values The item's fields
+     */
+    public function isWithheld(array $values): bool
+    {
+        return true === $this->withheld || (\is_string($this->withheld) && true === ($values[$this->withheld] ?? false));
     }
 
     /**
@@ -189,6 +204,7 @@ final readonly class FieldDefinition
             'options' => $this->options,
             'id' => $this->id,
             'formerly' => $this->formerly,
+            'withheld' => $this->withheld,
         ];
     }
 
@@ -199,7 +215,7 @@ final readonly class FieldDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>, id?: ?string, formerly?: list<string>} $field */
+        /** @var array{name: string, type: string, type_class: class-string<FieldTypeInterface>, owner: string, default: mixed, required: bool, choices: list<string|int>, min: int|float|null, max: int|float|null, max_length: ?int, sortable: bool, filterable: bool, label: ?string, help: ?string, group: ?string, widget: ?string, order: int, options: array<string, mixed>, id?: ?string, formerly?: list<string>, withheld?: bool|string} $field */
         $field = $data;
 
         return new self(
@@ -223,6 +239,7 @@ final readonly class FieldDefinition
             typeClass: $field['type_class'],
             id: $field['id'] ?? null,
             formerly: $field['formerly'] ?? [],
+            withheld: $field['withheld'] ?? false,
         );
     }
 }
