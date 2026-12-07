@@ -69,9 +69,11 @@ final class IssueTest extends NewsletterTestCase
 
     public function testTheTextIsSanitizedLoadsNothingFromElsewhereAndItsLinksWorkInAMail(): void
     {
-        $html = $this->service(IssueMail::class)->html("# Hi\n\n![pixel](https://tracker.example/p.gif)\n\n<script>alert(1)</script>\n\n[About](/about) and [elsewhere](https://example.org/x).");
+        $html = $this->service(IssueMail::class)->html("# Hi\n\n![pixel](https://tracker.example/p.gif)\n\n![ours](https://localhost/media/logo.png)\n\n![relative](/media/logo.png)\n\n<img src=\"/media/x.png\">\n\n<script>alert(1)</script>\n\n[About](/about) and [elsewhere](https://example.org/x).");
 
-        self::assertDoesNotMatchRegularExpression('/<img[^>]+src="https?:/i', $html);
+        // Not even the site's own: a mail client loading it tells the site who read what
+        self::assertStringNotContainsString('<img', $html);
+        self::assertStringNotContainsString('logo.png', $html);
         self::assertStringNotContainsString('<script', $html);
         self::assertMatchesRegularExpression('~href="https://[^"/]+/about"~', $html);
         self::assertStringContainsString('href="https://example.org/x"', $html);

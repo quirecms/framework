@@ -24,7 +24,7 @@ Every signup gets the same answer, whether the address is new, waiting for confi
 
 An issue is a subject and a text in Markdown, sanitized like content, without images (mail clients would load them from the site, which tells it who read what) or shortcodes. Links in it are made absolute at the site's address. Nothing in an issue tracks its readers.
 
-An issue is sent once, to the addresses subscribed when it's sent, through the **bulk email transport** (`MAILER_BULK_DSN`, see [email](mail.md#bulk-email)); without one, no issue is sent, and the site report says so. It goes out in the background, a batch a minute (the "Issues sent a minute" setting, 50 by default). Each mail is marked sent as soon as the transport takes it; a worker that stops is taken over after 10 minutes, so a mail may go twice, but none is lost. An address that unsubscribes meanwhile is skipped.
+An issue is sent once, to the addresses subscribed when it's sent, through the **bulk email transport** (`MAILER_BULK_DSN`, see [email](mail.md#bulk-email)); without one, no issue is sent, and the site report says so. It goes out in the background, a batch a minute (the "Issues sent a minute" setting, 50 by default). That paces how fast mails are handed to the transport, not how fast the provider delivers them: a provider with its own limits queues them. Each mail is marked sent as soon as the transport takes it; a worker that stops is taken over after 10 minutes, so a mail may go twice, but none is lost. An address that unsubscribes meanwhile is skipped.
 
 ## Unsubscribing
 
@@ -35,6 +35,17 @@ Every issue carries its own unsubscribe link, in its footer and in the headers m
 - The page then offers to subscribe again, without another confirmation: the link proves the address.
 
 A link that isn't one gets the same answers and changes nothing.
+
+## Bounces and spam complaints
+
+With Postmark, the newsletter hears of addresses that bounce for good or complain of spam, through a webhook:
+
+1. Run `bin/console quire:newsletter:webhook`. It shows a URL (`/newsletter/events/postmark`) and HTTP Basic credentials, once; the password is kept only as a hash. Running it again makes new ones and ends the old ones.
+2. In Postmark, add a webhook to the stream that sends issues, for Bounce, Spam Complaint and Subscription Change, with that URL and those credentials.
+
+A hard bounce or a spam complaint deletes the subscriber, and keeps a keyed hash of the address (not the address) so it's never mailed again: typed in again, it gets the same answer as any address, and nothing is sent. Erasing a person's data doesn't remove that hash. An unsubscribe at Postmark unsubscribes the address. Soft bounces change nothing. Requests without the credentials get 401; every other gets the same answer, whatever address it names.
+
+The site report says when issues are sent without the webhook set up, or when it has been quiet for 30 days while issues went out.
 
 ## What's kept, and for how long
 

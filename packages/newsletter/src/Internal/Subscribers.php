@@ -30,6 +30,7 @@ final readonly class Subscribers
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,
+        private Suppression $suppression,
     ) {
     }
 
@@ -40,10 +41,15 @@ final readonly class Subscribers
      * Each write is its own transaction (a savepoint inside the caller's), so a failure leaves the caller's
      * own work usable.
      *
-     * @return string|null The subscriber to send a confirm link to; null when already subscribed
+     * @return string|null The subscriber to send a confirm link to; null when already subscribed, or never
+     *                     to be mailed again (it bounced or complained)
      */
     public function signUp(string $email, string $source, string $wording): ?string
     {
+        if ($this->suppression->suppressed($email)) {
+            return null;
+        }
+
         return $this->connection->transactional(function () use ($email, $source, $wording): ?string {
             $now = $this->clock->now()->format(Instant::SQL);
             $id = $this->connection->fetchOne(
