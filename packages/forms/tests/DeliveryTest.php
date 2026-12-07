@@ -278,6 +278,17 @@ final class DeliveryTest extends ExtensionTestCase
         self::assertStringContainsString('replies have nowhere to go', $this->service(FormRenderer::class)->render('pdf_noreply', $this->report->id));
     }
 
+    public function testALinkIsntMailedOnceRepliesHaveNowhereToGo(): void
+    {
+        $this->send('ada@example.test');
+        // The form's version names no address any more, and the setting none: as if both were removed meanwhile
+        $this->connection()->executeStatement('UPDATE quire.forms_version SET definition = definition - \'notify\'');
+
+        $this->runJobs();
+
+        self::assertSame([], $this->mails());
+    }
+
     public function testTheTokenBindsTheFormToItsItem(): void
     {
         $other = $this->publication('Other report');
