@@ -84,7 +84,7 @@ The form is signed for that item: it can't be sent for another one. It shows not
 
 When the form is sent:
 
-- The submission is kept like any other, and a link is mailed to its address, from the site's address, with Reply-To the form's first notified address (or the "Send submissions to" setting). The email names the item and says why it was sent; it has no images and nothing that tracks.
+- The submission is kept like any other, and a link is mailed to its address, from the site's address, with Reply-To the form's first notified address (or the "Send submissions to" setting). The email tells its recipient to reply to have their address removed, so a form with neither isn't shown or sent: those who may edit the item see a note, and the site report a warning. The email names the item and says why it was sent; it has no images and nothing that tracks.
 - Every answer says "check your inbox", whether the address asked before or not, and offers to send it again.
 - One address gets at most 3 links a day, across forms, and one link per item a minute.
 

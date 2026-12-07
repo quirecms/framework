@@ -1,7 +1,12 @@
 {#
     Shown only to those who may edit the item, in place of a form that delivers a file but can't here.
-    Variables: form, field (the file field it delivers)
+    Variables: form, field (the file field it delivers), reason (target: the item or its file; reply: replies
+    to its emails have nowhere to go)
 #}
 <div class="quire-form quire-form--note" role="note">
+    {% if reason|default('target') == 'reply' %}
+    <p>{{ 'Visitors don’t see the form “{form}”: its emails tell people to reply to have their address removed, and replies have nowhere to go. Set “Send submissions to” in the form settings.'|trans({form: form.label}, 'quire-forms') }}</p>
+    {% else %}
     <p>{{ 'Visitors don’t see the form “{form}” here. It shows when the item is published and visible to everyone, and its “{field}” file is on a private disk and withheld (for example, “Ask for an email before the PDF” is on).'|trans({form: form.label, field: field}, 'quire-forms') }}</p>
+    {% endif %}
 </div>

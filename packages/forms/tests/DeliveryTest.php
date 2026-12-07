@@ -13,6 +13,7 @@ use Quire\Forms\Internal\RenderToken;
 use Quire\Mail\Internal\Transports;
 use Quire\Media\FileField;
 use Quire\PersonalData\EmailAddress;
+use Quire\Runtime\SiteReport;
 use Quire\Storage\ObjectStore;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
@@ -90,6 +91,7 @@ final class DeliveryTest extends ExtensionTestCase
         $mail = $mails[0];
         \assert($mail instanceof Email);
         self::assertSame('ada@example.test', $mail->getTo()[0]->getAddress());
+        self::assertSame('office@example.test', $mail->getReplyTo()[0]->getAddress(), 'Where "reply to be removed" goes.');
         self::assertSame('Your download: Annual report', $mail->getSubject());
         self::assertDoesNotMatchRegularExpression('/<img[^>]+src="https?:/i', (string) $mail->getHtmlBody(), 'No remote images: nothing tracks.');
         $url = $this->linkIn($mail);
@@ -253,6 +255,27 @@ final class DeliveryTest extends ExtensionTestCase
         $note = $this->service(FormRenderer::class)->render('pdf', $open->id);
         self::assertStringContainsString('Visitors don’t see the form “Get the PDF” here.', $note);
         self::assertStringNotContainsString('<form', $note);
+    }
+
+    /**
+     * The mail tells its recipient to reply to have their address removed: a form whose replies would go
+     * nowhere isn't shown, can't be sent, and the site report says why.
+     */
+    public function testAFormWhoseRepliesWouldGoNowhereDeliversNothing(): void
+    {
+        self::assertSame('', $this->service(FormRenderer::class)->render('pdf_noreply', $this->report->id));
+
+        $token = $this->service(RenderToken::class)->issue('pdf_noreply', $this->report->id);
+        $this->clock->modify('+5 seconds');
+        $this->client->request('POST', '/forms/pdf_noreply', ['token' => $token, 'back' => '/', 'website' => '', 'target' => $this->report->id, 'fields' => ['email' => 'ada@example.test']], [], ['HTTP_SEC_FETCH_SITE' => self::SAME_ORIGIN]);
+        self::assertResponseStatusCodeSame(410);
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.forms_link'));
+
+        $warnings = $this->service(SiteReport::class)->report()['warnings'];
+        self::assertCount(1, array_filter($warnings, static fn (string $warning): bool => str_contains($warning, 'The form "pdf_noreply" delivers a file, but isn\'t shown')));
+
+        $this->signIn();
+        self::assertStringContainsString('replies have nowhere to go', $this->service(FormRenderer::class)->render('pdf_noreply', $this->report->id));
     }
 
     public function testTheTokenBindsTheFormToItsItem(): void

@@ -25,14 +25,22 @@ return [
     new Form('pdf')
         ->label('Get the PDF')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->notify(['office@example.test'])
         ->delivers('publication', 'pdf'),
     new Form('cover')
         ->label('Get the cover')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->notify(['office@example.test'])
         ->delivers('publication', 'cover'),
+    // Delivers a file, but replies to its emails would go nowhere: never shown
+    new Form('pdf_noreply')
+        ->label('Get the PDF (no replies)')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->delivers('publication', 'pdf'),
     // The pages fixture's notices, some for members only
     new Form('leaflet')
         ->label('Get the leaflet')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->notify(['office@example.test'])
         ->delivers('notice', 'leaflet'),
 ];

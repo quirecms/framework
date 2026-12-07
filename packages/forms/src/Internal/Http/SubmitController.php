@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Cache\CacheItemPoolInterface;
 use Quire\Forms\Internal\Delivery\DeliveryTargets;
 use Quire\Forms\Internal\Delivery\Links;
+use Quire\Forms\Internal\Delivery\ReplyTo;
 use Quire\Forms\Internal\FormDefinition;
 use Quire\Forms\Internal\FormRenderer;
 use Quire\Forms\Internal\Forms;
@@ -56,6 +57,7 @@ final readonly class SubmitController
         private Submissions $submissions,
         private DeliveryTargets $targets,
         private Links $links,
+        private ReplyTo $replyTo,
         private Connection $connection,
         private FormRenderer $renderer,
         private MessageBusInterface $bus,
@@ -125,7 +127,7 @@ final readonly class SubmitController
         $contentId = $target;
         $field = $form->delivers['field'];
 
-        if (!$this->targets->find($contentId, $field, $form->delivers['type']) instanceof \Quire\Forms\Internal\Delivery\DeliveryTarget) {
+        if (!$this->targets->find($contentId, $field, $form->delivers['type']) instanceof \Quire\Forms\Internal\Delivery\DeliveryTarget || null === $this->replyTo->address($form->notify)) {
             return $this->secure(new Response($this->twig->render('@quire_forms/page.html.twig', ['heading' => $form->label, 'body' => '<p>'.htmlspecialchars($this->trans('This file is no longer available.')).'</p>']), Response::HTTP_GONE));
         }
 

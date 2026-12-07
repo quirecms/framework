@@ -31,6 +31,7 @@ final readonly class FormRenderer
         private RequestStack $requests,
         private ContentRepository $content,
         private Security $security,
+        private Delivery\ReplyTo $replyTo,
     ) {
     }
 
@@ -50,11 +51,13 @@ final readonly class FormRenderer
         }
 
         if (null !== $form->delivers && null !== $target) {
-            if ($this->targets->find($target, $form->delivers['field'], $form->delivers['type']) instanceof Delivery\DeliveryTarget) {
+            $replies = null !== $this->replyTo->address($form->notify);
+
+            if ($replies && $this->targets->find($target, $form->delivers['field'], $form->delivers['type']) instanceof Delivery\DeliveryTarget) {
                 return $this->form($form, [], [], null, $target);
             }
 
-            return $this->mayEdit($target) ? $this->twig->render('@quire_forms/unavailable.html.twig', ['form' => $form, 'field' => $form->delivers['field']]) : '';
+            return $this->mayEdit($target) ? $this->twig->render('@quire_forms/unavailable.html.twig', ['form' => $form, 'field' => $form->delivers['field'], 'reason' => $replies ? 'target' : 'reply']) : '';
         }
 
         $request = $this->requests->getCurrentRequest();

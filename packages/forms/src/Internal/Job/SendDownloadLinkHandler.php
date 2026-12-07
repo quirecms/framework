@@ -6,16 +6,15 @@ namespace Quire\Forms\Internal\Job;
 
 use Psr\Log\LoggerInterface;
 use Quire\Clock\Instant;
-use Quire\Forms\FormsSettings;
 use Quire\Forms\Internal\Delivery\DeliveryTarget;
 use Quire\Forms\Internal\Delivery\DeliveryTargets;
 use Quire\Forms\Internal\Delivery\Links;
+use Quire\Forms\Internal\Delivery\ReplyTo;
 use Quire\Forms\Internal\Http\DownloadController;
 use Quire\Forms\Internal\Submissions;
 use Quire\Mail\Mail;
 use Quire\Mail\Mailer;
 use Quire\Mail\MailNotConfiguredException;
-use Quire\Settings\Settings;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -32,7 +31,7 @@ final readonly class SendDownloadLinkHandler
         private Submissions $submissions,
         private DeliveryTargets $targets,
         private Mailer $mailer,
-        private Settings $settings,
+        private ReplyTo $replyTo,
         private LoggerInterface $logger,
     ) {
     }
@@ -54,6 +53,16 @@ final readonly class SendDownloadLinkHandler
             return;
         }
 
+        // Its footer says to reply to be removed: never sent where a reply can't go
+        $notify = $submission['definition']['notify'] ?? [];
+        $replyTo = $this->replyTo->address(\is_array($notify) ? array_values(array_filter($notify, \is_string(...))) : []);
+
+        if (null === $replyTo) {
+            $this->logger->warning('A download link wasn\'t mailed: replies to it would have nowhere to go. Set "Send submissions to".', ['link' => $link['id']]);
+
+            return;
+        }
+
         $token = $this->links->arm($link['id']);
 
         if (null === $token) {
@@ -70,30 +79,12 @@ final readonly class SendDownloadLinkHandler
                 'uses' => $link['max_uses'],
                 'sent_at' => Instant::parse($link['created_at']),
             ]);
-        $replyTo = $this->replyTo($submission['definition']);
-
-        if (null !== $replyTo) {
-            $mail = $mail->replyTo($replyTo);
-        }
+        $mail = $mail->replyTo($replyTo);
 
         try {
             $this->mailer->send($mail);
         } catch (MailNotConfiguredException) {
             $this->logger->warning('A download link wasn\'t mailed: the site sends no emails.', ['link' => $link['id']]);
         }
-    }
-
-    /**
-     * Where a reply goes: the form's first address, else the setting's; never an admin's own address.
-     *
-     * @param array<string, mixed> $form
-     */
-    private function replyTo(array $form): ?string
-    {
-        $own = \is_array($form['notify'] ?? null) ? array_values(array_filter($form['notify'], \is_string(...))) : [];
-        $parts = preg_split('/[\s,;]+/', $this->settings->getString(FormsSettings::NOTIFY_TO), flags: \PREG_SPLIT_NO_EMPTY);
-        $listed = array_values(array_filter(false === $parts ? [] : $parts, static fn (string $address): bool => false !== filter_var($address, \FILTER_VALIDATE_EMAIL)));
-
-        return $own[0] ?? $listed[0] ?? null;
     }
 }

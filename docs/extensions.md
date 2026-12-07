@@ -683,6 +683,10 @@ final readonly class OrderData implements PersonalDataExporterInterface, Persona
 - **Say why you keep anything**, in words for the person. With `needsAdmin: true`, the request stays open until an admin acts.
 - Erase in a transaction per page. The interfaces are `@experimental`.
 
+#### Warnings in the site report
+
+A service implementing `Quire\Runtime\SiteWarningsInterface` adds the extension's warnings to the site report (`bin/console quire:about`, the admin's Setup page): something set up so that what the extension offers can't work, in a sentence that says how to fix it. It's tagged automatically. A warning never fails the report or the health check; `warnings()` shouldn't throw, and if it does, the report says the check couldn't run. Experimental.
+
 #### `Extend\Formatter`
 
 Extends how text becomes HTML. The pipeline is: source → pre-processors → format (Markdown, text, HTML, …) → post-processors → sanitizer. Each class you register becomes an autowired service.
