@@ -95,11 +95,19 @@ final readonly class Postman
      */
     private function bulk(TemplatedEmail $email, string $unsubscribe): void
     {
-        $site = parse_url($this->address->configured() ?? $this->link(), \PHP_URL_HOST);
+        // The configured address only: a worker's router would otherwise name whatever default it has
+        $configured = $this->address->configured();
+
+        if (null === $configured) {
+            throw new \LogicException('Bulk email needs the site\'s address (DEFAULT_URI): its unsubscribe links must name it.');
+        }
+
+        $site = parse_url($configured, \PHP_URL_HOST);
         $url = parse_url($unsubscribe);
 
-        if (1 === preg_match('/[\x00-\x20<>"]/', $unsubscribe) || false === $url || !\in_array($url['scheme'] ?? null, ['https', 'http'], true) || !\is_string($site) || ($url['host'] ?? null) !== $site) {
-            throw new \LogicException(\sprintf('A bulk email\'s unsubscribe URL is an absolute URL at the site\'s address, from Mailer::link(), not "%s".', $unsubscribe));
+        // HTTPS only: RFC 8058 requires it of one-click unsubscribe, and mail providers ignore it otherwise
+        if (1 === preg_match('/[\x00-\x20<>"]/', $unsubscribe) || false === $url || 'https' !== ($url['scheme'] ?? null) || !\is_string($site) || ($url['host'] ?? null) !== $site) {
+            throw new \LogicException(\sprintf('A bulk email\'s unsubscribe URL is an https URL at the site\'s address, from Mailer::link(), not "%s".', $unsubscribe));
         }
 
         $email->getHeaders()

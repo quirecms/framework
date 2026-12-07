@@ -292,7 +292,7 @@ final class MailerTest extends ExtensionTestCase
         $host = $this->configuredHost();
         $mailer = new Mailer(self::getContainer()->get(Postman::class), new Transports(['smtp://smtp.example.test:587'], 'smtp://broadcast.example.test:587'), self::getContainer()->get(SiteAddress::class));
 
-        foreach (['https://evil.example/unsubscribe', '/newsletter/unsubscribe/abc', "https://{$host}/u\r\nBcc: x@example.test", "https://{$host}/u>, <mailto:x@example.test", 'javascript://'.$host.'/x'] as $url) {
+        foreach (['https://evil.example/unsubscribe', '/newsletter/unsubscribe/abc', "https://{$host}/u\r\nBcc: x@example.test", "https://{$host}/u>, <mailto:x@example.test", 'javascript://'.$host.'/x', 'http://'.$host.'/newsletter/unsubscribe/abc'] as $url) {
             try {
                 $mailer->send($this->hello()->bulk($url));
                 self::fail('Accepted: '.$url);
@@ -301,6 +301,17 @@ final class MailerTest extends ExtensionTestCase
             }
         }
         self::assertEmailCount(0);
+    }
+
+    public function testBulkEmailNeedsTheSitesConfiguredAddress(): void
+    {
+        $container = self::getContainer();
+        $unconfigured = new SiteAddress($container->get(RouterInterface::class), $container->get(RequestStack::class), '');
+        $renderer = $container->get('twig.mime_body_renderer');
+        $postman = new Postman($this->settings, $unconfigured, $container->get(TranslatorInterface::class), $container->get(Environment::class), $renderer, $container->get(MailerInterface::class));
+
+        $this->expectExceptionMessageIsOrContains('Bulk email needs the site\'s address (DEFAULT_URI)');
+        $postman->send($this->hello()->bulk('https://'.$this->configuredHost().'/newsletter/unsubscribe/abc'));
     }
 
     public function testAccountEmailsAreInTheSitesLanguageSubjectAndText(): void
