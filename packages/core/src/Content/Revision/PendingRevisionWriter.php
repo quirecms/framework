@@ -25,6 +25,7 @@ use Quire\Content\Exception\PendingRevisionConflictException;
 use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
 use Quire\Content\Internal\Relations;
+use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\Revision\Internal\Values;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Formatter\Formatter;
@@ -49,6 +50,7 @@ final readonly class PendingRevisionWriter
         private ContentTypeRegistry $types,
         private Relations $relations,
         private ContentObjects $objects,
+        private WrittenValueGuards $guards,
         private Formatter $formatter,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
@@ -159,7 +161,8 @@ final readonly class PendingRevisionWriter
             $type = $this->types->get($content->type);
             $values['fields'] = Fields::normalize($type, $fields);
 
-            if ([] !== $violations = $this->objects->violations($type, $values['fields'])) {
+            // Changes are always someone's: their author's own values are checked as they save them
+            if ([] !== $violations = $this->objects->violations($type, $values['fields']) + $this->guards->violations($type, $values['fields'], $current->proposed->fields, $content->id, $current->authorId)) {
                 throw new InvalidContentException($violations);
             }
 

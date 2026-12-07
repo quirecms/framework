@@ -10,7 +10,9 @@ use Quire\Action\ActionInterface;
 use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\ContentRenderer;
+use Quire\Content\Field\WrittenValueGuardInterface;
 use Quire\Content\Internal\RelationFieldsPass;
+use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
 use Quire\Content\Query\Internal\QueryServicesPass;
 use Quire\Csp\Csp;
@@ -377,6 +379,7 @@ final class QuireBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(SettingValidatorInterface::class)->addTag(SettingValidatorInterface::TAG);
         // Content checks too: core's own classes are registered again by services.php.
         $builder->registerForAutoconfiguration(ContentCheckInterface::class)->addTag(ContentChecks::TAG);
+        $builder->registerForAutoconfiguration(WrittenValueGuardInterface::class)->addTag(WrittenValueGuards::TAG);
         $builder->registerForAutoconfiguration(ActionInterface::class)->addTag(Actions::TAG);
         // Head contributors too, for the same reason; only those Extend\Head registered run.
         $builder->registerForAutoconfiguration(HeadContributorInterface::class)->addTag(Head::TAG);

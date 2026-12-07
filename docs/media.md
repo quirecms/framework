@@ -67,7 +67,7 @@ PDFs are stored as they are: their own metadata (author, software) stays. Remove
 
 ## Uploads
 
-An upload is stored when the item is saved, without JavaScript. A save may refer only to files the item already uses or files the same person just uploaded, so a file's ID copied from another item can't attach that item's file.
+An upload is stored when the item is saved, without JavaScript. A save may refer only to files the item already uses or files the same person just uploaded, so a file's ID copied from another item can't attach that item's file. The rule holds for every write made on someone's behalf, not only the editor's: pending changes, publishing them, restoring a revision, and extensions that write for a person. A change keeps the files it holds when it's approved later, and restoring a revision brings back its files.
 
 Each person may upload 60 files an hour. Files no item uses are deleted by the [storage collector](storage.md#cleaning-up) after its grace period. Revisions and pending changes keep the files they refer to.
 

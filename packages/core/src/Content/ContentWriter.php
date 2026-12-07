@@ -42,6 +42,7 @@ use Quire\Content\Internal\Locales;
 use Quire\Content\Internal\Relations;
 use Quire\Content\Internal\Row;
 use Quire\Content\Internal\Slugs;
+use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Revision\Internal\Values;
 use Quire\Content\Revision\PendingRevision;
@@ -94,6 +95,7 @@ final readonly class ContentWriter
         private RouteCollisions $routes,
         private Relations $relations,
         private ContentObjects $objects,
+        private WrittenValueGuards $guards,
         private PendingRevisionRepository $pendingRevisions,
         private PendingRevisionWriter $pendingRevisionWriter,
         private ContentChecker $checker,
@@ -134,6 +136,7 @@ final readonly class ContentWriter
                 $violations += Fields::violations($type, null, $fields);
                 $violations += $this->relations->violations($type, null, null, $fields);
                 $violations += $this->objects->violations($type, $fields);
+                $violations += $this->guards->violations($type, $fields, [], null, $command->actorId);
             }
 
             if (null !== $command->slug && !Slugs::isValid($command->slug)) {
@@ -571,6 +574,7 @@ final readonly class ContentWriter
             $violations += Fields::violations($type, $current->fields, $newFields);
             $violations += $this->relations->violations($type, $current->id, $current->fields, $newFields);
             $violations += $this->objects->violations($type, $newFields);
+            $violations += $this->guards->violations($type, $newFields, $current->fields, $current->id, $command->actorId);
         }
 
         if (\array_key_exists('slug', $values) && !Slugs::isValid($this->string($values, 'slug'))) {
