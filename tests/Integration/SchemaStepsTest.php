@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Quire\Audit\AuditLog;
+use Quire\Extend\SchemaKinds;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\InstalledExtensions;
@@ -17,6 +18,7 @@ use Quire\Schema\Internal\ContentFieldsParticipant;
 use Quire\Schema\Internal\SchemaChangeRefusedException;
 use Quire\Schema\Internal\SchemaRevisions;
 use Quire\Schema\Internal\SchemaStepRunner;
+use Quire\Schema\Internal\SchemaSteps;
 use Quire\Schema\SchemaDataParticipantInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\NativeClock;
@@ -73,7 +75,7 @@ final class SchemaStepsTest extends KernelTestCase
             }
         };
         $offline = new OfflineBoot($container->get(InstalledExtensions::class), $container->getParameter('kernel.project_dir'), 'test');
-        $this->revisions = new SchemaRevisions($this->connection, new NativeClock(), $offline, $extensions, $rebuilder, $container->get(AuditLog::class), $container->get(MessageBusInterface::class));
+        $this->revisions = new SchemaRevisions($this->connection, new NativeClock(), $offline, $extensions, $rebuilder, $container->get(AuditLog::class), $container->get(MessageBusInterface::class), kinds: self::getContainer()->getParameter(SchemaKinds::PARAMETER));
     }
 
     protected function tearDown(): void
@@ -91,7 +93,7 @@ final class SchemaStepsTest extends KernelTestCase
 
         // Former names come from the head, whatever the change said
         self::assertSame(['venue'], $this->field($expand)['formerly'] ?? null);
-        self::assertEquals([['kind' => 'rename', 'document' => 'event', 'field' => $this->uuid(2), 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 0]], $this->steps($expand));
+        self::assertEquals([['action' => 'rename', 'kind' => 'content-type', 'document' => 'event', 'field' => $this->uuid(2), 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 0]], $this->steps($expand));
         self::assertEquals(1, $this->connection->fetchOne("SELECT count(*) FROM quire.job WHERE body LIKE '%ApplySchemaSteps%'"), 'The job is sent.');
 
         self::assertTrue($this->runner(batch: 1)->run(static fn (): null => null));
@@ -191,7 +193,7 @@ final class SchemaStepsTest extends KernelTestCase
         }
 
         try {
-            $this->revisions->purge('event', $this->uuid(2), $expand, null, null, static fn (): null => null);
+            $this->revisions->purge('content-type', 'event', $this->uuid(2), $expand, null, null, static fn (): null => null);
             self::fail('Refused.');
         } catch (SchemaChangeRefusedException $e) {
             self::assertStringContainsString('still moving', implode(' ', $e->problems));
@@ -202,7 +204,7 @@ final class SchemaStepsTest extends KernelTestCase
         $undo = $this->apply([$this->event('venue')], $expand);
 
         self::assertSame('cancelled', $this->steps($expand)[0]['phase']);
-        self::assertEquals([['kind' => 'rename', 'document' => 'event', 'field' => $this->uuid(2), 'from' => ['place'], 'to' => 'venue', 'phase' => 'data', 'changed' => 0]], $this->steps($undo));
+        self::assertEquals([['action' => 'rename', 'kind' => 'content-type', 'document' => 'event', 'field' => $this->uuid(2), 'from' => ['place'], 'to' => 'venue', 'phase' => 'data', 'changed' => 0]], $this->steps($undo));
 
         $this->runner()->run(static fn (): null => null);
 
@@ -217,14 +219,14 @@ final class SchemaStepsTest extends KernelTestCase
         $this->connection->executeStatement('INSERT INTO quire.content_revision (content_id, content_version, title, body, body_format, fields, created_at) SELECT id, version, title, body, body_format, fields, now() FROM quire.content WHERE id = ?', [$item]);
 
         try {
-            $this->revisions->purge('event', $this->uuid(2), $first, null, null, static fn (): null => null);
+            $this->revisions->purge('content-type', 'event', $this->uuid(2), $first, null, null, static fn (): null => null);
             self::fail('Refused.');
         } catch (SchemaChangeRefusedException $e) {
             self::assertStringContainsString('Retire it first', implode(' ', $e->problems));
         }
 
         $retired = $this->apply([$this->event('venue', retired: true)], $first);
-        $purge = $this->revisions->purge('event', $this->uuid(2), $retired, null, 'Remove venues', static fn (): null => null);
+        $purge = $this->revisions->purge('content-type', 'event', $this->uuid(2), $retired, null, 'Remove venues', static fn (): null => null);
         $this->runner()->run(static fn (): null => null);
 
         self::assertSame(['seats' => 3], $this->fields($item));
@@ -245,6 +247,57 @@ final class SchemaStepsTest extends KernelTestCase
 
             throw new RebuildFailedException('The build failed.');
         }
+    }
+
+    public function testARenameIsTheDocumentOfItsKindOnly(): void
+    {
+        $content = $this->event('venue');
+        $form = ['quire-schema' => 1, 'kind' => 'form', 'id' => $this->uuid(8), 'name' => 'event', 'fields' => [['id' => $this->uuid(9), 'name' => 'venue', 'type' => 'string', 'label' => 'Venue']]];
+        $renamed = $form;
+        $renamed['fields'][0]['name'] = 'place';
+
+        [$documents, $steps] = SchemaSteps::derive([$content, $form], [$content, $renamed]);
+
+        self::assertSame([['action' => 'rename', 'kind' => 'form', 'document' => 'event', 'field' => $this->uuid(9), 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 0]], $steps);
+        self::assertSame($content, $documents[0], 'The content type of the same name keeps its field as it was.');
+    }
+
+    public function testTheJobMovesAStepsDataInItsKindsPlacesOnly(): void
+    {
+        $head = $this->apply([$this->event('venue')], null);
+        $item = $this->item(['venue' => 'Hall']);
+        // A form's rename, as forms would record it
+        $this->connection->executeStatement('UPDATE quire.schema_revision SET steps = CAST(? AS jsonb) WHERE id = ?', [json_encode([['action' => 'rename', 'kind' => 'form', 'document' => 'event', 'field' => $this->uuid(9), 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 0]]), $head]);
+        /** @var \ArrayObject<int, string> $calls */
+        $calls = new \ArrayObject();
+        $forms = new readonly class($calls) implements SchemaDataParticipantInterface {
+            /** @param \ArrayObject<int, string> $calls */
+            public function __construct(private \ArrayObject $calls)
+            {
+            }
+
+            public function count(string $kind, string $document, array $names): int
+            {
+                return 0;
+            }
+
+            public function rename(string $kind, string $document, array $from, string $to, int $limit): int
+            {
+                $this->calls->append(\sprintf('%s %s %s→%s', $kind, $document, implode(',', $from), $to));
+
+                return 0;
+            }
+
+            public function purge(string $kind, string $document, array $names, int $limit): int
+            {
+                return 0;
+            }
+        };
+
+        $this->runner([$forms, new ContentFieldsParticipant($this->connection)])->run(static fn (): null => null);
+
+        self::assertSame(['form event venue→place'], $calls->getArrayCopy());
+        self::assertSame('{"venue": "Hall"}', $this->connection->fetchOne('SELECT fields::text FROM quire.content WHERE id = ?', [$item]), 'The content type\'s values stay.');
     }
 
     /**

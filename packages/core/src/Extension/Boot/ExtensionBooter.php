@@ -17,6 +17,7 @@ use Quire\Extend\Head;
 use Quire\Extend\Permissions;
 use Quire\Extend\PublicUrls;
 use Quire\Extend\Routes;
+use Quire\Extend\SchemaKinds;
 use Quire\Extend\SetupSteps;
 use Quire\Extend\Views;
 use Quire\Extension\DependencyResolver;
@@ -161,21 +162,31 @@ final readonly class ExtensionBooter
         $problems = [];
 
         if ([] !== $adminDocuments) {
-            $problems = AdminLayer::problems($adminDocuments);
+            $kinds = SchemaKinds::instances($container->getParameterBag()->all()[SchemaKinds::PARAMETER] ?? []);
+            $problems = AdminLayer::problems($adminDocuments, $kinds);
 
             if ([] === $problems) {
                 /** @var list<array<string, mixed>> $adminDocuments */
                 $context = new ExtenderContext(ExtenderContext::ADMIN, \dirname($siteExtendFile), $container, $bootOrder, requires: $bootOrder);
+                $leftOut = AdminLayer::leftOut($adminDocuments, $kinds);
+                $problems = array_values($leftOut);
 
-                foreach (AdminLayer::extenders($adminDocuments) as $i => $extender) {
+                foreach ($adminDocuments as $i => $document) {
+                    if (isset($leftOut[$i])) {
+                        continue;
+                    }
+
+                    // A document's extenders are built together, or not at all
                     $before = $container->getParameterBag()->all();
 
                     try {
-                        $extender->extend($context);
+                        foreach (AdminLayer::extenders($document, $kinds) as $extender) {
+                            $extender->extend($context);
+                        }
                     } catch (ExtenderException $e) {
                         $container->getParameterBag()->clear();
                         $container->getParameterBag()->add($before);
-                        $problems[] = \sprintf('"%s" is left out: %s', \is_string($adminDocuments[$i]['name'] ?? null) ? $adminDocuments[$i]['name'] : '?', $e->getMessage());
+                        $problems[] = \sprintf('"%s" is left out: %s', \is_string($document['name'] ?? null) ? $document['name'] : '?', $e->getMessage());
                     }
                 }
             }

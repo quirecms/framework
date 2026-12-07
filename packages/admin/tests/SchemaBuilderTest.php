@@ -9,6 +9,7 @@ use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Schema\SchemaProblems;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Audit\AuditLog;
+use Quire\Extend\SchemaKinds;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\State\ExtensionStateStoreInterface;
@@ -258,7 +259,7 @@ final class SchemaBuilderTest extends AdminTestCase
                 $this->test->rebuilt();
             }
         };
-        $revisions = new SchemaRevisions($this->connection(), $this->service(ClockInterface::class), $this->service(OfflineBoot::class), $this->service(ExtensionStateStoreInterface::class), $rebuilder, $this->service(AuditLog::class), $this->service(MessageBusInterface::class));
+        $revisions = new SchemaRevisions($this->connection(), $this->service(ClockInterface::class), $this->service(OfflineBoot::class), $this->service(ExtensionStateStoreInterface::class), $rebuilder, $this->service(AuditLog::class), $this->service(MessageBusInterface::class), kinds: self::getContainer()->getParameter(SchemaKinds::PARAMETER));
         $container = self::getContainer();
         $container->set(SchemaRevisions::class, $revisions);
         $container->set(SchemaController::class, new SchemaController(

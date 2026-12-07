@@ -6,6 +6,7 @@ namespace Quire\Admin\Schema;
 
 use Quire\Content\Field\FieldType;
 use Quire\Schema\Internal\AdminLayer;
+use Quire\Schema\Internal\ContentTypeKind;
 
 /**
  * The content type editor's form: a schema document as form values, and the posted values as a document.
@@ -35,7 +36,7 @@ final class TypeForm
      */
     public static function fieldTypes(): array
     {
-        return array_map(static fn (FieldType $type): string => $type->value, AdminLayer::FIELD_TYPES);
+        return array_map(static fn (FieldType $type): string => $type->value, ContentTypeKind::FIELD_TYPES);
     }
 
     /**
@@ -97,7 +98,7 @@ final class TypeForm
         $existing = true === ($document['existing'] ?? false);
         $result = [
             'quire-schema' => AdminLayer::FORMAT,
-            'kind' => AdminLayer::KIND_CONTENT_TYPE,
+            'kind' => ContentTypeKind::NAME,
             'id' => \is_string($document['id'] ?? null) ? $document['id'] : self::uuid(),
             'name' => \is_string($document['name'] ?? null) ? $document['name'] : trim(self::text($post['name'] ?? '')),
         ];

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Quire\Audit\AuditLog;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Database\MigrationsFactory;
+use Quire\Extend\SchemaKinds;
 use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\ExtensionManager;
@@ -137,11 +138,33 @@ final class AdminSchemaTest extends KernelTestCase
         self::assertSame([], $this->report()->report()['warnings'], 'Finished.');
     }
 
+    public function testADocumentOfAKindNoExtensionProvidesIsLeftOutAndKept(): void
+    {
+        // A form while forms are disabled: same name as a content type, which is fine for another kind
+        $form = ['quire-schema' => 1, 'kind' => 'form', 'id' => self::uuid(40), 'name' => 'event', 'fields' => [['id' => self::uuid(41), 'name' => 'email', 'type' => 'quire-forms.email', 'label' => 'Email', 'privacy' => ['category' => 'contact']]]];
+        $container = $this->offline->boot([], [$form, self::event()]);
+
+        self::assertSame(['"event" is left out: it\'s a "form", which no enabled extension provides.'], $container->getParameterBag()->all()[AdminLayer::PROBLEMS_PARAMETER] ?? null);
+        self::assertArrayHasKey('event', $this->types($container->getParameterBag()->all()), 'The content type of the same name is built.');
+
+        $revisions = $this->revisions();
+        $this->expectException(SchemaChangeRefusedException::class);
+        $this->expectExceptionMessageIsOrContains('no enabled extension provides');
+        $revisions->apply([$form], null, null, null, static fn (): null => null);
+    }
+
+    public function testTwoDocumentsOfOneKindCantShareAName(): void
+    {
+        $twin = [...self::event(), 'id' => self::uuid(50), 'fields' => []];
+
+        self::assertStringContainsString('is used once', implode(' ', AdminLayer::problems([self::event(), $twin], SchemaKinds::instances(self::getContainer()->getParameter(SchemaKinds::PARAMETER)))));
+    }
+
     public function testTypesLeftOutOfTheBuildAreReportedAsWarnings(): void
     {
         $report = $this->report(schemaProblems: ['"event" is left out: the field type "quire-media.file" isn\'t registered']);
 
-        self::assertSame(['A content type made in the admin isn\'t built, so its items can\'t be shown or edited ("event" is left out: the field type "quire-media.file" isn\'t registered). Enable what it needs again, or change it in the admin.'], $report->report()['warnings']);
+        self::assertSame(['Something made in the admin (a content type or form) isn\'t built, so it can\'t be used ("event" is left out: the field type "quire-media.file" isn\'t registered). Enable what it needs again, or change it in the admin.'], $report->report()['warnings']);
     }
 
     public function testApplyingBuildsWithTheNewHeadAndRecordsIt(): void
@@ -211,7 +234,7 @@ final class AdminSchemaTest extends KernelTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('hostileDocuments')]
     public function testHostileDocumentsAreRefused(mixed $documents, string $problem): void
     {
-        self::assertStringContainsString($problem, implode(' ', AdminLayer::problems($documents)));
+        self::assertStringContainsString($problem, implode(' ', AdminLayer::problems($documents, SchemaKinds::instances(self::getContainer()->getParameter(SchemaKinds::PARAMETER)))));
     }
 
     /**
@@ -224,7 +247,8 @@ final class AdminSchemaTest extends KernelTestCase
         yield 'not a list' => [['a' => $event], 'list of documents'];
         yield 'unknown key' => [[[...$event, 'class' => 'App\\Evil']], 'keys Quire doesn\'t know: class'];
         yield 'newer format' => [[[...$event, 'quire-schema' => 2]], 'format this version'];
-        yield 'unknown kind' => [[[...$event, 'kind' => 'form']], 'kind Quire doesn\'t know'];
+        yield 'no kind' => [[array_diff_key($event, ['kind' => true])], 'needs a "kind"'];
+        yield 'a kind with a path' => [[[...$event, 'kind' => '../form']], 'needs a "kind"'];
         yield 'name with a path' => [[[...$event, 'name' => '../event']], 'name starts with a lowercase letter'];
         yield 'same ID twice' => [[$event, [...$event, 'name' => 'other']], 'ID of its own'];
         yield 'reserved field name' => [[[...$event, 'fields' => [self::field(2, 'status')]]], 'item\'s own properties'];
@@ -341,7 +365,7 @@ final class AdminSchemaTest extends KernelTestCase
             }
         };
 
-        return new SchemaRevisions($this->connection, new NativeClock(), $this->offline, $extensions, $rebuilder, self::getContainer()->get(AuditLog::class), self::getContainer()->get(MessageBusInterface::class));
+        return new SchemaRevisions($this->connection, new NativeClock(), $this->offline, $extensions, $rebuilder, self::getContainer()->get(AuditLog::class), self::getContainer()->get(MessageBusInterface::class), kinds: self::getContainer()->getParameter(SchemaKinds::PARAMETER));
     }
 
     /**

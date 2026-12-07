@@ -495,6 +495,8 @@ A field renamed in the admin keeps its ID, and its values move to the new name i
 
 An extension that keeps values of a type's fields outside the item, e.g. one row per field of a form's submission, moves them too by implementing `Quire\Schema\SchemaDataParticipantInterface` (experimental). Quire calls `count()`, then `rename()` or `purge()` in batches until nothing is left, with every name the field's values may be under. A batch can be repeated after an interruption, so it must change only rows still holding an old name, and a row holding both the new name and an old one keeps the new one.
 
+**Kinds of documents made in the admin.** Content types are one kind; an extension adds another, e.g. forms, with `new Extend\SchemaKinds()->kind(FormKind::class)` (experimental). A kind (`Quire\Schema\SchemaKindInterface`) lists the keys its documents and fields may have beyond the shared ones, the field types they may use and the names they can't, checks its own parts as untrusted input, and returns the extenders a document is built with (`Quire\Schema\SchemaField::of()` reads its fields). Quire checks the shared parts first: the format, an ID and a name of its own (names are unique per kind), and each field's ID, name, type, label, help, "required", options, former names and "retired". While the extension is disabled, its documents are left out of the build and named to those who may change the schema; their data stays. The participant above is called with the step's kind, so it acts only on its own kind's documents.
+
 Read the registered types by injecting `Quire\Content\Type\ContentTypeRegistry`:
 
 ```php

@@ -51,7 +51,7 @@ final class SchemaStepsRestoreTest extends WebTestCase
                 json_encode([['quire-schema' => 1, 'kind' => 'content-type', 'id' => '00000000-0000-4000-8000-000000000001', 'name' => 'event', 'label' => 'Event', 'plural' => 'Events', 'fields' => [
                     ['id' => '00000000-0000-4000-8000-000000000002', 'name' => 'place', 'formerly' => ['venue'], 'type' => 'string', 'label' => 'Place', 'help' => null, 'required' => false, 'options' => []],
                 ]]]),
-                json_encode([['kind' => 'rename', 'document' => 'event', 'field' => '00000000-0000-4000-8000-000000000002', 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 1]]),
+                json_encode([['action' => 'rename', 'kind' => 'content-type', 'document' => 'event', 'field' => '00000000-0000-4000-8000-000000000002', 'from' => ['venue'], 'to' => 'place', 'phase' => 'data', 'changed' => 1]]),
             ],
         );
         $connection->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (TRUE, ?)', [$revision]);

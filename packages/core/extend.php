@@ -26,6 +26,7 @@ use Quire\Permission\Action as PermissionAction;
 use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
 use Quire\Routing\AdminAccessListener;
+use Quire\Schema\Internal\ContentTypeKind;
 use Quire\Schema\Job\ApplySchemaSteps;
 use Quire\Settings\Action\SetSetting;
 use Quire\Storage\Job\CollectGarbage;
@@ -175,6 +176,10 @@ return [
         ->transition(Status::SCHEDULE, from: [Status::DRAFT, Status::SCHEDULED], to: Status::SCHEDULED)
         ->transition(Status::UNPUBLISH, from: [Status::PUBLISHED, Status::SCHEDULED, Status::ARCHIVED], to: Status::DRAFT)
         ->transition(Status::ARCHIVE, from: [Status::PUBLISHED], to: Status::ARCHIVED),
+
+    // Content types made in the admin
+    new Extend\SchemaKinds()
+        ->kind(ContentTypeKind::class),
 
     new Extend\ContentType('post')
         ->label('Post', 'Posts')
