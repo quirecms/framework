@@ -23,6 +23,7 @@ use Quire\Extension\DependencyResolver;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\ResolvedExtensions;
+use Quire\Schema\Internal\AdminLayer;
 use Quire\Settings\SettingsSchema;
 use Quire\Theme\Exception\ThemeException;
 use Quire\Theme\Internal\ThemeChain;
@@ -67,11 +68,12 @@ final readonly class ExtensionBooter
 
     /**
      * @param list<string> $enabledIds
-     * @param string       $siteExtendFile The project's own extend.php, which runs last
+     * @param string       $siteExtendFile The project's own extend.php, which runs after the extensions
      * @param string|null  $coreExtendFile Quire core's own extend.php, which runs first
      * @param string|null  $activeTheme    ID of the site's theme; when it can't be used, the site is built without one
+     * @param list<mixed>  $adminDocuments The schema made in the admin, built after the site's extend.php
      */
-    public function boot(ContainerBuilder $container, array $enabledIds, string $siteExtendFile, ?string $coreExtendFile = null, ?string $activeTheme = null): ResolvedExtensions
+    public function boot(ContainerBuilder $container, array $enabledIds, string $siteExtendFile, ?string $coreExtendFile = null, ?string $activeTheme = null, array $adminDocuments = []): ResolvedExtensions
     {
         $resolved = $this->resolver->resolve($this->installed->all(), $enabledIds);
         $bootOrder = $resolved->bootOrderIds();
@@ -152,6 +154,34 @@ final readonly class ExtensionBooter
             $container->addResource(new FileResource($siteExtendFile));
             $this->run(new ExtenderContext(ExtenderContext::SITE, \dirname($siteExtendFile), $container, $bootOrder), $siteExtendFile);
         }
+
+        // The schema made in the admin, last, checked as untrusted input and built as code is. A document
+        // that doesn't build (an extension it uses was disabled, code took one of its names) is left out and
+        // reported, never a site that doesn't start.
+        $problems = [];
+
+        if ([] !== $adminDocuments) {
+            $problems = AdminLayer::problems($adminDocuments);
+
+            if ([] === $problems) {
+                /** @var list<array<string, mixed>> $adminDocuments */
+                $context = new ExtenderContext(ExtenderContext::ADMIN, \dirname($siteExtendFile), $container, $bootOrder, requires: $bootOrder);
+
+                foreach (AdminLayer::extenders($adminDocuments) as $i => $extender) {
+                    $before = $container->getParameterBag()->all();
+
+                    try {
+                        $extender->extend($context);
+                    } catch (ExtenderException $e) {
+                        $container->getParameterBag()->clear();
+                        $container->getParameterBag()->add($before);
+                        $problems[] = \sprintf('"%s" is left out: %s', \is_string($adminDocuments[$i]['name'] ?? null) ? $adminDocuments[$i]['name'] : '?', $e->getMessage());
+                    }
+                }
+            }
+        }
+
+        $container->setParameter(AdminLayer::PROBLEMS_PARAMETER, $problems);
 
         $container->setParameter(self::BOOT_ORDER_PARAMETER, $bootOrder);
         $container->setParameter(self::FILES_PARAMETER, $files);

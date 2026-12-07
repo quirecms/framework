@@ -22,6 +22,9 @@ final readonly class ExtenderContext
     /** ID used for extenders that Quire's core applies before any extension. */
     public const string CORE = 'core';
 
+    /** ID used for the schema changes made in the admin, which run after the site's own extend.php. */
+    public const string ADMIN = 'admin';
+
     /**
      * @internal Created by Quire for each extension
      *

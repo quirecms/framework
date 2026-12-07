@@ -389,7 +389,7 @@ final class ContentType implements ExtenderInterface
 
         // A field of another extension's type depends on that extension: the type must be there whenever the field is.
         if (null !== $typeOwner && $typeOwner !== $context->id) {
-            if (!\in_array($context->id, [ExtenderContext::SITE, ExtenderContext::CORE], true) && !\in_array($typeOwner, $context->requires, true)) {
+            if (!\in_array($context->id, [ExtenderContext::SITE, ExtenderContext::CORE, ExtenderContext::ADMIN], true) && !\in_array($typeOwner, $context->requires, true)) {
                 throw $context->error($where, \sprintf('The type "%s" is the extension "%s"\'s: add "%2$s" to the extension\'s requirements ("extra.quire.requires" in its composer.json).', $type, $typeOwner));
             }
 

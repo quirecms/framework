@@ -28,10 +28,11 @@ final readonly class OfflineBoot
 
     /**
      * @param list<string> $enabledIds
+     * @param list<mixed>  $adminDocuments The admin's schema to build with them, e.g. one about to be applied
      *
      * @throws \Quire\Extend\ExtenderException when an extender refuses to run
      */
-    public function boot(array $enabledIds): ContainerBuilder
+    public function boot(array $enabledIds, array $adminDocuments = []): ContainerBuilder
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.project_dir', $this->projectDir);
@@ -43,6 +44,7 @@ final readonly class OfflineBoot
             $enabledIds,
             $this->projectDir.\DIRECTORY_SEPARATOR.'extend.php',
             ExtensionBooter::coreExtendFile(),
+            adminDocuments: $adminDocuments,
         );
 
         return $container;

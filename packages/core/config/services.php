@@ -83,6 +83,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Settings/{SettingDefinition,SettingType}.php',
             '../src/Maker/{ExtensionSkeleton,ThemeSkeleton}.php',
             '../src/Maker/Internal/',
+            '../src/Schema/Internal/{AdminLayer,SchemaChangeRefusedException}.php',
             '../src/Content/Type/{Capability,ContentTypeDefinition}.php',
             '../src/Content/Field/{FieldDefinition,FieldExpression,FieldType}.php',
             '../src/Content/Internal/{Fields,RelationFieldsPass}.php',

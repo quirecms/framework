@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use Doctrine\DBAL\Connection;
+use Quire\Audit\AuditLog;
+use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Extension\Boot\CompileTimeState;
+use Quire\Extension\Boot\OfflineBoot;
+use Quire\Extension\InstalledExtensions;
+use Quire\Extension\Rebuild\AppRebuilderInterface;
+use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Schema\Internal\AdminLayer;
+use Quire\Schema\Internal\SchemaChangeRefusedException;
+use Quire\Schema\Internal\SchemaRevisions;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
+
+/**
+ * The schema made in the admin: built after the site's own extend.php as code is, applied as revisions
+ * in an order that never leaves the site serving a build that doesn't match the head.
+ */
+final class AdminSchemaTest extends KernelTestCase
+{
+    private Connection $connection;
+
+    private OfflineBoot $offline;
+
+    /** @var list<string> What the rebuilder was asked to build: the head at each call */
+    private array $rebuilds = [];
+
+    private bool $failNextRebuild = false;
+
+    protected function setUp(): void
+    {
+        $container = self::getContainer();
+        $this->connection = $container->get(Connection::class);
+        $this->connection->beginTransaction();
+        $this->offline = new OfflineBoot($container->get(InstalledExtensions::class), $container->getParameter('kernel.project_dir'), 'test');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->connection->rollBack();
+        parent::tearDown();
+    }
+
+    public function testAnAdminTypeIsBuiltAfterTheSitesCodeAndOwnedByTheAdmin(): void
+    {
+        $types = $this->typesBuiltWith([self::event()]);
+
+        self::assertSame('admin', $types['event']['owner'] ?? null);
+        self::assertSame(['venue', 'seats'], $this->fieldNames($types['event']));
+    }
+
+    public function testFieldsAddedToATypeOfCodeKeepItsOwner(): void
+    {
+        $types = $this->typesBuiltWith([['quire-schema' => 1, 'kind' => 'content-type', 'id' => self::uuid(9), 'name' => 'page', 'existing' => true, 'fields' => [self::field(10, 'subtitle')]]]);
+
+        self::assertSame('core', $types['page']['owner'] ?? null);
+        self::assertContains('subtitle', $this->fieldNames($types['page']));
+    }
+
+    public function testADocumentThatDoesntBuildIsLeftOutAndTheRestIsBuilt(): void
+    {
+        // "page" is core's: the admin can add fields to it, not register it again
+        $taken = ['quire-schema' => 1, 'kind' => 'content-type', 'id' => self::uuid(20), 'name' => 'page', 'label' => 'Page', 'plural' => 'Pages', 'fields' => []];
+        $container = $this->offline->boot([], [$taken, self::event()]);
+
+        $problems = $container->getParameterBag()->all()[AdminLayer::PROBLEMS_PARAMETER] ?? null;
+        self::assertIsArray($problems);
+        self::assertCount(1, $problems);
+        self::assertIsString($problems[0]);
+        self::assertStringContainsString('"page" is left out', $problems[0]);
+        $types = $this->types($container->getParameterBag()->all());
+        self::assertSame('core', $types['page']['owner'] ?? null, 'Code keeps the name.');
+        self::assertArrayHasKey('event', $types);
+    }
+
+    public function testApplyingBuildsWithTheNewHeadAndRecordsIt(): void
+    {
+        $revisions = $this->revisions();
+
+        $id = $revisions->apply([self::event()], null, null, 'Events', static fn (): null => null);
+
+        self::assertSame([$id], $this->rebuilds, 'Rebuilt once, after the head moved.');
+        self::assertSame($id, $revisions->head()[0]);
+        self::assertSame('applied', $this->connection->fetchOne('SELECT status FROM quire.schema_revision WHERE id = ?', [$id]));
+        self::assertSame($id, CompileTimeState::schemaHeadIn($this->connection)[0], 'What the next build reads.');
+        self::assertEquals(1, $this->connection->fetchOne("SELECT COUNT(*) FROM quire.audit_entry WHERE action = 'schema.apply' AND subject_id = ?", [$id]));
+    }
+
+    public function testAChangeThatWouldntBuildIsRefusedBeforeAnythingIsWritten(): void
+    {
+        $revisions = $this->revisions();
+        $taken = ['quire-schema' => 1, 'kind' => 'content-type', 'id' => self::uuid(20), 'name' => 'page', 'label' => 'Page', 'plural' => 'Pages', 'fields' => []];
+
+        try {
+            $revisions->apply([$taken], null, null, null, static fn (): null => null);
+            self::fail('Refused.');
+        } catch (SchemaChangeRefusedException $e) {
+            self::assertStringContainsString('already registered', implode(' ', $e->problems));
+        }
+
+        self::assertSame([], $this->rebuilds);
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM quire.schema_revision'));
+    }
+
+    public function testAChangeMadeOnAnOlderHeadIsRefused(): void
+    {
+        $revisions = $this->revisions();
+        $first = $revisions->apply([self::event()], null, null, null, static fn (): null => null);
+
+        $this->expectException(SchemaChangeRefusedException::class);
+        $this->expectExceptionMessageIsOrContains('changed since this change was started');
+
+        try {
+            $revisions->apply([], null, null, null, static fn (): null => null);
+        } finally {
+            self::assertSame($first, $revisions->head()[0]);
+        }
+    }
+
+    public function testAFailedRebuildPutsTheHeadBackAndRebuildsAsBefore(): void
+    {
+        $revisions = $this->revisions();
+        $first = $revisions->apply([self::event()], null, null, null, static fn (): null => null);
+        $this->failNextRebuild = true;
+
+        try {
+            $revisions->apply([self::event(), ['quire-schema' => 1, 'kind' => 'content-type', 'id' => self::uuid(30), 'name' => 'talk', 'label' => 'Talk', 'plural' => 'Talks', 'fields' => []]], $first, null, null, static fn (): null => null);
+            self::fail('The rebuild failed.');
+        } catch (RebuildFailedException) {
+        }
+
+        self::assertSame($first, $revisions->head()[0]);
+        self::assertSame($first, end($this->rebuilds), 'Rebuilt again with the previous head.');
+        self::assertSame(['applied', 'failed'], $this->connection->fetchFirstColumn('SELECT status FROM quire.schema_revision ORDER BY created_at'));
+    }
+
+    /**
+     * Documents are untrusted input: whatever the shape, they're reported, never built.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hostileDocuments')]
+    public function testHostileDocumentsAreRefused(mixed $documents, string $problem): void
+    {
+        self::assertStringContainsString($problem, implode(' ', AdminLayer::problems($documents)));
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function hostileDocuments(): iterable
+    {
+        $event = self::event();
+
+        yield 'not a list' => [['a' => $event], 'list of documents'];
+        yield 'unknown key' => [[[...$event, 'class' => 'App\\Evil']], 'keys Quire doesn\'t know: class'];
+        yield 'newer format' => [[[...$event, 'quire-schema' => 2]], 'format this version'];
+        yield 'unknown kind' => [[[...$event, 'kind' => 'form']], 'kind Quire doesn\'t know'];
+        yield 'name with a path' => [[[...$event, 'name' => '../event']], 'name starts with a lowercase letter'];
+        yield 'same ID twice' => [[$event, [...$event, 'name' => 'other']], 'ID of its own'];
+        yield 'reserved field name' => [[[...$event, 'fields' => [self::field(2, 'status')]]], 'item\'s own properties'];
+        yield 'file field' => [[[...$event, 'fields' => [[...self::field(2, 'flyer'), 'type' => 'quire-media.file']]]], 'one of these types'];
+        yield 'json field' => [[[...$event, 'fields' => [[...self::field(2, 'data'), 'type' => 'json']]]], 'one of these types'];
+        yield 'control character' => [[[...$event, 'label' => "Ev\u{0000}ent"]], 'label'];
+        yield 'too many fields' => [[[...$event, 'fields' => array_map(static fn (int $i): array => self::field(100 + $i, 'f'.$i), range(1, 101))]], 'up to 100 fields'];
+        yield 'infinite bound' => [[[...$event, 'fields' => [[...self::field(2, 'n'), 'type' => 'float', 'options' => ['min' => \INF]]]]], '"min" is a number'];
+        yield 'existing with a label' => [[[...$event, 'existing' => true]], 'has no "label"'];
+    }
+
+    /**
+     * @param list<mixed> $documents
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function typesBuiltWith(array $documents): array
+    {
+        $parameters = $this->offline->boot([], $documents)->getParameterBag()->all();
+        self::assertSame([], $parameters[AdminLayer::PROBLEMS_PARAMETER] ?? null);
+
+        return $this->types($parameters);
+    }
+
+    /**
+     * @param array<mixed> $parameters
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function types(array $parameters): array
+    {
+        $types = [];
+
+        foreach (\is_array($parameters[ContentTypeRegistry::PARAMETER] ?? null) ? $parameters[ContentTypeRegistry::PARAMETER] : [] as $id => $type) {
+            if (\is_string($id) && \is_array($type)) {
+                $types[$id] = $type;
+            }
+        }
+
+        return $types;
+    }
+
+    /**
+     * @param array<mixed> $type
+     *
+     * @return list<mixed>
+     */
+    private function fieldNames(array $type): array
+    {
+        return array_column(\is_array($type['fields'] ?? null) ? $type['fields'] : [], 'name');
+    }
+
+    private function revisions(): SchemaRevisions
+    {
+        $test = $this;
+        $rebuilder = new readonly class($test) implements AppRebuilderInterface {
+            public function __construct(private AdminSchemaTest $test)
+            {
+            }
+
+            public function rebuild(bool $migrate, \Closure $output): void
+            {
+                $this->test->rebuilt();
+            }
+        };
+        $extensions = new class implements ExtensionStateStoreInterface {
+            public function enabledIds(): array
+            {
+                return [];
+            }
+
+            public function readOnlyReason(): ?string
+            {
+                return null;
+            }
+
+            public function enable(array $ids): void
+            {
+            }
+
+            public function disable(array $ids): void
+            {
+            }
+        };
+
+        return new SchemaRevisions($this->connection, new NativeClock(), $this->offline, $extensions, $rebuilder, self::getContainer()->get(AuditLog::class));
+    }
+
+    /**
+     * @internal Called by the fake rebuilder
+     */
+    public function rebuilt(): void
+    {
+        $this->rebuilds[] = (string) CompileTimeState::schemaHeadIn($this->connection)[0];
+
+        if ($this->failNextRebuild) {
+            $this->failNextRebuild = false;
+
+            throw new RebuildFailedException('The build failed.');
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function event(): array
+    {
+        return ['quire-schema' => 1, 'kind' => 'content-type', 'id' => self::uuid(1), 'name' => 'event', 'label' => 'Event', 'plural' => 'Events', 'capabilities' => ['listable'], 'fields' => [
+            self::field(2, 'venue', options: ['maxLength' => 120]),
+            [...self::field(3, 'seats'), 'type' => 'int', 'options' => ['min' => 1]],
+        ]];
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private static function field(int $n, string $name, array $options = []): array
+    {
+        return ['id' => self::uuid($n), 'name' => $name, 'type' => 'string', 'label' => ucfirst($name), 'help' => null, 'required' => false, 'options' => $options];
+    }
+
+    private static function uuid(int $n): string
+    {
+        return \sprintf('00000000-0000-4000-8000-%012d', $n);
+    }
+}

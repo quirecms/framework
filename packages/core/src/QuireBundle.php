@@ -534,10 +534,15 @@ final class QuireBundle extends AbstractBundle
         if ($config['pinned']) {
             $enabledIds = $config['enabled'];
             $activeTheme = $config['theme'];
+            // A pinned build (an image, a test) is made without the database: no admin schema
+            $schemaRevision = null;
+            $schemaDocuments = [];
             $stateAvailable = true;
             $stateHash = null;
         } else {
             $state = CompileTimeState::read();
+            $schemaRevision = $state->schemaRevision;
+            $schemaDocuments = $state->schemaDocuments;
             $enabledIds = $state->enabledIds;
             $activeTheme = $state->activeTheme;
             $stateAvailable = $state->available;
@@ -559,7 +564,8 @@ final class QuireBundle extends AbstractBundle
         $this->mapAssets($builder, $installed);
 
         new ExtensionBooter($installed)
-            ->boot($builder, $enabledIds, $projectDir.\DIRECTORY_SEPARATOR.'extend.php', ExtensionBooter::coreExtendFile(), $activeTheme);
+            ->boot($builder, $enabledIds, $projectDir.\DIRECTORY_SEPARATOR.'extend.php', ExtensionBooter::coreExtendFile(), $activeTheme, $schemaDocuments);
+        $builder->setParameter('quire.schema.revision', $schemaRevision);
 
         PermalinkSettings::declare($builder);
         ContentAbilities::declare($builder);
