@@ -9,6 +9,7 @@ use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Audit\AuditLog;
 use Quire\Clock\Instant;
+use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\FormDefinition;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\Forms;
@@ -54,6 +55,7 @@ final readonly class SubmissionsController
     public function __construct(
         private Security $security,
         private SchemaRevisions $revisions,
+        private Links $links,
         private Environment $twig,
         private Forms $forms,
         private Submissions $submissions,
@@ -121,13 +123,22 @@ final readonly class SubmissionsController
         $submission = $this->find($name, $id);
         $received = Instant::parse($submission['created_at']);
         $days = $this->retention->days($submission['definition']);
+        // What the visitor was told each value is for: the version is the record of it
+        $purposes = [];
+
+        foreach (Retention::fields($submission['definition']) as $field) {
+            $privacy = $field['privacy'] ?? null;
+            $purposes[$field['id']] = \is_array($privacy) && \is_string($privacy['purpose'] ?? null) && '' !== $privacy['purpose'] ? $privacy['purpose'] : null;
+        }
 
         return $this->render('submission', [
             'name' => $name,
             'label' => $this->label($name),
             'submission' => $submission,
             'received' => $received,
-            'rows' => array_map(static fn (array $row): array => [...$row, 'removed' => $received->modify(\sprintf('+%d days', $days[$row['id']] ?? 0))], SubmissionRows::of($submission['definition'], $submission['values'])),
+            'rows' => array_map(static fn (array $row): array => [...$row, 'removed' => $received->modify(\sprintf('+%d days', $days[$row['id']] ?? 0)), 'purpose' => $purposes[$row['id']] ?? null], SubmissionRows::of($submission['definition'], $submission['values'])),
+            // A form that delivers a file: the links it mailed
+            'links' => array_map(static fn (array $link): array => [...$link, 'sent' => Instant::parse($link['created_at']), 'until' => Instant::parse($link['expires_at'])], $this->links->of($id)),
         ]);
     }
 

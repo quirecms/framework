@@ -12,6 +12,7 @@ use Quire\Forms\Internal\Admin\FormBuilderController;
 use Quire\Forms\Internal\Admin\SubmissionsController;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\FormShortcode;
+use Quire\Forms\Internal\Http\DownloadController;
 use Quire\Forms\Internal\Http\SubmitController;
 use Quire\Forms\Job\PruneSubmissions;
 
@@ -32,6 +33,8 @@ return [
             __DIR__.'/src/Internal/FormField.php',
             __DIR__.'/src/Internal/SubmissionRows.php',
             __DIR__.'/src/Internal/Admin/CsvExport.php',
+            __DIR__.'/src/Internal/Delivery/DeliveryTarget.php',
+            __DIR__.'/src/Internal/Job/SendDownloadLink.php',
         ]),
 
     new Extend\Migrations('Quire\\Forms\\Migrations', __DIR__.'/migrations'),
@@ -52,6 +55,10 @@ return [
         ->shortcode('form', FormShortcode::class, trusted: true),
 
     new Extend\Routes()
+        // A download link's pages: opening changes nothing, the buttons act
+        ->get('/forms/download/{token}', DownloadController::ROUTE, [DownloadController::class, 'show'], requirements: ['token' => '[A-Za-z0-9_.-]{1,100}'], defaults: [Csp::ATTRIBUTE => PolicyKind::Private->value])
+        ->post('/forms/download/{token}', DownloadController::ROUTE.'_take', [DownloadController::class, 'download'], requirements: ['token' => '[A-Za-z0-9_.-]{1,100}'], defaults: [Csp::ATTRIBUTE => PolicyKind::Private->value])
+        ->post('/forms/download/{token}/renew', DownloadController::ROUTE.'_renew', [DownloadController::class, 'renew'], requirements: ['token' => '[A-Za-z0-9_.-]{1,100}'], defaults: [Csp::ATTRIBUTE => PolicyKind::Private->value])
         ->post('/forms/{name}', SubmitController::ROUTE, SubmitController::class, requirements: ['name' => '[a-z][a-z0-9_]{0,63}'], defaults: [Csp::ATTRIBUTE => PolicyKind::Private->value]),
 
     new Extend\Settings()

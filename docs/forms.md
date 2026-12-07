@@ -63,6 +63,37 @@ A name no form has shows nothing. After sending, the page shows the form's confi
 
 Themes can replace `@quire_forms/form.html.twig`, a field type's template (`@quire_forms/field/<type>.html.twig`, with `email` for `quire-forms.email`), the confirmation (`sent.html.twig`) and the page a form with something to correct is shown on (`page.html.twig`, which extends the theme's `layout.html.twig`). The stylesheet `quire-forms/forms.css` gives a plain layout that takes the theme's text color.
 
+## Delivering a file
+
+A form can mail a visitor a link to a file instead of mailing the site, e.g. a publication's PDF for an email address. The file's field must be [withheld](media.md#where-files-go), so visitors can't download it directly:
+
+```php
+new Form('pdf')
+    ->label('Get the PDF')
+    ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+    ->delivers('publication', 'pdf'),
+```
+
+The publication's template shows the form for its item:
+
+```twig
+{% if item.fields.gated %}{{ quire_form('pdf', {deliver: item}) }}{% endif %}
+```
+
+The form is signed for that item: it can't be sent for another one. It shows nothing for an item whose file isn't withheld, isn't published, can't be seen by visitors, or is on a public disk (a public URL can be shared, so asking for an address would protect nothing).
+
+When the form is sent:
+
+- The submission is kept like any other, and a link is mailed to its address, from the site's address, with Reply-To the form's first notified address (or the "Send submissions to" setting). The email names the item and says why it was sent; it has no images and nothing that tracks.
+- Every answer says "check your inbox", whether the address asked before or not, and offers to send it again.
+- One address gets at most 3 links a day, across forms, and one link per item a minute.
+
+The link (`/forms/download/…`) works for 7 days and 5 downloads. Opening it changes nothing, since mail scanners open every link. Its button counts a download and sends the browser to a URL of the file that works for 10 minutes. An expired or used-up link offers to send a new one to the same address, which ends the one before. A link stops working when its item is unpublished or its file is no longer withheld.
+
+A submission's page in the admin lists its links: when each was sent, until when it works, and how many times it was used. The links are exported with the submission, and erased with it. Links that ended over a month ago and were followed by a newer one are removed daily.
+
+Themes can replace the email (`@quire_forms/email/download.html.twig` and `.txt.twig`), the page a link opens (`download.html.twig`), and what's shown after sending (`delivered.html.twig`, with `again.html.twig`). `Form::delivers()` and `quire_form()`'s `deliver` option are experimental, and may change before 1.0.
+
 ## What's taken
 
 A form is sent to `POST /forms/<name>`. Without a session, Quire takes it only when:
@@ -102,4 +133,6 @@ A request for a person's data ([personal data](personal-data.md)) covers their s
 - **Many addresses.** The rate limit is per address: a botnet gets a budget for each of its addresses.
 - **An address in another field.** Only the subject's address finds a submission. An address a visitor typed into a message, or a second email field, isn't searched.
 - **Someone else's address as the subject.** A submission is found by the address it was sent with, so its owner's request gets what a stranger typed under it. The owner confirms the request by email, so the stranger can't.
+- **A forwarded download link.** Whoever has the link gets its downloads until it ends: it's tied to an address, not to a person. The address is shown only masked on the link's page.
+- **A file shared once it's downloaded.** The gate asks for an address. What's done with the file afterwards is out of its reach.
 - **Reading the database.** Submissions are stored as they were sent, not encrypted: whoever can read the site's database or its backups can read them. Encrypting the disk is the host's job.

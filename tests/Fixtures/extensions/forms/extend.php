@@ -20,4 +20,14 @@ return [
         ->notify(['office@example.test'])
         ->confirmation('Thanks! We answer within two working days.')
         ->acknowledge(),
+
+    // A publication's PDF for an address (the media fixture's), and one aimed at a field nobody withholds
+    new Form('pdf')
+        ->label('Get the PDF')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->delivers('publication', 'pdf'),
+    new Form('cover')
+        ->label('Get the cover')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->delivers('publication', 'cover'),
 ];

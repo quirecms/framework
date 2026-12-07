@@ -1,0 +1,32 @@
+{#
+    What a download link opens. Its buttons act; opening it changes nothing. Themes can replace it.
+    Variables: state (ready, expired, used, unknown, unavailable, renewed, soon, limit), token (for the
+    buttons), title and page (the URL of the item the file is in), masked (the address, as a•••@example.com),
+    link (created_at, expires_at, uses, max_uses), remaining (downloads left)
+#}
+{% set domain = 'quire-forms' %}
+<div class="quire-download quire-download--{{ state }}">
+    {% if state == 'ready' %}
+        <p class="quire-download__title"><a href="{{ page }}">{{ title }}</a></p>
+        <form method="post" action="{{ path('quire_forms_download_take', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Download it'|trans({}, domain) }}</button>
+        </form>
+        <p>{{ '{remaining, plural, one {This link works until {date}, for one more download.} other {This link works until {date}, for # more downloads.}}'|trans({remaining: remaining, date: link.expires_at|quire_date}, domain) }}</p>
+    {% elseif state in ['expired', 'used'] %}
+        <p>{{ 'Download links work for a week and a few downloads. This one was sent on {date}.'|trans({date: link.created_at|quire_date}, domain) }}</p>
+        <form method="post" action="{{ path('quire_forms_download_renew', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Send a new link to {masked}'|trans({masked: masked}, domain) }}</button>
+        </form>
+        {% if page %}<p><a href="{{ page }}">{{ 'Use a different address'|trans({}, domain) }}</a></p>{% endif %}
+    {% elseif state == 'renewed' %}
+        <p role="status">{{ 'We’ve sent a new link to {masked}.'|trans({masked: masked}, domain) }}</p>
+    {% elseif state == 'soon' %}
+        <p role="status">{{ 'We sent one less than a minute ago. Give it a minute, then check your inbox.'|trans({}, domain) }}</p>
+    {% elseif state == 'limit' %}
+        <p role="alert">{{ 'To protect inboxes from abuse, one address gets a few links a day. Use the link in an earlier email, or try again tomorrow.'|trans({}, domain) }}</p>
+    {% elseif state == 'unavailable' %}
+        <p>{{ 'The file this link was for has been taken down or moved.'|trans({}, domain) }}</p>
+    {% else %}
+        <p>{{ 'Check that the whole link from the email was opened. If it still doesn’t work, ask for the file again on the page it’s on.'|trans({}, domain) }}</p>
+    {% endif %}
+</div>

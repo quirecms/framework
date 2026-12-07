@@ -12,9 +12,10 @@ namespace Quire\Forms\Internal;
 final readonly class FormDefinition
 {
     /**
-     * @param list<FormField> $fields
-     * @param list<string>    $notify
-     * @param array<mixed>    $declared What it was declared with, for its version (see {@see Submissions})
+     * @param list<FormField>                         $fields
+     * @param list<string>                            $notify
+     * @param array<mixed>                            $declared What it was declared with, for its version (see {@see Submissions})
+     * @param array{type: string, field: string}|null $delivers The file it mails a link to, if it does
      */
     public function __construct(
         public string $name,
@@ -26,6 +27,7 @@ final readonly class FormDefinition
         public ?string $confirmation,
         public bool $acknowledge,
         public array $declared,
+        public ?array $delivers = null,
     ) {
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Forms\Internal\Twig;
 
+use Quire\Content\Content;
 use Quire\Forms\Internal\FormRenderer;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Markup;
@@ -19,9 +20,14 @@ final readonly class FormsExtension
     {
     }
 
+    /**
+     * @param array{deliver?: Content|string} $options For a form that delivers a file: the item it's in
+     */
     #[AsTwigFunction(name: 'quire_form')]
-    public function form(string $name): Markup
+    public function form(string $name, array $options = []): Markup
     {
-        return new Markup($this->renderer->render($name), 'UTF-8');
+        $item = $options['deliver'] ?? null;
+
+        return new Markup($this->renderer->render($name, $item instanceof Content ? $item->id : $item), 'UTF-8');
     }
 }

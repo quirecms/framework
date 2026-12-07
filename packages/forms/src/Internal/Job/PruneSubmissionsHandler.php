@@ -9,6 +9,7 @@ use Doctrine\DBAL\ParameterType;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Clock\Instant;
+use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\Retention;
 use Quire\Forms\Job\PruneSubmissions;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -29,6 +30,7 @@ final readonly class PruneSubmissionsHandler
         private Retention $retention,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private Links $links,
     ) {
     }
 
@@ -66,6 +68,13 @@ final readonly class PruneSubmissionsHandler
                 'DELETE FROM quire.forms_submission WHERE version_id = ? AND "values" = \'{}\'::jsonb AND created_at < ?',
                 [$version['id'], $now->modify(\sprintf('-%d days', [] === $days ? 0 : min($days)))->format(Instant::SQL)],
             );
+        }
+
+        // Download links that ended a month ago and were followed by a newer one
+        $links = $this->links->prune();
+
+        if ($links > 0) {
+            $this->logger->info('Removed {links} download links that a newer link replaced.', ['links' => $links]);
         }
 
         if ($values + $deleted > 0) {

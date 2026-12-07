@@ -1,14 +1,15 @@
 {#
     A form sent with something to correct, on a page of its own. Themes can replace it.
-    Variables: form, body (the form's HTML, with what was typed and what's wrong)
+    Variables: form, body (the form's HTML, with what was typed and what's wrong); or heading and body
+    for the pages a download link opens
 #}
 {% extends 'layout.html.twig' %}
 
-{% block title %}{{ form.label }} – {{ site.title }}{% endblock %}
+{% block title %}{{ heading ?? form.label }} – {{ site.title }}{% endblock %}
 
 {% block content %}
     <section class="quire-form-page">
-        <h1>{{ form.label }}</h1>
+        <h1>{{ heading ?? form.label }}</h1>
         {{ body|raw }}
     </section>
 {% endblock %}

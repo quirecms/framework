@@ -1,0 +1,10 @@
+{#
+    After a form that delivers a file is sent: the same for every address. Variables: form, email (as
+    typed), state (sent, or soon: one was sent less than a minute ago), again (the form to send it again)
+#}
+<div id="form-{{ form.name }}" class="quire-form quire-form--sent" tabindex="-1">
+    <p>{{ 'We’ve sent a link to {email}. It works for a week and a few downloads.'|trans({email: email}, 'quire-forms') }}</p>
+    {% if state == 'soon' %}<p role="status">{{ 'We sent it less than a minute ago. Give it a minute, then try again.'|trans({}, 'quire-forms') }}</p>{% endif %}
+    <p>{{ 'Nothing after a few minutes? Check your spam folder, then send it again.'|trans({}, 'quire-forms') }}</p>
+    {{ again|raw }}
+</div>

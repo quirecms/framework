@@ -54,6 +54,9 @@ final class Form implements ExtenderInterface
 
     private ?string $document = null;
 
+    /** @var array{type: string, field: string}|null */
+    private ?array $delivers = null;
+
     public function __construct(private readonly string $name)
     {
     }
@@ -137,6 +140,23 @@ final class Form implements ExtenderInterface
     }
 
     /**
+     * Mails the visitor a link to download an item's file, instead of mailing the site the submission.
+     * The file is in a field of a content type that withholds it (ContentType::field(withheld: true, or
+     * withheld: "<its bool field>" to choose per item, e.g. "Ask for an email before the PDF")), so it's
+     * delivered only this way, and only on items where it's withheld. A template shows the form for one
+     * item, with quire_form(name, {deliver: item}); the link goes to the address in the form's subject field.
+     *
+     * @param string $type  The content type, e.g. "publication"
+     * @param string $field Its withheld file field, e.g. "pdf"
+     */
+    public function delivers(string $type, string $field): self
+    {
+        $this->delivers = ['type' => $type, 'field' => $field];
+
+        return $this;
+    }
+
+    /**
      * @internal The ID of the admin's document it's built from
      */
     public function document(string $id): self
@@ -163,6 +183,7 @@ final class Form implements ExtenderInterface
             null === $this->label || '' === trim($this->label) => 'A form needs a label: call label().',
             [] === $this->fields || \count($this->fields) > self::MAX_FIELDS => \sprintf('A form has 1 to %d fields.', self::MAX_FIELDS),
             [] !== array_filter($this->notify, static fn (string $address): bool => false === filter_var($address, \FILTER_VALIDATE_EMAIL)) => 'notify() takes email addresses.',
+            null !== $this->delivers && [] === array_filter($this->fields, static fn (array $field): bool => true === ($field['subject'] ?? false)) => 'A form that delivers a file mails the link to its subject: mark its email field subject: true.',
             default => $this->fieldsProblem($this->fields),
         };
 
@@ -179,6 +200,7 @@ final class Form implements ExtenderInterface
             'notify' => $this->notify,
             'confirmation' => $this->confirmation,
             'acknowledge' => $this->acknowledge,
+            'delivers' => $this->delivers,
         ]);
     }
 

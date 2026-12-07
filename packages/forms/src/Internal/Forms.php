@@ -104,6 +104,19 @@ final readonly class Forms
             \is_string($form['confirmation'] ?? null) ? $form['confirmation'] : null,
             true === ($form['acknowledge'] ?? false),
             array_diff_key($form, ['owner' => true]),
+            self::delivers($form['delivers'] ?? null),
         );
+    }
+
+    /**
+     * @return array{type: string, field: string}|null
+     */
+    private static function delivers(mixed $spec): ?array
+    {
+        if (!\is_array($spec) || !\is_string($spec['type'] ?? null) || !\is_string($spec['field'] ?? null)) {
+            return null;
+        }
+
+        return ['type' => $spec['type'], 'field' => $spec['field']];
     }
 }
