@@ -8,6 +8,7 @@ use League\Flysystem\FilesystemException;
 use League\MimeTypeDetection\GeneratedExtensionToMimeTypeMap;
 use Quire\Storage\Disk;
 use Quire\Storage\StorageDisks;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -62,7 +63,26 @@ final readonly class StorageController
             throw new AccessDeniedHttpException('The link is invalid or has expired.');
         }
 
-        return $this->stream($this->disks->get($disk), $key, 'private, no-store');
+        $download = $request->query->get('download');
+        $response = $this->stream($this->disks->get($disk), $key, 'private, no-store');
+        // Signed with the URL, so it's the name the site chose
+        $response->headers->set('Content-Disposition', \is_string($download) && '' !== $download ? self::disposition($download) : 'inline');
+
+        return $response;
+    }
+
+    /**
+     * "attachment" with the file's name, and a plain-ASCII one for old clients.
+     *
+     * @internal
+     */
+    public static function disposition(string $name): string
+    {
+        $name = trim(str_replace(['/', '\\', "\0"], '-', $name));
+        $name = '' === $name ? 'download' : mb_substr($name, 0, 150);
+        $ascii = preg_replace('/[^\x20-\x7E]|["%]/u', '_', $name) ?? 'download';
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $ascii);
     }
 
     private function stream(Disk $disk, string $key, string $cacheControl): StreamedResponse

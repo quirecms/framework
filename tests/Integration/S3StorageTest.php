@@ -94,6 +94,11 @@ final class S3StorageTest extends KernelTestCase
 
         self::assertStringContainsString('X-Amz-Signature=', $url, 'Signed by the S3 protocol, not by Quire.');
         self::assertSame('Members only.', HttpClient::create()->request('GET', $url)->getContent());
+
+        // Saved under the site's name for it: the service sends the header it was signed with
+        $named = $this->objects->temporaryUrl($object, new \DateTimeImmutable('+5 minutes'), 'Members.txt');
+        self::assertStringContainsString('response-content-disposition=', $named);
+        self::assertSame(['attachment; filename=Members.txt'], HttpClient::create()->request('GET', $named)->getHeaders()['content-disposition'] ?? null);
     }
 
     public function testGarbageIsCollectedFromTheBucket(): void
