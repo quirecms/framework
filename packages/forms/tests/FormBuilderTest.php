@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Forms\Tests;
 
 use Psr\Clock\ClockInterface;
+use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Audit\AuditLog;
 use Quire\Extend\SchemaKinds;
@@ -14,6 +15,7 @@ use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Forms\Internal\Admin\FormBuilderController;
 use Quire\Forms\Internal\Forms;
 use Quire\Forms\Internal\Submissions;
+use Quire\Permission\Permissions;
 use Quire\Schema\Internal\SchemaRevisions;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
@@ -146,6 +148,38 @@ final class FormBuilderTest extends ExtensionTestCase
         self::assertSame([], $this->rebuilds);
     }
 
+    public function testWhoGetsSubmissionsByMailIsChangedOnlyByThoseWhoMaySeeThem(): void
+    {
+        $this->unpinned();
+        $this->signIn('admin');
+        $this->confirmedAgo(0);
+        $this->client->request('POST', '/admin/forms/build/new', $this->enquiry());
+        self::assertCount(1, $this->rebuilds);
+
+        // Someone who may change the schema but not see submissions
+        $this->service(Permissions::class)->grant('editor', [SchemaController::ABILITY]);
+        $this->signIn('editor');
+        $this->confirmedAgo(0);
+        $crawler = $this->client->request('GET', '/admin/forms/build/enquiry');
+        self::assertNotNull($crawler->filter('#form-notify')->attr('readonly'), 'Read-only for them.');
+
+        $form = $crawler->filter('form.schema-form')->form();
+        $form['notify'] = "office@example.test\nsales@example.test\nme@example.test";
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('takes the right to see submissions', $this->client->getCrawler()->filter('.q-error-summary')->text());
+        self::assertSame(['office@example.test', 'sales@example.test'], $this->document()['notify']);
+        self::assertSame(['rebuild'], $this->rebuilds(), 'Nothing rebuilt for the refused change.');
+
+        // The rest of the form they may change
+        $crawler = $this->client->request('GET', '/admin/forms/build/enquiry');
+        $form = $crawler->filter('form.schema-form')->form();
+        $form['label'] = 'Enquiries';
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/forms');
+        self::assertSame('Enquiries', $this->document()['label']);
+    }
+
     public function testChangesAskTheAdminToConfirmItsThemFirst(): void
     {
         $this->unpinned();
@@ -186,6 +220,19 @@ final class FormBuilderTest extends ExtensionTestCase
         $this->client->submit($crawler->filter('form.settings-form')->form(['confirm' => 'message']));
         self::assertResponseStatusCodeSame(422);
 
+        // Without a fresh confirmation that it's them, the right name removes nothing
+        $crawler = $this->client->request('GET', $purge);
+        $form = $crawler->filter('form.settings-form')->form(['confirm' => 'budget']);
+        $revisions = $this->connection()->fetchOne('SELECT count(*) FROM quire.schema_revision');
+        $this->confirmedAgo(null);
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+        self::assertEquals($revisions, $this->connection()->fetchOne('SELECT count(*) FROM quire.schema_revision'), 'No revision recorded.');
+        $this->runJobs();
+        self::assertEquals([$message => 'Hello', $budget => 5000], $this->service(Submissions::class)->find($id)['values'] ?? null, 'Both kept, in any order.');
+        $this->confirmedAgo(0);
+
         $crawler = $this->client->request('GET', $purge);
         $this->client->submit($crawler->filter('form.settings-form')->form(['confirm' => 'budget']));
         self::assertResponseRedirects('/admin/forms');
@@ -206,6 +253,16 @@ final class FormBuilderTest extends ExtensionTestCase
     public function rebuilt(): void
     {
         $this->rebuilds[] = 'rebuild';
+    }
+
+    /**
+     * The rebuilds asked for so far, read fresh (the fake rebuilder adds to them).
+     *
+     * @return list<string>
+     */
+    private function rebuilds(): array
+    {
+        return $this->rebuilds;
     }
 
     /**

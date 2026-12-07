@@ -86,6 +86,11 @@ final readonly class FormBuilderController
         $changed = FormBuilderForm::document($request->request->all(), $document);
         $base = $request->request->getString('base');
         $base = '' === $base ? null : $base;
+        // Who gets every submission by mail is a submissions right, not only a schema one
+        if (($changed['notify'] ?? []) !== ($document['notify'] ?? []) && !$this->security->isGranted(SubmissionsController::ABILITY)) {
+            return $this->form($document, FormBuilderForm::values($changed), $base, [$this->translator->trans('Changing who submissions are mailed to takes the right to see submissions.', [], 'quire-forms')], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         $all = null === $document ? [...$documents, $changed] : array_map(static fn (mixed $other): mixed => self::isForm($other, $name) ? $changed : $other, $documents);
 
         try {
@@ -172,6 +177,7 @@ final readonly class FormBuilderController
             'base' => $base,
             'errors' => $errors,
             'read_only' => $this->readOnly(),
+            'may_notify' => $this->security->isGranted(SubmissionsController::ABILITY),
             'moving' => [] !== $this->revisions->openSteps(),
         ]), $status);
     }

@@ -1,7 +1,7 @@
 {#
     Making or changing a form made in the admin. Variables: new, values (name, label, notify,
     confirmation, acknowledge, fields), field_types, categories, blank_extra, base, errors, read_only,
-    moving.
+    may_notify (whether they may change who submissions are mailed to), moving.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 {% set domain = 'quire-forms' %}
@@ -34,8 +34,8 @@
             </div>
             <div class="q-field">
                 <label for="form-notify">{{ 'Mail submissions to'|trans({}, domain) }}</label>
-                <p class="q-help" id="form-notify-help">{{ 'Up to 10 addresses, one per line. Empty: no mail; submissions are still kept here.'|trans({}, domain) }}</p>
-                <textarea id="form-notify" name="notify" rows="2" spellcheck="false" aria-describedby="form-notify-help">{{ values.notify }}</textarea>
+                <p class="q-help" id="form-notify-help">{{ 'Up to 10 addresses, one per line. Empty: no mail; submissions are still kept here.'|trans({}, domain) }}{% if not may_notify %} {{ 'Only those who may see submissions change it.'|trans({}, domain) }}{% endif %}</p>
+                <textarea id="form-notify" name="notify" rows="2" spellcheck="false" aria-describedby="form-notify-help"{% if not may_notify %} readonly{% endif %}>{{ values.notify }}</textarea>
             </div>
             <div class="q-field">
                 <label for="form-confirmation">{{ 'Shown after sending'|trans({}, domain) }}</label>
