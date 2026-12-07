@@ -77,6 +77,7 @@ final class ExtensionPurgerTest extends KernelTestCase
             \Quire\Migrations\Version20261118180000::class,
             \Quire\Migrations\Version20261118190000::class,
             \Quire\Migrations\Version20261201180000::class,
+            \Quire\Migrations\Version20261207180000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261022100000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261022150000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261023230000::class,
@@ -124,7 +125,7 @@ final class ExtensionPurgerTest extends KernelTestCase
             'Purging "quire-fixture-hello"…',
             '  Rolled back 3 migration(s).',
             '  Deleted 1 stored setting(s).',
-            '  Deleted the fields mood, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent from 1 post.',
+            '  Deleted the fields mood, picture, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent from 1 post.',
             '  Deleted the fields related from 0 pages.',
             '  Deleted the fields recipient, posts, reply_to from 0 greeting cards.',
         ], $output);

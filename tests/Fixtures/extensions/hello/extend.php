@@ -96,11 +96,13 @@ return [
         ->field('related', 'relation', options: ['types' => ['page', 'post']]),
 
     new Extend\FieldTypes()
-        ->type('quire-fixture-hello.color', Hello\Field\ColorField::class),
+        ->type('quire-fixture-hello.color', Hello\Field\ColorField::class)
+        ->type('quire-fixture-hello.attachment', Hello\Field\AttachmentField::class),
 
     Extend\ContentType::existing('post')
         ->addCapabilities('greetable')
         ->field('mood', 'enum', choices: ['happy', 'sad'])
+        ->field('picture', 'quire-fixture-hello.attachment')
         ->field('rating', 'int', min: 1, max: 5, sortable: true)
         ->field('score', 'float', min: 0)
         ->field('featured', 'bool', default: false, filterable: true)

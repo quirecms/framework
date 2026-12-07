@@ -36,6 +36,7 @@ use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\MergeConflictException;
 use Quire\Content\Exception\PendingRevisionConflictException;
 use Quire\Content\Exception\TransitionNotAllowedException;
+use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
 use Quire\Content\Internal\Locales;
 use Quire\Content\Internal\Relations;
@@ -92,6 +93,7 @@ final readonly class ContentWriter
         private Permalinks $permalinks,
         private RouteCollisions $routes,
         private Relations $relations,
+        private ContentObjects $objects,
         private PendingRevisionRepository $pendingRevisions,
         private PendingRevisionWriter $pendingRevisionWriter,
         private ContentChecker $checker,
@@ -131,6 +133,7 @@ final readonly class ContentWriter
                 $fields = Fields::withDefaults($type, Fields::normalize($type, $command->fields));
                 $violations += Fields::violations($type, null, $fields);
                 $violations += $this->relations->violations($type, null, null, $fields);
+                $violations += $this->objects->violations($type, $fields);
             }
 
             if (null !== $command->slug && !Slugs::isValid($command->slug)) {
@@ -179,6 +182,7 @@ final readonly class ContentWriter
 
             $id = \is_string($id) ? $id : throw new \LogicException('INSERT … RETURNING id returned no ID.');
             $this->relations->sync($id, $type, $fields, null);
+            $this->objects->sync(ContentObjects::ITEM, $id, $type, $fields);
             $content = $this->repository->get($id);
 
             if ($type->has(Capability::REVISIONS)) {
@@ -566,6 +570,7 @@ final readonly class ContentWriter
             $newFields = $values['fields'];
             $violations += Fields::violations($type, $current->fields, $newFields);
             $violations += $this->relations->violations($type, $current->id, $current->fields, $newFields);
+            $violations += $this->objects->violations($type, $newFields);
         }
 
         if (\array_key_exists('slug', $values) && !Slugs::isValid($this->string($values, 'slug'))) {
@@ -615,6 +620,7 @@ final readonly class ContentWriter
 
         if (\array_key_exists('fields', $values)) {
             $this->relations->sync($after->id, $type, $after->fields, $current->fields);
+            $this->objects->sync(ContentObjects::ITEM, $after->id, $type, $after->fields);
         }
 
         if ($type->has(Capability::REVISIONS) && [] !== array_intersect_key($values, array_flip(self::REVISIONED))) {
@@ -651,6 +657,8 @@ final readonly class ContentWriter
             throw match (true) {
                 str_contains($e->getMessage(), 'content_author_fk') => InvalidContentException::single('author_id', 'No user has this ID.'),
                 str_contains($e->getMessage(), 'content_revision_author_fk') => InvalidContentException::single('actor_id', 'No user has this ID.'),
+                // A file deleted between the check and the write
+                str_contains($e->getMessage(), 'content_object_object_fk') => InvalidContentException::single('fields', 'A file the fields refer to doesn\'t exist.'),
                 default => $e,
             };
         } catch (UniqueConstraintViolationException $e) {
@@ -934,11 +942,12 @@ final readonly class ContentWriter
 
     private function saveRevision(Content $content, ?string $message, ?string $actorId, ?string $approvedBy = null): void
     {
-        $this->connection->executeStatement(
+        $revisionId = $this->connection->fetchOne(
             'INSERT INTO quire.content_revision (content_id, content_version, title, excerpt, body, body_format, fields, author_id, message, approved_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
             [$content->id, $content->version, $content->title, $content->excerpt, $content->body, $content->bodyFormat, $this->json($content->fields), $actorId, $message, $approvedBy, $content->updatedAt->format(Instant::SQL)],
         );
+        $this->objects->sync(ContentObjects::REVISION, \is_string($revisionId) ? $revisionId : throw new \LogicException('INSERT … RETURNING id returned no ID.'), $this->types->get($content->type), $content->fields);
 
         $keep = $this->settings->getInt('quire.content.revisions_keep');
 
