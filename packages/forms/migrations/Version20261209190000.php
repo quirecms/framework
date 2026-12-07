@@ -43,7 +43,7 @@ final class Version20261209190000 extends AbstractMigration
             )
             SQL);
         $this->addSql('CREATE INDEX forms_submission_form_idx ON quire.forms_submission (form, created_at)');
-        $this->addSql('CREATE INDEX forms_submission_subject_idx ON quire.forms_submission (subject_email) WHERE subject_email IS NOT NULL');
+        $this->addSql('CREATE INDEX forms_submission_subject_idx ON quire.forms_submission (lower(subject_email)) WHERE subject_email IS NOT NULL');
         $this->addSql('CREATE INDEX forms_submission_version_idx ON quire.forms_submission (version_id)');
     }
 

@@ -38,6 +38,7 @@ The export file is readable only by you. It's the person's data: hand it to them
 |---|---|---|
 | Account | profile, sign-ins with other services, preferences, emailed links, activity in the admin, changes others made to the account, content they're the author of, review comments | emailed links sent to the address without an account. **The account itself is kept** until an admin deletes it under Users, where its content is given to someone else or left without an author; the request stays open until then. |
 | Emails not sent yet | subject and state of emails waiting to be sent, or failed | deleted |
+| Form submissions (quire/forms) | each submission whose subject's address it is, under the labels it was sent with | deleted |
 | Extensions | what each declares | what each erases |
 
 **No one else's data.** An export holds the person's own data only. An admin's activity says what they did and to which kind of thing (e.g. "user.roles_changed, user, 0192…"), never the other person's name or address.

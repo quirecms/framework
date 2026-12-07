@@ -30,7 +30,7 @@ return [
 
 - **Fields** take the types `string`, `text`, `int`, `float`, `bool`, `enum`, `list`, `date`, `datetime` and `quire-forms.email`, with the options content fields have (`required`, `choices`, `min`, `max`, `maxLength`, `help`). A form has 1 to 50 fields. Forms take no files, links to items or JSON. A `string` field takes up to 500 characters and a `text` field up to 10,000, unless it says otherwise.
 - **Every field says what its values are**, with `FieldPrivacy`: `none` (not about a person, e.g. a topic), `contact` (an address, a phone number), `identity` (a name, what they wrote) or `sensitive` (health, beliefs). The last three say what the values are for, in up to 200 characters. Each field says how many days its values are kept, from 1 to 3650.
-- **The subject.** A form with personal fields marks exactly one `quire-forms.email` field `subject: true`. It's the address the person's submissions are found by, to export or erase them ([personal data](privacy.md)), and the address the site replies to.
+- **The subject.** A form with personal fields marks exactly one `quire-forms.email` field `subject: true`. It's the address the person's submissions are found by, to export or erase them ([personal data](personal-data.md)), and the address the site replies to.
 - `notify()` names who gets the submissions. Without it, the "Send submissions to" setting decides (admin, Settings, Forms), and without that the site's admins.
 - `confirmation()` is what the visitor sees after sending, in place of the form.
 - `acknowledge()` also mails the subject's address that the form was received. It's off unless a form asks for it. That mail holds only the confirmation and the site's name, never what the visitor wrote: nobody has checked the address is theirs, so otherwise anyone could make the site mail their text to anyone. An address gets at most one acknowledgement a day, from all forms together, so nobody can aim the site's mail at someone by sending a form many times. The address is remembered for that only as a keyed hash that expires.
@@ -81,9 +81,15 @@ Every day (the job `quire-forms.prune`), each value is removed once its field's 
 
 A field made in the admin and purged there has its values removed from every submission of its form at once. Renaming a field moves nothing: values are kept by field ID.
 
+## A person's data
+
+A request for a person's data ([personal data](personal-data.md)) covers their submissions, found by the subject's address, whatever its case. The export lists each one under the form's label, with when it was received and each value under the label it was sent with. Erasing deletes those submissions whole. A submission without a subject (a form with no personal fields) belongs to no one, and goes with its retention.
+
 ## What it doesn't protect against
 
 - **A person sending junk by hand.** The token, the rate limit and the hidden field stop scripts, not people. Check submissions before you act on them.
 - **An address the visitor doesn't own.** The subject's address isn't confirmed. That's why the acknowledgement carries nothing the visitor wrote, and why it's the address you reply to, not one you trust.
 - **Many addresses.** The rate limit is per address: a botnet gets a budget for each of its addresses.
+- **An address in another field.** Only the subject's address finds a submission. An address a visitor typed into a message, or a second email field, isn't searched.
+- **Someone else's address as the subject.** A submission is found by the address it was sent with, so its owner's request gets what a stranger typed under it. The owner confirms the request by email, so the stranger can't.
 - **Reading the database.** Submissions are stored as they were sent, not encrypted: whoever can read the site's database or its backups can read them. Encrypting the disk is the host's job.
