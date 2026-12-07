@@ -96,7 +96,7 @@ With `pinned: true`, the enable and disable commands refuse to make changes. To 
 
 While the site is pinned, every time its migrations run (`quire:migrations:migrate`, on each start of its container and at installation) Quire records the pinned extensions and theme in the database. Nothing uses that record while it stays pinned.
 
-A pinned application is built without the database, so without content types made in the admin. While a pinned site has some, its `schema` check in `/_quire/health` and `quire:about` fails: stop pinning, or move them into the site's code.
+A pinned application is built without the database, so without content types made in the admin. While a pinned site has some, `quire:about` shows an error and exits with a failure (in JSON, the report's `errors` list it); the site keeps serving its other pages, and `/_quire/health` stays healthy. Stop pinning, or move them into the site's code.
 
 ### Stop pinning
 

@@ -61,8 +61,9 @@ final class AboutCommandTest extends KernelTestCase
         self::assertGreaterThan(0, $report['migrations']['executed']);
         self::assertSame(['executed' => 0, 'pending' => 0], $report['migrations']['site'], 'The app has none of its own.');
         self::assertSame('ok', $report['health']['status']);
-        self::assertSame(['cache', 'database', 'extensions', 'schema'], array_keys($report['health']['checks']));
+        self::assertSame(['cache', 'database', 'extensions'], array_keys($report['health']['checks']));
         self::assertSame([], $report['warnings']);
+        self::assertSame([], $report['errors']);
         self::assertNotNull($report['site']['title']);
         self::assertFalse($report['site']['installed'], 'No admin yet.');
 
@@ -205,8 +206,25 @@ final class AboutCommandTest extends KernelTestCase
         self::assertSame($quire, $report['migrations']['executed'], 'Quire\'s own count only Quire\'s.');
     }
 
+    public function testErrorsFailTheCommandForPeopleButNotTheReportForTools(): void
+    {
+        // A content type made in the admin, on a pinned site (tests run pinned): not built
+        $revision = $this->connection->fetchOne("INSERT INTO quire.schema_revision (status, documents, steps, created_at) VALUES ('applied', '[{\"name\": \"event\"}]', '[]', now()) RETURNING id");
+        $this->connection->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (true, ?)', [$revision]);
+
+        $tester = $this->tester();
+        self::assertSame(1, $tester->execute([]));
+        self::assertStringContainsString('content type made in the admin isn\'t built', preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '');
+        self::assertStringContainsString('Healthy.', $tester->getDisplay(), 'It still serves.');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']), 'A tool takes a failing exit as no report.');
+        $report = json_decode($tester->getDisplay(), true);
+        self::assertIsArray($report);
+        self::assertCount(1, \is_array($report['errors'] ?? null) ? $report['errors'] : []);
+    }
+
     /**
-     * @return array{contract: int, quire: array{version: string, reference: ?string}, php: string, symfony: string, environment: string, site: array{title: ?string, locale: ?string, timezone: ?string, url: ?string, installed: ?bool}, extensions: list<array{id: string, package: string, version: string, type: string, status: string}>, theme: ?string, storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null, migrations: array{executed: ?int, pending: ?int, site: array{executed: ?int, pending: ?int}|null}, health: array{status: string, checks: array<string, array{status: string, message?: string}>}, warnings: list<string>}
+     * @return array{contract: int, quire: array{version: string, reference: ?string}, php: string, symfony: string, environment: string, site: array{title: ?string, locale: ?string, timezone: ?string, url: ?string, installed: ?bool}, extensions: list<array{id: string, package: string, version: string, type: string, status: string}>, theme: ?string, storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null, migrations: array{executed: ?int, pending: ?int, site: array{executed: ?int, pending: ?int}|null}, health: array{status: string, checks: array<string, array{status: string, message?: string}>}, warnings: list<string>, errors: list<string>}
      */
     private function report(): array
     {

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Quire\Runtime;
 
 use Composer\InstalledVersions;
+use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
 use Quire\Database\MigrationsFactory;
+use Quire\Extension\Boot\CompileTimeState;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\InstalledExtensions;
@@ -46,6 +48,7 @@ use Symfony\Component\HttpKernel\Kernel;
  *     health: array{status: string, checks: array<string, array{status: string, message?: string}>},
  *     translations: list<array{name: string, package: ?string, locale: ?string, status: string, reason: ?string, files: list<string>}>,
  *     warnings: list<string>,
+ *     errors: list<string>,
  * }
  */
 final readonly class SiteReport
@@ -68,6 +71,7 @@ final readonly class SiteReport
         #[Autowire(param: 'router.request_context.base_url')]
         private string $siteUri,
         private InstalledDisks $disks,
+        private Connection $connection,
         private PinnedState $pinnedState,
         private ShadowedRoutes $shadowedRoutes,
         #[Autowire(param: Themes::PINNED_PARAMETER)]
@@ -131,6 +135,8 @@ final readonly class SiteReport
             // The language packages installed, each loaded or ignored with why
             'translations' => $this->translations,
             'warnings' => $this->warnings(),
+            // What's wrong with the site while it still serves: it doesn't fail its health check
+            'errors' => $this->errors(),
         ];
     }
 
@@ -185,6 +191,31 @@ final readonly class SiteReport
         }
 
         return ['status' => $healthy ? 'ok' : 'fail', 'checks' => $checks];
+    }
+
+    /**
+     * For people managing the site: what's broken while the site still serves, e.g. content types left
+     * out of a pinned build. Not in the health report, so a load balancer keeps sending visitors.
+     *
+     * @return list<string>
+     */
+    private function errors(): array
+    {
+        if (!$this->pinned) {
+            return [];
+        }
+
+        try {
+            $documents = \count(CompileTimeState::schemaHeadIn($this->connection)[1]);
+        } catch (\Throwable $e) {
+            return [\sprintf('Whether content types were made in the admin couldn\'t be checked (%s).', $e::class)];
+        }
+
+        return match ($documents) {
+            0 => [],
+            1 => ['The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built and its items can\'t be shown or edited. Stop pinning, or move it into the site\'s code.'],
+            default => [\sprintf('The site is pinned ("quire.extensions.pinned"), so the %d content types made in the admin aren\'t built and their items can\'t be shown or edited. Stop pinning, or move them into the site\'s code.', $documents)],
+        };
     }
 
     /**

@@ -90,8 +90,13 @@ final readonly class AboutCommand
             $io->warning($warning);
         }
 
+        foreach ($report['errors'] as $error) {
+            $io->error($error);
+        }
+
         'ok' === $report['health']['status'] ? $io->success('Healthy.') : $io->error('Not healthy: see the checks above.');
 
-        return Command::SUCCESS;
+        // In JSON, tools read the errors from the report: they take a failing exit as no report at all
+        return [] === $report['errors'] ? Command::SUCCESS : Command::FAILURE;
     }
 }

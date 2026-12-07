@@ -16,7 +16,6 @@ use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Extension\State\PinnedState;
-use Quire\Health\Check\SchemaCheck;
 use Quire\Routing\ShadowedRoutes;
 use Quire\Runtime\SiteReport;
 use Quire\Schema\Internal\AdminLayer;
@@ -90,36 +89,24 @@ final class AdminSchemaTest extends KernelTestCase
         self::assertArrayHasKey('event', $types);
     }
 
-    public function testAPinnedSiteWithTypesMadeInTheAdminIsNotHealthy(): void
+    public function testAPinnedSiteWithTypesMadeInTheAdminReportsAnErrorAndStaysHealthy(): void
     {
-        self::assertTrue(new SchemaCheck($this->connection, true)->check()->healthy, 'Nothing made in the admin.');
+        $report = self::getContainer()->get(SiteReport::class);
+        $before = $report->report();
+        self::assertSame([], $before['errors'], 'Nothing made in the admin.');
 
+        // Tests run pinned, as an image does
         $this->revisions()->apply([self::event()], null, null, null, static fn (): null => null);
 
-        $status = new SchemaCheck($this->connection, true)->check();
-        self::assertFalse($status->healthy);
-        self::assertSame('The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built. Stop pinning, or move it into the site\'s code.', $status->message);
-        self::assertTrue(new SchemaCheck($this->connection, false)->check()->healthy, 'Built with them when not pinned.');
+        $after = $report->report();
+        self::assertSame(['The site is pinned ("quire.extensions.pinned"), so the content type made in the admin isn\'t built and its items can\'t be shown or edited. Stop pinning, or move it into the site\'s code.'], $after['errors']);
+        self::assertSame('ok', $after['health']['status'], 'Its code\'s pages still serve: no reason to take it out of a load balancer.');
+        self::assertSame([], $this->report(pinned: false)->report()['errors'], 'Built with them when not pinned.');
     }
 
     public function testTypesLeftOutOfTheBuildAreReportedAsWarnings(): void
     {
-        $container = self::getContainer();
-        $report = new SiteReport(
-            $container->get(InstalledExtensions::class),
-            $container->get(ExtensionManager::class),
-            $container->get(Themes::class),
-            $container->get(Settings::class),
-            $container->get(UserRepository::class),
-            $container->get(MigrationsFactory::SERVICE),
-            [],
-            'test',
-            'https://example.org',
-            $container->get(InstalledDisks::class),
-            $container->get(PinnedState::class),
-            $container->get(ShadowedRoutes::class),
-            schemaProblems: ['"event" is left out: the field type "quire-media.file" isn\'t registered'],
-        );
+        $report = $this->report(schemaProblems: ['"event" is left out: the field type "quire-media.file" isn\'t registered']);
 
         self::assertSame(['A content type made in the admin isn\'t built, so its items can\'t be shown or edited ("event" is left out: the field type "quire-media.file" isn\'t registered). Enable what it needs again, or change it in the admin.'], $report->report()['warnings']);
     }
@@ -255,6 +242,32 @@ final class AdminSchemaTest extends KernelTestCase
     private function fieldNames(array $type): array
     {
         return array_column(\is_array($type['fields'] ?? null) ? $type['fields'] : [], 'name');
+    }
+
+    /**
+     * @param list<string> $schemaProblems
+     */
+    private function report(bool $pinned = true, array $schemaProblems = []): SiteReport
+    {
+        $container = self::getContainer();
+
+        return new SiteReport(
+            installed: $container->get(InstalledExtensions::class),
+            extensions: $container->get(ExtensionManager::class),
+            themes: $container->get(Themes::class),
+            settings: $container->get(Settings::class),
+            users: $container->get(UserRepository::class),
+            migrations: $container->get(MigrationsFactory::SERVICE),
+            checks: [],
+            environment: 'test',
+            siteUri: 'https://example.org',
+            disks: $container->get(InstalledDisks::class),
+            connection: $this->connection,
+            pinnedState: $container->get(PinnedState::class),
+            shadowedRoutes: $container->get(ShadowedRoutes::class),
+            pinned: $pinned,
+            schemaProblems: $schemaProblems,
+        );
     }
 
     private function revisions(): SchemaRevisions
