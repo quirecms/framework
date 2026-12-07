@@ -87,7 +87,8 @@ final readonly class Postman
     }
 
     /**
-     * The setting "quire.mail.from", or "<site title> <noreply@the site's domain>".
+     * The setting "quire.mail.from", or "<site title> <noreply@the site's domain>": the configured address's,
+     * else the request's when the application trusts only its own hosts, else localhost (quire:about warns).
      */
     private function sender(): Address
     {
@@ -97,8 +98,17 @@ final readonly class Postman
             return Address::create($from);
         }
 
-        $host = parse_url($this->address->generateLink('quire_home'), \PHP_URL_HOST);
+        $host = parse_url($this->address->configured() ?? $this->link(), \PHP_URL_HOST);
 
         return new Address('noreply@'.(\is_string($host) ? preg_replace('/^www\./', '', $host) : 'localhost'), $this->settings->getString('site.title'));
+    }
+
+    private function link(): string
+    {
+        try {
+            return $this->address->generateLink('quire_home');
+        } catch (\LogicException) {
+            return '';
+        }
     }
 }
