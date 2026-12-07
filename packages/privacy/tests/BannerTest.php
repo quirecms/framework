@@ -9,6 +9,10 @@ use Quire\Privacy\Category;
 use Quire\Privacy\Internal\ServiceSources;
 use Quire\Privacy\PrivacySettings;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
+use Twig\Error\RuntimeError;
 
 /**
  * What the site's pages carry with services to ask about: the banner (hidden until the loader shows
@@ -160,6 +164,43 @@ final class BannerTest extends PrivacyTestCase
         }
     }
 
+    public function testATemplatesOpenerShowsTheVisitorsChoiceBesideIt(): void
+    {
+        foreach (['quire_consent_settings()', 'quire_consent_settings({state: true})'] as $call) {
+            $opener = new Crawler($this->opener($call));
+
+            self::assertCount(1, $opener->filter('button.consent__opener[data-consent-open][hidden]'), $call);
+            self::assertCount(1, $opener->filter('[data-consent-state][hidden]'), $call);
+        }
+    }
+
+    public function testATemplateCanPlaceTheOpenerWithoutTheVisitorsChoice(): void
+    {
+        $opener = new Crawler($this->opener('quire_consent_settings({state: false})'));
+
+        self::assertCount(1, $opener->filter('button.consent__opener[data-consent-open][hidden]'));
+        self::assertCount(0, $opener->filter('[data-consent-state]'), 'Not printed at all, not just hidden.');
+    }
+
+    public function testTheOpenersOptionsAreOnlyThoseItKnows(): void
+    {
+        $calls = [
+            'quire_consent_settings({status: false})' => 'Unknown option "status" for quire_consent_settings(); allowed: "state".',
+            'quire_consent_settings({state: "no"})' => 'The option "state" of quire_consent_settings() must be true or false.',
+            'quire_consent_settings({state: 0})' => 'The option "state" of quire_consent_settings() must be true or false.',
+        ];
+
+        foreach ($calls as $call => $message) {
+            try {
+                $this->opener($call);
+                self::fail($call.': rejected.');
+            } catch (RuntimeError $error) {
+                self::assertInstanceOf(\InvalidArgumentException::class, $error->getPrevious(), $call);
+                self::assertSame($message, $error->getPrevious()->getMessage(), $call);
+            }
+        }
+    }
+
     public function testThePolicyAllowsTheServicesHostsButNotOnPasswordForms(): void
     {
         $this->client->request('GET', '/');
@@ -216,6 +257,20 @@ final class BannerTest extends PrivacyTestCase
     public function testThePackageFillsCoresSlotForOtherSitesHosts(): void
     {
         self::assertInstanceOf(ServiceSources::class, $this->service(ThirdPartySourcesInterface::class));
+    }
+
+    /**
+     * What a theme's template prints with the given call, on a page of its own.
+     */
+    private function opener(string $call): string
+    {
+        $this->service(RequestStack::class)->push(Request::create('/'));
+
+        try {
+            return $this->service(Environment::class)->createTemplate('{{ '.$call.' }}')->render();
+        } finally {
+            $this->service(RequestStack::class)->pop();
+        }
     }
 
     private function home(): Crawler
