@@ -132,6 +132,25 @@ final class EditorTest extends AdminTestCase
         self::assertSame('Mine', $this->service(ContentRepository::class)->get($item->id)->title);
     }
 
+    /**
+     * A field that's no longer part of the type (retired in the admin, or its extension disabled) keeps its
+     * value through editor saves: the form changes only the fields it shows.
+     */
+    public function testSavingKeepsValuesOfFieldsTheFormDoesntShow(): void
+    {
+        $this->signIn('editor');
+        $item = $this->post('With a retired field');
+        $this->connection()->executeStatement('UPDATE quire.content SET fields = fields || ? WHERE id = ?', ['{"retired": "kept"}', $item->id]);
+
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        self::assertSelectorNotExists('[name="retired"]');
+        $this->client->submit($crawler->filter('button[name=intent][value="save"]')->form(['title' => 'Saved again']));
+        self::assertResponseRedirects();
+
+        self::assertSame('kept', $this->connection()->fetchOne("SELECT fields ->> 'retired' FROM quire.content WHERE id = ?", [$item->id]));
+        self::assertSame('Saved again', $this->service(ContentRepository::class)->get($item->id)->title);
+    }
+
     public function testWhoMayEditWhat(): void
     {
         $member = $this->signIn('member');
