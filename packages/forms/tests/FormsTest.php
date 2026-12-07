@@ -117,10 +117,15 @@ final class FormsTest extends ExtensionTestCase
 
     public function testAnAddressGetsOneAcknowledgementADay(): void
     {
-        $acknowledgements = function (): int {
+        // The new ones since the last look: the mail log keeps the test's earlier requests' emails too
+        $seen = 0;
+        $acknowledgements = function () use (&$seen): int {
             $this->runJobs();
+            $all = \count(array_filter(self::getMailerMessages(), static fn (object $mail): bool => $mail instanceof Email && 'ada@example.test' === ($mail->getTo()[0] ?? null)?->getAddress()));
+            $new = $all - $seen;
+            $seen = $all;
 
-            return \count(array_filter(self::getMailerMessages(), static fn (object $mail): bool => $mail instanceof Email && 'ada@example.test' === ($mail->getTo()[0] ?? null)?->getAddress()));
+            return $new;
         };
 
         $this->send($this->filled());
