@@ -79,6 +79,27 @@ final class RolesTest extends AdminTestCase
         self::assertSame('for everyone', $crawler->filter('.review-list__added .q-tag--warn')->text());
     }
 
+    public function testGivingAContentTypesViewAbilitySaysHowManyPublishedItemsBecomeVisible(): void
+    {
+        $this->signIn();
+        $this->content('post', 'Spring draw')->published()->create();
+        $this->content('post', 'Autumn draw')->published()->create();
+        $this->content('post', 'Winter draw')->create();
+        $crawler = $this->client->request('GET', '/admin/roles/member');
+        $form = $this->tick($crawler->selectButton('Review the changes')->form(), ['content.post.view', 'content.page.view']);
+
+        // Not without a fresh confirmation that it's them
+        $this->confirmedAgo(null);
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/admin/confirm', (string) $this->client->getResponse()->headers->get('Location'));
+        self::assertSame([], $this->service(Permissions::class)->abilitiesOf('member'));
+
+        $this->confirmedAgo(0);
+        $crawler = $this->client->submit($form);
+        self::assertSame(['View (Posts) content.post.view 2 published items become visible', 'View (Pages) content.page.view no published item yet'], $crawler->filter('.review-list__added')->each(static fn (Crawler $li): string => $li->text()), 'Drafts aren\'t counted.');
+    }
+
     public function testSavingWhatSomeoneChangedMeanwhileIsRefused(): void
     {
         $this->signIn();

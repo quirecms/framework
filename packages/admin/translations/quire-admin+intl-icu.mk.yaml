@@ -1110,3 +1110,4 @@
 "schema.option.max": "Најмногу"
 "schema.option.choices": "Избори, по еден во ред"
 'Published items of this type are public: anyone who visits the site can see them. Drafts are seen only in the admin.': 'Објавените ставки од овој тип се јавни: секој што ја посетува страницата може да ги види. Нацртите се гледаат само во администрацијата.'
+'{count, plural, =0 {no published item yet} one {# published item becomes visible} other {# published items become visible}}': '{count, plural, =0 {сè уште нема објавена ставка} one {# објавена ставка станува видлива} other {# објавени ставки стануваат видливи}}'

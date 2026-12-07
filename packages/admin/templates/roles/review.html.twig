@@ -1,7 +1,7 @@
 {#
     What saving a role's abilities changes, to confirm. Variables: role, label, added, removed (entries:
     name, label, strict, admin), target (the abilities it's to have), version (of what it has now), users
-    (null for Everyone), problems.
+    (null for Everyone), problems, exposed (by a content type's "view" ability given: its published items).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -27,6 +27,9 @@
                         {{ entry.label }} <code class="q-meta">{{ entry.name }}</code>
                         {% if list.kind == 'added' and (entry.admin or entry.strict or role == 'guest') %}
                             <span class="q-tag q-tag--warn">{{ (entry.strict ? 'strict: destroys data or is for few people' : (role == 'guest' ? 'for everyone' : 'runs the site'))|trans({}, 'quire-admin') }}</span>
+                        {% endif %}
+                        {% if list.kind == 'added' and exposed[entry.name] is defined %}
+                            <span class="q-tag q-tag--warn">{{ '{count, plural, =0 {no published item yet} one {# published item becomes visible} other {# published items become visible}}'|trans({count: exposed[entry.name]}, 'quire-admin') }}</span>
                         {% endif %}
                     </li>
                 {% endfor %}

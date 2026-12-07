@@ -1112,3 +1112,4 @@
 "schema.option.max": "Höchstens"
 "schema.option.choices": "Auswahlmöglichkeiten, eine pro Zeile"
 'Published items of this type are public: anyone who visits the site can see them. Drafts are seen only in the admin.': 'Veröffentlichte Einträge dieses Typs sind öffentlich: Jeder, der die Website besucht, kann sie sehen. Entwürfe sind nur im Admin-Bereich sichtbar.'
+'{count, plural, =0 {no published item yet} one {# published item becomes visible} other {# published items become visible}}': '{count, plural, =0 {noch kein veröffentlichter Eintrag} one {# veröffentlichter Eintrag wird sichtbar} other {# veröffentlichte Einträge werden sichtbar}}'
