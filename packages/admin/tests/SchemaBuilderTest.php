@@ -152,6 +152,28 @@ final class SchemaBuilderTest extends AdminTestCase
         self::assertCount(3, array_unique($ids), 'The room field got an ID of its own.');
     }
 
+    public function testSavingATypeLeavesAnotherKindsDocumentOfTheSameNameAsItIs(): void
+    {
+        // Made by an extension that isn't enabled here: a document of a kind the builder doesn't edit
+        $form = ['quire-schema' => 1, 'kind' => 'form', 'id' => '0199a0f0-0000-7000-8000-000000000001', 'name' => 'event', 'label' => 'Sign up for the event', 'fields' => [['id' => '0199a0f0-0000-7000-8000-00000000000a', 'name' => 'email', 'type' => 'quire-forms.email', 'label' => 'Email']]];
+        $revision = $this->connection()->fetchOne("INSERT INTO quire.schema_revision (status, documents, steps, created_at, applied_at) VALUES ('applied', CAST(? AS jsonb), '[]', now(), now()) RETURNING id", [json_encode([$form], \JSON_THROW_ON_ERROR)]);
+        $this->connection()->executeStatement('INSERT INTO quire.schema_head (singleton, revision_id) VALUES (TRUE, ?) ON CONFLICT (singleton) DO UPDATE SET revision_id = EXCLUDED.revision_id', [$revision]);
+        $this->unpinned();
+        $this->signIn('admin');
+        $this->confirmedAgo(0);
+
+        $crawler = $this->client->request('GET', '/admin/schema');
+        self::assertStringNotContainsString('Sign up for the event', $crawler->filter('main')->text(), 'The builder lists content types only.');
+
+        $this->client->request('POST', '/admin/schema/types/new', [...$this->event(), 'base' => $revision]);
+        self::assertResponseRedirects('/admin/schema');
+
+        $documents = $this->head();
+        self::assertCount(2, $documents);
+        self::assertSame(['form', 'content-type'], array_column($documents, 'kind'));
+        self::assertEquals($form, $documents[0], 'Untouched.');
+    }
+
     public function testWhatTheFormSaysIsCheckedAsUntrustedInput(): void
     {
         $this->unpinned();

@@ -23,6 +23,9 @@ final class AdminLayer
     /** Parameter: list of what's wrong with the admin's schema as built (documents left out); empty when nothing */
     public const string PROBLEMS_PARAMETER = 'quire.schema.problems';
 
+    /** Parameter: the documents left out of the build, by ID: why, as in {@see PROBLEMS_PARAMETER} */
+    public const string LEFT_OUT_PARAMETER = 'quire.schema.left_out';
+
     public const int MAX_DOCUMENTS = 100;
 
     public const int MAX_FIELDS = 100;
