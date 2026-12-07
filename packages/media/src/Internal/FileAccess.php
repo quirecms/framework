@@ -65,12 +65,17 @@ final readonly class FileAccess
     }
 
     /**
-     * Whether the viewer may see the item's page: it's public, they may view its type, and no extension
-     * hides it from them.
+     * Whether the viewer may see the item's page, decided as the page decides: it's public, they may view
+     * its type, the type's query finds it for them (extensions' visibility rules), and no extension hides
+     * it when viewed.
      */
     private function maySee(Content $item, Request $request): bool
     {
         if (!$item->isPublic($this->clock->now()) || !$this->security->isGranted(\sprintf('content.%s.view', $item->type))) {
+            return false;
+        }
+
+        if (!$this->content->query($item->type)->where('id', '=', $item->id)->first() instanceof Content) {
             return false;
         }
 

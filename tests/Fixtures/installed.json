@@ -315,7 +315,8 @@
                 "quire": {
                     "id": "quire-fixture-media",
                     "requires": [
-                        "quire-media"
+                        "quire-media",
+                        "quire-fixture-pages"
                     ]
                 }
             }

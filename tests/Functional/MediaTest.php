@@ -26,7 +26,7 @@ use Symfony\Component\DomCrawler\Form;
 final class MediaTest extends ExtensionTestCase
 {
     #[\Override]
-    protected static array $extensions = ['quire-admin', 'quire-media', 'quire-fixture-media'];
+    protected static array $extensions = ['quire-admin', 'quire-media', 'quire-fixture-pages', 'quire-fixture-media'];
 
     private const string FIXTURES = __DIR__.'/../../packages/media/tests/Fixtures/';
 
@@ -91,6 +91,29 @@ final class MediaTest extends ExtensionTestCase
 
         $this->client->request('GET', '/_quire/files/'.$item->id.'/cover/doc.pdf');
         self::assertResponseStatusCodeSame(404, 'A field without a file has nothing to deliver.');
+    }
+
+    /**
+     * A file is delivered as its page is: an extension's visibility rule that hides the page from guests
+     * hides its files too.
+     */
+    public function testAnExtensionsVisibilityRuleHidesTheFileToo(): void
+    {
+        $object = $this->service(ObjectStore::class)->store(FileField::PRIVATE_DISK, (string) file_get_contents(self::FIXTURES.'doc.pdf'));
+        $notice = $this->content('notice', 'Members meeting')
+            ->fields(['audience' => 'members', 'leaflet' => ['id' => $object->id, 'name' => 'agenda.pdf', 'type' => 'application/pdf', 'size' => $object->size]])
+            ->published(new \DateTimeImmutable('2020-01-01'))
+            ->create();
+        $url = '/_quire/files/'.$notice->id.'/leaflet/agenda.pdf';
+
+        $this->client->request('GET', '/notices/members-meeting');
+        self::assertResponseStatusCodeSame(404, 'The page is hidden from guests.');
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(404, 'So is its file.');
+
+        $this->signIn('member');
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful('A member gets it.');
     }
 
     public function testAPrivateFieldIsOnlyForThoseWhoMayEditTheItem(): void
