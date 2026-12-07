@@ -43,6 +43,9 @@ function start(config) {
     const modules = new Map();
     let choice = signal ? null : stored();
     let returnFocus = null;
+    // A choice made with the mouse moves focus without scrolling: the page stays where the visitor was.
+    // With the keyboard, the page follows focus, which is how it's seen.
+    let byPointer = false;
 
     const api = {
         allows(id) {
@@ -116,6 +119,8 @@ function start(config) {
         }
 
         const inBanner = banner?.contains(target) ?? false;
+        // A click from Enter or Space has no pointer, so no count of clicks.
+        byPointer = event.detail > 0;
 
         if (target.hasAttribute('data-consent-open')) {
             openDialog(target);
@@ -154,11 +159,17 @@ function start(config) {
         syncCategories();
     });
 
+    // Escape closes it: the keyboard's, whatever opened it.
+    dialog?.addEventListener('cancel', () => {
+        byPointer = false;
+    });
+
     dialog?.addEventListener('close', () => {
         // Back to what opened it, unless that went with the banner: then the opener, or the page.
         const visible = returnFocus !== null && returnFocus.isConnected && returnFocus.getClientRects().length > 0;
-        (visible ? returnFocus : document.querySelector('.consent__opener:not([hidden])') ?? document.querySelector('main'))?.focus?.();
+        (visible ? returnFocus : document.querySelector('.consent__opener:not([hidden])') ?? document.querySelector('main'))?.focus?.({preventScroll: byPointer});
         returnFocus = null;
+        byPointer = false;
     });
 
     apply(null);
@@ -476,7 +487,7 @@ function start(config) {
         if (fromBanner) {
             const opener = document.querySelector('.consent__opener:not([hidden])');
             const main = document.querySelector('main');
-            (opener ?? main)?.focus?.();
+            (opener ?? main)?.focus?.({preventScroll: byPointer});
         }
     }
 

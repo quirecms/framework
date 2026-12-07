@@ -346,6 +346,43 @@ await check('"Reject all" keeps a refusal of every service, hides the banner, mo
     await context.close();
 });
 
+await check('a choice made with the mouse leaves the page where it was; one made with the keyboard brings "Cookie settings" into view', async () => {
+    const inView = (page) => page.evaluate(() => {
+        const rect = document.querySelector('.consent__opener').getBoundingClientRect();
+
+        return rect.top >= 0 && rect.bottom <= window.innerHeight;
+    });
+    // The dialog gives focus back when its close event fires, a task after the click: wait for it, then look
+    const focused = (page) => page.waitForFunction(() => document.activeElement?.classList.contains('consent__opener'), null, { timeout: 5000 }).then(() => true, () => false);
+
+    // The banner's own buttons, then saving in the dialog the banner opened.
+    for (const how of ['banner', 'dialog']) {
+        const { context, page } = await fresh();
+        await page.goto(base + '/', { waitUntil: 'networkidle' });
+        expect(!(await inView(page)), '"Cookie settings" is on screen already: the page is too short to tell.');
+        await page.evaluate(() => window.scrollTo(0, 120));
+        const before = await page.evaluate(() => window.scrollY);
+        if (how === 'banner') {
+            await page.locator('[data-consent-banner] [data-consent-accept]').click();
+        } else {
+            await page.locator('[data-consent-banner] [data-consent-open]').click();
+            await page.locator('[data-consent-dialog] [data-consent-save]').click();
+        }
+        expect(!(await page.locator('[data-consent-banner]').isVisible()), `The banner stays (${how}).`);
+        expect(await focused(page), `Focus isn't on "Cookie settings" (${how}).`);
+        expect(await page.evaluate(() => window.scrollY) === before, `The page moved from ${before} to ${await page.evaluate(() => window.scrollY)} (${how}).`);
+        await context.close();
+    }
+
+    const { context, page } = await fresh();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.locator('[data-consent-banner] [data-consent-accept]').focus();
+    await page.keyboard.press('Enter');
+    expect(await focused(page), 'Focus isn\'t on "Cookie settings" after the keyboard.');
+    expect(await inView(page), 'The keyboard\'s focus is off screen.');
+    await context.close();
+});
+
 await check('on a short viewport (400% zoom, a phone on its side) the banner is at the top of the page, in its flow, not over it', async () => {
     const { context, page } = await fresh({ viewport: { width: 320, height: 225 } });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
