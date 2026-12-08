@@ -11,12 +11,14 @@ use Quire\Content\Content;
 use Quire\Content\ContentRenderer;
 use Quire\Content\ContentRepository;
 use Quire\Content\Event\ContentViewing;
+use Quire\Content\Internal\AtomFeed;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
 use Quire\Content\Permalink\PermalinkResolver;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Permalink\Resolution;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Http\SiteAddress;
 use Quire\Permission\Internal\ContentAbilities;
 use Quire\Permission\Internal\Viewer;
 use Quire\Settings\Settings;
@@ -25,6 +27,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
@@ -46,6 +49,9 @@ final readonly class ContentController
 {
     private const int MAX_PER_PAGE = 100;
 
+    /** A listing's Atom feed is at its address with this added, e.g. /blog/feed.atom */
+    public const string FEED_SUFFIX = '/feed.atom';
+
     public function __construct(
         private PermalinkResolver $resolver,
         private Permalinks $permalinks,
@@ -61,6 +67,8 @@ final readonly class ContentController
         private LocaleSwitcher $locales,
         private Viewer $viewer,
         private ClockInterface $clock,
+        private AtomFeed $feeds,
+        private SiteAddress $address,
     ) {
     }
 
@@ -76,6 +84,14 @@ final readonly class ContentController
 
     public function show(Request $request, string $path): Response
     {
+        if (str_ends_with('/'.$path, self::FEED_SUFFIX)) {
+            $type = $this->feedType(substr('/'.$path, 0, -\strlen(self::FEED_SUFFIX)));
+
+            if (null !== $type) {
+                return $this->feed($request, $type);
+            }
+        }
+
         $resolution = $this->resolver->resolve('/'.$path) ?? throw new NotFoundHttpException(\sprintf('Nothing is published at "/%s".', $path));
 
         return match ($resolution->kind) {
@@ -179,6 +195,62 @@ final readonly class ContentController
             'previous_url' => $items->hasPreviousPage() ? $this->permalinks->listingUrl($type, $page - 1) : null,
             'next_url' => $items->hasNextPage() ? $this->permalinks->listingUrl($type, $page + 1) : null,
         ]));
+    }
+
+    /**
+     * The type whose listing is at this path (the homepage's for ""), or null.
+     */
+    private function feedType(string $listingPath): ?string
+    {
+        $resolution = '' === $listingPath ? null : $this->resolver->resolve($listingPath);
+        $type = Resolution::LISTING === $resolution?->kind ? (string) $resolution->type : $this->settings->getString('site.homepage_listing');
+
+        // Only at the listing's own address: a feed has one.
+        return rtrim((string) $this->permalinks->listingPath($type), '/') === $listingPath ? $type : null;
+    }
+
+    /**
+     * The listing's newest items, as the listing shows them to the same reader.
+     */
+    private function feed(Request $request, string $type): Response
+    {
+        if (!$this->viewer->canViewType($type)) {
+            throw $this->denied(ContentAbilities::name($type, 'view'));
+        }
+
+        $definition = $this->types->get($type);
+        $items = $this->content->query($type)
+            ->locale($this->settings->getString('site.locale'))
+            ->orderBy($definition->sortField, $definition->sortDirection)
+            ->limit(AtomFeed::SIZE)
+            ->get();
+
+        $response = new Response($this->feeds->render(
+            $definition,
+            $items,
+            $this->address->configured(),
+            $this->settings->getString('site.title'),
+            $this->settings->getString('site.locale'),
+            $this->settings->getBool(AtomFeed::FULL_TEXT_SETTING),
+            $this->clock->now(),
+        ), Response::HTTP_OK, ['Content-Type' => AtomFeed::CONTENT_TYPE]);
+
+        // What's in it depends on who reads it: shared caches keep only what everyone may read, as a
+        // visitor who isn't signed in reads it (feed readers do), though asking who's signed in would
+        // otherwise make it private.
+        if ($this->viewer->isSignedIn()) {
+            $response->setPrivate();
+        } else {
+            $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
+            $response->setPublic();
+            $response->setMaxAge(300);
+        }
+
+        $response->setVary('Cookie');
+        $response->setEtag(hash('xxh128', (string) $response->getContent()));
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     private function homepageListing(Request $request): Response
