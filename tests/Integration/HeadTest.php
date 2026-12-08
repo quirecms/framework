@@ -59,7 +59,10 @@ final class HeadTest extends TestCase
         $head->metaList('citation_author', ['A', 'B']);
         self::assertSame(['meta:description', 'meta:citation_author#0', 'meta:citation_author#1', 'meta:twitter:card'], $head->keys());
 
+        self::assertTrue($head->has('meta:citation_author'), 'A list counts as the name being set, so a contributor\'s default doesn\'t replace it.');
+        self::assertNull($head->get('meta:citation_author'), 'get() reads one tag: the list\'s items are read by their keys.');
         $head->remove('meta:citation_author');
+        self::assertFalse($head->has('meta:citation_author'));
         self::assertSame(['meta:description', 'meta:twitter:card'], $head->keys(), 'Removing the name removes its list.');
 
         $head->metaList('twitter', ['x'])->remove('meta:twitter');

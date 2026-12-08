@@ -102,13 +102,17 @@ final class Head
         return str_starts_with($key, 'meta:') && !str_contains($key, '#') ? $this->replace($key, []) : $this->set($key, null);
     }
 
+    /**
+     * Whether the page has the tag: for "meta:<name>", one tag of that name or a list of them.
+     */
     public function has(string $key): bool
     {
-        return isset($this->tags[$key]);
+        return isset($this->tags[$key]) || (str_starts_with($key, 'meta:') && isset($this->tags[$key.'#0']));
     }
 
     /**
-     * The tag's attributes (for meta and link tags) or data (for structured data), or null.
+     * The tag's attributes (for meta and link tags) or data (for structured data), or null. A list's
+     * items are read by their own keys ("meta:<name>#0", …, see keys()).
      *
      * @return array<mixed>|null
      */
