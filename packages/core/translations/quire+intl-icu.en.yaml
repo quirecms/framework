@@ -282,7 +282,7 @@
 "Download": "Download"
 "Links about your data work for a limited time. If you still need it, ask the site again.": "Links about your data work for a limited time. If you still need it, ask the site again."
 "Security contacts": "Security contacts"
-"Whom to tell about a security problem with the site, one per line: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Whom to tell about a security problem with the site, one per line: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt."
+"Whom to tell about a security problem with the site, separated by commas: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Whom to tell about a security problem with the site, separated by commas: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt."
 "Its security contacts are {value}.": "Its security contacts are {value}."
 "Security policy": "Security policy"
 "The page that says how to report a security problem and what happens then: a page of the site, e.g. \"/security\", or an https:// address.": "The page that says how to report a security problem and what happens then: a page of the site, e.g. \"/security\", or an https:// address."

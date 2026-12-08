@@ -280,7 +280,7 @@
 "Download": "Herunterladen"
 "Links about your data work for a limited time. If you still need it, ask the site again.": "Links zu Ihren Daten funktionieren nur begrenzte Zeit. Wenn Sie sie noch brauchen, fragen Sie die Website erneut."
 "Security contacts": "Sicherheitskontakte"
-"Whom to tell about a security problem with the site, one per line: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Wem ein Sicherheitsproblem der Website gemeldet wird, einer pro Zeile: „mailto:“ und eine E-Mail-Adresse, die https://-Adresse eines Formulars oder „tel:“ und eine Nummer. Solange einer angegeben ist, stellt die Website /.well-known/security.txt bereit."
+"Whom to tell about a security problem with the site, separated by commas: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Wem ein Sicherheitsproblem der Website gemeldet wird, durch Kommas getrennt: „mailto:“ und eine E-Mail-Adresse, die https://-Adresse eines Formulars oder „tel:“ und eine Nummer. Solange einer angegeben ist, stellt die Website /.well-known/security.txt bereit."
 "Its security contacts are {value}.": "Ihre Sicherheitskontakte sind {value}."
 "Security policy": "Sicherheitsrichtlinie"
 "The page that says how to report a security problem and what happens then: a page of the site, e.g. \"/security\", or an https:// address.": "Die Seite, die sagt, wie ein Sicherheitsproblem gemeldet wird und was dann geschieht: eine Seite der Website, z. B. „/security“, oder eine https://-Adresse."

@@ -281,7 +281,7 @@
 "Download": "Преземи"
 "Links about your data work for a limited time. If you still need it, ask the site again.": "Врските за Вашите податоци важат ограничено време. Ако сè уште Ви требаат, побарајте повторно од страницата."
 "Security contacts": "Безбедносни контакти"
-"Whom to tell about a security problem with the site, one per line: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Кому се пријавува безбедносен проблем со сајтот, по еден во ред: „mailto:“ и е-адреса, https:// адреса на формулар или „tel:“ и број. Додека има барем еден, сајтот го нуди /.well-known/security.txt."
+"Whom to tell about a security problem with the site, separated by commas: \"mailto:\" and an email address, an https:// address of a form, or \"tel:\" and a number. While there's one, the site serves /.well-known/security.txt.": "Кому се пријавува безбедносен проблем со сајтот, одделени со запирки: „mailto:“ и е-адреса, https:// адреса на формулар или „tel:“ и број. Додека има барем еден, сајтот го нуди /.well-known/security.txt."
 "Its security contacts are {value}.": "Неговите безбедносни контакти се {value}."
 "Security policy": "Безбедносна политика"
 "The page that says how to report a security problem and what happens then: a page of the site, e.g. \"/security\", or an https:// address.": "Страницата што кажува како се пријавува безбедносен проблем и што следи потоа: страница на сајтот, на пр. „/security“, или https:// адреса."
