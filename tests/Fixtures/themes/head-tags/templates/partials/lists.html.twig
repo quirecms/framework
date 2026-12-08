@@ -1,0 +1,9 @@
+{# Template queries: lines 2, 3 and 8 list without saying how many; the others do. #}
+{% for post in quire_content('post').latest() %}{{ post.title }}{% endfor %}
+{% set news = quire_content('news').where('fields.featured', true).get() %}
+{% set three = quire_content('post').limit(3).get() %}
+{% set paged = quire_content('post').paginate(2) %}
+{% set one = quire_content('post').first() %}
+{% for post in quire_content('post').latest().limit(5) %}{{ post.title }}{% endfor %}
+{% for post in quire_content('post').get() %}{{ post.title }}{% endfor %}
+{{ quire_content('post').count() }}

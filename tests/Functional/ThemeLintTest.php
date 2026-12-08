@@ -63,6 +63,19 @@ final class ThemeLintTest extends KernelTestCase
         self::assertStringNotContainsString('No template calls quire_head()', $output, 'quire_seo() still counts.');
     }
 
+    public function testWarnsAboutListsThatStopAtTenWithoutSaying(): void
+    {
+        [$status, $output] = $this->lint('quire-fixture-head-tags');
+        $output = preg_replace('/\s+/', ' ', $output) ?? '';
+
+        self::assertSame(0, $status, 'Warnings only: the lists work.');
+        $prefix = 'quire-fixture-head-tags: templates/partials/lists.html.twig line ';
+        self::assertStringContainsString($prefix.'2: quire_content() without limit() or paginate() lists at most 10 items, and says nothing when there are more. Add .limit(n) for a fixed number, or .paginate(page, perPage) for a list with pages.', $output);
+        self::assertStringContainsString($prefix.'3: quire_content() without limit()', $output);
+        self::assertStringContainsString($prefix.'8: quire_content() without limit()', $output);
+        self::assertSame(3, substr_count($output, 'quire_content() without limit()'), 'Only those: limit(), paginate(), first() and count() say how many, and Quire\'s own templates do.');
+    }
+
     public function testWarnsAboutCodeThePolicyBlocks(): void
     {
         [$status, $output] = $this->lint('quire-fixture-inline-code');
