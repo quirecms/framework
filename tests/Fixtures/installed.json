@@ -114,6 +114,20 @@
             }
         },
         {
+            "name": "quire/fixture-managed",
+            "version": "1.0.0.0",
+            "pretty_version": "1.0.0",
+            "type": "quire-extension",
+            "install-path": "extensions/managed",
+            "description": "Test extension with a content type only its code writes",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-managed",
+                    "title": "Managed"
+                }
+            }
+        },
+        {
             "name": "quire/fixture-recipes",
             "version": "1.0.0.0",
             "pretty_version": "1.0.0",

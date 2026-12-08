@@ -100,6 +100,7 @@ final readonly class ContentWriter
         private PendingRevisionWriter $pendingRevisionWriter,
         private ContentChecker $checker,
         private ClockInterface $clock,
+        private ManagedContent $managed,
     ) {
     }
 
@@ -118,6 +119,7 @@ final readonly class ContentWriter
                 throw InvalidContentException::single('type', $this->types->has(strtolower($command->type)) ? 'Type IDs are lowercase.' : \sprintf('No content type "%s" is registered.', $command->type));
             }
 
+            $this->managed->assertWritable($command->type);
             $type = $this->types->get($command->type);
             $locale = $command->locale ?? $this->settings->getString('site.locale');
             $violations = $this->validate($type, [
@@ -415,7 +417,7 @@ final readonly class ContentWriter
             $row = new Row($values);
 
             try {
-                $published[] = $this->transition($row->string('id'), $row->int('version'), Status::PUBLISH, $row->date('published_at'));
+                $published[] = $this->managed->asCore(fn (): Content => $this->transition($row->string('id'), $row->int('version'), Status::PUBLISH, $row->date('published_at')));
             } catch (ContentConflictException|ContentNotFoundException|TransitionNotAllowedException|ContentOperationCancelledException|InvalidContentException) {
                 // Changed, deleted or blocked in the meantime: it's considered again on the next run if it's still due.
             }
@@ -502,6 +504,7 @@ final readonly class ContentWriter
     {
         return $this->write(function (\ArrayObject $events) use ($id): Content {
             $current = $this->repository->lock($id);
+            $this->managed->assertWritable($current->type);
 
             if (!$current->isTrashed()) {
                 throw InvalidContentException::single('deleted_at', 'Only items in the trash can be deleted permanently. Move it to the trash first.');
@@ -723,6 +726,7 @@ final readonly class ContentWriter
      */
     private function saveChanges(Content $current, array $values, \DateTimeImmutable $now): Content
     {
+        $this->managed->assertWritable($current->type);
         $assignments = [];
         $parameters = ['id' => $current->id, 'version' => $current->version, 'now' => $now->format(Instant::SQL)];
 

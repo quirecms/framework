@@ -89,8 +89,16 @@ final readonly class ContentLists
         return array_values(array_filter($this->types->all(), $this->canList(...)));
     }
 
+    /**
+     * Whether the user may open the type's list: those who may edit its items, and for a managed type, which
+     * nobody edits, those who may preview its unpublished items.
+     */
     public function canList(ContentTypeDefinition $type): bool
     {
+        if ($type->managed) {
+            return $this->security->isGranted(self::ability($type, 'view_drafts'));
+        }
+
         return $this->security->isGranted(self::ability($type, 'edit_any')) || $this->security->isGranted(self::ability($type, 'edit_own'));
     }
 
@@ -106,7 +114,7 @@ final readonly class ContentLists
             $query = $query->withTrashed();
         }
 
-        if (!$this->security->isGranted(self::ability($type, 'edit_any'))) {
+        if (!$type->managed && !$this->security->isGranted(self::ability($type, 'edit_any'))) {
             // Their own items only; without a Quire user to be the author of any, none.
             return $query->where('author_id', $this->users->get()->id ?? '00000000-0000-0000-0000-000000000000');
         }

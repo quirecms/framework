@@ -30,6 +30,10 @@ use Quire\Schema\SchemaIds;
  *         ->addCapabilities('commentable')
  *         ->field('subtitle', 'string', maxLength: 200);
  *
+ * A type whose items an extension's own code writes, e.g. synced from elsewhere, is `->managed()`: the
+ * admin shows its items without letting anyone change them, and core refuses writes outside
+ * {@see \Quire\Content\ManagedContent::write()}.
+ *
  * Read the registered types with {@see ContentTypeRegistry}.
  *
  * @api
@@ -68,6 +72,8 @@ final class ContentType implements ExtenderInterface
     private ?string $sortField = null;
 
     private string $sortDirection = 'asc';
+
+    private bool $managed = false;
 
     /** @var list<array<string, mixed>> */
     private array $fields = [];
@@ -230,6 +236,20 @@ final class ContentType implements ExtenderInterface
         return $this;
     }
 
+    /**
+     * Items are written only by the registering extension's code, through
+     * {@see \Quire\Content\ManagedContent::write()}: e.g. docs synced from a repository. The admin shows them,
+     * and nobody can change them there, admins included.
+     *
+     * @experimental Until a second extension manages a type
+     */
+    public function managed(): self
+    {
+        $this->managed = true;
+
+        return $this;
+    }
+
     public function extend(ExtenderContext $context): void
     {
         $container = $context->container();
@@ -311,6 +331,7 @@ final class ContentType implements ExtenderInterface
             sortField: $sortField,
             sortDirection: $sortDirection,
             phrases: $phrases,
+            managed: $this->managed,
         );
     }
 
@@ -338,6 +359,14 @@ final class ContentType implements ExtenderInterface
             throw $context->error($where, 'Only the extension that registers a type can make it hierarchical.');
         }
 
+        if ($this->managed) {
+            throw $context->error($where, 'Only the extension that registers a type can make it managed.');
+        }
+
+        if ($type->managed && [] !== $this->fields) {
+            throw $context->error($where, \sprintf('"%s" manages this type: only its code writes the items, so fields added elsewhere could never be filled.', $type->owner));
+        }
+
         return new ContentTypeDefinition(
             id: $type->id,
             label: $type->label,
@@ -349,6 +378,7 @@ final class ContentType implements ExtenderInterface
             sortDirection: $type->sortDirection,
             fields: $type->fields,
             phrases: $type->phrases,
+            managed: $type->managed,
         );
     }
 
@@ -414,6 +444,7 @@ final class ContentType implements ExtenderInterface
             sortDirection: $type->sortDirection,
             fields: $fields,
             phrases: $type->phrases,
+            managed: $type->managed,
         );
     }
 

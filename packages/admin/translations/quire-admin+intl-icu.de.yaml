@@ -1172,3 +1172,4 @@
 "personal_data.verified.none": "Noch nicht"
 "personal_data.verified.operator": "Vom Betreiber in der Kommandozeile"
 "{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# Zeile} other {# Zeilen}}"
+"An extension keeps these up to date, so they can't be changed here.": "Eine Erweiterung hält diese aktuell, daher können sie hier nicht geändert werden."

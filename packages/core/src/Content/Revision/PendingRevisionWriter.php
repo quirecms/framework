@@ -26,6 +26,7 @@ use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
 use Quire\Content\Internal\Relations;
 use Quire\Content\Internal\WrittenValueGuards;
+use Quire\Content\ManagedContent;
 use Quire\Content\Revision\Internal\Values;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Formatter\Formatter;
@@ -54,6 +55,7 @@ final readonly class PendingRevisionWriter
         private Formatter $formatter,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
+        private ManagedContent $managed,
     ) {
     }
 
@@ -81,6 +83,7 @@ final readonly class PendingRevisionWriter
     {
         return $this->write(function () use ($contentId, $authorId, $message, $fromRevision, $baseVersion, $onlyOne): array {
             $content = $onlyOne ? $this->lockEditable($contentId) : $this->editable($contentId);
+            $this->managed->assertWritable($content->type);
 
             if ($onlyOne && null !== $authorId && [] !== $own = $this->pending->forContent($content->id, $authorId)) {
                 throw new PendingRevisionConflictException($own[0]->id, 0, $own[0]->version);

@@ -1170,3 +1170,4 @@
 "personal_data.verified.none": "Сè уште не"
 "personal_data.verified.operator": "Од операторот во командната линија"
 "{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# ред} other {# редови}}"
+"An extension keeps these up to date, so they can't be changed here.": "Ги ажурира проширување, па не може да се менуваат тука."

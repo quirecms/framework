@@ -1174,3 +1174,4 @@
 "personal_data.verified.none": "Not yet"
 "personal_data.verified.operator": "By the operator, on the command line"
 "{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# row} other {# rows}}"
+"An extension keeps these up to date, so they can't be changed here.": "An extension keeps these up to date, so they can't be changed here."

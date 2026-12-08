@@ -23,6 +23,7 @@ use Quire\Formatter\Format;
 use Quire\Jobs\PruneFailedJobs;
 use Quire\Mail\MailSettings;
 use Quire\Permission\Action as PermissionAction;
+use Quire\Permission\Internal\ManagedContentRule;
 use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
 use Quire\PersonalData\Internal\PersonalDataDelivery;
@@ -121,7 +122,9 @@ return [
         ->ability(AuditLog::ABILITY, 'See the audit log: who did what, and when', roles: [], group: 'admin')
         ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin')
         // Strict: an erase can't be undone, and an export hands out everything about a person.
-        ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true),
+        ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true)
+        // Items of managed types are written only by their extension's code
+        ->rule(ManagedContentRule::class),
 
     // What people do with the site: admin interfaces, APIs and the audit log go through them (see docs/extensions.md#extendactions).
     new Extend\Actions()

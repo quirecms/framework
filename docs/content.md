@@ -55,6 +55,29 @@ bin/console quire:content:create product "Mug" --fields '{"price": 12.5, "color"
 bin/console quire:content:update <id> --fields '{"color": null}'
 ```
 
+### Managed types
+
+Some items are written by an extension's own code, not by people: docs synced from a repository, releases read from a feed. Their type is **managed**, so a change made by hand can't be overwritten by the next sync without anyone noticing:
+
+```php
+new Extend\ContentType('doc')
+    ->label('Doc', 'Docs')
+    ->capabilities(Capability::LISTABLE, Capability::SEARCHABLE)
+    ->managed(),
+```
+
+- Core refuses to create, change, publish, move to the trash, restore or delete its items, and to start changes to them, unless the extension's code writes them through `ManagedContent::write()`:
+
+  ```php
+  $this->managed->write('acme-docs', fn () => $this->writer->create(new CreateContent('doc', 'Install')));
+  ```
+
+- In the admin, those who may preview its unpublished items see its list, without ways to change anything. Nobody has the abilities to create, edit, publish, review or delete its items, admins included.
+- Items scheduled for later are still published on time.
+- Only the extension that registers a type can make it managed, and other extensions can't add fields to it: nothing would fill them. They can add capabilities.
+
+`ManagedContent::write()` guards against mistakes, not against code: any code can name an extension. It's `@experimental` until a second extension manages a type.
+
 ## Writing content
 
 Bodies are written in **Markdown** by default ([CommonMark](https://commonmark.org) with GitHub's tables, task lists, strikethrough and autolinks). Pass `--format text` for plain text, or `--format html` for HTML. Whatever the format, the HTML visitors get is sanitised: scripts, styles, frames, forms, event handlers and `javascript:` links never get through. HTML inside Markdown is shown as text unless a profile allows it.
