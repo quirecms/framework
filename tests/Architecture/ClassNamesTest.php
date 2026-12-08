@@ -19,11 +19,13 @@ use Symfony\Component\Finder\Finder;
  *   (`quire-form` and `quire-download` for quire/forms, `quire-consent` for quire/privacy); it may also
  *   print what core prints (privacy's list of services is a `quire-table`) and the blocks of an extension
  *   it requires (quire/newsletter's sign-up is a `quire-form`);
- * - the default theme's overrides of extensions' templates keep those extensions' classes;
+ * - the default theme styles, and its overrides of extensions' templates print, only the quire- names
+ *   core and the extensions print themselves, so it can't invent one a package may print later;
  * - shared by every design: `skip-link` and `visually-hidden`.
  *
  * Checked in the stylesheets a site's pages load and in the classes printed for them: class attributes in
- * templates (with the names inside their Twig expressions) and the renderer's `setAttribute('class', …)`.
+ * templates (with the names inside their Twig expressions), the renderer's `setAttribute('class', …)` and
+ * scripts' `classList` calls.
  * The admin is its own namespace (`q-`): the admin package, every extension's admin/ templates, and the
  * field widgets extensions give the admin's editor.
  */
@@ -39,6 +41,9 @@ final class ClassNamesTest extends TestCase
 
     /** @var list<string>|null */
     private ?array $core = null;
+
+    /** @var list<string>|null */
+    private ?array $quire = null;
 
     public function testStylesheetsStyleOnlyQuireNamespaces(): void
     {
@@ -59,7 +64,7 @@ final class ClassNamesTest extends TestCase
     public function testPackagesPrintOnlyTheirOwnNamespace(): void
     {
         $found = [];
-        foreach ($this->files('*.twig', '*.php') as $owner => $files) {
+        foreach ($this->files('*.twig', '*.php', '*.js') as $owner => $files) {
             foreach ($files as $path => $source) {
                 foreach ($this->printedClasses($source) as $class) {
                     if (!$this->printable($owner, $class)) {
@@ -85,6 +90,12 @@ final class ClassNamesTest extends TestCase
         self::assertTrue($this->printable('quire-core', 'quire-heading-row'));
         self::assertTrue($this->printable('quire-newsletter', 'quire-form__field'), 'newsletter requires forms');
         self::assertFalse($this->printable('quire-search', 'quire-newsletter-x'));
+        self::assertSame(['quire-consent-shown'], $this->printedClasses("root.classList.add('quire-consent-shown');"));
+        self::assertFalse($this->stylable('quire-theme-default', 'quire-foo'), 'the theme can\'t invent a quire- name');
+        self::assertFalse($this->printable('quire-theme-default', 'quire-foo'), 'the theme can\'t invent a quire- name');
+        self::assertTrue($this->stylable('quire-theme-default', 'quire-heading-row'), 'core prints it');
+        self::assertTrue($this->stylable('quire-theme-default', 'quire-consent--bar'), 'quire/privacy prints quire-consent--{{ position }}');
+        self::assertTrue($this->printable('quire-theme-default', 'quire-search__results'), 'quire/search prints it');
     }
 
     /**
@@ -101,10 +112,13 @@ final class ClassNamesTest extends TestCase
             ->notPath('#(^|/)templates/admin/#')->notName('widget.html.twig')->notPath('#(^|/)templates/(emails?|mail)/#')->notName(['admin*.css', 'preview.css']);
         foreach ($finder as $file) {
             $package = explode('/', $file->getRelativePathname())[0];
-            if ('testing' === $package || (str_ends_with($file->getFilename(), '.php') && !str_contains($file->getContents(), "setAttribute('class'"))) {
+            $source = $file->getContents();
+            if ('testing' === $package
+                || (str_ends_with($file->getFilename(), '.php') && !str_contains($source, "setAttribute('class'"))
+                || (str_ends_with($file->getFilename(), '.js') && !str_contains($source, 'classList.'))) {
                 continue;
             }
-            $files[$this->id($package)]['packages/'.$file->getRelativePathname()] = $file->getContents();
+            $files[$this->id($package)]['packages/'.$file->getRelativePathname()] = $source;
         }
 
         return $files;
@@ -144,7 +158,7 @@ final class ClassNamesTest extends TestCase
     {
         if (null === $this->core) {
             $this->core = [];
-            foreach ($this->files('*.twig', '*.php')['quire-core'] ?? [] as $source) {
+            foreach ($this->files('*.twig', '*.php', '*.js')['quire-core'] ?? [] as $source) {
                 array_push($this->core, ...$this->printedClasses($source));
             }
         }
@@ -152,10 +166,28 @@ final class ClassNamesTest extends TestCase
         return $this->core;
     }
 
+    /** What core and the extensions print themselves: the quire- names the default theme may use. */
+    private function printedByQuire(string $class): bool
+    {
+        if (null === $this->quire) {
+            $this->quire = [];
+            foreach ($this->files('*.twig', '*.php', '*.js') as $owner => $files) {
+                if ('quire-theme-default' !== $owner) {
+                    foreach ($files as $source) {
+                        array_push($this->quire, ...$this->printedClasses($source));
+                    }
+                }
+            }
+        }
+
+        // A name printed with a value after it (quire-consent--{{ position }}) covers every value
+        return array_any($this->quire, static fn (string $printed): bool => $class === $printed || (str_ends_with($printed, '-') || str_ends_with($printed, '_')) && str_starts_with($class, $printed));
+    }
+
     private function stylable(string $owner, string $class): bool
     {
         if ('quire-theme-default' === $owner) {
-            return \in_array($class, self::SHARED, true) || str_starts_with($class, 'qd-') || str_starts_with($class, 'quire-');
+            return \in_array($class, self::SHARED, true) || str_starts_with($class, 'qd-') || $this->printedByQuire($class);
         }
 
         return $this->printable($owner, $class);
@@ -167,7 +199,7 @@ final class ClassNamesTest extends TestCase
             return true;
         }
         if ('quire-theme-default' === $owner) {
-            return str_starts_with($class, 'qd-') || str_starts_with($class, 'quire-');
+            return str_starts_with($class, 'qd-') || $this->printedByQuire($class);
         }
 
         $blocks = array_merge($this->extensionIds(), ...array_values(self::EXCEPTIONS));
@@ -230,6 +262,11 @@ final class ClassNamesTest extends TestCase
         }
         preg_match_all("/setAttribute\\('class', '([^']*)'\\)/", $source, $set);
         array_push($values, ...$set[1]);
+        preg_match_all('/classList\\.(?:add|remove|toggle|replace)\\(([^)]*)\\)/', $source, $calls);
+        foreach ($calls[1] as $arguments) {
+            preg_match_all("/['\"]([a-z][\\w-]*)['\"]/", $arguments, $literals);
+            array_push($values, ...$literals[1]);
+        }
 
         $classes = [];
         foreach ($values as $value) {

@@ -340,6 +340,36 @@ The classes core and extensions print are a public API: they're renamed only in 
 | `quire-privacy-services` | `div` | quire/privacy's list of services in a page's text |
 | `quire-form`, `quire-download` (and their parts) | forms, download page | quire/forms, also quire/newsletter's sign-up |
 
+### Renamed in 0.7
+
+Before 0.7 these classes had no namespace. A theme that styles or selects them renames them; there are no aliases.
+
+| Before | From 0.7 |
+|---|---|
+| `heading-row`, `heading-anchor` | `quire-heading-row`, `quire-heading-anchor` |
+| `footnote`, `footnote-back` | `quire-footnote`, `quire-footnote-back` |
+| `table` (the renderer's and quire/privacy's wrapper) | `quire-table` |
+| `task-text` | `quire-task-text` |
+| `ext-image`, `ext-image__icon`, `ext-image__alt`, `ext-image__why` | `quire-ext-image`, `quire-ext-image__icon`, `quire-ext-image__alt`, `quire-ext-image__why` |
+| `sign-in account` (the account pages' section) | `quire-sign-in quire-account` |
+| `sign-in-options` | `quire-sign-in-options` |
+| `form` (on the account pages) | `quire-account-form` |
+| `form-field`, `form-check`, `form-error`, `form-hint`, `form-ok`, `form-summary`, `form-password` | `quire-account-field`, `quire-account-check`, `quire-account-error`, `quire-account-hint`, `quire-account-ok`, `quire-account-summary`, `quire-account-password` |
+| `password-toggle` | `quire-account-password-toggle` |
+| `account-intro`, `account-links`, `account-actions`, `account-action`, `account-action--main` | `quire-account-intro`, `quire-account-links`, `quire-account-actions`, `quire-account-action`, `quire-account-action--main` |
+| `email` (the address on the account pages) | `quire-account-email` |
+| `notice` | `quire-notice` |
+| `consent`, `consent--bar`, `consent--corner`, `consent__…` | `quire-consent`, `quire-consent--bar`, `quire-consent--corner`, `quire-consent__…` |
+| `consent-dialog`, `consent-dialog__…` | `quire-consent-dialog`, `quire-consent-dialog__…` |
+| `consent-embed`, `consent-embed__…` | `quire-consent-embed`, `quire-consent-embed__…` |
+| `icon-close` (the dialog's close icon) | `quire-consent__close-icon` |
+| `consent-shown` (on `<html>` while the banner shows, from quire/privacy's script) | `quire-consent-shown` |
+| `privacy-services` | `quire-privacy-services` |
+
+The `data-consent-*` attributes, the ids and `window.quire.consent` are unchanged.
+
+The default theme no longer styles these classes, which nothing in Quire prints; a child theme that used them in its own markup styles them itself: `alert`, `alert--ok`, `article-cover`, `auth-links`, `avatar`, `brand-block`, `change`, `change-summary`, `check`, `chip`, `day`, `dot`, `edition-meta`, `err`, `field`, `from`, `ghost`, `ghosts`, `hint`, `icon`, `intro`, `is-empty`, `is-long`, `is-next`, `is-now`, `is-past`, `legend`, `line`, `loads-nothing`, `mail-chip`, `owner-tag`, `plate` (with `__label`, `__score`), `pw` (with `__toggle`), `quiet`, `ref-line`, `row-covers`, `sample-del`, `sample-ins`, `sep`, `shape-data`, `short`, `slot-box`, `soon`, `state`, `stories`, `story`, `suggest`, `suggest-title`, `sw-blue`, `sw-green`, `sw-orange`, `sw-purple`, `sw-red`, `swatch`, `swatches`, `thread` (with `__head`, `__legend`), `title-change`, `upcoming-note`, `w2`, `what`, `who`, and the consent banner's `consent-embed__kind` and `consent__saved`.
+
 ## What the renderer prints
 
 An item's text (`quire_body(item)`) comes from Quire's renderer, the same for every theme. A theme styles what it prints, and decides nothing from the words: these classes, roles and attributes are the contract.

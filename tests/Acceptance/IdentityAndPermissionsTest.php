@@ -45,7 +45,7 @@ final class IdentityAndPermissionsTest extends WebTestCase
 
         $this->signIn('grace', $editor);
         self::assertSame(200, $this->statusOf('/blog/draw-for-the-final'), 'Editors preview drafts…');
-        self::assertSelectorTextContains('article .notice', 'Preview');
+        self::assertSelectorTextContains('article .quire-notice', 'Preview');
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'), '…which are never cached…');
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex', '…or indexed.');
         $this->client->request('GET', '/');

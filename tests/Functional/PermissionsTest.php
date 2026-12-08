@@ -149,7 +149,7 @@ final class PermissionsTest extends WebTestCase
         $this->client->loginUser($this->user('editor', ['editor']));
         $this->client->request('GET', '/blog/secret-plans');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('article .notice', 'Preview');
+        self::assertSelectorTextContains('article .quire-notice', 'Preview');
         self::assertSelectorTextSame('article h1', 'Secret plans');
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
