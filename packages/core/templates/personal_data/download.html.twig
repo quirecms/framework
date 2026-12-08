@@ -10,13 +10,13 @@
 {% block title %}{{ 'Download your data'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'Download your data'|quire_trans({}, 'quire') }}</h1>
-                <p class="account-intro">{{ 'What this site keeps on your email address, as a zip file. The link works {downloads} times at most.'|quire_trans({ downloads: downloads }, 'quire') }}</p>
+                <p class="quire-account-intro">{{ 'What this site keeps on your email address, as a zip file. The link works {downloads} times at most.'|quire_trans({ downloads: downloads }, 'quire') }}</p>
             {% endblock %}
-            <form method="post" class="form">
+            <form method="post" class="quire-account-form">
                 <p><button type="submit">{{ 'Download'|quire_trans({}, 'quire') }}</button></p>
             </form>
         {% endblock %}

@@ -24,20 +24,20 @@ final class BannerTest extends PrivacyTestCase
     {
         $crawler = $this->home();
 
-        self::assertCount(1, $crawler->filter('section.consent[data-consent-banner][hidden]'), 'Hidden: without JavaScript, no dead buttons.');
-        self::assertSame('consent', 'consent consent--bar' === $crawler->filter('body > a.skip-link + *')->attr('class') ? 'consent' : $crawler->filter('body > *')->eq(1)->attr('class'), 'First after the skip link.');
+        self::assertCount(1, $crawler->filter('section.quire-consent[data-consent-banner][hidden]'), 'Hidden: without JavaScript, no dead buttons.');
+        self::assertSame('quire-consent', 'quire-consent quire-consent--bar' === $crawler->filter('body > a.skip-link + *')->attr('class') ? 'quire-consent' : $crawler->filter('body > *')->eq(1)->attr('class'), 'First after the skip link.');
         self::assertCount(1, $crawler->filter('dialog[data-consent-dialog]:not([open])'));
         self::assertCount(1, $crawler->filter('script[type=module][src^="/assets/quire-privacy/consent-"]'));
         self::assertCount(1, $crawler->filter('head link[rel=stylesheet][href^="/assets/quire-privacy/consent-"]'));
-        self::assertCount(1, $crawler->filter('footer button.consent__opener[data-consent-open][hidden]'), 'Once, in the footer.');
+        self::assertCount(1, $crawler->filter('footer button.quire-consent__opener[data-consent-open][hidden]'), 'Once, in the footer.');
     }
 
     public function testWithTwoCategoriesVisitorsAcceptAllRejectAllOrChoose(): void
     {
-        $actions = $this->home()->filter('[data-consent-banner] .consent__actions button');
+        $actions = $this->home()->filter('[data-consent-banner] .quire-consent__actions button');
 
         self::assertSame(['Accept all', 'Reject all', 'Cookie settings'], $actions->each(static fn (Crawler $button): string => trim($button->text())));
-        self::assertSame(['consent__btn', 'consent__btn'], [$actions->eq(0)->attr('class'), $actions->eq(1)->attr('class')], 'Accepting and rejecting are one component.');
+        self::assertSame(['quire-consent__btn', 'quire-consent__btn'], [$actions->eq(0)->attr('class'), $actions->eq(1)->attr('class')], 'Accepting and rejecting are one component.');
     }
 
     public function testTheOwnerChoosesHowRejectingReads(): void
@@ -56,7 +56,7 @@ final class BannerTest extends PrivacyTestCase
         self::assertCount(0, $dialog->filter('input[data-consent-service][checked]'));
         self::assertStringContainsString('Fixture Video Ltd', $dialog->text());
         self::assertStringContainsString('player.video.example', $dialog->text());
-        self::assertSame(['fixture_video_id', 'fixture_video_pref_*'], $dialog->filter('.consent-dialog__cookies code')->each(static fn (Crawler $code): string => $code->text()));
+        self::assertSame(['fixture_video_id', 'fixture_video_pref_*'], $dialog->filter('.quire-consent-dialog__cookies code')->each(static fn (Crawler $code): string => $code->text()));
         self::assertSame('https://video.example/privacy', $dialog->filter('a[rel=noopener]')->attr('href'));
     }
 
@@ -84,7 +84,7 @@ final class BannerTest extends PrivacyTestCase
 
         self::assertSame('en', $crawler->filter('#quire-consent-heading bdi')->attr('lang'));
         self::assertSame('en', $crawler->filter('dialog[data-consent-dialog] [data-consent-save] bdi')->attr('lang'));
-        self::assertSame('en', $crawler->filter('footer .consent__opener bdi')->attr('lang'));
+        self::assertSame('en', $crawler->filter('footer .quire-consent__opener bdi')->attr('lang'));
         self::assertSame('en', $this->config($crawler)['lang'] ?? null, 'What the loader writes (the state, what was saved).');
     }
 
@@ -105,7 +105,7 @@ final class BannerTest extends PrivacyTestCase
 
     public function testTheSitesAServiceReachesAreOnePerLine(): void
     {
-        $hosts = $this->home()->filter('dialog[data-consent-dialog] ul.consent__hosts');
+        $hosts = $this->home()->filter('dialog[data-consent-dialog] ul.quire-consent__hosts');
 
         $all = $hosts->filter('li > bdi[dir="ltr"]')->each(static fn (Crawler $host): string => $host->text());
 
@@ -169,7 +169,7 @@ final class BannerTest extends PrivacyTestCase
         foreach (['quire_consent_settings()', 'quire_consent_settings({state: true})'] as $call) {
             $opener = new Crawler($this->opener($call));
 
-            self::assertCount(1, $opener->filter('button.consent__opener[data-consent-open][hidden]'), $call);
+            self::assertCount(1, $opener->filter('button.quire-consent__opener[data-consent-open][hidden]'), $call);
             self::assertCount(1, $opener->filter('[data-consent-state][hidden]'), $call);
         }
     }
@@ -178,7 +178,7 @@ final class BannerTest extends PrivacyTestCase
     {
         $opener = new Crawler($this->opener('quire_consent_settings({state: false})'));
 
-        self::assertCount(1, $opener->filter('button.consent__opener[data-consent-open][hidden]'));
+        self::assertCount(1, $opener->filter('button.quire-consent__opener[data-consent-open][hidden]'));
         self::assertCount(0, $opener->filter('[data-consent-state]'), 'Not printed at all, not just hidden.');
     }
 
@@ -233,7 +233,7 @@ final class BannerTest extends PrivacyTestCase
             }
 
             self::assertCount(0, $crawler->filter('[data-consent-banner]'), $url.': no banner asks there.');
-            self::assertCount(1, $crawler->filter('footer button.consent__opener[data-consent-open]'), $url.': the opener.');
+            self::assertCount(1, $crawler->filter('footer button.quire-consent__opener[data-consent-open]'), $url.': the opener.');
             self::assertCount(1, $crawler->filter('dialog[data-consent-dialog]'), $url.': the settings.');
             self::assertCount(1, $crawler->filter('script[type=module][src^="/assets/quire-privacy/consent-"]'), $url.': the loader, the site\'s own.');
 

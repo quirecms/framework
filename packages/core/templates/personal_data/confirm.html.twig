@@ -10,17 +10,17 @@
 {% block title %}{{ 'Confirm your request'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'Confirm your request'|quire_trans({}, 'quire') }}</h1>
                 {% if kind == 'export' %}
-                    <p class="account-intro">{{ 'You asked for a copy of what this site keeps on your email address. We’ll email you a link to download it.'|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-account-intro">{{ 'You asked for a copy of what this site keeps on your email address. We’ll email you a link to download it.'|quire_trans({}, 'quire') }}</p>
                 {% else %}
-                    <p class="account-intro">{{ 'You asked for what this site keeps on your email address to be erased. This can’t be undone.'|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-account-intro">{{ 'You asked for what this site keeps on your email address to be erased. This can’t be undone.'|quire_trans({}, 'quire') }}</p>
                 {% endif %}
             {% endblock %}
-            <form method="post" class="form">
+            <form method="post" class="quire-account-form">
                 <p><button type="submit">{{ (kind == 'export' ? 'Yes, send me my data' : 'Yes, erase my data')|quire_trans({}, 'quire') }}</button></p>
             </form>
         {% endblock %}

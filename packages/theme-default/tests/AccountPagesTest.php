@@ -39,15 +39,15 @@ final class AccountPagesTest extends ExtensionTestCase
     public function testTheSignInFormIsCoresInTheThemesCard(): void
     {
         $crawler = $this->client->request('GET', '/login');
-        $form = $crawler->filter('.qd-auth--card .qd-auth__form form.form');
+        $form = $crawler->filter('.qd-auth--card .qd-auth__form form.quire-account-form');
 
         self::assertCount(1, $form, 'Core\'s form, in the card.');
         self::assertSame('username', $form->filter('input[name=_username]')->attr('autocomplete'));
         self::assertSame('current-password', $form->filter('input[name=_password]')->attr('autocomplete'));
-        self::assertSame('password', $form->filter('.form-password .password-toggle')->attr('aria-controls'), 'The field and its "Show".');
+        self::assertSame('password', $form->filter('.quire-account-password .quire-account-password-toggle')->attr('aria-controls'), 'The field and its "Show".');
         self::assertNotSame('', (string) $form->filter('input[type=hidden][name=_csrf_token]')->attr('value'));
         self::assertCount(1, $form->filter('input[name=_remember_me]'));
-        self::assertSame(['Forgot your password?', 'Create an account'], $crawler->filter('.qd-auth__form .account-links a')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertSame(['Forgot your password?', 'Create an account'], $crawler->filter('.qd-auth__form .quire-account-links a')->each(static fn (Crawler $a): string => $a->text()));
         self::assertCount(1, $crawler->filter('.qd-auth__form script[src*="show-password"]'), 'Core\'s script comes with its block.');
         self::assertSame('Sign in to Quire', $crawler->filter('.qd-auth__form h1')->text());
     }
@@ -55,7 +55,7 @@ final class AccountPagesTest extends ExtensionTestCase
     public function testTheRegistrationFormKeepsItsHoneypotAndChecks(): void
     {
         $crawler = $this->client->request('GET', '/register');
-        $form = $crawler->filter('.qd-auth__form form.form');
+        $form = $crawler->filter('.qd-auth__form form.quire-account-form');
 
         self::assertSame(['name', 'email', 'new-password'], $form->filter('input[name=name], input[name=email], input[name=password]')->each(static fn (Crawler $i): string => (string) $i->attr('autocomplete')));
         self::assertSame('8', $form->filter('input[name=password]')->attr('minlength'));
@@ -64,8 +64,8 @@ final class AccountPagesTest extends ExtensionTestCase
 
         $crawler = $this->client->submitForm('Create account', ['name' => 'Lin', 'email' => 'not-an-email', 'password' => 'short']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Two fields need fixing: Email, Password.', $crawler->filter('.form-summary')->text());
-        self::assertSame(['#email', '#password'], $crawler->filter('.form-summary a')->each(static fn (Crawler $a): string => (string) $a->attr('href')), 'Each a link to its field.');
+        self::assertSame('Two fields need fixing: Email, Password.', $crawler->filter('.quire-account-summary')->text());
+        self::assertSame(['#email', '#password'], $crawler->filter('.quire-account-summary a')->each(static fn (Crawler $a): string => (string) $a->attr('href')), 'Each a link to its field.');
         self::assertSame('true', $crawler->filter('input#email')->attr('aria-invalid'));
     }
 

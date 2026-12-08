@@ -17,10 +17,10 @@ use Quire\Formatter\FormatContext;
 final class ReaderText
 {
     /** What the renderer adds, which isn't the author's text */
-    private const string ADDED = 'a.heading-anchor, span.footnote, sup:has(> a[href^="#fn-"]), .visually-hidden, .ext-image__why';
+    private const string ADDED = 'a.quire-heading-anchor, span.quire-footnote, sup:has(> a[href^="#fn-"]), .visually-hidden, .quire-ext-image__why';
 
     /** Not read as a sentence, so not in a summary: tables, code blocks, an image shown as a link */
-    private const string NOT_PROSE = 'div.table, table, pre, figure.ext-image';
+    private const string NOT_PROSE = 'div.quire-table, table, pre, figure.quire-ext-image';
 
     public static function of(\Dom\Element $element): string
     {
@@ -43,7 +43,7 @@ final class ReaderText
 
     /**
      * The words of a summary (an excerpt, a description): the text's prose, without what isn't read as
-     * a sentence. Tables, code blocks and an image shown as a link (`figure.ext-image`) are left out; an
+     * a sentence. Tables, code blocks and an image shown as a link (`figure.quire-ext-image`) are left out; an
      * image within a sentence keeps only its description. Falls back to all the words when the text is
      * nothing but those (a table alone).
      */
@@ -63,8 +63,8 @@ final class ReaderText
             $element->remove();
         }
 
-        foreach ($prose->querySelectorAll('span.ext-image') as $image) {
-            $description = $image->querySelector('.ext-image__alt');
+        foreach ($prose->querySelectorAll('span.quire-ext-image') as $image) {
+            $description = $image->querySelector('.quire-ext-image__alt');
             $image->replaceWith(null === $description ? '' : (string) $description->textContent);
         }
 

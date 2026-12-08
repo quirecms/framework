@@ -6,7 +6,7 @@
     Variables: categories (each: category, services), necessary (necessary services).
 #}
 {%- set domain = 'quire-privacy' -%}
-<div class="privacy-services">
+<div class="quire-privacy-services">
     {% if categories is empty and necessary is empty %}
         <p>{{ 'This site uses no services of other companies.'|quire_trans({}, domain) }}</p>
     {% endif %}
@@ -18,14 +18,14 @@
             <dl>
                 <dt>{{ 'Run by'|quire_trans({}, domain) }}</dt><dd><bdi>{{ service.vendor }}</bdi></dd>
                 <dt>{{ 'What it does'|quire_trans({}, domain) }}</dt><dd>{{ service.purpose|quire_trans({}, quire_domain(service.owner)) }}</dd>
-                {% if service.hosts is not empty %}<dt>{{ 'It reaches'|quire_trans({}, domain) }}</dt><dd><ul class="consent__hosts">{% for host in service.reaches %}<li><bdi dir="ltr">{{ host }}</bdi></li>{% endfor %}</ul></dd>{% endif %}
+                {% if service.hosts is not empty %}<dt>{{ 'It reaches'|quire_trans({}, domain) }}</dt><dd><ul class="quire-consent__hosts">{% for host in service.reaches %}<li><bdi dir="ltr">{{ host }}</bdi></li>{% endfor %}</ul></dd>{% endif %}
                 {% if service.retention %}<dt>{{ 'Its company keeps the data for'|quire_trans({}, domain) }}</dt><dd>{{ service.retention|quire_trans({}, quire_domain(service.owner)) }}</dd>{% endif %}
                 {% if service.policyUrl %}<dt>{{ 'Its privacy policy'|quire_trans({}, domain) }}</dt><dd><a href="{{ service.policyUrl }}" rel="noopener"><bdi dir="ltr">{{ service.policyUrl|replace({'https://': ''}) }}</bdi></a></dd>{% endif %}
             </dl>
             {% if service.cookies is not empty %}
                 {#- A region that scrolls when the table is wider than the page, named by the table's caption -#}
                 {%- set caption_id = 'privacy-keeps-' ~ loop.parent.loop.index ~ '-' ~ loop.index %}
-                <div class="table" role="region" tabindex="0" aria-labelledby="{{ caption_id }}"><table>
+                <div class="quire-table" role="region" tabindex="0" aria-labelledby="{{ caption_id }}"><table>
                     <caption id="{{ caption_id }}">{{ 'What it keeps on your device'|quire_trans({}, domain) }}</caption>
                     <thead><tr><th scope="col">{{ 'Name'|quire_trans({}, domain) }}</th><th scope="col">{{ 'Kept for'|quire_trans({}, domain) }}</th><th scope="col">{{ 'Purpose'|quire_trans({}, domain) }}</th></tr></thead>
                     <tbody>{% for cookie in service.cookies %}<tr><td data-label="{{ 'Name'|quire_trans({}, domain) }}"><code dir="ltr">{{ cookie.name }}</code></td><td data-label="{{ 'Kept for'|quire_trans({}, domain) }}"><bdi>{{ cookie.lifetime|quire_trans({}, quire_domain(service.owner)) }}</bdi></td><td data-label="{{ 'Purpose'|quire_trans({}, domain) }}">{{ cookie.purpose|quire_trans({}, quire_domain(service.owner)) }}</td></tr>{% endfor %}</tbody>

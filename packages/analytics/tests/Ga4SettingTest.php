@@ -71,7 +71,7 @@ final class Ga4SettingTest extends ExtensionTestCase
     {
         $this->setSetting(AnalyticsSettings::GA4_ID, 'G-ABC123DEF4');
         $this->service(Services::class)->reset();
-        $ga = '//dialog[@data-consent-dialog]//div[contains(@class, "consent-dialog__service")][.//text()[contains(., "Google Analytics")]]';
+        $ga = '//dialog[@data-consent-dialog]//div[contains(@class, "quire-consent-dialog__service")][.//text()[contains(., "Google Analytics")]]';
 
         $this->setSetting('site.locale', 'mk');
         $service = $this->client->request('GET', '/')->filterXPath($ga);

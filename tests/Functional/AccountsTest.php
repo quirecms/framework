@@ -92,7 +92,7 @@ final class AccountsTest extends WebTestCase
         $this->client->request('GET', '/register');
         $this->client->submitForm('Create account', ['email' => 'ada@example.com', 'password' => 'correct horse', '_csrf_token' => 'forged']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-error', 'The form expired.');
+        self::assertSelectorTextContains('.quire-account-error', 'The form expired.');
         self::assertNull(self::getContainer()->get(UserRepository::class)->findByEmail('ada@example.com'));
     }
 
@@ -118,7 +118,7 @@ final class AccountsTest extends WebTestCase
         $this->client->request('GET', $link);
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice', 'Your email address is confirmed.');
+        self::assertSelectorTextContains('.quire-notice', 'Your email address is confirmed.');
         self::assertTrue($this->user('ada@example.com')->hasVerifiedEmail());
 
         $this->signIn('ada@example.com', 'correct horse');
@@ -154,7 +154,7 @@ final class AccountsTest extends WebTestCase
 
         $this->register(['email' => 'ada@example.com', 'password' => 'correct horse']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-error', 'Too many attempts.');
+        self::assertSelectorTextContains('.quire-account-error', 'Too many attempts.');
         self::assertSame(0, $this->userCount());
     }
 
@@ -187,7 +187,7 @@ final class AccountsTest extends WebTestCase
         $this->client->submitForm('Change password', ['password' => 'a new horse']);
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice', 'Your password is changed.');
+        self::assertSelectorTextContains('.quire-notice', 'Your password is changed.');
 
         $this->signIn('grace@example.com', 'correct horse');
         self::assertSelectorExists('#sign-in-error');
@@ -218,9 +218,9 @@ final class AccountsTest extends WebTestCase
             $this->client->request('GET', $link);
             $crawler = $this->client->followRedirect();
 
-            self::assertSame($role, $crawler->filter('.account-intro strong')->text(), $locale);
-            self::assertStringNotContainsString('“', $crawler->filter('.account-intro')->text(), $locale.': no quotes around the role.');
-            self::assertStringNotContainsString('„', $crawler->filter('.account-intro')->text(), $locale);
+            self::assertSame($role, $crawler->filter('.quire-account-intro strong')->text(), $locale);
+            self::assertStringNotContainsString('“', $crawler->filter('.quire-account-intro')->text(), $locale.': no quotes around the role.');
+            self::assertStringNotContainsString('„', $crawler->filter('.quire-account-intro')->text(), $locale);
         }
     }
 
@@ -248,7 +248,7 @@ final class AccountsTest extends WebTestCase
         $this->client->submitForm('Choose password', ['password' => 'a new horse']);
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice', 'Welcome! Sign in with your new password.');
+        self::assertSelectorTextContains('.quire-notice', 'Welcome! Sign in with your new password.');
         $this->signIn('grace', 'a new horse');
         self::assertSame('grace', $this->whoami());
         self::assertTrue($this->user('grace@example.com')->hasVerifiedEmail());

@@ -88,8 +88,8 @@ final readonly class PrivacyController
         $render = fn (string $part): string => $this->twig->render('@quire_privacy/consent.html.twig', [...$this->banner->view(), 'config' => [], 'loader' => '', 'preview' => $part]);
 
         return [
-            'banner' => $this->previews->document('<div class="consent-preview consent-preview--banner">'.$render('banner').'</div>', $locale, $stylesheets),
-            'dialog' => $this->previews->document('<div class="consent-preview consent-preview--dialog">'.$render('dialog').'</div>', $locale, $stylesheets),
+            'banner' => $this->previews->document('<div class="quire-privacy-preview quire-privacy-preview--banner">'.$render('banner').'</div>', $locale, $stylesheets),
+            'dialog' => $this->previews->document('<div class="quire-privacy-preview quire-privacy-preview--dialog">'.$render('dialog').'</div>', $locale, $stylesheets),
         ];
     }
 }
