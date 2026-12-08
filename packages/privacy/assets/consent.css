@@ -25,15 +25,15 @@
 
 /* The page keeps room for the banner at its end (set by the loader while it's shown), and what gets keyboard
    focus scrolls into view above the banner, not under it (the corner box is 1rem above the edge). */
-html.consent-shown {
+html.quire-consent-shown {
     scroll-padding-block-end: calc(var(--quire-consent-height, 0px) + 2rem);
 }
 
-html.consent-shown body {
+html.quire-consent-shown body {
     padding-bottom: var(--quire-consent-height, 0);
 }
 
-.consent {
+.quire-consent {
     position: fixed;
     z-index: 1000;
     inset: auto 0 0 0;
@@ -47,39 +47,39 @@ html.consent-shown body {
     box-shadow: var(--quire-consent-shadow);
 }
 
-.consent[hidden],
-.consent__opener[hidden],
-.consent__new[hidden] {
+.quire-consent[hidden],
+.quire-consent__opener[hidden],
+.quire-consent__new[hidden] {
     display: none;
 }
 
-.consent__inner {
+.quire-consent__inner {
     box-sizing: border-box;
     max-width: var(--quire-consent-max-width);
     margin: 0 auto;
     padding: 1rem;
 }
 
-.consent--corner {
+.quire-consent--corner {
     inset: auto 1rem 1rem auto;
     max-width: min(26rem, calc(100vw - 2rem));
     border: 1px solid var(--quire-consent-border);
     border-radius: var(--quire-consent-radius);
 }
 
-.consent__heading,
-.consent-dialog__heading {
+.quire-consent__heading,
+.quire-consent-dialog__heading {
     margin: 0 0 0.5rem;
     font-size: 1.125rem;
 }
 /* The heading and the button that closes the dialog (a ✕, named "Close"), on one row */
-.consent-dialog__head {
+.quire-consent-dialog__head {
     display: flex;
     justify-content: space-between;
     align-items: start;
     gap: var(--quire-consent-gap);
 }
-.consent-dialog__close {
+.quire-consent-dialog__close {
     flex: none;
     inline-size: 2.75rem;
     block-size: 2.75rem;
@@ -91,22 +91,22 @@ html.consent-shown body {
     cursor: pointer;
 }
 
-.consent__text {
+.quire-consent__text {
     margin: 0 0 var(--quire-consent-gap);
 }
 
-.consent__test {
+.quire-consent__test {
     font-weight: 600;
 }
 
-.consent__actions {
+.quire-consent__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--quire-consent-gap);
     align-items: center;
 }
 
-.consent__btn {
+.quire-consent__btn {
     flex: 0 1 14rem;
     min-height: 2.75rem;
     padding: 0.5rem 1rem;
@@ -119,12 +119,12 @@ html.consent-shown body {
     cursor: pointer;
 }
 
-.consent__btn[hidden] {
+.quire-consent__btn[hidden] {
     display: none;
 }
 
-.consent__link,
-.consent__opener {
+.quire-consent__link,
+.quire-consent__opener {
     min-height: 2.75rem;
     padding: 0.5rem 0.25rem;
     font: inherit;
@@ -135,15 +135,15 @@ html.consent-shown body {
     cursor: pointer;
 }
 
-.consent__btn:focus-visible,
-.consent__link:focus-visible,
-.consent__opener:focus-visible,
-.consent-dialog input:focus-visible {
+.quire-consent__btn:focus-visible,
+.quire-consent__link:focus-visible,
+.quire-consent__opener:focus-visible,
+.quire-consent-dialog input:focus-visible {
     outline: 3px solid var(--quire-consent-focus);
     outline-offset: 2px;
 }
 
-.consent__status {
+.quire-consent__status {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -152,7 +152,7 @@ html.consent-shown body {
     white-space: nowrap;
 }
 
-.consent-dialog {
+.quire-consent-dialog {
     box-sizing: border-box;
     width: min(40rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
@@ -164,78 +164,78 @@ html.consent-shown body {
     border-radius: var(--quire-consent-radius);
 }
 
-.consent-dialog::backdrop {
+.quire-consent-dialog::backdrop {
     background: color-mix(in srgb, CanvasText 40%, transparent);
 }
 
-.consent-dialog__category {
+.quire-consent-dialog__category {
     margin: 0 0 1rem;
     padding: 0.75rem;
     border: 1px solid var(--quire-consent-border);
     border-radius: var(--quire-consent-radius);
 }
 
-.consent-dialog__category legend {
+.quire-consent-dialog__category legend {
     padding: 0 0.25rem;
     font-weight: 600;
 }
 
-.consent-dialog__switch {
+.quire-consent-dialog__switch {
     display: inline-flex;
     gap: 0.5rem;
     align-items: center;
     min-height: 2.75rem;
 }
 
-.consent-dialog__switch input {
+.quire-consent-dialog__switch input {
     width: 1.25rem;
     height: 1.25rem;
 }
 
-.consent-dialog__help {
+.quire-consent-dialog__help {
     margin: 0 0 0.5rem;
 }
 
-.consent-dialog__service {
+.quire-consent-dialog__service {
     margin: 0.5rem 0 0;
     padding-top: 0.5rem;
     border-top: 1px solid var(--quire-consent-border);
 }
 
-.consent-dialog__service summary {
+.quire-consent-dialog__service summary {
     cursor: pointer;
     min-height: 1.5rem;
 }
 
-.consent-dialog__facts {
+.quire-consent-dialog__facts {
     display: grid;
     grid-template-columns: max-content 1fr;
     gap: 0.25rem 0.75rem;
     margin: 0.5rem 0;
 }
 
-.consent-dialog__facts dt {
+.quire-consent-dialog__facts dt {
     font-weight: 600;
 }
 
-.consent-dialog__facts dd {
+.quire-consent-dialog__facts dd {
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-.consent-dialog__cookies {
+.quire-consent-dialog__cookies {
     width: 100%;
     border-collapse: collapse;
 }
 
-.consent-dialog__cookies caption {
+.quire-consent-dialog__cookies caption {
     text-align: start;
     font-weight: 600;
     padding: 0.25rem 0;
 }
 
-.consent-dialog__cookies th,
-.consent-dialog__cookies td {
+.quire-consent-dialog__cookies th,
+.quire-consent-dialog__cookies td {
     padding: 0.25rem 0.5rem 0.25rem 0;
     text-align: start;
     vertical-align: top;
@@ -243,7 +243,7 @@ html.consent-shown body {
 }
 
 /* An embed held until the visitor allows it (a video, a map): a box where it will be. */
-.consent-embed {
+.quire-consent-embed {
     box-sizing: border-box;
     display: grid;
     place-items: center;
@@ -256,36 +256,36 @@ html.consent-shown body {
     border-radius: var(--quire-consent-radius);
 }
 
-.consent-embed__inner {
+.quire-consent-embed__inner {
     max-width: 36rem;
 }
 
-.consent-embed__text {
+.quire-consent-embed__text {
     margin: 0 0 var(--quire-consent-gap);
 }
 
-.consent-embed [data-consent-embed-actions][hidden] {
+.quire-consent-embed [data-consent-embed-actions][hidden] {
     display: none;
 }
 
 @media (max-width: 40rem) {
-    .consent__btn {
+    .quire-consent__btn {
         flex: 1 1 100%;
     }
 
-    .consent--corner {
+    .quire-consent--corner {
         inset: auto 0 0 0;
         max-width: none;
         border-radius: 0;
     }
 
-    .consent-dialog__facts {
+    .quire-consent-dialog__facts {
         grid-template-columns: 1fr;
     }
 }
 
 /* The sites a service reaches: one per line, each read left to right */
-.consent__hosts {
+.quire-consent__hosts {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -294,16 +294,16 @@ html.consent-shown body {
 /* A short viewport (a phone on its side, 400% zoom): the banner is at the top of the page, in its flow, rather
    than over a large part of what can be seen, with its buttons scrolling inside it. */
 @media (max-height: 25rem) {
-    html.consent-shown {
+    html.quire-consent-shown {
         scroll-padding-block-end: auto;
     }
 
-    html.consent-shown body {
+    html.quire-consent-shown body {
         padding-bottom: 0;
     }
 
-    .consent,
-    .consent--corner {
+    .quire-consent,
+    .quire-consent--corner {
         position: static;
         max-height: none;
         overflow: visible;
@@ -311,7 +311,7 @@ html.consent-shown body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .consent {
+    .quire-consent {
         animation: quire-consent-in 0.2s ease-out;
     }
 }

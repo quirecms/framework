@@ -13,7 +13,7 @@
     Blocks (override them, not the whole file, with {% extends '@!quire_privacy/consent.html.twig' %}):
     consent_mark (before the heading and text, empty: e.g. the site's mark), consent_heading, consent_text,
     consent_actions, consent_details_link, consent_dialog. The heading and the texts are one element,
-    .consent__body, so a theme lays out the mark, the body and the actions side by side.
+    .quire-consent__body, so a theme lays out the mark, the body and the actions side by side.
 
     The second layer has one name everywhere: "Cookie settings" (the banner's link, the dialog, the footer).
 
@@ -25,28 +25,28 @@
     ? (mode == 'single' ? ('consent.single.reject.' ~ category.value)|quire_trans({}, domain) : 'Reject all'|quire_trans({}, domain))
     : (reject == 'necessary' ? 'Necessary only'|quire_trans({}, domain) : 'Technical cookies only'|quire_trans({}, domain)) -%}
 {%- if ask ?? true -%}
-<section class="consent consent--{{ layout }}" data-consent-banner aria-labelledby="quire-consent-heading"{% if preview|default(false) != 'banner' %} hidden{% endif %}>
-    <div class="consent__inner">
+<section class="quire-consent quire-consent--{{ layout }}" data-consent-banner aria-labelledby="quire-consent-heading"{% if preview|default(false) != 'banner' %} hidden{% endif %}>
+    <div class="quire-consent__inner">
         {% block consent_mark %}{% endblock %}
-        <div class="consent__body">
-        <h2 class="consent__heading" id="quire-consent-heading">{% block consent_heading %}{{ mode == 'single' ? ('consent.single.heading.' ~ category.value)|quire_trans({}, domain) : 'Cookies on this site'|quire_trans({}, domain) }}{% endblock %}</h2>
+        <div class="quire-consent__body">
+        <h2 class="quire-consent__heading" id="quire-consent-heading">{% block consent_heading %}{{ mode == 'single' ? ('consent.single.heading.' ~ category.value)|quire_trans({}, domain) : 'Cookies on this site'|quire_trans({}, domain) }}{% endblock %}</h2>
         {% block consent_text %}
-            <p class="consent__text">{{ mode == 'single' ? ('consent.single.text.' ~ category.value)|quire_trans({}, domain) : 'This site would like to use services of other companies. Nothing of theirs runs until you allow it.'|quire_trans({}, domain) }}</p>
-            <p class="consent__text consent__new" data-consent-new hidden>{{ 'New or changed since your last visit:'|quire_trans({}, domain) }} <span data-consent-new-names></span></p>
-            {% if test %}<p class="consent__text consent__test">{{ 'Test site: nothing is sent.'|quire_trans({}, domain) }}</p>{% endif %}
+            <p class="quire-consent__text">{{ mode == 'single' ? ('consent.single.text.' ~ category.value)|quire_trans({}, domain) : 'This site would like to use services of other companies. Nothing of theirs runs until you allow it.'|quire_trans({}, domain) }}</p>
+            <p class="quire-consent__text quire-consent__new" data-consent-new hidden>{{ 'New or changed since your last visit:'|quire_trans({}, domain) }} <span data-consent-new-names></span></p>
+            {% if test %}<p class="quire-consent__text quire-consent__test">{{ 'Test site: nothing is sent.'|quire_trans({}, domain) }}</p>{% endif %}
         {% endblock %}
         </div>
-        <div class="consent__actions">
+        <div class="quire-consent__actions">
             {% block consent_actions %}
-                <button type="button" class="consent__btn" data-consent-accept>{{ mode == 'single' ? ('consent.single.accept.' ~ category.value)|quire_trans({}, domain) : 'Accept all'|quire_trans({}, domain) }}</button>
-                <button type="button" class="consent__btn" data-consent-reject>{{ reject_label }}</button>
+                <button type="button" class="quire-consent__btn" data-consent-accept>{{ mode == 'single' ? ('consent.single.accept.' ~ category.value)|quire_trans({}, domain) : 'Accept all'|quire_trans({}, domain) }}</button>
+                <button type="button" class="quire-consent__btn" data-consent-reject>{{ reject_label }}</button>
                 {% if mode == 'several' %}
-                    <button type="button" class="consent__link" data-consent-open>{{ 'Cookie settings'|quire_trans({}, domain) }}</button>
+                    <button type="button" class="quire-consent__link" data-consent-open>{{ 'Cookie settings'|quire_trans({}, domain) }}</button>
                 {% endif %}
             {% endblock %}
             {% block consent_details_link %}
                 {% if mode == 'single' %}
-                    <button type="button" class="consent__link" data-consent-open>{{ 'Cookie settings'|quire_trans({}, domain) }}</button>
+                    <button type="button" class="quire-consent__link" data-consent-open>{{ 'Cookie settings'|quire_trans({}, domain) }}</button>
                 {% endif %}
             {% endblock %}
         </div>
@@ -54,49 +54,49 @@
 </section>
 {%- endif -%}
 {% block consent_dialog %}
-<dialog class="consent-dialog" data-consent-dialog aria-labelledby="quire-consent-dialog-heading" aria-describedby="quire-consent-dialog-intro"{% if preview|default(false) == 'dialog' %} open{% endif %}>
-    <form method="dialog" class="consent-dialog__form">
-        <div class="consent-dialog__head">
-            <h2 class="consent-dialog__heading" id="quire-consent-dialog-heading">{{ 'Cookie settings'|quire_trans({}, domain) }}</h2>
-            <button type="submit" class="consent-dialog__close icon-close" aria-label="{{ 'Close'|trans({}, domain) }}"><span aria-hidden="true">✕</span></button>
+<dialog class="quire-consent-dialog" data-consent-dialog aria-labelledby="quire-consent-dialog-heading" aria-describedby="quire-consent-dialog-intro"{% if preview|default(false) == 'dialog' %} open{% endif %}>
+    <form method="dialog" class="quire-consent-dialog__form">
+        <div class="quire-consent-dialog__head">
+            <h2 class="quire-consent-dialog__heading" id="quire-consent-dialog-heading">{{ 'Cookie settings'|quire_trans({}, domain) }}</h2>
+            <button type="submit" class="quire-consent-dialog__close quire-consent__close-icon" aria-label="{{ 'Close'|trans({}, domain) }}"><span aria-hidden="true">✕</span></button>
         </div>
         <p id="quire-consent-dialog-intro">{{ 'Choose what this site may use. You can change it at any time with “Cookie settings” at the bottom of every page.'|quire_trans({}, domain) }}</p>
-        <p class="consent__signal" data-consent-signal hidden>{{ 'Your browser asks sites not to track you, so everything below stays off.'|quire_trans({}, domain) }}</p>
-        {% if test %}<p class="consent__test">{{ 'Test site: nothing is sent.'|quire_trans({}, domain) }}</p>{% endif %}
+        <p class="quire-consent__signal" data-consent-signal hidden>{{ 'Your browser asks sites not to track you, so everything below stays off.'|quire_trans({}, domain) }}</p>
+        {% if test %}<p class="quire-consent__test">{{ 'Test site: nothing is sent.'|quire_trans({}, domain) }}</p>{% endif %}
 
-        <fieldset class="consent-dialog__category">
+        <fieldset class="quire-consent-dialog__category">
             <legend>{{ 'Necessary'|quire_trans({}, domain) }}</legend>
-            <label class="consent-dialog__switch"><input type="checkbox" checked disabled> {{ 'Always on'|quire_trans({}, domain) }}</label>
-            <p class="consent-dialog__help">{{ 'Needed for the site to work, e.g. to sign in. Always on.'|quire_trans({}, domain) }}</p>
+            <label class="quire-consent-dialog__switch"><input type="checkbox" checked disabled> {{ 'Always on'|quire_trans({}, domain) }}</label>
+            <p class="quire-consent-dialog__help">{{ 'Needed for the site to work, e.g. to sign in. Always on.'|quire_trans({}, domain) }}</p>
         </fieldset>
 
         {% for group in categories %}
-            <fieldset class="consent-dialog__category">
+            <fieldset class="quire-consent-dialog__category">
                 <legend>{{ group.category.label|quire_trans({}, domain) }}</legend>
-                <label class="consent-dialog__switch"><input type="checkbox" data-consent-category="{{ group.category.value }}"> {{ ('consent.allow.' ~ group.category.value)|quire_trans({}, domain) }}</label>
-                <p class="consent-dialog__help">{{ group.category.description|quire_trans({}, domain) }}</p>
+                <label class="quire-consent-dialog__switch"><input type="checkbox" data-consent-category="{{ group.category.value }}"> {{ ('consent.allow.' ~ group.category.value)|quire_trans({}, domain) }}</label>
+                <p class="quire-consent-dialog__help">{{ group.category.description|quire_trans({}, domain) }}</p>
                 {% for service in group.services %}
-                    <div class="consent-dialog__service">
+                    <div class="quire-consent-dialog__service">
                     {%- if group.services|length == 1 %}
                         {#- One service: the category's switch is its switch (its box stays, hidden, for the loader), and it's named in words -#}
                         <input type="checkbox" data-consent-service="{{ service.id }}" data-consent-of="{{ group.category.value }}" hidden>
-                        <p class="consent-dialog__service-name">{{ service.label }}</p>
+                        <p class="quire-consent-dialog__service-name">{{ service.label }}</p>
                     {%- else %}
-                        <label class="consent-dialog__switch"><input type="checkbox" data-consent-service="{{ service.id }}" data-consent-of="{{ group.category.value }}"> {{ service.label }}</label>
+                        <label class="quire-consent-dialog__switch"><input type="checkbox" data-consent-service="{{ service.id }}" data-consent-of="{{ group.category.value }}"> {{ service.label }}</label>
                     {%- endif %}
                     <details>
                         <summary>{{ 'About {service}'|quire_trans({service: service.label}, domain) }}</summary>
-                        <dl class="consent-dialog__facts">
+                        <dl class="quire-consent-dialog__facts">
                             <dt>{{ 'Run by'|quire_trans({}, domain) }}</dt><dd><bdi>{{ service.vendor }}</bdi></dd>
                             <dt>{{ 'What it does'|quire_trans({}, domain) }}</dt><dd>{{ service.purpose|quire_trans({}, quire_domain(service.owner)) }}</dd>
                             {% if service.hosts is not empty %}
-                                <dt>{{ 'It reaches'|quire_trans({}, domain) }}</dt><dd><ul class="consent__hosts">{% for host in service.reaches %}<li><bdi dir="ltr">{{ host }}</bdi></li>{% endfor %}</ul></dd>
+                                <dt>{{ 'It reaches'|quire_trans({}, domain) }}</dt><dd><ul class="quire-consent__hosts">{% for host in service.reaches %}<li><bdi dir="ltr">{{ host }}</bdi></li>{% endfor %}</ul></dd>
                             {% endif %}
                             {% if service.retention %}<dt>{{ 'Its company keeps the data for'|quire_trans({}, domain) }}</dt><dd>{{ service.retention|quire_trans({}, quire_domain(service.owner)) }}</dd>{% endif %}
                             {% if service.policyUrl %}<dt>{{ 'Its privacy policy'|quire_trans({}, domain) }}</dt><dd><a href="{{ service.policyUrl }}" rel="noopener" target="_blank"><bdi dir="ltr">{{ service.policyUrl|replace({'https://': ''}) }}</bdi></a></dd>{% endif %}
                         </dl>
                         {% if service.cookies is not empty %}
-                            <table class="consent-dialog__cookies">
+                            <table class="quire-consent-dialog__cookies">
                                 <caption>{{ 'What it keeps on your device'|quire_trans({}, domain) }}</caption>
                                 <thead><tr><th scope="col">{{ 'Name'|quire_trans({}, domain) }}</th><th scope="col">{{ 'Kept for'|quire_trans({}, domain) }}</th><th scope="col">{{ 'Purpose'|quire_trans({}, domain) }}</th></tr></thead>
                                 <tbody>
@@ -111,19 +111,19 @@
         {% endfor %}
 
         {% if privacy_page %}<p><a href="{{ privacy_page }}">{{ 'Privacy notice'|quire_trans({}, domain) }}</a></p>{% endif %}
-        <p class="consent-dialog__id" data-consent-id hidden>{{ 'Your choice’s ID, if you ask the site what you agreed to:'|quire_trans({}, domain) }} <code></code></p>
+        <p class="quire-consent-dialog__id" data-consent-id hidden>{{ 'Your choice’s ID, if you ask the site what you agreed to:'|quire_trans({}, domain) }} <code></code></p>
 
         {#- Accept first and reject second, as on the banner; closing is the ✕ above -#}
-        <div class="consent__actions consent-dialog__actions">
+        <div class="quire-consent__actions quire-consent-dialog__actions">
             {#- With one category, its own words, as on the banner ("all" is vague with one) -#}
-            <button type="button" class="consent__btn" data-consent-accept>{{ mode == 'single' ? ('consent.single.accept.' ~ category.value)|quire_trans({}, domain) : 'Accept all'|quire_trans({}, domain) }}</button>
-            <button type="button" class="consent__btn" data-consent-reject>{{ mode == 'single' or reject != 'reject' ? reject_label : 'Reject all'|quire_trans({}, domain) }}</button>
-            <button type="button" class="consent__btn" data-consent-save>{{ 'Save my choices'|quire_trans({}, domain) }}</button>
+            <button type="button" class="quire-consent__btn" data-consent-accept>{{ mode == 'single' ? ('consent.single.accept.' ~ category.value)|quire_trans({}, domain) : 'Accept all'|quire_trans({}, domain) }}</button>
+            <button type="button" class="quire-consent__btn" data-consent-reject>{{ mode == 'single' or reject != 'reject' ? reject_label : 'Reject all'|quire_trans({}, domain) }}</button>
+            <button type="button" class="quire-consent__btn" data-consent-save>{{ 'Save my choices'|quire_trans({}, domain) }}</button>
         </div>
     </form>
 </dialog>
 {% endblock %}
-<p class="consent__status" data-consent-status role="status" aria-live="polite"></p>
+<p class="quire-consent__status" data-consent-status role="status" aria-live="polite"></p>
 {% if not preview|default(false) %}
 {# What the footer says of each category, in one place: the labels are the categories' own #}
 {% set category_labels = {} %}

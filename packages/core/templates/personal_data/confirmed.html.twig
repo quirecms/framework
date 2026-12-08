@@ -9,14 +9,14 @@
 {% block title %}{{ 'Request confirmed'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'Request confirmed'|quire_trans({}, 'quire') }}</h1>
                 {% if kind == 'export' %}
-                    <p class="account-intro">{{ 'We’re collecting your data. You’ll get an email with a link to download it shortly.'|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-account-intro">{{ 'We’re collecting your data. You’ll get an email with a link to download it shortly.'|quire_trans({}, 'quire') }}</p>
                 {% else %}
-                    <p class="account-intro">{{ 'We’re erasing your data. You’ll get an email saying what was erased.'|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-account-intro">{{ 'We’re erasing your data. You’ll get an email saying what was erased.'|quire_trans({}, 'quire') }}</p>
                 {% endif %}
             {% endblock %}
         {% endblock %}

@@ -100,15 +100,15 @@ test('a note in the margin can be followed back to the text', async ({ page }, t
     await page.goto('/blog/spring-draw-all-groups', { waitUntil: 'networkidle' });
     await page.evaluate(() => {
         const paragraph = document.querySelector('.qd-prose > p');
-        paragraph.insertAdjacentHTML('beforeend', '<sup id="fnref-1"><a href="#fn-1">1</a></sup><span class="footnote" id="fn-1" role="note" tabindex="-1"><b>1</b>A note. <a class="footnote-back" href="#fnref-1"><span aria-hidden="true">↩</span><span class="visually-hidden">Back to the text</span></a></span>');
+        paragraph.insertAdjacentHTML('beforeend', '<sup id="fnref-1"><a href="#fn-1">1</a></sup><span class="quire-footnote" id="fn-1" role="note" tabindex="-1"><b>1</b>A note. <a class="quire-footnote-back" href="#fnref-1"><span aria-hidden="true">↩</span><span class="visually-hidden">Back to the text</span></a></span>');
     });
 
-    const back = page.locator('.footnote-back');
+    const back = page.locator('.quire-footnote-back');
     const box = await back.boundingBox();
     const prose = await page.locator('.qd-prose').boundingBox();
     expect(box.x, 'the note is in the margin, beside the text').toBeGreaterThan(prose.x + prose.width);
     // What a pointer at the link's middle reaches is the link, not a box over it
-    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.footnote-back') !== null, { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.quire-footnote-back') !== null, { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
     await back.click();
     await expect(page).toHaveURL(/#fnref-1$/);
 });

@@ -112,7 +112,7 @@ A template that replaces another can still build on it. Each theme's templates a
 {% extends '@acme-dark/content/single.html.twig' %}
 
 {% block body %}
-    <p class="notice">Comments are closed this week.</p>
+    <p class="quire-notice">Comments are closed this week.</p>
     {{ parent() }}
 {% endblock %}
 ```
@@ -158,7 +158,7 @@ This creates `themes/dark/`, a child of the default theme: it looks the same unt
    {% extends '@quire-theme-default/content/single.html.twig' %}
 
    {% block content %}
-       <p class="notice">Comments are closed this week.</p>
+       <p class="quire-notice">Comments are closed this week.</p>
        {{ parent() }}
    {% endblock %}
    ```
@@ -317,16 +317,39 @@ Every template, of a theme, an extension or the site, has:
 | `quire_type_phrase(type, phrase, parameters)` | A sentence that names the type, worded whole: `'new'`, `'all'`, `'count'` (with `{count: n}`), `'search'`, `'empty'` |
 | `quire_role_label(name)`, `quire_setting_label(definition)` | A role's or setting's name in the page's language |
 
+## Class names
+
+Every class Quire puts on a site's pages has a namespace, so a theme's own `.form` or `.table` never meets Quire's: the default theme's own classes start with `qd-`, core's with `quire-`, and an extension's with its id (`quire-search`, `quire-search__results`), except two blocks extensions printed before this rule, `quire-form` and `quire-download` (quire/forms) and `quire-consent` (quire/privacy). Core never uses a name that starts with an extension's id. `skip-link` and `visually-hidden` are shared by every design. A test holds every package to this.
+
+The classes core and extensions print are a public API: they're renamed only in a release that says so.
+
+| Class | Printed on | Meaning |
+|---|---|---|
+| `quire-heading-row`, `quire-heading-anchor` | `div` around a heading, its `a` | A heading in an item's text and the link to it |
+| `quire-footnote`, `quire-footnote-back` | `span`, `a` | A footnote set beside its reference, and its link back |
+| `quire-table` | `div` around a `table` | A table a keyboard can scroll (also quire/privacy's list of services) |
+| `quire-task-text` | `span` | A task list item's text |
+| `quire-ext-image`, `__icon`, `__alt`, `__why` | `figure` or `span` | An image from another site, shown as a link |
+| `quire-notice` | `p` | A message on an account page, or the preview notice of a theme that keeps core's template |
+| `quire-sign-in`, `quire-account` | `section` | The sign-in page; every account page |
+| `quire-account-form`, `-field`, `-check`, `-error`, `-hint`, `-ok`, `-summary` | `form`, `p`, `span` | The account pages' form, its fields and messages |
+| `quire-account-password`, `-password-toggle` | `span`, `button` | A password field and its show-password button |
+| `quire-account-intro`, `-links`, `-actions`, `-action`, `-action--main`, `-email` | `p`, `div`, `a`, `span` | An account page's intro, links, actions and the address it's about |
+| `quire-sign-in-options` | `div` | Other ways to sign in, from extensions |
+| `quire-consent`, `quire-consent-dialog`, `quire-consent-embed` (and their `__`/`--` parts) | banner, dialog, placeholder | quire/privacy: see [privacy](privacy.md) |
+| `quire-privacy-services` | `div` | quire/privacy's list of services in a page's text |
+| `quire-form`, `quire-download` (and their parts) | forms, download page | quire/forms, also quire/newsletter's sign-up |
+
 ## What the renderer prints
 
 An item's text (`quire_body(item)`) comes from Quire's renderer, the same for every theme. A theme styles what it prints, and decides nothing from the words: these classes, roles and attributes are the contract.
 
-- **Headings** get an id prefixed with `h-` (`<h2 id="h-how-it-works">`), so they never meet a theme's own ids, and a link beside them: `<div class="heading-row"><h2 id="h-…">…</h2><a class="heading-anchor" href="#h-…" aria-label="Link to the section “…”">#</a></div>`. The link is outside the heading, so the heading's name stays its own.
-- **Footnotes** (`text[^1]` with `[^1]: the note`) are set right after their first reference, not in a list at the end: `<sup><a href="#fn-1" aria-label="Note 1" id="fnref-1">1</a></sup><span class="footnote" id="fn-1" role="note"><b><span class="visually-hidden">Note </span>1</b> the note</span>`. Put `.footnote` in the margin on wide screens and leave it in place on narrow ones; define `.visually-hidden`. Only editors' text has footnotes, never visitors' comments.
-- **Tables** are in `<div class="table" role="region" tabindex="0">`, named by the heading before them (`aria-labelledby`) or "Table N", so a wide one scrolls by keyboard. They keep their roles (`table`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`) when CSS changes their display. Every cell has `data-label`, its column's header, for a label-above-value layout; the first cell of a body row is a row header (`<th scope="row">`); a column's cells, header included, say what it holds with `data-kind`: `num` (numbers: "4,200", "−3", "12%") or `pair` (pairs of numbers: "2–1"), and nothing for text or mixed columns; the table has `data-columns`. These kinds are the contract: a new one comes only with a Quire release that says so. Choose a layout with a container query and these attributes, e.g. `table:has(td[data-kind="pair"])` for results.
-- **Task lists** (`- [x] Done`) are a state, not controls: each box is disabled and named by its state ("Done", "Still to come"), and its item has `data-task="done"` or `"open"` and the state's words, in the item's language, in `data-state` (write them with `content: attr(data-state) / ""`, so screen readers don't hear them twice; as an attribute they never reach feeds or excerpts). What follows the box, up to a list of sub-tasks, is one `<span class="task-text">`, so a layout can treat the item's text as one cell however much it holds: a link, a note read in place.
+- **Headings** get an id prefixed with `h-` (`<h2 id="h-how-it-works">`), so they never meet a theme's own ids, and a link beside them: `<div class="quire-heading-row"><h2 id="h-…">…</h2><a class="quire-heading-anchor" href="#h-…" aria-label="Link to the section “…”">#</a></div>`. The link is outside the heading, so the heading's name stays its own.
+- **Footnotes** (`text[^1]` with `[^1]: the note`) are set right after their first reference, not in a list at the end: `<sup><a href="#fn-1" aria-label="Note 1" id="fnref-1">1</a></sup><span class="quire-footnote" id="fn-1" role="note"><b><span class="visually-hidden">Note </span>1</b> the note</span>`. Put `.footnote` in the margin on wide screens and leave it in place on narrow ones; define `.visually-hidden`. Only editors' text has footnotes, never visitors' comments.
+- **Tables** are in `<div class="quire-table" role="region" tabindex="0">`, named by the heading before them (`aria-labelledby`) or "Table N", so a wide one scrolls by keyboard. They keep their roles (`table`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`) when CSS changes their display. Every cell has `data-label`, its column's header, for a label-above-value layout; the first cell of a body row is a row header (`<th scope="row">`); a column's cells, header included, say what it holds with `data-kind`: `num` (numbers: "4,200", "−3", "12%") or `pair` (pairs of numbers: "2–1"), and nothing for text or mixed columns; the table has `data-columns`. These kinds are the contract: a new one comes only with a Quire release that says so. Choose a layout with a container query and these attributes, e.g. `table:has(td[data-kind="pair"])` for results.
+- **Task lists** (`- [x] Done`) are a state, not controls: each box is disabled and named by its state ("Done", "Still to come"), and its item has `data-task="done"` or `"open"` and the state's words, in the item's language, in `data-state` (write them with `content: attr(data-state) / ""`, so screen readers don't hear them twice; as an attribute they never reach feeds or excerpts). What follows the box, up to a list of sub-tasks, is one `<span class="quire-task-text">`, so a layout can treat the item's text as one cell however much it holds: a link, a note read in place.
 - **Code blocks** are `<pre role="region" tabindex="0" aria-label="Code: php">`.
-- **Images from other sites that the page's security policy blocks** are a link, not a broken picture: `<figure class="ext-image">` (an image alone in its paragraph) or `<span class="ext-image">` (in text), with `.ext-image__icon`, `.ext-image__alt` (its description), `.ext-image__why` and a link to the image. The editor's checks warn about them; copying the image into the site shows it.
+- **Images from other sites that the page's security policy blocks** are a link, not a broken picture: `<figure class="quire-ext-image">` (an image alone in its paragraph) or `<span class="quire-ext-image">` (in text), with `.quire-ext-image__icon`, `.quire-ext-image__alt` (its description), `.quire-ext-image__why` and a link to the image. The editor's checks warn about them; copying the image into the site shows it.
 
 Its texts ("Note 1", "Link to the section …") are in the item's own language. HTML an author writes goes through the sanitiser first, and none of this can come from it: the author's `role` attributes are dropped, and the author's own ids get a namespace, `u-…` (with their `#…` links), so no id an author writes can be a heading's, a footnote's, the theme's or one a script looks up.
 
@@ -412,11 +435,11 @@ A service of another company that visitors are asked about (fonts from a font se
 
 ## Previews
 
-Users who may preview unpublished items (see [permissions](permissions.md#abilities-of-content)) see them at their URL. The content template then gets `preview` set to true. A theme's own `content/single.html.twig` should say so on the page, as the default theme does with a `.notice`, so nobody mistakes a draft for what visitors see.
+Users who may preview unpublished items (see [permissions](permissions.md#abilities-of-content)) see them at their URL. The content template then gets `preview` set to true. A theme's own `content/single.html.twig` should say so on the page, as the default theme does with a `.quire-notice`, so nobody mistakes a draft for what visitors see.
 
 ## The sign-in page
 
-Quire's sign-in page, `security/login.html.twig`, extends the theme's `layout.html.twig`, so it looks like the rest of the site; style it with the classes it uses (`sign-in`, `form`, `form-field`, `form-check`, `form-error`), or replace it with a `templates/security/login.html.twig` of the theme. A replacement keeps:
+Quire's sign-in page, `security/login.html.twig`, extends the theme's `layout.html.twig`, so it looks like the rest of the site; style it with the classes it uses (`quire-sign-in`, `quire-account-form`, `quire-account-field`, `quire-account-check`, `quire-account-error`), or replace it with a `templates/security/login.html.twig` of the theme. A replacement keeps:
 
 - the form posting `_username`, `_password`, `_remember_me` and `_csrf_token` (`csrf_token('authenticate')`) to `path('quire_login')`, and `_target_path` when `target_path` is set;
 - the error, `error.messageKey|trans(error.messageData, 'security')`;
@@ -424,11 +447,11 @@ Quire's sign-in page, `security/login.html.twig`, extends the theme's `layout.ht
 
 The variables are listed at the top of Quire's template.
 
-**Showing a password.** The password fields of the sign-in, register and new-password pages have a "Show" button beside them, `security/_password_toggle.html.twig`, revealed by `quire/show-password.js` (a file of the site, loaded by the page, not an inline script). Without JavaScript it stays hidden, and the field is a plain password field. It says whether the password shows with `aria-pressed`, and the field is a password field again before its form is sent. Style it with `.password-toggle`, and keep `[hidden]` hidden (`[hidden] { display: none !important; }`): a `button` rule that sets `display` would otherwise show it without its script; a replacement page keeps the button (`data-quire-password-toggle`, `aria-controls` naming the field, `type="button"`) and the script. After a failed sign-in, both fields carry `aria-invalid="true"` and point to the error.
+**Showing a password.** The password fields of the sign-in, register and new-password pages have a "Show" button beside them, `security/_password_toggle.html.twig`, revealed by `quire/show-password.js` (a file of the site, loaded by the page, not an inline script). Without JavaScript it stays hidden, and the field is a plain password field. It says whether the password shows with `aria-pressed`, and the field is a password field again before its form is sent. Style it with `.quire-account-password-toggle`, and keep `[hidden]` hidden (`[hidden] { display: none !important; }`): a `button` rule that sets `display` would otherwise show it without its script; a replacement page keeps the button (`data-quire-password-toggle`, `aria-controls` naming the field, `type="button"`) and the script. After a failed sign-in, both fields carry `aria-invalid="true"` and point to the error.
 
-Each account page puts everything it shows in the block `account`, with `account_heading` (its heading and intro, `.account-intro`) inside: a theme frames the block and keeps all of it, the form, its checks and the show-password script, as the default theme does with its card (`{% block content %}…{{ block('account') }}…{% endblock %}` in a template that extends `@Quire/security/login.html.twig`). Other classes the pages print: `.form-password` (a password field with its Show), `.form-summary` (the fields to fix, each a link), `.form-ok`, `.account-links`, `.account-actions` with `.account-action` and `.account-action--main`, and `.email` (an address or username in a sentence).
+Each account page puts everything it shows in the block `account`, with `account_heading` (its heading and intro, `.quire-account-intro`) inside: a theme frames the block and keeps all of it, the form, its checks and the show-password script, as the default theme does with its card (`{% block content %}…{{ block('account') }}…{% endblock %}` in a template that extends `@Quire/security/login.html.twig`). Other classes the pages print: `.quire-account-password` (a password field with its Show), `.quire-account-summary` (the fields to fix, each a link), `.quire-account-ok`, `.quire-account-links`, `.quire-account-actions` with `.quire-account-action` and `.quire-account-action--main`, and `.email` (an address or username in a sentence).
 
-The account pages work the same way, with the same classes plus `form-hint`, and can be replaced the same way: `security/register.html.twig`, `forgot_password.html.twig`, `reset_password.html.twig`, `resend_verification.html.twig`, `check_inbox.html.twig` and `link_expired.html.twig`. Each form posts its `_csrf_token` (`csrf_token('register')`, `'forgot_password'`, `'reset_password'`, `'resend_verification'`) and its fields, as Quire's templates show. So do the emails (see [Emails](#emails)).
+The account pages work the same way, with the same classes plus `quire-account-hint`, and can be replaced the same way: `security/register.html.twig`, `forgot_password.html.twig`, `reset_password.html.twig`, `resend_verification.html.twig`, `check_inbox.html.twig` and `link_expired.html.twig`. Each form posts its `_csrf_token` (`csrf_token('register')`, `'forgot_password'`, `'reset_password'`, `'resend_verification'`) and its fields, as Quire's templates show. So do the emails (see [Emails](#emails)).
 
 ## Languages
 

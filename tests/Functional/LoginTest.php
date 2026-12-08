@@ -68,9 +68,9 @@ final class LoginTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('main h1', 'Sign in to Quire');
         self::assertSame('username', $crawler->filter('label[for=username] + input#username')->attr('autocomplete'));
-        self::assertSame('current-password', $crawler->filter('label[for=password] + .form-password > input#password')->attr('autocomplete'), 'The field and its "Show" together, after its label.');
+        self::assertSame('current-password', $crawler->filter('label[for=password] + .quire-account-password > input#password')->attr('autocomplete'), 'The field and its "Show" together, after its label.');
         self::assertNotEmpty($crawler->filter('input[name=_csrf_token]')->attr('value'));
-        self::assertSelectorTextSame('.sign-in-options a.fixture-login', 'Continue with Fixture', 'Extensions add ways to sign in.');
+        self::assertSelectorTextSame('.quire-sign-in-options a.fixture-login', 'Continue with Fixture', 'Extensions add ways to sign in.');
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertStringEndsWith("form-action 'self'; frame-ancestors 'none'", (string) $this->client->getResponse()->headers->get('Content-Security-Policy'), 'Never in a frame (see CspTest).');
         self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
@@ -119,7 +119,7 @@ final class LoginTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/login');
         self::assertSelectorTextSame('main h1', 'You’re signed in');
-        self::assertSelectorTextSame('main .form-ok', 'As Ada, on this device.');
+        self::assertSelectorTextSame('main .quire-account-ok', 'As Ada, on this device.');
         $this->client->click($crawler->selectLink('Sign out')->link());
         self::assertResponseRedirects('/');
         self::assertSame('anonymous', $this->whoAmI());
@@ -134,7 +134,7 @@ final class LoginTest extends WebTestCase
             $this->signIn($username, 'wrong password');
             $crawler = $this->client->followRedirect();
 
-            self::assertSelectorTextSame('.form-error', 'The email, username or password is wrong. Check them and try again.', $username);
+            self::assertSelectorTextSame('.quire-account-error', 'The email, username or password is wrong. Check them and try again.', $username);
             self::assertSame($username, $crawler->filter('input#username')->attr('value'), 'What was typed is kept.');
         }
     }
@@ -145,11 +145,11 @@ final class LoginTest extends WebTestCase
 
         $this->signIn('grace', 'wrong password');
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.form-error', 'The email, username or password is wrong. Check them and try again.');
+        self::assertSelectorTextSame('.quire-account-error', 'The email, username or password is wrong. Check them and try again.');
 
         $this->signIn('grace', self::PASSWORD);
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.form-error', 'This account is suspended.');
+        self::assertSelectorTextSame('.quire-account-error', 'This account is suspended.');
         self::assertSame('anonymous', $this->whoAmI());
     }
 
@@ -160,7 +160,7 @@ final class LoginTest extends WebTestCase
         $this->client->request('POST', '/login', ['_username' => 'ada', '_password' => self::PASSWORD]);
         $this->client->followRedirect();
 
-        self::assertSelectorTextSame('.form-error', 'Invalid CSRF token.');
+        self::assertSelectorTextSame('.quire-account-error', 'Invalid CSRF token.');
         self::assertSame('anonymous', $this->whoAmI());
     }
 
@@ -175,7 +175,7 @@ final class LoginTest extends WebTestCase
         $this->signIn('edsger', self::PASSWORD);
         $this->client->followRedirect();
 
-        self::assertSelectorTextContains('.form-error', 'Too many failed login attempts');
+        self::assertSelectorTextContains('.quire-account-error', 'Too many failed login attempts');
         self::assertSame('anonymous', $this->whoAmI());
     }
 
@@ -242,7 +242,7 @@ final class LoginTest extends WebTestCase
         $this->signIn('ada', self::PASSWORD);
         $this->client->followRedirect();
 
-        self::assertSelectorTextSame('.form-error', 'Only admins can sign in during maintenance.');
+        self::assertSelectorTextSame('.quire-account-error', 'Only admins can sign in during maintenance.');
         self::assertSame('anonymous', $this->whoAmI());
     }
 
@@ -253,11 +253,11 @@ final class LoginTest extends WebTestCase
 
         $this->client->request('GET', '/login');
         self::assertSelectorNotExists('input[name=_password]');
-        self::assertSelectorExists('.sign-in-options a.fixture-login', 'Other ways to sign in stay.');
+        self::assertSelectorExists('.quire-sign-in-options a.fixture-login', 'Other ways to sign in stay.');
 
         $this->client->request('POST', '/login', ['_username' => 'ada', '_password' => self::PASSWORD, '_csrf_token' => 'irrelevant']);
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.form-error', 'Signing in with a password is turned off.');
+        self::assertSelectorTextSame('.quire-account-error', 'Signing in with a password is turned off.');
         self::assertSame('anonymous', $this->whoAmI());
     }
 

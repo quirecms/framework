@@ -11,7 +11,7 @@
 {% block title %}{{ 'Create an account'|trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'Create an account on {site}'|quire_trans({site: site.title}, 'quire') }}</h1>
@@ -20,28 +20,28 @@
             {% set labels = {name: 'Name', email: 'Email', password: 'Password'} %}
             {% set fields = errors|filter((error, field) => labels[field] is defined) %}
             {% if errors.form is defined %}
-                <p class="form-error" role="alert"><span>{{ errors.form|quire_trans({}, 'quire') }}</span></p>
+                <p class="quire-account-error" role="alert"><span>{{ errors.form|quire_trans({}, 'quire') }}</span></p>
             {% elseif fields is not empty %}
                 {#- Which fields to fix, each a link to it: the first thing a screen reader hears -#}
-                <p class="form-error form-summary" role="alert"><span>{{ '{count, plural, one {One field needs fixing:} =2 {Two fields need fixing:} =3 {Three fields need fixing:} other {# fields need fixing:}}'|quire_trans({count: fields|length}, 'quire') }} {% for field, error in fields %}<a href="#{{ field }}">{{ labels[field]|quire_trans({}, 'quire') }}</a>{{ loop.last ? '.' : ', ' }}{% endfor %}</span></p>
+                <p class="quire-account-error quire-account-summary" role="alert"><span>{{ '{count, plural, one {One field needs fixing:} =2 {Two fields need fixing:} =3 {Three fields need fixing:} other {# fields need fixing:}}'|quire_trans({count: fields|length}, 'quire') }} {% for field, error in fields %}<a href="#{{ field }}">{{ labels[field]|quire_trans({}, 'quire') }}</a>{{ loop.last ? '.' : ', ' }}{% endfor %}</span></p>
             {% endif %}
 
-            <form method="post" action="{{ path('quire_register') }}" class="form" novalidate>
-                <p class="form-field">
+            <form method="post" action="{{ path('quire_register') }}" class="quire-account-form" novalidate>
+                <p class="quire-account-field">
                     <label for="name">{{ 'Name'|quire_trans({}, 'quire') }}</label>
                     <input type="text" id="name" name="name" value="{{ values.name }}" autocomplete="name" maxlength="100"{% if errors.name is defined %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
-                    {% if errors.name is defined %}<span class="form-error" id="name-error">{{ errors.name|quire_trans({}, 'quire') }}</span>{% endif %}
+                    {% if errors.name is defined %}<span class="quire-account-error" id="name-error">{{ errors.name|quire_trans({}, 'quire') }}</span>{% endif %}
                 </p>
-                <p class="form-field">
+                <p class="quire-account-field">
                     <label for="email">{{ 'Email'|quire_trans({}, 'quire') }}</label>
                     <input type="email" id="email" name="email" value="{{ values.email }}" autocomplete="email" required{% if errors.email is defined %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
-                    {% if errors.email is defined %}<span class="form-error" id="email-error">{{ errors.email|quire_trans({}, 'quire') }}</span>{% endif %}
+                    {% if errors.email is defined %}<span class="quire-account-error" id="email-error">{{ errors.email|quire_trans({}, 'quire') }}</span>{% endif %}
                 </p>
-                <p class="form-field">
+                <p class="quire-account-field">
                     <label for="password">{{ 'Password'|quire_trans({}, 'quire') }}</label>
-                    <span class="form-password"><input type="password" id="password" spellcheck="false" autocapitalize="none" autocorrect="off" name="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint{% if errors.password is defined %} password-error{% endif %}"{% if errors.password is defined %} aria-invalid="true"{% endif %}>{{ include('security/_password_toggle.html.twig', {field: 'password'}) }}</span>
-                    <span class="form-hint" id="password-hint">{{ 'At least 8 characters.'|quire_trans({}, 'quire') }}</span>
-                    {% if errors.password is defined %}<span class="form-error" id="password-error">{{ errors.password|quire_trans({}, 'quire') }}</span>{% endif %}
+                    <span class="quire-account-password"><input type="password" id="password" spellcheck="false" autocapitalize="none" autocorrect="off" name="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint{% if errors.password is defined %} password-error{% endif %}"{% if errors.password is defined %} aria-invalid="true"{% endif %}>{{ include('security/_password_toggle.html.twig', {field: 'password'}) }}</span>
+                    <span class="quire-account-hint" id="password-hint">{{ 'At least 8 characters.'|quire_trans({}, 'quire') }}</span>
+                    {% if errors.password is defined %}<span class="quire-account-error" id="password-error">{{ errors.password|quire_trans({}, 'quire') }}</span>{% endif %}
                 </p>
                 {# Left empty by people, who don't see it; bots fill it in. #}
                 <p hidden>
@@ -52,7 +52,7 @@
                 <p><button type="submit">{{ 'Create account'|quire_trans({}, 'quire') }}</button></p>
             </form>
 
-            <div class="account-links"><p>{{ 'Already have an account?'|quire_trans({}, 'quire') }} <a href="{{ path('quire_login') }}">{{ 'Sign in'|quire_trans({}, 'quire') }}</a></p></div>
+            <div class="quire-account-links"><p>{{ 'Already have an account?'|quire_trans({}, 'quire') }} <a href="{{ path('quire_login') }}">{{ 'Sign in'|quire_trans({}, 'quire') }}</a></p></div>
             <script type="module" src="{{ asset('quire/show-password.js') }}"></script>
         {% endblock %}
     </section>

@@ -18,26 +18,26 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * footnote's or an id a script looks up; and only the ids the renderer marked itself
  * ($this->mark->value, which no source can carry) become headings' and footnotes'.
  *
- * - **Headings** (with the profile's heading anchors): `<div class="heading-row">` holds the heading,
- *   whose id is prefixed (`h-…`, so it never meets a theme's own ids), and a `<a class="heading-anchor">`
+ * - **Headings** (with the profile's heading anchors): `<div class="quire-heading-row">` holds the heading,
+ *   whose id is prefixed (`h-…`, so it never meets a theme's own ids), and a `<a class="quire-heading-anchor">`
  *   beside it, named "Link to the section …", outside the heading so its name stays the heading's.
  * - **Footnotes** (with the profile's footnotes): each note is put right after its first reference, as
- *   `<span class="footnote" id="fn-N" role="note" tabindex="-1">`, and the reference is a link named
+ *   `<span class="quire-footnote" id="fn-N" role="note" tabindex="-1">`, and the reference is a link named
  *   "Note N". Following it moves focus to the note, which ends with a link back to its reference
- *   (`<a class="footnote-back">`, named "Back to the text"). On wide screens a theme sets it in the margin,
+ *   (`<a class="quire-footnote-back">`, named "Back to the text"). On wide screens a theme sets it in the margin,
  *   on narrow ones it reads in place: no list at the end.
  * - **Task lists**: each box is disabled and named by its state ("Done", "Still to come"), and its
  *   item has `data-task="done"` or `"open"`, and the state's words in `data-state`. What follows the box
- *   in its item, up to a list of sub-tasks, is one `<span class="task-text">`: a theme lays the item out
+ *   in its item, up to a list of sub-tasks, is one `<span class="quire-task-text">`: a theme lays the item out
  *   as the box, its state and that text, whatever the text holds (a link, a note read in place).
- * - **Tables**: in `<div class="table" role="region" tabindex="0">`, named by the heading before them,
+ * - **Tables**: in `<div class="quire-table" role="region" tabindex="0">`, named by the heading before them,
  *   so a wide one scrolls by keyboard. The table roles stay when CSS changes its display; every cell
  *   has `data-label` (its column's header), the first cell of a body row is a row header, a column's
  *   cells say what it holds (`data-kind`: "num" for numbers, "pair" for pairs such as "2–1"), and the
  *   table has `data-columns`. A theme decides a layout from these, never from the table's words.
  * - **Code blocks**: `<pre role="region" tabindex="0">`, named "Code" (or "Code: php").
  * - **Images from other sites the page's policy blocks** (ExternalImages): instead of a broken picture,
- *   `<figure class="ext-image">` (an image alone in its paragraph) or `<span class="ext-image">` (in
+ *   `<figure class="quire-ext-image">` (an image alone in its paragraph) or `<span class="quire-ext-image">` (in
  *   text), with its description, why, and a link to it on the other site.
  *
  * The texts are in the content's own language (its item is known when it's compiled, and compiled
@@ -158,12 +158,12 @@ final readonly class DocumentStructure
             $headings[] = ['id' => $id, 'text' => $text, 'level' => (int) substr(strtolower($heading->tagName), 1)];
 
             $row = $document->createElement('div');
-            $row->setAttribute('class', 'heading-row');
+            $row->setAttribute('class', 'quire-heading-row');
             $heading->parentNode?->insertBefore($row, $heading);
             $row->appendChild($heading);
 
             $anchor = $document->createElement('a');
-            $anchor->setAttribute('class', 'heading-anchor');
+            $anchor->setAttribute('class', 'quire-heading-anchor');
             $anchor->setAttribute('href', '#'.$id);
             $anchor->setAttribute('aria-label', $this->translator->trans('Link to the section “{title}”', ['title' => $text], self::DOMAIN, $locale));
             $anchor->textContent = '#';
@@ -224,7 +224,7 @@ final readonly class DocumentStructure
             $reference->setAttribute('id', self::REFERENCE_PREFIX.$shown);
 
             $side = $document->createElement('span');
-            $side->setAttribute('class', 'footnote');
+            $side->setAttribute('class', 'quire-footnote');
             $side->setAttribute('id', $plain);
             $side->setAttribute('role', 'note');
             // Focus follows the reference here, and a link at its end goes back
@@ -272,7 +272,7 @@ final readonly class DocumentStructure
                 }
             }
             $back = $document->createElement('a');
-            $back->setAttribute('class', 'footnote-back');
+            $back->setAttribute('class', 'quire-footnote-back');
             $back->setAttribute('href', '#'.self::REFERENCE_PREFIX.$shown);
             $arrow = $document->createElement('span');
             $arrow->setAttribute('aria-hidden', 'true');
@@ -368,7 +368,7 @@ final readonly class DocumentStructure
             }
 
             $region = $document->createElement('div');
-            $region->setAttribute('class', 'table');
+            $region->setAttribute('class', 'quire-table');
             $region->setAttribute('role', 'region');
             $region->setAttribute('tabindex', '0');
             $heading = $this->headingBefore($table);
@@ -416,7 +416,7 @@ final readonly class DocumentStructure
         }
 
         $text = $box->ownerDocument->createElement('span');
-        $text->setAttribute('class', 'task-text');
+        $text->setAttribute('class', 'quire-task-text');
 
         while ($box->nextSibling instanceof \Dom\Node && (!$box->nextSibling instanceof \Dom\Element || !\in_array(strtolower($box->nextSibling->tagName), ['ul', 'ol', 'p', 'div', 'pre', 'blockquote', 'table'], true))) {
             $text->appendChild($box->nextSibling);
@@ -461,22 +461,22 @@ final readonly class DocumentStructure
             $alone = 'p' === strtolower($parent->tagName) && '' === trim(str_replace((string) $image->textContent, '', (string) $parent->textContent)) && 1 === $parent->childElementCount;
             $part = $alone ? 'p' : 'span';
             $box = $document->createElement($alone ? 'figure' : 'span');
-            $box->setAttribute('class', 'ext-image');
+            $box->setAttribute('class', 'quire-ext-image');
             $icon = $document->createElement('span');
-            $icon->setAttribute('class', 'ext-image__icon');
+            $icon->setAttribute('class', 'quire-ext-image__icon');
             $icon->setAttribute('aria-hidden', 'true');
             $box->appendChild($icon);
 
             $description = (string) $image->getAttribute('alt');
             if ('' !== trim($description)) {
                 $alt = $document->createElement($part);
-                $alt->setAttribute('class', 'ext-image__alt');
+                $alt->setAttribute('class', 'quire-ext-image__alt');
                 $alt->textContent = $description;
                 $box->appendChild($alt);
                 $box->appendChild($document->createTextNode(' '));
             }
             $why = $document->createElement($part);
-            $why->setAttribute('class', 'ext-image__why');
+            $why->setAttribute('class', 'quire-ext-image__why');
             $why->textContent = $this->translator->trans('This image is on {host}, and this site shows only its own images.', ['host' => $host], self::DOMAIN, $locale);
             $box->appendChild($why);
             $box->appendChild($document->createTextNode(' '));
@@ -527,7 +527,7 @@ final readonly class DocumentStructure
     private function headingBefore(\Dom\Element $element): ?string
     {
         for ($node = $element->previousElementSibling; $node instanceof \Dom\Element; $node = $node->previousElementSibling) {
-            $heading = 'div' === strtolower($node->tagName) && 'heading-row' === $node->getAttribute('class') ? $node->firstElementChild : $node;
+            $heading = 'div' === strtolower($node->tagName) && 'quire-heading-row' === $node->getAttribute('class') ? $node->firstElementChild : $node;
 
             if ($heading instanceof \Dom\Element && 1 === preg_match('/^h[2-6]$/i', $heading->tagName) && $heading->hasAttribute('id')) {
                 return (string) $heading->getAttribute('id');

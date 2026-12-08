@@ -112,11 +112,11 @@ final class ThemeChecksTest extends PrivacyTestCase
     {
         $actions = static fn (string $html): string => "{% extends '@!quire_privacy/consent.html.twig' %}\n{% block consent_actions %}".$html.'{% endblock %}';
 
-        yield 'rejecting is a link' => [$actions('<button class="consent__btn" data-consent-accept>Accept</button><a class="consent__btn" href="#" data-consent-reject>Reject</a>'), 'must both be buttons'];
-        yield 'accepting stands out' => [$actions('<button class="consent__btn consent__btn--primary" data-consent-accept>Accept</button><button class="consent__btn" data-consent-reject>Reject</button>'), 'have different classes'];
-        yield 'no rejecting' => [$actions('<button class="consent__btn" data-consent-accept>Accept</button>'), '1 accept and 0 reject buttons'];
-        yield 'rejecting hidden' => [$actions('<button class="consent__btn" data-consent-accept>Accept</button><span hidden><button class="consent__btn" data-consent-reject>Reject</button></span>'), 'rejecting is hidden'];
-        yield 'rejecting without words' => [$actions('<button class="consent__btn" data-consent-accept>Accept</button><button class="consent__btn" data-consent-reject aria-label="Reject"></button>'), 'rejecting has no words'];
+        yield 'rejecting is a link' => [$actions('<button class="quire-consent__btn" data-consent-accept>Accept</button><a class="quire-consent__btn" href="#" data-consent-reject>Reject</a>'), 'must both be buttons'];
+        yield 'accepting stands out' => [$actions('<button class="quire-consent__btn quire-consent__btn--primary" data-consent-accept>Accept</button><button class="quire-consent__btn" data-consent-reject>Reject</button>'), 'have different classes'];
+        yield 'no rejecting' => [$actions('<button class="quire-consent__btn" data-consent-accept>Accept</button>'), '1 accept and 0 reject buttons'];
+        yield 'rejecting hidden' => [$actions('<button class="quire-consent__btn" data-consent-accept>Accept</button><span hidden><button class="quire-consent__btn" data-consent-reject>Reject</button></span>'), 'rejecting is hidden'];
+        yield 'rejecting without words' => [$actions('<button class="quire-consent__btn" data-consent-accept>Accept</button><button class="quire-consent__btn" data-consent-reject aria-label="Reject"></button>'), 'rejecting has no words'];
         yield 'no way to the details' => ["{% extends '@!quire_privacy/consent.html.twig' %}\n{% block consent_details_link %}{% endblock %}", 'no way to the details'];
         yield 'settings without saving' => ["{% extends '@!quire_privacy/consent.html.twig' %}\n{% block consent_dialog %}<dialog data-consent-dialog><button data-consent-reject>No</button></dialog>{% endblock %}", 'need a button to save'];
     }

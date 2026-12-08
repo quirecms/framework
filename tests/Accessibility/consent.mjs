@@ -86,14 +86,14 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
         await page.reload({ waitUntil: 'networkidle' });
         expect(seen.length === 0, `Requested after a refusal: ${seen.join(', ')}`);
 
-        await page.locator('.consent__opener').click();
+        await page.locator('.quire-consent__opener').click();
         await page.locator('[data-consent-dialog] [data-consent-accept]').click();
         await page.waitForFunction(() => document.documentElement.dataset.ciVideo === 'started', null, { timeout: 5000 });
         expect(seen.length === 1, `Requested ${seen.length} times after accepting.`);
         await page.reload({ waitUntil: 'networkidle' });
         await page.waitForFunction(() => document.documentElement.dataset.ciVideo === 'started', null, { timeout: 5000 });
 
-        await page.locator('.consent__opener').click();
+        await page.locator('.quire-consent__opener').click();
         await page.locator('[data-consent-dialog] [data-consent-reject]').click();
         await page.waitForFunction(() => document.documentElement.dataset.ciVideo === 'stopped', null, { timeout: 5000 });
         const before = seen.length;
@@ -146,7 +146,7 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
         await page.reload({ waitUntil: 'networkidle' });
         await page.waitForFunction(() => document.documentElement.dataset.ciEmbed === '1', null, { timeout: 5000 });
         expect(await page.locator('main [data-consent-embed="ci-video"]').count() === 0, 'The placeholder stays after allowing.');
-        await page.locator('.consent__opener').click();
+        await page.locator('.quire-consent__opener').click();
         await page.locator('[data-consent-dialog] [data-consent-category="marketing"]').uncheck();
         await page.locator('[data-consent-dialog] [data-consent-save]').click();
         expect(await page.locator('main [data-consent-embed="ci-video"]').count() === 1 && await page.locator('main iframe[data-ci-frame]').count() === 0, 'Still loaded after withdrawing.');
@@ -203,7 +203,7 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
         await page.goto(base + '/embed', { waitUntil: 'networkidle' });
         await page.locator('[data-consent-banner] [data-consent-reject]').click();
         await page.locator('[data-ci-event]').click();
-        await page.locator('.consent__opener').click();
+        await page.locator('.quire-consent__opener').click();
         await page.locator('[data-consent-dialog] [data-consent-category="statistics"]').check();
         await page.locator('[data-consent-dialog] [data-consent-save]').click();
         await page.waitForFunction(() => window.ciGtag === 1, null, { timeout: 5000 });
@@ -224,7 +224,7 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
         await page.locator('[data-consent-banner] [data-consent-accept]').click();
         await page.waitForFunction(() => window.ciGtag === 1, null, { timeout: 5000 });
         expect((await page.evaluate(() => document.cookie)).includes('_ga='), 'The stand-in set no cookie.');
-        await page.locator('.consent__opener').click();
+        await page.locator('.quire-consent__opener').click();
         await page.locator('[data-consent-dialog] [data-consent-category="statistics"]').uncheck();
         await page.locator('[data-consent-dialog] [data-consent-save]').click();
         const cookies = await page.evaluate(() => document.cookie);
@@ -247,7 +247,7 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
             await page.goto(base + url, { waitUntil: 'networkidle' });
             expect(!page.url().includes('token'), `${url}: the page's address still holds the token.`);
             expect(await page.locator('#quire-consent-config').count() === 1 && await page.locator('[data-consent-banner]').count() === 0, `${url}: the settings without a banner.`);
-            expect(await page.locator('.consent__opener').isVisible(), `${url}: no "Cookie settings" to change the choice.`);
+            expect(await page.locator('.quire-consent__opener').isVisible(), `${url}: no "Cookie settings" to change the choice.`);
             // What this page itself loaded, from its own resource timing: a request the previous page made
             // late (a service it started) is reported by the browser, but isn't this page's
             const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /\.m?js(\?|$)/.test(name)));
@@ -257,7 +257,7 @@ if (process.env.QUIRE_CHECK_SENDS === '1') {
             expect(await page.evaluate(() => window.ciGtag ?? 0) === 0, `${url}: a service started.`);
 
             // A choice made here: the consent ID and the answers, never the page's address
-            await page.locator('.consent__opener').click();
+            await page.locator('.quire-consent__opener').click();
             const [logged] = await Promise.all([
                 page.waitForRequest((request) => request.url().includes('/_quire/privacy/consent') && request.method() === 'POST', { timeout: 5000 }),
                 page.locator('[data-consent-dialog] [data-consent-accept]').click(),
@@ -309,12 +309,12 @@ await check('a first visit shows the banner, keeps room for it, and the page has
     expect(await banner.isVisible(), 'The banner isn\'t shown.');
     const [height, padding] = await page.evaluate(() => [document.querySelector('[data-consent-banner]').offsetHeight, parseFloat(getComputedStyle(document.body).paddingBottom)]);
     expect(Math.abs(height - padding) <= 1, `The page keeps ${padding}px for a banner of ${height}px.`);
-    expect(await page.locator('.consent__opener').isVisible(), 'The "Cookie settings" opener isn\'t shown.');
-    const buttons = await banner.locator('.consent__btn').evaluateAll((elements) => elements.map((e) => { const s = getComputedStyle(e); return [e.offsetWidth, s.backgroundColor, s.color, s.fontWeight, s.borderTopWidth].join(' '); }));
+    expect(await page.locator('.quire-consent__opener').isVisible(), 'The "Cookie settings" opener isn\'t shown.');
+    const buttons = await banner.locator('.quire-consent__btn').evaluateAll((elements) => elements.map((e) => { const s = getComputedStyle(e); return [e.offsetWidth, s.backgroundColor, s.color, s.fontWeight, s.borderTopWidth].join(' '); }));
     expect(buttons.length === 2 && buttons[0] === buttons[1], `Accepting and rejecting don't look the same: ${buttons.join(' | ')}`);
     // The theme's look wins over the banner's base styles, whatever order the pages load them in: both are in
     // ordered cascade layers (quire-privacy under quire-theme-default). The default theme draws pills.
-    const radius = await banner.locator('.consent__btn').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+    const radius = await banner.locator('.quire-consent__btn').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
     expect(parseFloat(radius) > 100, `The theme's buttons lost to the banner's base styles (border radius ${radius}).`);
     expect(errors.length === 0, errors.join('; '));
     await context.close();
@@ -337,7 +337,7 @@ await check('"Reject all" keeps a refusal of every service, hides the banner, mo
     expect(!(await page.locator('[data-consent-banner]').isVisible()), 'The banner stays.');
     const kept = await choice(context);
     expect(kept && kept.s['ci-video'] === false && kept.s['ci-fonts'] === false && /^[0-9a-f]{32}$/.test(kept.id), `Kept: ${JSON.stringify(kept)}`);
-    expect(await page.evaluate(() => document.activeElement?.classList.contains('consent__opener')), 'Focus isn\'t on "Cookie settings".');
+    expect(await page.evaluate(() => document.activeElement?.classList.contains('quire-consent__opener')), 'Focus isn\'t on "Cookie settings".');
     await page.waitForFunction(() => document.querySelector('[data-consent-status]')?.textContent !== '');
     const status = await page.locator('[data-consent-status]').textContent();
     expect(/^Saved: [a-z ]+ off(, [a-z ]+ off)*\.$/.test(status ?? '') && (status ?? '').includes('marketing off'), `What was saved, in a sentence, each category in its own words: "${status}"`);
@@ -348,12 +348,12 @@ await check('"Reject all" keeps a refusal of every service, hides the banner, mo
 
 await check('a choice made with the mouse leaves the page where it was; one made with the keyboard brings "Cookie settings" into view', async () => {
     const inView = (page) => page.evaluate(() => {
-        const rect = document.querySelector('.consent__opener').getBoundingClientRect();
+        const rect = document.querySelector('.quire-consent__opener').getBoundingClientRect();
 
         return rect.top >= 0 && rect.bottom <= window.innerHeight;
     });
     // The dialog gives focus back when its close event fires, a task after the click: wait for it, then look
-    const focused = (page) => page.waitForFunction(() => document.activeElement?.classList.contains('consent__opener'), null, { timeout: 5000 }).then(() => true, () => false);
+    const focused = (page) => page.waitForFunction(() => document.activeElement?.classList.contains('quire-consent__opener'), null, { timeout: 5000 }).then(() => true, () => false);
 
     // The banner's own buttons, then saving in the dialog the banner opened.
     for (const how of ['banner', 'dialog']) {
@@ -469,7 +469,7 @@ await check('the visitor\'s choice shows beside "Cookie settings" once made, fro
     expect(refused.split(' · ').every((part) => / off$/.test(part)) && refused.length > 0, `After "Reject all": "${refused}"`);
 
     // Changed in the dialog: it follows at once, from the same choice
-    await page.locator('.consent__opener').click();
+    await page.locator('.quire-consent__opener').click();
     await page.locator('[data-consent-dialog] [data-consent-accept]').click();
     const allowed = (await state.textContent()) ?? '';
     expect(allowed.split(' · ').every((part) => / on$/.test(part) && !/ partly on$/.test(part)), `After "Accept all": "${allowed}"`);
@@ -490,7 +490,7 @@ await check('each choice is logged as proof, by the ID the dialog shows', async 
     const kept = await choice(context);
     expect(response.status() === 204, `The log answered ${response.status()}.`);
     expect(sent.id === kept.id && JSON.stringify(sent.s) === JSON.stringify(kept.s), `Logged ${JSON.stringify(sent)}, kept ${JSON.stringify(kept)}`);
-    await page.locator('.consent__opener').click();
+    await page.locator('.quire-consent__opener').click();
     expect((await page.locator('[data-consent-dialog] [data-consent-id] code').textContent()) === kept.id, 'The dialog doesn\'t show the choice\'s ID.');
     await context.close();
 });
@@ -499,7 +499,7 @@ await check('"Cookie settings" reopens the choice; saving one service keeps it, 
     const { context, page } = await fresh();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.locator('[data-consent-banner] [data-consent-reject]').click();
-    const opener = page.locator('.consent__opener');
+    const opener = page.locator('.quire-consent__opener');
     await opener.click();
     const dialog = page.locator('[data-consent-dialog]');
     expect(await dialog.isVisible(), 'The dialog didn\'t open.');
@@ -510,7 +510,7 @@ await check('"Cookie settings" reopens the choice; saving one service keeps it, 
     expect(await dialog.locator('[data-consent-service="ci-video"]').isChecked(), 'The service doesn\'t follow its category\'s switch.');
     await dialog.locator('[data-consent-save]').click();
     expect(!(await dialog.isVisible()), 'The dialog stays open.');
-    expect(await page.evaluate(() => document.activeElement?.classList.contains('consent__opener')), 'Focus didn\'t come back to "Cookie settings".');
+    expect(await page.evaluate(() => document.activeElement?.classList.contains('quire-consent__opener')), 'Focus didn\'t come back to "Cookie settings".');
     const kept = await choice(context);
     expect(/^[0-9a-f]{12}$/.test(kept.s['ci-video']) && kept.s['ci-fonts'] === false, `Kept: ${JSON.stringify(kept.s)}`);
     expect(await page.evaluate(() => window.quire.consent.allows('ci-video') && window.quire.consent.allows('marketing') && !window.quire.consent.allows('ci-fonts')), 'window.quire.consent disagrees.');
@@ -525,7 +525,7 @@ await check('withdrawing removes the service\'s cookies and says it\'s off', asy
     await page.locator('[data-consent-banner] [data-consent-accept]').click();
     await page.evaluate(() => { document.cookie = 'ci_video_id=1; Path=/'; });
     const withdrawn = page.evaluate(() => new Promise((resolve) => document.addEventListener('quire:consent', (event) => resolve(event.detail), { once: true })));
-    await page.locator('.consent__opener').click();
+    await page.locator('.quire-consent__opener').click();
     await page.locator('[data-consent-dialog] [data-consent-reject]').click();
     const detail = await withdrawn;
     expect(detail.withdrawn.includes('ci-video'), `The event says: ${JSON.stringify(detail)}`);
@@ -557,7 +557,7 @@ await check('Global Privacy Control: no banner, everything off, and the dialog s
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     expect(!(await page.locator('[data-consent-banner]').isVisible()), 'The banner is shown.');
-    await page.locator('.consent__opener').click();
+    await page.locator('.quire-consent__opener').click();
     expect(await page.locator('[data-consent-signal]').isVisible(), 'The dialog doesn\'t say why.');
     expect(await page.locator('[data-consent-category="marketing"]').isDisabled(), 'The switches can be changed.');
     expect(!(await page.locator('[data-consent-dialog] [data-consent-accept]').isVisible()), '"Accept all" is offered.');
@@ -570,7 +570,7 @@ await check('Global Privacy Control: no banner, everything off, and the dialog s
 await check('without JavaScript there\'s no banner and no dead button', async () => {
     const { context, page } = await fresh({ javaScriptEnabled: false });
     await page.goto(base + '/');
-    expect(!(await page.locator('[data-consent-banner]').isVisible()) && !(await page.locator('.consent__opener').isVisible()), 'Something of the banner shows.');
+    expect(!(await page.locator('[data-consent-banner]').isVisible()) && !(await page.locator('.quire-consent__opener').isVisible()), 'Something of the banner shows.');
     await context.close();
 });
 

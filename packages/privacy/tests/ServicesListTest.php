@@ -19,7 +19,7 @@ final class ServicesListTest extends PrivacyTestCase
 
         $crawler = $this->client->request('GET', '/privacy');
         self::assertResponseIsSuccessful();
-        $list = $crawler->filter('.privacy-services');
+        $list = $crawler->filter('.quire-privacy-services');
 
         self::assertCount(1, $list);
         self::assertSame(['Necessary', 'Preferences', 'Marketing'], $list->filter('h2')->each(static fn (Crawler $heading): string => $heading->text()), 'Categories at level 2: no level is skipped below the page\'s title.');
@@ -27,7 +27,7 @@ final class ServicesListTest extends PrivacyTestCase
         self::assertStringContainsString('player.video.example', $list->text());
         self::assertSame(['fixture_video_id', 'fixture_video_pref_*'], $list->filter('table code')->each(static fn (Crawler $code): string => $code->text()));
         // Each table is in a region a keyboard can scroll, named by its caption, and each cell says its column (a phone's cards)
-        $region = $list->filter('.table[role=region][tabindex="0"]');
+        $region = $list->filter('.quire-table[role=region][tabindex="0"]');
         self::assertCount(1, $region);
         self::assertSame('What it keeps on your device', $list->filter('#'.$region->attr('aria-labelledby'))->text());
         self::assertSame(['Name', 'Kept for', 'Purpose'], $region->filter('tbody tr')->first()->filter('td')->each(static fn (Crawler $cell): ?string => $cell->attr('data-label')));
@@ -38,7 +38,7 @@ final class ServicesListTest extends PrivacyTestCase
     {
         $html = $this->service(Environment::class)->createTemplate('{{ quire_privacy_services() }}')->render();
 
-        self::assertStringContainsString('<div class="privacy-services">', $html);
+        self::assertStringContainsString('<div class="quire-privacy-services">', $html);
         self::assertStringContainsString('Fixture Video Ltd', $html);
     }
 }

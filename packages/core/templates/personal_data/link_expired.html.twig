@@ -8,11 +8,11 @@
 {% block title %}{{ 'This link doesn’t work anymore'|quire_trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'This link doesn’t work anymore'|quire_trans({}, 'quire') }}</h1>
-                <p class="account-intro">{{ 'Links about your data work for a limited time. If you still need it, ask the site again.'|quire_trans({}, 'quire') }}</p>
+                <p class="quire-account-intro">{{ 'Links about your data work for a limited time. If you still need it, ask the site again.'|quire_trans({}, 'quire') }}</p>
             {% endblock %}
         {% endblock %}
     </section>

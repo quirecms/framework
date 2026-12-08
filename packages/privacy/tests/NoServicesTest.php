@@ -22,7 +22,7 @@ final class NoServicesTest extends ExtensionTestCase
         $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-consent-banner], [data-consent-dialog], .consent__opener, #quire-consent-config'));
+        self::assertCount(0, $crawler->filter('[data-consent-banner], [data-consent-dialog], .quire-consent__opener, #quire-consent-config'));
         self::assertStringNotContainsString('quire-privacy/consent', (string) $this->client->getResponse()->getContent());
     }
 }

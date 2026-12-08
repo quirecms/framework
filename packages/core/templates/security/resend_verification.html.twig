@@ -10,19 +10,19 @@
 {% block title %}{{ 'Get a new confirmation link'|trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'Get a new confirmation link'|quire_trans({}, 'quire') }}</h1>
-                <p class="account-intro">{{ 'Didn’t get the email to confirm your address, or did its link expire? Enter your email address and we’ll send a new one.'|quire_trans({}, 'quire') }}</p>
+                <p class="quire-account-intro">{{ 'Didn’t get the email to confirm your address, or did its link expire? Enter your email address and we’ll send a new one.'|quire_trans({}, 'quire') }}</p>
             {% endblock %}
 
             {% if errors.form is defined %}
-                <p class="form-error" role="alert"><span>{{ errors.form|quire_trans({}, 'quire') }}</span></p>
+                <p class="quire-account-error" role="alert"><span>{{ errors.form|quire_trans({}, 'quire') }}</span></p>
             {% endif %}
 
-            <form method="post" action="{{ path('quire_resend_verification') }}" class="form">
-                <p class="form-field">
+            <form method="post" action="{{ path('quire_resend_verification') }}" class="quire-account-form">
+                <p class="quire-account-field">
                     <label for="email">{{ 'Email'|quire_trans({}, 'quire') }}</label>
                     <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" required>
                 </p>
@@ -30,7 +30,7 @@
                 <p><button type="submit">{{ 'Send the link'|quire_trans({}, 'quire') }}</button></p>
             </form>
 
-            <div class="account-links"><p><a href="{{ path('quire_login') }}">{{ 'Back to signing in'|quire_trans({}, 'quire') }}</a></p></div>
+            <div class="quire-account-links"><p><a href="{{ path('quire_login') }}">{{ 'Back to signing in'|quire_trans({}, 'quire') }}</a></p></div>
         {% endblock %}
     </section>
 {% endblock %}

@@ -15,33 +15,33 @@
 {% block title %}{{ 'Sign in'|trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 {% if user %}
                     <h1>{{ 'You’re signed in'|quire_trans({}, 'quire') }}</h1>
                 {% else %}
                     <h1>{{ 'Sign in to {site}'|quire_trans({site: site.title}, 'quire') }}</h1>
-                    <p class="account-intro">{{ 'With the email address or username you registered with.'|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-account-intro">{{ 'With the email address or username you registered with.'|quire_trans({}, 'quire') }}</p>
                 {% endif %}
             {% endblock %}
             {% if user %}
                 {% for message in app.flashes('quire') %}
-                    <p class="notice" role="status">{{ message|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-notice" role="status">{{ message|quire_trans({}, 'quire') }}</p>
                 {% endfor %}
-                <p class="form-ok" role="status"><span>{{ 'As {name}, on this device.'|quire_trans_html({name: _self.strong(user.displayName)}, 'quire') }}</span></p>
-                <p class="account-actions">
-                    <a class="account-action account-action--main" href="{{ quire_home_url() }}">{{ 'Go to the homepage'|quire_trans({}, 'quire') }}</a>
-                    {% if quire_extension_enabled('quire-admin') and is_granted('quire.admin.access') %}<a class="account-action" href="{{ path('quire_admin_dashboard') }}">{{ 'Open the admin'|quire_trans({}, 'quire') }}</a>{% endif %}
-                    <a class="account-action" href="{{ logout_path() }}">{{ 'Sign out'|quire_trans({}, 'quire') }}</a>
+                <p class="quire-account-ok" role="status"><span>{{ 'As {name}, on this device.'|quire_trans_html({name: _self.strong(user.displayName)}, 'quire') }}</span></p>
+                <p class="quire-account-actions">
+                    <a class="quire-account-action quire-account-action--main" href="{{ quire_home_url() }}">{{ 'Go to the homepage'|quire_trans({}, 'quire') }}</a>
+                    {% if quire_extension_enabled('quire-admin') and is_granted('quire.admin.access') %}<a class="quire-account-action" href="{{ path('quire_admin_dashboard') }}">{{ 'Open the admin'|quire_trans({}, 'quire') }}</a>{% endif %}
+                    <a class="quire-account-action" href="{{ logout_path() }}">{{ 'Sign out'|quire_trans({}, 'quire') }}</a>
                 </p>
             {% else %}
                 {% for message in app.flashes('quire') %}
-                    <p class="notice" role="status">{{ message|quire_trans({}, 'quire') }}</p>
+                    <p class="quire-notice" role="status">{{ message|quire_trans({}, 'quire') }}</p>
                 {% endfor %}
 
                 {% if error %}
-                    <p class="form-error" id="sign-in-error" role="alert"><span>
+                    <p class="quire-account-error" id="sign-in-error" role="alert"><span>
                         {{ error.messageKey|trans(error.messageData, 'security') }}
                         {% if email_verification and error.messageKey == constant('Quire\\User\\Security\\UserChecker::UNVERIFIED_MESSAGE') %}
                             <a href="{{ path('quire_resend_verification') }}">{{ 'Send a new link'|quire_trans({}, 'quire') }}</a>
@@ -50,16 +50,16 @@
                 {% endif %}
 
                 {% if password_login %}
-                    <form method="post" action="{{ path('quire_login') }}" class="form">
-                        <p class="form-field">
+                    <form method="post" action="{{ path('quire_login') }}" class="quire-account-form">
+                        <p class="quire-account-field">
                             <label for="username">{{ 'Email or username'|quire_trans({}, 'quire') }}</label>
                             <input type="text" id="username" name="_username" value="{{ last_username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required{% if error %} aria-describedby="sign-in-error" aria-invalid="true"{% endif %}>
                         </p>
-                        <p class="form-field">
+                        <p class="quire-account-field">
                             <label for="password">{{ 'Password'|quire_trans({}, 'quire') }}</label>
-                            <span class="form-password"><input type="password" id="password" spellcheck="false" autocapitalize="none" autocorrect="off" name="_password" autocomplete="current-password" required{% if error %} aria-describedby="sign-in-error" aria-invalid="true"{% endif %}>{{ include('security/_password_toggle.html.twig', {field: 'password'}) }}</span>
+                            <span class="quire-account-password"><input type="password" id="password" spellcheck="false" autocapitalize="none" autocorrect="off" name="_password" autocomplete="current-password" required{% if error %} aria-describedby="sign-in-error" aria-invalid="true"{% endif %}>{{ include('security/_password_toggle.html.twig', {field: 'password'}) }}</span>
                         </p>
-                        <p class="form-check">
+                        <p class="quire-account-check">
                             <input type="checkbox" id="remember-me" name="_remember_me" value="on">
                             <label for="remember-me">{{ 'Keep me signed in on this device'|quire_trans({}, 'quire') }}</label>
                         </p>
@@ -72,11 +72,11 @@
                 {% endif %}
 
                 {% if quire_slot_filled('auth.login_options') %}
-                    <div class="sign-in-options">{{ quire_slot('auth.login_options', { target_path }) }}</div>
+                    <div class="quire-sign-in-options">{{ quire_slot('auth.login_options', { target_path }) }}</div>
                 {% endif %}
 
                 {% if (password_login and password_reset) or registration %}
-                    <div class="account-links">
+                    <div class="quire-account-links">
                         {% if password_login and password_reset %}<p><a href="{{ path('quire_forgot_password') }}">{{ 'Forgot your password?'|quire_trans({}, 'quire') }}</a></p>{% endif %}
                         {% if registration %}<p>{{ 'New here?'|quire_trans({}, 'quire') }} <a href="{{ path('quire_register') }}">{{ 'Create an account'|quire_trans({}, 'quire') }}</a></p>{% endif %}
                     </div>

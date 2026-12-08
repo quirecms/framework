@@ -79,7 +79,7 @@ function start(config) {
     window.quire = window.quire ?? {};
     window.quire.consent = api;
 
-    for (const opener of document.querySelectorAll('.consent__opener[data-consent-open]')) {
+    for (const opener of document.querySelectorAll('.quire-consent__opener[data-consent-open]')) {
         opener.hidden = false;
     }
 
@@ -167,7 +167,7 @@ function start(config) {
     dialog?.addEventListener('close', () => {
         // Back to what opened it, unless that went with the banner: then the opener, or the page.
         const visible = returnFocus !== null && returnFocus.isConnected && returnFocus.getClientRects().length > 0;
-        (visible ? returnFocus : document.querySelector('.consent__opener:not([hidden])') ?? document.querySelector('main'))?.focus?.({preventScroll: byPointer});
+        (visible ? returnFocus : document.querySelector('.quire-consent__opener:not([hidden])') ?? document.querySelector('main'))?.focus?.({preventScroll: byPointer});
         returnFocus = null;
         byPointer = false;
     });
@@ -470,7 +470,7 @@ function start(config) {
         }
 
         banner.hidden = false;
-        document.documentElement.classList.add('consent-shown');
+        document.documentElement.classList.add('quire-consent-shown');
         // The page keeps room for the banner, so it covers nothing at the end of the page.
         new ResizeObserver(() => document.documentElement.style.setProperty('--quire-consent-height', `${banner.offsetHeight}px`)).observe(banner);
     }
@@ -481,11 +481,11 @@ function start(config) {
         }
 
         banner.hidden = true;
-        document.documentElement.classList.remove('consent-shown');
+        document.documentElement.classList.remove('quire-consent-shown');
         document.documentElement.style.removeProperty('--quire-consent-height');
 
         if (fromBanner) {
-            const opener = document.querySelector('.consent__opener:not([hidden])');
+            const opener = document.querySelector('.quire-consent__opener:not([hidden])');
             const main = document.querySelector('main');
             (opener ?? main)?.focus?.({preventScroll: byPointer});
         }

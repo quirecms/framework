@@ -10,14 +10,14 @@
 {% block title %}{{ 'This link doesn’t work anymore'|trans({}, 'quire') }} – {{ site.title }}{% endblock %}
 
 {% block content %}
-    <section class="sign-in account">
+    <section class="quire-sign-in quire-account">
         {% block account %}
             {% block account_heading %}
                 <h1>{{ 'This link doesn’t work anymore'|quire_trans({}, 'quire') }}</h1>
-                <p class="account-intro">{{ 'Links in our emails work once, for a limited time, and only the newest one does.'|quire_trans({}, 'quire') }}</p>
+                <p class="quire-account-intro">{{ 'Links in our emails work once, for a limited time, and only the newest one does.'|quire_trans({}, 'quire') }}</p>
             {% endblock %}
             {% if retry_route %}
-                <p><a class="account-action account-action--main" href="{{ path(retry_route) }}">{{ 'Get a new link'|quire_trans({}, 'quire') }}</a></p>
+                <p><a class="quire-account-action quire-account-action--main" href="{{ path(retry_route) }}">{{ 'Get a new link'|quire_trans({}, 'quire') }}</a></p>
             {% else %}
                 <p>{{ 'Ask the person who invited you to send a new invitation.'|quire_trans({}, 'quire') }}</p>
             {% endif %}

@@ -31,7 +31,7 @@ final class FormatterTest extends KernelTestCase
         $html = $this->markdown("## Getting started\n\n- [x] Done\n- ~~old~~\n\n| a |\n|---|\n| 1 |\n\n```php\necho 1;\n```\n\nVisit https://quirecms.com");
 
         self::assertStringContainsString('<h2 id="h-getting-started">Getting started</h2>', $html, 'Heading ids are prefixed, so they never meet a theme\'s own.');
-        self::assertStringContainsString('<li data-task="done" data-state="Done"><input checked="" disabled="" type="checkbox" aria-label="Done"><span class="task-text"> Done</span>', $html);
+        self::assertStringContainsString('<li data-task="done" data-state="Done"><input checked="" disabled="" type="checkbox" aria-label="Done"><span class="quire-task-text"> Done</span>', $html);
         self::assertStringContainsString('<del>old</del>', $html);
         self::assertStringContainsString('<td role="cell" data-label="a" data-kind="num">1</td>', $html);
         self::assertStringContainsString('<code class="language-php">echo 1;', $html);
@@ -214,7 +214,7 @@ final class FormatterTest extends KernelTestCase
     {
         $html = $this->markdown("## How it works\n\nText.\n\n### Content");
 
-        self::assertStringContainsString('<div class="heading-row"><h2 id="h-how-it-works">How it works</h2><a class="heading-anchor" href="#h-how-it-works" aria-label="Link to the section “How it works”">#</a></div>', $html);
+        self::assertStringContainsString('<div class="quire-heading-row"><h2 id="h-how-it-works">How it works</h2><a class="quire-heading-anchor" href="#h-how-it-works" aria-label="Link to the section “How it works”">#</a></div>', $html);
         self::assertStringContainsString('<h3 id="h-content">Content</h3>', $html, 'A heading "Content" never takes a theme\'s id "content".');
     }
 
@@ -223,9 +223,9 @@ final class FormatterTest extends KernelTestCase
         $html = $this->markdown("First.[^a] Second.[^b] Again.[^a]\n\n[^a]: Note *A*.\n\n    Its second paragraph.\n\n[^b]: Note B, voilà.");
 
         self::assertStringNotContainsString('doc-endnotes', $html, 'No list of notes at the end.');
-        self::assertStringContainsString('First.<sup><a href="#fn-a" aria-label="Note 1" id="fnref-1">1</a></sup><span class="footnote" id="fn-a" role="note" tabindex="-1"><b><span class="visually-hidden">Note </span>1</b> Note <em>A</em>.', $html);
-        self::assertStringContainsString('Its second paragraph. <a class="footnote-back" href="#fnref-1"><span aria-hidden="true">↩</span><span class="visually-hidden">Back to the text</span></a></span>', $html, 'Its paragraphs read on one line, without CommonMark\'s back-links: one of its own, to the reference focus came from.');
-        self::assertStringContainsString('<span class="footnote" id="fn-b" role="note" tabindex="-1"><b><span class="visually-hidden">Note </span>2</b> Note B, voilà. <a class="footnote-back" href="#fnref-2">', $html, 'The text is cut by characters, never bytes.');
+        self::assertStringContainsString('First.<sup><a href="#fn-a" aria-label="Note 1" id="fnref-1">1</a></sup><span class="quire-footnote" id="fn-a" role="note" tabindex="-1"><b><span class="visually-hidden">Note </span>1</b> Note <em>A</em>.', $html);
+        self::assertStringContainsString('Its second paragraph. <a class="quire-footnote-back" href="#fnref-1"><span aria-hidden="true">↩</span><span class="visually-hidden">Back to the text</span></a></span>', $html, 'Its paragraphs read on one line, without CommonMark\'s back-links: one of its own, to the reference focus came from.');
+        self::assertStringContainsString('<span class="quire-footnote" id="fn-b" role="note" tabindex="-1"><b><span class="visually-hidden">Note </span>2</b> Note B, voilà. <a class="quire-footnote-back" href="#fnref-2">', $html, 'The text is cut by characters, never bytes.');
         self::assertStringContainsString('Again.<sup><a href="#fn-a" aria-label="Note 1">1</a></sup></p>', $html, 'A second reference links to the note, once.');
         self::assertSame(1, substr_count($html, 'id="fn-a"'));
     }
@@ -234,7 +234,7 @@ final class FormatterTest extends KernelTestCase
     {
         $html = $this->formatter->render("Hi.[^1]\n\n[^1]: A note.", 'markdown', 'comment');
 
-        self::assertStringNotContainsString('footnote', $html);
+        self::assertStringNotContainsString('quire-footnote', $html);
         self::assertStringNotContainsString('role=', $html, 'Visitors\' text gets none of the structure.');
     }
 
@@ -242,7 +242,7 @@ final class FormatterTest extends KernelTestCase
     {
         $html = $this->markdown("## Round 1 results\n\n| Date | Home | Score | Away | Crowd |\n|---|---|---|---|---|\n| Fri, Mar 19 | FC Harbour | 2–1 | Northside | 3,960 |\n| Sat, Mar 20 | Moor Lane | 0-0 | Crown Park | 2,140 |");
 
-        self::assertStringContainsString('<div class="table" role="region" tabindex="0" aria-labelledby="h-round-1-results"><table role="table" data-columns="5">', $html, 'A wide table scrolls by keyboard, named by its heading.');
+        self::assertStringContainsString('<div class="quire-table" role="region" tabindex="0" aria-labelledby="h-round-1-results"><table role="table" data-columns="5">', $html, 'A wide table scrolls by keyboard, named by its heading.');
         self::assertStringContainsString('<th role="columnheader" scope="col">Date</th>', $html);
         self::assertStringContainsString('<th scope="row" role="rowheader" data-label="Date">Fri, Mar 19</th>', $html, 'The first cell names its row.');
         self::assertStringContainsString('<td role="cell" data-label="Score" data-kind="pair">2–1</td>', $html);
@@ -300,11 +300,11 @@ final class FormatterTest extends KernelTestCase
         // The text after the box is one element, a note read in place included; sub-tasks stay outside it
         $html = $this->markdown("- [ ] Test the scoreboard[^1]\n  - [x] Order a new one\n\n[^1]: It was replaced in March.");
         $page = new \Symfony\Component\DomCrawler\Crawler($html);
-        $text = $page->filter('li[data-task="open"] > .task-text');
+        $text = $page->filter('li[data-task="open"] > .quire-task-text');
         self::assertCount(1, $text);
         self::assertCount(1, $text->filter('sup a[href^="#fn-"]'), 'The note\'s reference is in the text.');
-        self::assertCount(1, $text->filter('.footnote'), 'The note is in the text, read in place on narrow screens.');
-        self::assertCount(1, $page->filter('li[data-task="open"] > ul > li[data-task="done"] > .task-text'), 'A sub-task is its own item, outside the text.');
+        self::assertCount(1, $text->filter('.quire-footnote'), 'The note is in the text, read in place on narrow screens.');
+        self::assertCount(1, $page->filter('li[data-task="open"] > ul > li[data-task="done"] > .quire-task-text'), 'A sub-task is its own item, outside the text.');
     }
 
     public function testAnAuthorsMarkupCantPassForTheRenderersOrTakeItsIds(): void
@@ -312,8 +312,8 @@ final class FormatterTest extends KernelTestCase
         // Forged footnotes and headings, an id the renderer or a script uses, and roles
         $html = $this->formatter->render('<p>x<sup id="fnref-1"><a href="#fn-1" role="doc-noteref">1</a></sup> <a href="#top">top</a></p><div role="doc-endnotes"><ol><li id="fn-1" role="doc-endnote">Forged.</li></ol></div><h2 id="h-x">X</h2><p id="quire-consent-state" role="alert">Hi</p>', 'html');
 
-        self::assertStringNotContainsString('class="footnote"', $html, 'Author HTML isn\'t taken for footnotes.');
-        self::assertStringNotContainsString('heading-row', $html, 'Nor for the renderer\'s headings.');
+        self::assertStringNotContainsString('class="quire-footnote"', $html, 'Author HTML isn\'t taken for footnotes.');
+        self::assertStringNotContainsString('quire-heading-row', $html, 'Nor for the renderer\'s headings.');
         self::assertStringNotContainsString('role=', $html, 'The author\'s roles are dropped.');
         self::assertStringContainsString('<li id="u-fn-1">Forged.</li>', $html);
         self::assertStringContainsString('<h2 id="u-h-x">X</h2>', $html);
@@ -322,8 +322,8 @@ final class FormatterTest extends KernelTestCase
 
         // The renderer's own ids are marked with a secret: none of an author's, in any form, passes for one
         $forged = $this->formatter->render('<h2 id="&#xE002;h-x">A</h2><h3 id="&#57346;h-y">B</h3><h4 id="&#x0000E002;h-z">C</h4><p><sup><a href="#&#xE002fn-1">1</a></sup></p><ol><li id="&#57346fn-1">Forged.</li></ol>', 'html');
-        self::assertStringNotContainsString('heading-row', $forged);
-        self::assertStringNotContainsString('class="footnote"', $forged);
+        self::assertStringNotContainsString('quire-heading-row', $forged);
+        self::assertStringNotContainsString('class="quire-footnote"', $forged);
         self::assertDoesNotMatchRegularExpression('/id="(?!u-)/', $forged, 'Every author id is in the u- namespace: '.$forged);
 
         $mark = self::getContainer()->get(StructureMark::class)->value;
@@ -345,10 +345,10 @@ final class FormatterTest extends KernelTestCase
         $alone = $this->markdown('![The stage](https://tournament.example/stage.jpg)');
 
         self::assertStringNotContainsString('<img', $alone);
-        self::assertStringContainsString('<figure class="ext-image"><span class="ext-image__icon" aria-hidden="true"></span><p class="ext-image__alt">The stage</p> <p class="ext-image__why">This image is on tournament.example, and this site shows only its own images.</p> <p><a href="https://tournament.example/stage.jpg" rel="noopener noreferrer">View the image on tournament.example</a></p></figure>', $alone);
+        self::assertStringContainsString('<figure class="quire-ext-image"><span class="quire-ext-image__icon" aria-hidden="true"></span><p class="quire-ext-image__alt">The stage</p> <p class="quire-ext-image__why">This image is on tournament.example, and this site shows only its own images.</p> <p><a href="https://tournament.example/stage.jpg" rel="noopener noreferrer">View the image on tournament.example</a></p></figure>', $alone);
 
         $inText = $this->markdown('Look: ![a cup](https://other.example/cup.png) here.');
-        self::assertStringContainsString('Look: <span class="ext-image">', $inText, 'In text, it stays inline.');
+        self::assertStringContainsString('Look: <span class="quire-ext-image">', $inText, 'In text, it stays inline.');
 
         self::assertStringContainsString('<img loading="lazy" src="/media/own.png" alt="ours">', $this->markdown('![ours](/media/own.png)'), 'The site\'s own images are left alone.');
     }

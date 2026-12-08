@@ -24,7 +24,7 @@ final class LoadsNothingTest extends ExtensionTestCase
         $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('footer .consent__opener'), 'The site asks about the service.');
+        self::assertCount(1, $crawler->filter('footer .quire-consent__opener'), 'The site asks about the service.');
         self::assertCount(0, $crawler->filter('.qd-loads-nothing'));
 
         $crawler = $this->client->request('GET', '/login');

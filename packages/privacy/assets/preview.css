@@ -10,12 +10,12 @@
     margin: -1rem;
 }
 
-.consent-preview--banner .consent {
+.consent-preview--banner .quire-consent {
     position: static;
     max-height: none;
 }
 
-.consent-preview--banner .consent--corner {
+.consent-preview--banner .quire-consent--corner {
     align-self: flex-end;
 }
 
