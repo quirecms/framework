@@ -459,7 +459,7 @@ final class ContentType implements ExtenderInterface
         $where = \sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $d['name']);
         $type = $d['type'] instanceof FieldType ? $d['type']->value : $d['type'];
         $types = $this->fieldTypes($context);
-        $class = $types[$type] ?? throw $context->error($where, \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', array_keys($types))));
+        $class = $types[$type] ?? throw $context->error($where, $this->unknownType($context, $type, array_keys($types)));
         $typeOwner = $this->fieldTypeOwner($context, $type);
 
         // A field of another extension's type depends on that extension: the type must be there whenever the field is.
@@ -593,6 +593,23 @@ final class ContentType implements ExtenderInterface
     /**
      * The extension that declared a type, or null for core's.
      */
+    /**
+     * @param list<string> $known
+     */
+    private function unknownType(ExtenderContext $context, string $type, array $known): string
+    {
+        $provider = str_contains($type, '.') ? strstr($type, '.', true) : null;
+
+        // An extension's type ("<extension>.<type>") is there only while its extension runs.
+        if (null !== $provider && 'custom' !== $provider) {
+            $whose = ExtenderContext::SITE === $context->id ? 'the site\'s' : 'the extension\'s';
+
+            return \sprintf('Unknown type "%s": the extension "%s" provides it, and it isn\'t running. Add "%2$s" to %s requirements ("extra.quire.requires" in %3$s composer.json), so it runs whenever this does.', $type, $provider, $whose);
+        }
+
+        return \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', $known));
+    }
+
     private function fieldTypeOwner(ExtenderContext $context, string $type): ?string
     {
         /** @var list<array{name: string, class: string, owner: string}> $registered */

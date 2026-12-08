@@ -16,8 +16,12 @@ use Symfony\Component\Config\Resource\SelfCheckingResourceInterface;
  */
 final readonly class ExtensionStateResource implements SelfCheckingResourceInterface
 {
+    /**
+     * @param list<string> $required The site's requirements the build was made with
+     */
     public function __construct(
         private string $hash,
+        private array $required = [],
     ) {
     }
 
@@ -28,7 +32,7 @@ final readonly class ExtensionStateResource implements SelfCheckingResourceInter
 
     public function isFresh(int $timestamp): bool
     {
-        $current = CompileTimeState::read();
+        $current = CompileTimeState::read($this->required);
 
         // If the database is down now, keep the container rather than rebuild it without extensions.
         return !$current->available || $current->hash() === $this->hash;

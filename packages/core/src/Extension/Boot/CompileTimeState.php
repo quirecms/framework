@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
 use Quire\Database\DatabaseSchema;
+use Quire\Extension\SiteRequirements;
 use Quire\Extension\State\DatabaseExtensionStateStore;
 use Quire\Theme\Themes;
 use Symfony\Component\Clock\Clock;
@@ -42,12 +43,16 @@ final readonly class CompileTimeState
     ) {
     }
 
-    public static function read(): self
+    /**
+     * @param list<string> $required The site's requirements ({@see SiteRequirements}): enabled whatever is
+     *                               stored, also when the database can't be reached
+     */
+    public static function read(array $required = []): self
     {
         $url = $_SERVER[self::ENV_VAR] ?? $_ENV[self::ENV_VAR] ?? getenv(self::ENV_VAR);
 
         if (!\is_string($url) || '' === $url) {
-            return new self([], null, false);
+            return new self($required, null, false);
         }
 
         try {
@@ -55,12 +60,12 @@ final readonly class CompileTimeState
             $connection = DriverManager::getConnection($parser->parse($url));
 
             try {
-                return self::in($connection);
+                return self::in($connection, $required);
             } finally {
                 $connection->close();
             }
         } catch (\Throwable) {
-            return new self([], null, false);
+            return new self($required, null, false);
         }
     }
 
@@ -68,10 +73,13 @@ final readonly class CompileTimeState
      * Reads every input of the build from an open connection. The build and the check for a stale build
      * both read them here, so the two can't disagree. Throws when the database can't be read.
      */
-    public static function in(Connection $connection): self
+    /**
+     * @param list<string> $required The site's requirements ({@see SiteRequirements})
+     */
+    public static function in(Connection $connection, array $required = []): self
     {
         // Only read: no time is written, Symfony's global clock will do.
-        $enabledIds = new DatabaseExtensionStateStore($connection, new Clock())->enabledIds();
+        $enabledIds = SiteRequirements::with(new DatabaseExtensionStateStore($connection, new Clock())->enabledIds(), $required);
         [$revision, $documents] = self::schemaHeadIn($connection);
 
         return new self($enabledIds, self::activeThemeIn($connection), true, $revision, $documents);

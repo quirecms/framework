@@ -872,6 +872,7 @@
 "The settings already have these values: nothing would change.": "The settings already have these values: nothing would change."
 "Then": "Then"
 "What it adds shows once it’s enabled.": "What it adds shows once it’s enabled."
+"Required by the site, so it stays enabled.": "Required by the site, so it stays enabled."
 "as a form": "as a form"
 "change {setting}": "change {setting}"
 "changed values": "changed values"

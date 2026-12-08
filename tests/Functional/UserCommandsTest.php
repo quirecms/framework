@@ -247,6 +247,18 @@ final class UserCommandsTest extends KernelTestCase
         self::assertStringContainsString('Quire is already installed: ada@example.com is an admin.', $this->flat($again->getDisplay()));
     }
 
+    public function testAFailedMigrationStopsTheInstall(): void
+    {
+        // E.g. one of an extension the site requires: it's enabled without enable(), so nothing could disable it again.
+        $runs = [];
+        $installer = $this->installer($runs, migrateStatus: 1);
+
+        self::assertSame(1, $installer->execute(['--admin-email' => 'ada@example.com'], ['interactive' => false]));
+        self::assertStringContainsString('Preparing the database failed', $this->flat($installer->getDisplay()));
+        self::assertCount(1, $runs, 'Nothing runs after it: no admin, no extensions.');
+        self::assertNull(self::getContainer()->get(UserRepository::class)->findByEmail('ada@example.com'));
+    }
+
     public function testTheInstallerWorksWithoutATerminal(): void
     {
         $migrations = [];
@@ -304,7 +316,7 @@ final class UserCommandsTest extends KernelTestCase
     /**
      * @param list<list<string>> $runs
      */
-    private function installer(array &$runs, ?ExtensionStateStoreInterface $state = null): CommandTester
+    private function installer(array &$runs, ?ExtensionStateStoreInterface $state = null, int $migrateStatus = 0): CommandTester
     {
         $container = self::getContainer();
         // A site where the admin is installed but not enabled yet.
@@ -337,10 +349,10 @@ final class UserCommandsTest extends KernelTestCase
             '/app',
             'test',
             '/admin',
-            static function (array $command) use (&$runs): int {
+            static function (array $command) use (&$runs, $migrateStatus): int {
                 $runs[] = $command;
 
-                return 0;
+                return \in_array('quire:migrations:migrate', $command, true) ? $migrateStatus : 0;
             },
         );
 

@@ -44,7 +44,7 @@ use Symfony\Component\HttpKernel\Kernel;
  *     symfony: string,
  *     environment: string,
  *     site: array{title: ?string, locale: ?string, timezone: ?string, url: ?string, installed: ?bool},
- *     extensions: list<array{id: string, package: string, version: string, type: string, status: string}>,
+ *     extensions: list<array{id: string, package: string, version: string, type: string, status: string, required_by_site: bool}>,
  *     theme: ?string,
  *     storage: list<array{name: string, adapter: string, public: ?bool, location: ?string, in_use: bool}>|null,
  *     migrations: array{executed: ?int, pending: ?int, site: array{executed: ?int, pending: ?int}|null},
@@ -101,6 +101,7 @@ final readonly class SiteReport
     public function report(): array
     {
         $resolved = $this->extensions->resolve();
+        $required = $this->extensions->requiredBySite();
 
         return [
             'contract' => ServerContract::VERSION,
@@ -128,6 +129,7 @@ final readonly class SiteReport
                     isset($resolved->broken[$manifest->id]) => 'broken',
                     default => 'disabled',
                 },
+                'required_by_site' => \in_array($manifest->id, $required, true),
             ], array_values($this->installed->all())),
             'theme' => $this->attempt(fn (): ?string => $this->themes->active()?->id),
             // Where its stored files are, for tools that copy a site: a copy on the original's bucket

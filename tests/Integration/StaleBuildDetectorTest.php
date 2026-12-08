@@ -169,19 +169,44 @@ final class StaleBuildDetectorTest extends KernelTestCase
     /**
      * The hash a build made from the site's state now would have.
      */
+    public function testTheSitesRequirementsArePartOfWhatABuildIsFor(): void
+    {
+        $state = CompileTimeState::in($this->connection, ['acme-media']);
+        self::assertSame(['acme-comments', 'acme-media'], $state->enabledIds, 'Enabled though nothing is stored for it.');
+
+        // A build made with them matches while they're required…
+        $detector = $this->detector($state->hash(), required: ['acme-media']);
+        $this->request($detector);
+        self::assertSame([], $this->spawned);
+
+        // …and a build made before the site required one is stale.
+        $this->now += 60;
+        $this->request($this->detector($this->current(), required: ['acme-media']));
+        self::assertCount(1, $this->spawned);
+    }
+
+    public function testRequiredAndStoredIsOneEnabledExtension(): void
+    {
+        self::assertSame(['acme-comments'], CompileTimeState::in($this->connection, ['acme-comments'])->enabledIds);
+        self::assertSame($this->current(), CompileTimeState::in($this->connection, ['acme-comments'])->hash(), 'The same build either way.');
+    }
+
     private function current(): string
     {
         return CompileTimeState::in($this->connection)->hash();
     }
 
-    private function detector(?string $builtForHash, int $interval = 5): StaleBuildDetector
+    /**
+     * @param list<string> $required
+     */
+    private function detector(?string $builtForHash, int $interval = 5, array $required = []): StaleBuildDetector
     {
         $clock = fn (): int => $this->now;
         $refresher = new BackgroundRefresher('/app', 'prod', spawn: function (string $command): void {
             $this->spawned[] = $command;
         }, clock: $clock);
 
-        return new StaleBuildDetector($this->connection, $refresher, $builtForHash, $interval, $clock);
+        return new StaleBuildDetector($this->connection, $refresher, $builtForHash, $interval, $clock, $required);
     }
 
     private function request(StaleBuildDetector $detector, int $type = HttpKernelInterface::MAIN_REQUEST): void

@@ -10,6 +10,7 @@ use Quire\Extend\ExtenderContext;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\ExtensionRequiredBySiteException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
@@ -30,7 +31,21 @@ final readonly class ExtensionManager
         /** @var list<array{owner: string, by: string, type: string, contentType: string, field: string}> */
         #[Autowire(param: ContentType::FIELD_TYPE_USES_PARAMETER)]
         private array $fieldTypeUses = [],
+        /** @var list<string> */
+        #[Autowire(param: SiteRequirements::PARAMETER)]
+        private array $requiredBySite = [],
     ) {
+    }
+
+    /**
+     * The extensions the site requires ("extra.quire.requires" in its composer.json): always enabled,
+     * and never disabled.
+     *
+     * @return list<string>
+     */
+    public function requiredBySite(): array
+    {
+        return $this->requiredBySite;
     }
 
     public function resolve(): ResolvedExtensions
@@ -106,11 +121,15 @@ final readonly class ExtensionManager
      * @throws UnknownExtensionException
      * @throws DependencyException
      * @throws ExtensionStateException
+     * @throws ExtensionRequiredBySiteException
      */
     public function planDisable(array $ids): array
     {
         $this->assertNoThemes($ids);
+        $this->assertNotRequiredBySite($ids);
         $plan = $this->resolver->planDisable($this->installed->all(), $this->state->enabledIds(), $ids);
+        // Also when disabling another would take one with it, as the extensions that require it go too.
+        $this->assertNotRequiredBySite($plan);
 
         // Fields of an extension's type need the extension: the site's, a theme's, or an extension's that stays.
         foreach ($this->fieldTypeUses as $use) {
@@ -130,6 +149,7 @@ final readonly class ExtensionManager
      * @throws UnknownExtensionException
      * @throws DependencyException
      * @throws ExtensionStateException
+     * @throws ExtensionRequiredBySiteException
      */
     public function disable(array $ids): array
     {
@@ -167,6 +187,18 @@ final readonly class ExtensionManager
             if ($this->installed->hasTheme($id)) {
                 throw new UnknownExtensionException(\sprintf('"%s" is a theme, not an extension. Make it the site\'s theme with "bin/console quire:theme:use %1$s".', $id));
             }
+        }
+    }
+
+    /**
+     * @param list<string> $ids
+     */
+    private function assertNotRequiredBySite(array $ids): void
+    {
+        $required = array_values(array_intersect($this->requiredBySite, $ids));
+
+        if ([] !== $required) {
+            throw new ExtensionRequiredBySiteException($required);
         }
     }
 

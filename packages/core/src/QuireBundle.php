@@ -32,9 +32,11 @@ use Quire\Extension\Boot\ExtensionBooter;
 use Quire\Extension\Boot\ExtensionPasses;
 use Quire\Extension\Boot\ExtensionStateResource;
 use Quire\Extension\InstalledExtensions;
+use Quire\Extension\SiteRequirements;
 use Quire\Extension\State\DatabaseExtensionStateStore;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Extension\State\PinnedExtensionStateStore;
+use Quire\Extension\State\SiteRequiredStateStore;
 use Quire\Formatter\FormatInterface;
 use Quire\Formatter\Formatter;
 use Quire\Formatter\HtmlProcessorInterface;
@@ -78,6 +80,8 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /**
  * Entry point of the Quire engine inside a Symfony application.
@@ -406,12 +410,16 @@ final class QuireBundle extends AbstractBundle
         $services = $container->services();
 
         if ($extensions['pinned']) {
-            $services->set(ExtensionStateStoreInterface::class, PinnedExtensionStateStore::class)
+            $services->set('quire.extensions.stored_state', PinnedExtensionStateStore::class)
                 ->args([$extensions['enabled']]);
         } else {
-            $services->set(ExtensionStateStoreInterface::class, DatabaseExtensionStateStore::class)
+            $services->set('quire.extensions.stored_state', DatabaseExtensionStateStore::class)
                 ->autowire();
         }
+
+        // The site's own requirements are enabled whatever is stored (see SiteRequirements).
+        $services->set(ExtensionStateStoreInterface::class, SiteRequiredStateStore::class)
+            ->args([service('quire.extensions.stored_state'), '%'.SiteRequirements::PARAMETER.'%']);
     }
 
     /**
@@ -545,7 +553,24 @@ final class QuireBundle extends AbstractBundle
             $builder->addResource(new FileResource($installedJson));
         }
 
+        $projectDir = $builder->getParameter('kernel.project_dir');
+        $installed = new InstalledExtensions($installedJson);
+        $required = SiteRequirements::withTheirRequirements(SiteRequirements::read($projectDir), $installed);
+        $builder->setParameter(SiteRequirements::PARAMETER, $required);
+        $builder->addResource(new FileExistenceResource($projectDir.'/composer.json'));
+
+        if (is_file($projectDir.'/composer.json')) {
+            $builder->addResource(new FileResource($projectDir.'/composer.json'));
+        }
+
         if ($config['pinned']) {
+            // Pinned, the configured list is the set: the site's requirements must be in it, not added to it.
+            $unpinned = array_values(array_diff($required, $config['enabled']));
+
+            if ([] !== $unpinned) {
+                throw new \LogicException(\sprintf('The site requires %s ("extra.quire.requires" in its composer.json), but the pinned extensions ("quire.extensions.enabled" in config/packages/quire.yaml) don\'t include %s. Add %s to that list.', implode(', ', array_map(static fn (string $id): string => '"'.$id.'"', $unpinned)), 1 === \count($unpinned) ? 'it' : 'them', 1 === \count($unpinned) ? 'it' : 'them'));
+            }
+
             $enabledIds = $config['enabled'];
             $activeTheme = $config['theme'];
             // A pinned build (an image, a test) is made without the database: no admin schema
@@ -554,17 +579,15 @@ final class QuireBundle extends AbstractBundle
             $stateAvailable = true;
             $stateHash = null;
         } else {
-            $state = CompileTimeState::read();
+            $state = CompileTimeState::read($required);
             $schemaRevision = $state->schemaRevision;
             $schemaDocuments = $state->schemaDocuments;
             $enabledIds = $state->enabledIds;
             $activeTheme = $state->activeTheme;
             $stateAvailable = $state->available;
             $stateHash = $state->hash();
-            $builder->addResource(new ExtensionStateResource($stateHash));
+            $builder->addResource(new ExtensionStateResource($stateHash, $required));
         }
-
-        $projectDir = $builder->getParameter('kernel.project_dir');
 
         $builder->setParameter('quire.composer.installed_json', $installedJson);
         $builder->setParameter('quire.extensions.state_available', $stateAvailable);
@@ -574,7 +597,6 @@ final class QuireBundle extends AbstractBundle
         $builder->setParameter(Themes::PINNED_PARAMETER, $config['pinned']);
         $builder->setParameter('quire.runtime.default_admin_url', 'http://localhost:2019');
 
-        $installed = new InstalledExtensions($installedJson);
         $this->mapAssets($builder, $installed);
 
         new ExtensionBooter($installed)
