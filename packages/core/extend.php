@@ -32,6 +32,7 @@ use Quire\PersonalData\Job\PrunePersonalDataRequests;
 use Quire\Routing\AdminAccessListener;
 use Quire\Schema\Internal\ContentTypeKind;
 use Quire\Schema\Job\ApplySchemaSteps;
+use Quire\SecurityTxt\SecurityTxt;
 use Quire\Settings\Action\SetSetting;
 use Quire\Storage\Job\CollectGarbage;
 use Quire\Storage\Job\CollectGarbageHandler;
@@ -102,6 +103,10 @@ return [
         ->define(AuditLog::RETENTION_SETTING, 'int', 365, label: 'Keep the audit log', help: 'For how many days the audit log keeps who did what. 0 keeps it forever.', group: 'users', phrase: 'Who did what is kept for {value} days.')
         ->define(PruneFailedJobs::RETENTION_SETTING, 'int', 7, label: 'Keep failed background jobs', help: 'For how many days jobs that failed after their retries, such as emails that couldn\'t be sent, are kept for a look and a retry (bin/console messenger:failed:show). They can hold what was sent, links included. At least 1.', group: 'users', phrase: 'Failed background jobs are kept for {value} days.')
         ->define(SignInListener::PASSWORD_LOGIN_SETTING, 'bool', true, label: 'Password sign-in', help: 'Whether users can sign in with a password. Turn it off when everyone signs in another way, e.g. with single sign-on.', group: 'users', phrase: 'People {value}.', valueLabels: ['on' => 'can sign in with a password', 'off' => 'can\'t sign in with a password'])
+        // The site's /.well-known/security.txt: served while there's a contact, and its check is dated.
+        ->define(SecurityTxt::CONTACTS, 'list', [], label: 'Security contacts', help: 'Whom to tell about a security problem with the site, one per line: "mailto:" and an email address, an https:// address of a form, or "tel:" and a number. While there\'s one, the site serves /.well-known/security.txt.', group: 'site', phrase: 'Its security contacts are {value}.')
+        ->define(SecurityTxt::POLICY, 'string', null, label: 'Security policy', help: 'The page that says how to report a security problem and what happens then: a page of the site, e.g. "/security", or an https:// address.', group: 'site', nullable: true, phrase: 'How to report one is at {value}.')
+        ->define(SecurityTxt::REVIEWED_AT, 'string', null, label: 'Contacts checked on', help: 'When the contacts were last checked, as YYYY-MM-DD. It\'s set when they change; security.txt says they hold for a year after it. Set it to today when you\'ve checked them.', group: 'site', nullable: true, phrase: 'They were last checked on {value}.')
         // Read when the application is built: changing it rebuilds the application (quire:theme:use does that right away).
         ->define(Themes::SETTING, 'string', Themes::DEFAULT, label: 'Theme', help: 'The ID of the site\'s theme, e.g. "acme-dark". Empty for Quire\'s built-in templates.', group: 'appearance', nullable: true, phrase: 'The site looks like the theme {value}.', ability: 'quire.themes.manage'),
 

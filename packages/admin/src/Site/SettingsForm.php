@@ -41,12 +41,19 @@ final readonly class SettingsForm
     /** Core's settings in the order they read best; others follow, by key */
     private const array READING_ORDER = [
         'site.title', 'site.description', 'site.locale', 'site.timezone', 'site.homepage', 'site.homepage_listing', 'site.homepage_page', 'site.homepage_route', 'site.share_image',
+        'site.security_contacts', 'site.security_policy', 'site.security_reviewed_at',
         'quire.content.changes_need_approval', 'quire.content.check_levels', 'quire.content.revisions_keep', 'quire.content.per_page',
         'quire.auth.password_login', 'quire.auth.registration', 'quire.auth.email_verification', 'quire.auth.password_reset', 'quire.mail.from', 'quire.audit.retention_days', 'quire.jobs.failed_retention_days',
     ];
 
-    /** Settings that only say something when another has a value, e.g. the homepage's page when it shows one */
-    private const array ONLY_WHEN = ['site.homepage_listing' => ['site.homepage', ['listing', 'edition']], 'site.homepage_page' => ['site.homepage', ['page']], 'site.homepage_route' => ['site.homepage', ['route']]];
+    /**
+     * Settings that only say something when another has one of these values, e.g. the homepage's page when
+     * it shows one; null for any value at all.
+     */
+    private const array ONLY_WHEN = [
+        'site.homepage_listing' => ['site.homepage', ['listing', 'edition']], 'site.homepage_page' => ['site.homepage', ['page']], 'site.homepage_route' => ['site.homepage', ['route']],
+        'site.security_policy' => ['site.security_contacts', null], 'site.security_reviewed_at' => ['site.security_contacts', null],
+    ];
 
     /** Settings with pages of their own */
     private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING];
@@ -190,9 +197,10 @@ final readonly class SettingsForm
 
             foreach ($entries as $entry) {
                 $definition = $entry['definition'];
-                [$on, $when] = self::ONLY_WHEN[$definition->key] ?? [null, null];
+                [$on, $when] = self::ONLY_WHEN[$definition->key] ?? [null, []];
+                $other = null === $on ? null : $this->settings->get($on);
 
-                if (null !== $on && !\in_array($this->settings->get($on), $when ?? [], true)) {
+                if (null !== $on && (null === $when ? \in_array($other, [null, '', []], true) : !\in_array($other, $when, true))) {
                     continue;
                 }
 

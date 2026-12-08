@@ -106,6 +106,9 @@ Values use the same format as `quire:settings:set`. A setting fixed by an enviro
 | `site.description` | string | (empty) | A short description of the site, used by search engines and when the site is shared |
 | `site.share_image` | string | (none) | The image shared with pages that have none of their own: a URL, or a path on the site |
 | `site.locale` | string | `en` | The language of the site and of new content, as a language tag such as `en`, `de` or `pt-BR` |
+| `site.security_contacts` | list | `[]` | Whom to tell about a security problem: `mailto:` addresses, `https://` addresses or `tel:` numbers. While there's one, the site serves [security.txt](#securitytxt). |
+| `site.security_policy` | string | (none) | How to report a security problem: a page of the site, e.g. `/security`, or an `https://` address |
+| `site.security_reviewed_at` | string | (none) | When the security contacts were last checked, as `YYYY-MM-DD`; set when they or the policy change |
 | `quire.auth.password_login` | bool | `true` | Whether users can sign in with a password (see [users](users.md#signing-in)) |
 | `quire.auth.registration` | bool | `false` | Whether visitors can create an account, as members (see [users](users.md#registration-and-password-reset)) |
 | `quire.auth.email_verification` | bool | `false` | Whether people who register confirm their email before they can sign in |
@@ -119,5 +122,24 @@ Values use the same format as `quire:settings:set`. A setting fixed by an enviro
 | `quire.audit.retention_days` | int | `365` | For how many days the [audit log](audit.md) keeps entries; `0` keeps them forever |
 | `quire.jobs.failed_retention_days` | int | `7` | For how many days [jobs](jobs.md) that failed after their retries, e.g. emails that couldn't be sent, are kept; at least `1` |
 | `quire.content.changes_need_approval` | bool | `false` | Whether [pending revisions](content.md#pending-revisions) must be approved by a reviewer before they're published |
+
+### security.txt
+
+While `site.security_contacts` has a contact, the site serves `/.well-known/security.txt` ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)), which tells security researchers whom to write to:
+
+```
+Contact: mailto:security@example.com
+Expires: 2027-12-07T00:00:00Z
+Policy: https://example.com/security
+Preferred-Languages: en
+Canonical: https://example.com/.well-known/security.txt
+```
+
+- **Expires** is 364 days after `site.security_reviewed_at`, the day the contacts were last checked. It's set when the contacts or the policy change; when you've checked that they still hold, set it to today, in the admin (Settings → Site) or with `bin/console quire:settings:set site.security_reviewed_at 2026-12-08`. The date never moves by itself: a file that renewed itself would vouch for contacts nobody looked at.
+- From 30 days before it expires, `quire:about` warns, and keeps warning after it has. The file is still served then, with its date, so researchers can judge it.
+- While the contacts were never checked (e.g. they're set by an environment variable), the file isn't served, and `quire:about` says so.
+- `Policy` given as a path, and `Canonical`, use the site's configured address (`DEFAULT_URI`), not the address a visitor reached it by.
+- `Preferred-Languages` is the site's language, `site.locale`.
+- A `public/.well-known/security.txt` of your own is served by the web server instead. The file isn't signed.
 
 Extensions and themes document their own settings. Templates can read the settings marked as exposed, among them `site.title`, `site.description` and `site.locale` (through the `site` variable) and every theme setting.
