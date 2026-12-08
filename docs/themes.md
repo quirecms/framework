@@ -32,7 +32,7 @@ To change more, make a child theme with `"parent": "quire-theme-default"` (see [
 :root { --font-read: Georgia, serif; --measure: 40rem; }
 ```
 
-How a list shows each post is its card, `content/_card.html.twig` (a row: day, title, excerpt). The home page, "All posts" and the 404 page all use it, and the admin shows it alone; it gets `dated`, `with_month` and `in_list` from lists, and must work without them. The layout has a `ribbon` block above the whole site (the preview notice) and takes `minimal: true` from pages that must render when the site can't (no navigation, nothing from the database). A child theme can replace parts of the layout and keep the rest: `header` (the masthead), `brand` inside it (the link home), `footer` (the whole footer), and `footer_base` inside it (copyright and "This site runs on Quire"). For a company's own logo and legal line:
+How a list shows each post is its card, `content/_card.html.twig` (a row: day, title, excerpt). The home page, "All posts" and the 404 page all use it, and the admin shows it alone; it gets `dated`, `with_month` and `in_list` from lists, and must work without them. The layout has a `ribbon` block above the whole site (the preview notice) and takes `minimal: true` from pages that must render when the site can't (no navigation, nothing from the database), and `body_class` from a child theme's templates: classes added to `<body>` after the theme's own (`{% set body_class = 'product' %}` before `extends`, or passed down), so a child keeps the default layout and still marks its pages. A child theme can replace parts of the layout and keep the rest: `header` (the masthead), `brand` inside it (the link home), `footer` (the whole footer), and `footer_base` inside it (copyright and "This site runs on Quire"). For a company's own logo and legal line:
 
 ```twig
 {# templates/layout.html.twig of a child theme #}
@@ -53,6 +53,7 @@ These are the default theme's interface for children, kept from one version to t
 
 - **Custom properties:** `--paper`, `--paper-2`, `--ink`, `--muted`, `--rule`, `--control`, `--accent`, `--on-accent`, `--notice`, `--notice-bg`, `--danger`, `--danger-bg`, `--font-read`, `--font-display`, `--font-ui`, `--font-mono`, `--measure`, `--container`, `--gutter`, `--radius`, `--band` (the accent band at the top of every page: `--band: 0` removes it).
 - **Classes:** `.qd-masthead`, `.qd-brand`, `.qd-site-nav`, `.qd-page`, `.qd-container`, `.qd-site-footer`, `.qd-prose` (the text of an item, where the renderer's markup goes), `.qd-btn`, `.qd-btn--solid`, `.qd-kicker`; and two every theme shares, `.skip-link` and `.visually-hidden`.
+- **Variables of the layout:** `body_class` (classes added to `<body>`), `minimal`.
 - **Blocks of the layout:** `title`, `fonts` (replace it when the child brings its own fonts), `head`, `ribbon`, `header`, `brand`, `content`, `footer`, `footer_base`.
 
 ## Using a theme

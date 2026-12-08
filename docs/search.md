@@ -10,7 +10,7 @@
 - **Filters** by kind are links with counts ("All", then each group). They are hidden when nothing is found.
 - **Ten results a page**, up to 50 pages.
 - **Only what the visitor may see**: drafts, scheduled and trashed items, types their role may not view, and anything an extension's visibility rule hides are never found or counted. That's why results are never cached for others (`Cache-Control: private, no-store`).
-- **Search engines don't index it** (`X-Robots-Tag: noindex`, and the page's robots meta).
+- **Search engines don't index it** (`X-Robots-Tag: noindex`, and the robots meta that `quire_head()` prints on the search page, so a theme's search template doesn't print its own).
 - **Limits:** a query has at most 200 characters. One address may search 30 times a minute; past that, the page asks them to wait (status 429). Full-text search is the costliest thing a visitor can ask for.
 
 Words are matched by their stems ("caching" finds "cache"). `"a phrase"`, `-word` (without) and `or` work as in web search engines. Nothing a visitor types is read as anything else.

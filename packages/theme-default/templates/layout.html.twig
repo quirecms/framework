@@ -3,6 +3,7 @@
 
     Variables: site (title, description, url, locale, direction), theme (settings), canonical_url when
     the page has one, is_home on the homepage, and the variables of the page's own template.
+    body_class: classes a child theme's template adds to <body>, after the theme's own.
     minimal: true on pages that must render when the site can't (the error page): no navigation, nothing
     read from the database.
     Blocks: title, fonts (the preloaded fonts), head, ribbon (above the whole site, e.g. the preview notice), header (the masthead
@@ -35,7 +36,7 @@
     {% block head %}{% endblock %}
     {{ quire_slot('head') }}
 </head>
-<body class="qd-accent-{{ theme.settings.accent }}">
+<body class="qd-accent-{{ theme.settings.accent }}{{ (body_class ?? '') is not empty ? ' ' ~ body_class }}">
     <a class="skip-link" href="#content">{{ 'Skip to content'|quire_trans({}, domain) }}</a>
     {% block ribbon %}{% endblock %}
     {{ quire_slot('body_start') }}

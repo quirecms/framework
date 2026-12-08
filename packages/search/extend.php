@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Quire\Extend;
+use Quire\Search\Internal\Head\SearchPageRobots;
 use Quire\Search\Internal\Http\SearchController;
 
 /*
@@ -20,4 +21,7 @@ return [
 
     new Extend\Routes()
         ->get('/search', SearchController::ROUTE, SearchController::class),
+
+    new Extend\Head()
+        ->contributor(SearchPageRobots::class),
 ];

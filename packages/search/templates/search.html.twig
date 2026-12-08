@@ -12,7 +12,6 @@
 
 {% block title %}{% if results %}{{ '“{q}”: {count, plural, =0 {no results} one {# result} other {# results}}'|trans({q: q, count: total}, 'quire-search') }} · {% endif %}{{ 'Search'|trans({}, 'quire-search') }} · {{ site.title }}{% endblock %}
 
-{% block head %}{{ parent() }}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
     <section class="quire-search">
