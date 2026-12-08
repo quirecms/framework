@@ -27,6 +27,7 @@ use Quire\Storage\ObjectStore;
 use Quire\Storage\StoredObject;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -38,6 +39,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class MediaTest extends ExtensionTestCase
 {
+    use ClockSensitiveTrait;
+
     #[\Override]
     protected static array $extensions = ['quire-admin', 'quire-media', 'quire-fixture-pages', 'quire-fixture-media'];
 
@@ -357,6 +360,7 @@ final class MediaTest extends ExtensionTestCase
 
     public function testSomeoneElsesUploadCantBePreviewed(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-07 01:00:00+00:00'));
         $admin = $this->signIn();
         $object = $this->service(ObjectStore::class)->store(FileField::PRIVATE_DISK, (string) file_get_contents(self::FIXTURES.'photo.png'));
         $this->connection()->insert('quire.media_upload', ['object_id' => $object->id, 'user_id' => $admin->id, 'name' => 'mine.png', 'uploaded_at' => '2026-12-07 00:00:00+00']);

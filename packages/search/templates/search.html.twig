@@ -1,0 +1,71 @@
+{#
+    The search page. Themes can replace it. Variables:
+    - q: the terms, trimmed ('' before a search); type: the chosen group's ID, or null for all;
+    - groups: by ID, each with id, label, types; counts: by group ID, with "all";
+    - results: null before a search, else items (each: item, the Content; url; kind, its type's label;
+      snippet, HTML with the terms in <mark>), page, pages, total;
+    - problem: null, "too_long" (more than max_length characters) or "too_often".
+    The block search_suggestions is for what to try when nothing is found.
+#}
+{% extends 'layout.html.twig' %}
+{% set total = results ? results.total : 0 %}
+
+{% block title %}{% if results %}{{ '“{q}”: {count, plural, =0 {no results} one {# result} other {# results}}'|trans({q: q, count: total}, 'quire-search') }} · {% endif %}{{ 'Search'|trans({}, 'quire-search') }} · {{ site.title }}{% endblock %}
+
+{% block head %}{{ parent() }}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <section class="quire-search">
+        <h1>{{ 'Search'|trans({}, 'quire-search') }}</h1>
+        <form class="quire-search__form" method="get" action="{{ path('quire_search') }}" role="search">
+            <label for="quire-search-q">{{ 'Search the site'|trans({}, 'quire-search') }}</label>
+            <input type="search" id="quire-search-q" name="q" value="{{ q }}" maxlength="{{ max_length }}" autocomplete="off"{% if problem == 'too_long' %} aria-invalid="true" aria-describedby="quire-search-problem"{% endif %}>
+            {% if type %}<input type="hidden" name="type" value="{{ type }}">{% endif %}
+            <button type="submit">{{ 'Search'|trans({}, 'quire-search') }}</button>
+        </form>
+
+        {% if problem == 'too_long' %}
+            <p class="quire-search__problem" id="quire-search-problem" role="alert">{{ 'Use at most {max} characters.'|trans({max: max_length}, 'quire-search') }}</p>
+        {% elseif problem == 'too_often' %}
+            <p class="quire-search__problem" role="alert">{{ 'That’s a lot of searches. Wait a minute, then try again.'|trans({}, 'quire-search') }}</p>
+        {% endif %}
+
+        {% if results %}
+            {% if total > 0 and groups|length > 1 %}
+                <nav class="quire-search__filters" aria-label="{{ 'Filter results by type'|trans({}, 'quire-search') }}">
+                    <ul>
+                        <li><a href="{{ path('quire_search', {q: q}) }}"{% if type is null %} aria-current="page"{% endif %}>{{ 'All'|trans({}, 'quire-search') }} <span>({{ counts.all }})</span></a></li>
+                        {% for group in groups %}
+                            <li><a href="{{ path('quire_search', {q: q, type: group.id}) }}"{% if type == group.id %} aria-current="page"{% endif %}>{{ group.label|trans({}, 'quire-search') }} <span>({{ counts[group.id] ?? 0 }})</span></a></li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+            {% if total > 0 %}
+                <h2>{{ '{count, plural, one {# result for “{q}”} other {# results for “{q}”}}'|trans({count: total, q: q}, 'quire-search') }}</h2>
+                <ol class="quire-search__results" start="{{ (results.page - 1) * 10 + 1 }}">
+                    {% for result in results.items %}
+                        <li>
+                            <p class="quire-search__meta">{{ result.kind }}{% if result.item.publishedAt is defined and result.item.publishedAt %} · <time datetime="{{ result.item.publishedAt|date('Y-m-d') }}">{{ result.item.publishedAt|quire_date('medium') }}</time>{% endif %}</p>
+                            <h3><a href="{{ result.url }}">{{ result.item.title }}</a></h3>
+                            {% if result.snippet %}<p class="quire-search__snippet">{{ result.snippet|raw }}</p>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if results.pages > 1 %}
+                    <nav class="quire-search__pager" aria-label="{{ 'Result pages'|trans({}, 'quire-search') }}">
+                        {% if results.page > 1 %}<a rel="prev" href="{{ path('quire_search', {q: q, type: type, page: results.page - 1}) }}">{{ 'Previous'|trans({}, 'quire-search') }}</a>{% endif %}
+                        <span>{{ 'Page {page} of {pages}'|trans({page: results.page, pages: results.pages}, 'quire-search') }}</span>
+                        {% if results.page < results.pages %}<a rel="next" href="{{ path('quire_search', {q: q, type: type, page: results.page + 1}) }}">{{ 'Next'|trans({}, 'quire-search') }}</a>{% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <h2>{{ 'No results for “{q}”'|trans({q: q}, 'quire-search') }}</h2>
+                {% block search_suggestions %}
+                    <p>{{ 'Check the spelling, or try fewer or more general words.'|trans({}, 'quire-search') }}</p>
+                {% endblock %}
+            {% endif %}
+        {% endif %}
+    </section>
+{% endblock %}

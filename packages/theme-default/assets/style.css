@@ -382,7 +382,7 @@ h2:hover .heading-anchor, h3:hover .heading-anchor, .heading-anchor:focus-visibl
 .field label, .form-field > label { font-weight: 650; }
 .field .hint, .form-field .form-hint { color: var(--muted); font-size: var(--step--1); margin: 0; }
 .field .err, .form-field .form-error { color: var(--danger); font-size: var(--step--1); font-weight: 650; display: flex; gap: 0.4rem; margin: 0; }
-input[type="text"], input[type="email"], input[type="password"] { font: inherit; inline-size: 100%; min-block-size: 48px; padding: 0 0.85rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--control); border-radius: var(--radius); }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"] { font: inherit; inline-size: 100%; min-block-size: 48px; padding: 0 0.85rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--control); border-radius: var(--radius); }
 input:focus-visible { outline-offset: 1px; border-color: var(--accent); }
 input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .check, .form-check { display: flex; gap: 0.6rem; align-items: center; margin: 0; }
@@ -1183,3 +1183,18 @@ a:not(.qd-btn):active { background: var(--tint-1); }
 @media (max-width: 20rem) {
     .qd-prose ul:has(> li[data-task]) { grid-template-columns: 0.8rem minmax(0, 1fr); }
 }
+
+/* quire/search's page */
+.qd-search { max-inline-size: 52rem; padding-block-end: 3rem; }
+.qd-search__form label { display: block; font-weight: 650; margin-block-end: 0.4rem; }
+.qd-search__row { display: flex; gap: 0.5rem; }
+.qd-search__row input { flex: 1; min-inline-size: 0; }
+.qd-search__problem { color: var(--ink); border-inline-start: 4px solid var(--accent); padding-inline-start: 0.75rem; }
+.qd-search__filters ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 1.5rem 0 0; }
+.qd-search__filters a[aria-current="page"] { font-weight: 650; text-decoration-thickness: 3px; }
+.qd-search__count { font-size: var(--step-1); margin: 2rem 0 0.5rem; }
+.qd-search__results { padding-inline-start: 0; list-style: none; }
+.qd-search__results li { padding-block: 1.1rem; border-block-end: 1px solid var(--rule); }
+.qd-search__results h3 { font-size: var(--step-1); margin: 0.15rem 0 0.35rem; }
+.qd-search__results p { margin: 0; }
+.qd-search__results mark { background: var(--tint-2); color: inherit; }

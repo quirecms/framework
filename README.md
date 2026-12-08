@@ -237,6 +237,7 @@ See [docs/security.md](docs/security.md).
 | `packages/analytics/` | `quire/analytics`, Google Analytics 4 through `quire/privacy`, and events marked in templates |
 | `packages/privacy/` | `quire/privacy`, privacy and cookies: the services visitors are asked about, and the banner |
 | `packages/media/` | `quire/media`, file fields: images and PDFs in content, without their metadata |
+| `packages/search/` | `quire/search`, site search: a search page over what visitors may see, with filters by kind |
 | `packages/seo/` | `quire/seo`, search and sharing: the sitemap and robots.txt |
 | `packages/forms/` | `quire/forms`, forms on the site: submissions mailed to the site and kept as long as visitors were told |
 | `packages/newsletter/` | `quire/newsletter`, a newsletter list visitors join and confirm by email, from the site or a form's opt-in box |

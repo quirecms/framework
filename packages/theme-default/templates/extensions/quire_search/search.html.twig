@@ -1,0 +1,65 @@
+{# quire/search's page in this theme's list layout. Variables as in the original (q, type, groups, counts, results, problem, max_length). #}
+{% extends 'layout.html.twig' %}
+{% set total = results ? results.total : 0 %}
+
+{% block title %}{% if results %}{{ '“{q}”: {count, plural, =0 {no results} one {# result} other {# results}}'|trans({q: q, count: total}, 'quire-search') }} · {% endif %}{{ 'Search'|trans({}, 'quire-search') }} · {{ site.title }}{% endblock %}
+
+{% block head %}{{ parent() }}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div class="qd-container qd-search">
+        <header class="qd-list-head"><h1>{{ 'Search'|trans({}, 'quire-search') }}</h1></header>
+        <form class="qd-search__form" method="get" action="{{ path('quire_search') }}" role="search">
+            <label for="quire-search-q">{{ 'Search the site'|trans({}, 'quire-search') }}</label>
+            <div class="qd-search__row">
+                <input type="search" id="quire-search-q" name="q" value="{{ q }}" maxlength="{{ max_length }}" autocomplete="off"{% if problem == 'too_long' %} aria-invalid="true" aria-describedby="quire-search-problem"{% endif %}>
+                {% if type %}<input type="hidden" name="type" value="{{ type }}">{% endif %}
+                <button type="submit" class="qd-btn qd-btn--solid">{{ 'Search'|trans({}, 'quire-search') }}</button>
+            </div>
+        </form>
+
+        {% if problem == 'too_long' %}
+            <p class="qd-search__problem" id="quire-search-problem" role="alert">{{ 'Use at most {max} characters.'|trans({max: max_length}, 'quire-search') }}</p>
+        {% elseif problem == 'too_often' %}
+            <p class="qd-search__problem" role="alert">{{ 'That’s a lot of searches. Wait a minute, then try again.'|trans({}, 'quire-search') }}</p>
+        {% endif %}
+
+        {% if results %}
+            {% if total > 0 and groups|length > 1 %}
+                <nav class="qd-search__filters quire-search__filters" aria-label="{{ 'Filter results by type'|trans({}, 'quire-search') }}">
+                    <ul>
+                        <li><a href="{{ path('quire_search', {q: q}) }}"{% if type is null %} aria-current="page"{% endif %}>{{ 'All'|trans({}, 'quire-search') }} <span>({{ counts.all }})</span></a></li>
+                        {% for group in groups %}
+                            <li><a href="{{ path('quire_search', {q: q, type: group.id}) }}"{% if type == group.id %} aria-current="page"{% endif %}>{{ group.label|trans({}, 'quire-search') }} <span>({{ counts[group.id] ?? 0 }})</span></a></li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+            {% if total > 0 %}
+                <h2 class="qd-search__count">{{ '{count, plural, one {# result for “{q}”} other {# results for “{q}”}}'|trans({count: total, q: q}, 'quire-search') }}</h2>
+                <ol class="qd-search__results quire-search__results" start="{{ (results.page - 1) * 10 + 1 }}">
+                    {% for result in results.items %}
+                        <li>
+                            <p class="qd-meta">{{ result.kind }}{% if result.item.publishedAt %} · <time datetime="{{ result.item.publishedAt|date('Y-m-d') }}">{{ result.item.publishedAt|quire_date('medium') }}</time>{% endif %}</p>
+                            <h3><a href="{{ result.url }}">{{ result.item.title }}</a></h3>
+                            {% if result.snippet %}<p class="quire-search__snippet">{{ result.snippet|raw }}</p>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if results.pages > 1 %}
+                    <nav class="qd-pager" aria-label="{{ 'Result pages'|trans({}, 'quire-search') }}">
+                        <span class="qd-newer">{% if results.page > 1 %}<a rel="prev" href="{{ path('quire_search', {q: q, type: type, page: results.page - 1}) }}"><span class="qd-arrow" aria-hidden="true">←</span> {{ 'Previous'|trans({}, 'quire-search') }}</a>{% endif %}</span>
+                        <span class="qd-count">{{ 'Page {page} of {pages}'|trans({page: results.page, pages: results.pages}, 'quire-search') }}</span>
+                        <span class="qd-older">{% if results.page < results.pages %}<a rel="next" href="{{ path('quire_search', {q: q, type: type, page: results.page + 1}) }}">{{ 'Next'|trans({}, 'quire-search') }} <span class="qd-arrow" aria-hidden="true">→</span></a>{% endif %}</span>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <h2 class="qd-search__count">{{ 'No results for “{q}”'|trans({q: q}, 'quire-search') }}</h2>
+                {% block search_suggestions %}
+                    <p>{{ 'Check the spelling, or try fewer or more general words.'|trans({}, 'quire-search') }}</p>
+                {% endblock %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{
+    "name": "quire/search",
+    "type": "quire-extension",
+    "description": "Site search for Quire: a search page over everything visitors may see, with filters by kind.",
+    "keywords": [
+        "quire",
+        "cms",
+        "search",
+        "full-text"
+    ],
+    "homepage": "https://quirecms.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "YorvoLabs",
+            "homepage": "https://quirecms.com"
+        }
+    ],
+    "support": {
+        "email": "hello@quirecms.com",
+        "issues": "https://github.com/quirecms/framework/issues",
+        "security": "https://github.com/quirecms/framework/security/policy"
+    },
+    "require": {
+        "php": ">=8.5",
+        "quire/core": "^0.6"
+    },
+    "require-dev": {
+        "quire/testing": "^0.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quire\\Search\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quire\\Search\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "quire": {
+            "title": "Site search",
+            "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
+        },
+        "branch-alias": {
+            "dev-main": "0.6.x-dev"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
