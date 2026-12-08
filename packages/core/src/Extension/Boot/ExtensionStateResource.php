@@ -14,15 +14,24 @@ use Symfony\Component\Config\Resource\SelfCheckingResourceInterface;
  *
  * @internal
  */
-final readonly class ExtensionStateResource implements SelfCheckingResourceInterface
+final class ExtensionStateResource implements SelfCheckingResourceInterface
 {
     /**
-     * @param list<string> $required The site's requirements the build was made with
+     * The site's requirements the build was made with. Not promoted, so that a resource a version without
+     * them stored (in the cache's metadata) is still read, with none, rather than failing every boot.
+     *
+     * @var list<string>
+     */
+    private array $required = [];
+
+    /**
+     * @param list<string> $required
      */
     public function __construct(
-        private string $hash,
-        private array $required = [],
+        private readonly string $hash,
+        array $required = [],
     ) {
+        $this->required = $required;
     }
 
     public function __toString(): string
