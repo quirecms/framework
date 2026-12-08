@@ -107,7 +107,12 @@ final class Head
      */
     public function has(string $key): bool
     {
-        return isset($this->tags[$key]) || (str_starts_with($key, 'meta:') && isset($this->tags[$key.'#0']));
+        if (isset($this->tags[$key])) {
+            return true;
+        }
+
+        return str_starts_with($key, 'meta:') && !str_contains($key, '#')
+            && array_any(array_keys($this->tags), static fn (string $existing): bool => 1 === preg_match('/^'.preg_quote($key, '/').'#\d+$/', $existing));
     }
 
     /**
