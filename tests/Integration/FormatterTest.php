@@ -149,6 +149,16 @@ final class FormatterTest extends KernelTestCase
         self::assertStringNotContainsString('<script', $this->markdown($this->nest(12, '<script>alert(1)</script>')));
     }
 
+    public function testATrustedShortcodesBodyIsSanitisedAllTheSame(): void
+    {
+        foreach (['markdown' => "<script>alert(1)</script>\n\n<img src=x onerror=alert(1)> [x](javascript:alert(1))", 'html' => '<p><script>alert(1)</script><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">x</a></p>'] as $format => $body) {
+            $html = $this->formatter->render("[[frame]]\n".$body."\n[[/frame]]", $format);
+
+            self::assertStringContainsString('<figure class="hello-frame">', $html, 'Its own output isn\'t sanitized: it\'s trusted.');
+            $this->assertSafe($html, 'A trusted shortcode\'s body, in '.$format);
+        }
+    }
+
     public function testABodyTooLongStaysAsWritten(): void
     {
         $html = $this->markdown("[[box]]\n".str_repeat('a', ShortcodeBlocks::MAX_BODY + 1)."\n[[/box]]");
