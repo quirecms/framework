@@ -40,6 +40,40 @@ final class HeadTest extends TestCase
         self::assertSame('', $head->toHtml());
     }
 
+    public function testANameCanHaveSeveralTagsReplacedTogetherWhereTheyWere(): void
+    {
+        $head = new Head()
+            ->meta('description', 'Text')
+            ->metaList('citation_author', ['Ada Lovelace', 'Grace Hopper'])
+            ->meta('twitter:card', 'summary');
+
+        self::assertSame(['meta:description', 'meta:citation_author#0', 'meta:citation_author#1', 'meta:twitter:card'], $head->keys());
+        self::assertStringContainsString("<meta name=\"citation_author\" content=\"Ada Lovelace\">\n<meta name=\"citation_author\" content=\"Grace Hopper\">\n", $head->toHtml());
+
+        $head->metaList('citation_author', ['Kim', '', 'Lin', 'Max']);
+        self::assertSame(['meta:description', 'meta:citation_author#0', 'meta:citation_author#1', 'meta:citation_author#2', 'meta:twitter:card'], $head->keys(), 'A new list replaces the old one where it was; empty values are left out.');
+        self::assertSame(['name' => 'citation_author', 'content' => 'Lin'], $head->get('meta:citation_author#1'));
+
+        $head->meta('citation_author', 'One');
+        self::assertSame(['meta:description', 'meta:citation_author', 'meta:twitter:card'], $head->keys(), 'One tag replaces the list, and a list replaces one tag.');
+        $head->metaList('citation_author', ['A', 'B']);
+        self::assertSame(['meta:description', 'meta:citation_author#0', 'meta:citation_author#1', 'meta:twitter:card'], $head->keys());
+
+        self::assertTrue($head->has('meta:citation_author'), 'A list counts as the name being set, so a contributor\'s default doesn\'t replace it.');
+        self::assertNull($head->get('meta:citation_author'), 'get() reads one tag: the list\'s items are read by their keys.');
+        $head->remove('meta:citation_author#0');
+        self::assertTrue($head->has('meta:citation_author'), 'Whichever items are left.');
+        $head->remove('meta:citation_author');
+        self::assertFalse($head->has('meta:citation_author'));
+        self::assertSame(['meta:description', 'meta:twitter:card'], $head->keys(), 'Removing the name removes its list.');
+
+        $head->metaList('twitter', ['x'])->remove('meta:twitter');
+        self::assertSame(['meta:description', 'meta:twitter:card'], $head->keys(), 'A name with a colon is another name, not an item of a list.');
+
+        $head->metaList('keywords', ['a'])->metaList('keywords', ['', '']);
+        self::assertSame(['meta:description', 'meta:twitter:card'], $head->keys(), 'Only empty values remove the list.');
+    }
+
     public function testLinksOfTheSameRelNeedTheirOwnKeys(): void
     {
         $head = new Head()
