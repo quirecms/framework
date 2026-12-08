@@ -10,6 +10,9 @@
 {% extends '@quire_admin/content/_base.html.twig' %}
 
 {% block content %}
+    {% if type.managed %}
+        <p class="q-meta">{{ 'An extension keeps these up to date, so they can\'t be changed here.'|trans({}, 'quire-admin') }}</p>
+    {% endif %}
     <nav class="q-views content-views" aria-label="{{ 'Views'|trans({}, 'quire-admin') }}">
         <ul>
             {% for view in views %}
@@ -173,7 +176,7 @@
                 {% if previous_url %}
                     <a class="q-link-btn" href="{{ previous_url }}" rel="prev">{{ 'Previous'|trans({}, 'quire-admin') }}</a>
                 {% endif %}
-                {% if quire_admin_hood() and rows is not empty %}
+                {% if quire_admin_hood() and rows is not empty and not type.managed %}
                     <p class="q-meta content-list__keys"><kbd>x</kbd> {{ 'select'|trans({}, 'quire-admin') }} · <kbd>⇧x</kbd> {{ 'range'|trans({}, 'quire-admin') }} · <kbd>j</kbd>/<kbd>k</kbd> {{ 'move'|trans({}, 'quire-admin') }} · <kbd>e</kbd> {{ 'edit'|trans({}, 'quire-admin') }}</p>
                 {% endif %}
             </div>

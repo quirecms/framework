@@ -73,7 +73,7 @@ final class Permissions implements ExtenderInterface
     {
         $container = $context->container();
         /** @var array{roles: array<string, array{label: string, owner: string}>, abilities: array<string, array{label: string, roles: list<string>, group: ?string, strict: bool, owner: string}>, rules: list<array{class: string, owner: string}>} $config */
-        $config = $container->getParameter(self::PARAMETER);
+        $config = $container->getParameterBag()->all()[self::PARAMETER];
 
         foreach ($this->roles as $name => $label) {
             $where = \sprintf('Extend\Permissions::role("%s")', $name);

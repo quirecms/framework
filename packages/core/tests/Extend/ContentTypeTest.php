@@ -180,6 +180,16 @@ final class ContentTypeTest extends ExtenderTestCase
 
         $this->assertExtenderFails(ContentType::existing('product')->permalink('/p/{slug}'), 'Only capabilities and fields can be added to a type registered elsewhere.');
         $this->assertExtenderFails(ContentType::existing('product')->addCapabilities(Capability::HIERARCHICAL), 'Only the extension that registers a type can make it hierarchical.');
+        $this->assertExtenderFails(ContentType::existing('product')->managed(), 'Only the extension that registers a type can make it managed.');
+    }
+
+    public function testAManagedTypeKeepsItsFlagAndTakesNoFieldsFromElsewhere(): void
+    {
+        $this->apply(new ContentType('doc')->field('version', 'string')->managed());
+        $this->apply(ContentType::existing('doc')->addCapabilities('commentable'));
+
+        self::assertTrue($this->registry()->get('doc')->managed);
+        $this->assertExtenderFails(ContentType::existing('doc')->field('extra', 'string'), '"acme-reviews" manages this type: only its code writes the items, so fields added elsewhere could never be filled.');
     }
 
     public function testUnknownTypesSuggestCloseMatches(): void

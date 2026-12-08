@@ -157,6 +157,9 @@ final class PermissionsTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorTextNotContains('main', 'Secret plans', 'Lists show published items only, even to editors.');
         self::assertSelectorTextContains('main', 'Published post');
+        $this->client->request('GET', '/blog/published-post');
+        self::assertResponseIsSuccessful();
+        self::assertResponseNotHasHeader('X-Robots-Tag', 'Only previews ask search engines to stay away.');
     }
 
     public function testTypesCanBeForMembersOnly(): void

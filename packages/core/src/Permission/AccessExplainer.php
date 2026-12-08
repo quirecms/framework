@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Permission;
 
 use Psr\Container\ContainerInterface;
+use Quire\Extend\ExtenderContext;
 use Quire\Extend\Permissions as PermissionsExtender;
 use Quire\User\Role;
 use Quire\User\User;
@@ -104,10 +105,13 @@ final readonly class AccessExplainer
             $reasons[] = 'Only for items they wrote.';
         }
 
-        if ([] !== $this->config['rules'] && !$ruled) {
+        // Core's own rules decide by type, never by item: what they say is already said above.
+        $itemRules = array_filter($this->config['rules'], static fn (array $rule): bool => ExtenderContext::CORE !== $rule['owner']);
+
+        if ([] !== $itemRules && !$ruled) {
             $reasons[] = 'Rules of extensions may decide differently for particular items.';
         }
 
-        return new AccessExplanation($granted, $reasons, $ownOnly || [] !== $this->config['rules'], array_values(array_unique($grantedBy)));
+        return new AccessExplanation($granted, $reasons, $ownOnly || [] !== $itemRules, array_values(array_unique($grantedBy)));
     }
 }

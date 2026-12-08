@@ -43,6 +43,7 @@ final class PersonalDataLinksTest extends ExtensionTestCase
         $confirm = $this->link('personal-data/'.$id.'/confirm/');
         $this->client->request('GET', $confirm);
         self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         self::assertSelectorTextContains('button', 'Yes, send me my data');
         self::assertSame(PersonalDataRequests::AWAITING_CONFIRMATION, $this->requests()->get($id)['status'], 'Opening the link changes nothing.');
         self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
@@ -64,6 +65,7 @@ final class PersonalDataLinksTest extends ExtensionTestCase
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('Content-Type', 'application/zip');
             self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+            self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         }
 
         $zip = $this->zip($this->client->getInternalResponse()->getContent());

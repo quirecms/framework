@@ -116,6 +116,8 @@ final class TestKernel extends Kernel
             'mailer' => ['dsn' => 'null://null'],
             // The site's address, e.g. for links in emails.
             'router' => ['default_uri' => 'http://localhost'],
+            // Symfony marks every response "noindex" while debugging, so tests couldn't tell whether Quire does.
+            'disallow_search_engine_index' => false,
         ]);
 
         $container->extension('twig', ['strict_variables' => true]);

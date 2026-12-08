@@ -104,6 +104,7 @@ final class MediaTest extends ExtensionTestCase
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
         self::assertStringContainsString('sandbox', (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
 
         $this->client->request('GET', '/_quire/files/'.$item->id.'/cover/doc.pdf');
         self::assertResponseStatusCodeSame(404, 'A field without a file has nothing to deliver.');
