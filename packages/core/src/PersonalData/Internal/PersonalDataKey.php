@@ -30,6 +30,16 @@ final class PersonalDataKey
         return hash_hmac('sha256', $email->value, $this->key(), true);
     }
 
+    /**
+     * A MAC of anything with the site's key, for {@see \Quire\PersonalData\AddressFingerprints}.
+     *
+     * @return string 32 raw bytes
+     */
+    public function mac(string $data): string
+    {
+        return hash_hmac('sha256', $data, $this->key(), true);
+    }
+
     private function key(): string
     {
         if (null === $this->key) {

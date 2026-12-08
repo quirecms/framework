@@ -38,6 +38,7 @@ final readonly class Mail
         public array $context = [],
         public ?string $locale = null,
         public ?Address $replyTo = null,
+        public ?string $unsubscribe = null,
     ) {
     }
 
@@ -99,6 +100,20 @@ final readonly class Mail
     public function replyTo(string|Address $address, ?string $name = null): self
     {
         return clone($this, ['replyTo' => self::address($address, $name)]);
+    }
+
+    /**
+     * Bulk email, e.g. a newsletter's issue: sent through the site's bulk transport (MAILER_BULK_DSN),
+     * never its other one, with the headers that let mail clients unsubscribe in one press (RFC 8058:
+     * List-Unsubscribe and List-Unsubscribe-Post). These are the only headers an extension can add.
+     *
+     * @experimental Until a second extension besides quire/newsletter sends bulk email
+     *
+     * @param string $unsubscribe An absolute URL at the site's address, from {@see Mailer::link()}, that unsubscribes on a POST
+     */
+    public function bulk(string $unsubscribe): self
+    {
+        return clone($this, ['unsubscribe' => $unsubscribe]);
     }
 
     private static function address(string|Address $address, ?string $name): Address

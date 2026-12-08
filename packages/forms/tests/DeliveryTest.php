@@ -64,7 +64,7 @@ final class DeliveryTest extends ExtensionTestCase
 
         $form = new Crawler($render('pdf', $this->report->id));
         self::assertSame($this->report->id, $form->filter('input[name="target"]')->attr('value'));
-        self::assertSame(['fields[email]'], $form->filter('[name^="fields"]')->each(static fn (Crawler $input): string => (string) $input->attr('name')));
+        self::assertSame(['fields[email]', 'fields[newsletter]'], $form->filter('[name^="fields"]')->each(static fn (Crawler $input): string => (string) $input->attr('name')));
 
         self::assertSame('', $render('pdf', $this->publication('Open report', gated: false)->id), 'Not withheld: it\'s downloaded directly, the form would be a detour.');
         self::assertSame('', $render('cover', $this->report->id), 'A field nobody withholds is never delivered.');
@@ -276,6 +276,17 @@ final class DeliveryTest extends ExtensionTestCase
 
         $this->signIn();
         self::assertStringContainsString('replies have nowhere to go', $this->service(FormRenderer::class)->render('pdf_noreply', $this->report->id));
+    }
+
+    public function testALinkIsntMailedOnceRepliesHaveNowhereToGo(): void
+    {
+        $this->send('ada@example.test');
+        // The form's version names no address any more, and the setting none: as if both were removed meanwhile
+        $this->connection()->executeStatement('UPDATE quire.forms_version SET definition = definition - \'notify\'');
+
+        $this->runJobs();
+
+        self::assertSame([], $this->mails());
     }
 
     public function testTheTokenBindsTheFormToItsItem(): void

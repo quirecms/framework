@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "95736a8d5755d3a31f3160dedf663618",
+    "content-hash": "f00c650d93bf0a125f8d3bfe214fabdd",
     "packages": [
         {
             "name": "composer/semver",
@@ -2173,7 +2173,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "61b65dcbd3b324a6983e37d3e5773a18656a7c48"
+                "reference": "b91e98f333071b49bb0d5d8e2563ad38a6f3959b"
             },
             "require": {
                 "php": ">=8.5",
@@ -2262,7 +2262,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "2fe64bf70cae7dc6172b7eb94fa2a18c20098f6f"
+                "reference": "c7c122408572cfeb2af0fc3e288852310bcb4898"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2366,7 +2366,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "0cd8092117e8a4b493d8d9d8819a52863349b596"
+                "reference": "a97a83bfa278b33322dee8a4179daf49727e24f3"
             },
             "require": {
                 "php": ">=8.5",
@@ -2428,7 +2428,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "f6584c5d95ad9f32e155a9b33422ae24e63815d0"
+                "reference": "88c3eb16b7435afff917e9ce59a1735b9b982973"
             },
             "require": {
                 "php": ">=8.5",
@@ -9472,7 +9472,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "8464a0c1559857d554230ef08fab8f82bcf82013"
+                "reference": "5f96ce4de00aa351ce5d2324ed14d85caac00049"
             },
             "require": {
                 "php": ">=8.5",
@@ -9539,7 +9539,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "3c0397385e8cd4f29595103ef07545d36d3fd6e8"
+                "reference": "4702831bf44510231bd8feedfde1d5cf5a716229"
             },
             "require": {
                 "php": ">=8.5",
@@ -9604,7 +9604,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "db46a3469ba2a37877eda72cc3b38ac5dc701331"
+                "reference": "33941da153c4dc3c23bb83454f1f8c045237b665"
             },
             "require": {
                 "ext-fileinfo": "*",
@@ -9666,12 +9666,79 @@
             }
         },
         {
+            "name": "quire/newsletter",
+            "version": "0.6.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "packages/newsletter",
+                "reference": "d6e05d22561626eb10248c0a02bd22da890654ed"
+            },
+            "require": {
+                "php": ">=8.5",
+                "quire/core": "^0.6",
+                "quire/forms": "^0.6"
+            },
+            "require-dev": {
+                "quire/testing": "^0.6"
+            },
+            "type": "quire-extension",
+            "extra": {
+                "quire": {
+                    "title": "Newsletter",
+                    "description": "A newsletter list visitors join and confirm by email, from the site or a form's opt-in box.",
+                    "requires": [
+                        "quire-forms",
+                        "quire-admin"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "0.6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Quire\\Newsletter\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Quire\\Newsletter\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "YorvoLabs",
+                    "homepage": "https://quirecms.com"
+                }
+            ],
+            "description": "A newsletter for Quire: a double opt-in list, with signups from the site and from forms' opt-in boxes.",
+            "homepage": "https://quirecms.com",
+            "keywords": [
+                "cms",
+                "double opt-in",
+                "email",
+                "newsletter",
+                "quire"
+            ],
+            "support": {
+                "email": "hello@quirecms.com",
+                "issues": "https://github.com/quirecms/framework/issues",
+                "security": "https://github.com/quirecms/framework/security/policy"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "quire/privacy",
             "version": "0.6.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "bf099ba8dd6fbf284f81d582dff5cec2b1e7d6b0"
+                "reference": "902a0b64f64ff704e554db1464763f789e6d9106"
             },
             "require": {
                 "php": ">=8.5",
@@ -9734,7 +9801,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "ddb2449558ac6bc66ef8a5c11671049bdf258a88"
+                "reference": "e1b8042c9de4cf1c4c1d1625755d7fdcff1b80b4"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",

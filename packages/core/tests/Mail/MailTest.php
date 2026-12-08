@@ -19,7 +19,8 @@ final class MailTest extends TestCase
         $methods = array_map(static fn (\ReflectionMethod $method): string => $method->getName(), new \ReflectionClass(Mail::class)->getMethods(\ReflectionMethod::IS_PUBLIC));
         sort($methods);
 
-        self::assertSame(['context', 'locale', 'replyTo', 'subject', 'template', 'to'], $methods);
+        // bulk() adds exactly the two one-click unsubscribe headers, for a URL at the site's address (MailerTest)
+        self::assertSame(['bulk', 'context', 'locale', 'replyTo', 'subject', 'template', 'to'], $methods);
     }
 
     public function testEachChangeIsANewEmail(): void

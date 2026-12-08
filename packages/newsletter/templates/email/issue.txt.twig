@@ -1,0 +1,10 @@
+{% extends 'email/layout.txt.twig' %}
+
+{% block body %}{% if test %}{{ 'A test of this issue: its unsubscribe link works for nobody.'|trans({}, 'quire-newsletter') }}
+
+{% endif %}{{ text }}
+
+--
+{% if confirmed_at %}{{ 'You get this because you subscribed to the newsletter of {site} with {email} on {date}.'|trans({site: site.title, email: address, date: confirmed_at|quire_date}, 'quire-newsletter') }}{% else %}{{ 'You get this because you subscribed to the newsletter of {site} with {email}.'|trans({site: site.title, email: address}, 'quire-newsletter') }}{% endif %}
+
+{{ 'Unsubscribe'|trans({}, 'quire-newsletter') }}: {{ unsubscribe }}{% endblock %}

@@ -8,4 +8,6 @@
 
 {{ 'The link works until {date}, for {uses} downloads.'|trans({date: expires_at|quire_date, uses: uses}, 'quire-forms') }}
 
-{{ 'Why you got this: someone, probably you, entered this address on {site} on {date} to get this file. We use it only to send you this link. Not you? Reply to this email and we\'ll remove it.'|trans({site: site.title, date: sent_at|quire_date}, 'quire-forms') }}{% endblock %}
+{% for block in blocks|default([]) %}{{ block.text }}
+
+{% endfor %}{{ 'Why you got this: someone, probably you, entered this address on {site} on {date} to get this file. We use it only to send you this link. Not you? Reply to this email and we\'ll remove it.'|trans({site: site.title, date: sent_at|quire_date}, 'quire-forms') }}{% endblock %}

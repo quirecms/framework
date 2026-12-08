@@ -80,10 +80,41 @@ final readonly class Postman
             $email->replyTo($mail->replyTo);
         }
 
+        if (null !== $mail->unsubscribe) {
+            $this->bulk($email, $mail->unsubscribe);
+        }
+
         // Rendering drops the templates' names and variables (markAsRendered()), so only the finished
         // email is queued; it's rendered in its locale (the renderer switches to it).
         $this->renderer->render($email);
         $this->mailer->send($email);
+    }
+
+    /**
+     * Bulk email's headers: RFC 8058's two, for one URL at the site's own address, and the transport.
+     */
+    private function bulk(TemplatedEmail $email, string $unsubscribe): void
+    {
+        // The configured address only: a worker's router would otherwise name whatever default it has
+        $configured = $this->address->configured();
+
+        if (null === $configured) {
+            throw new \LogicException('Bulk email needs the site\'s address (DEFAULT_URI): its unsubscribe links must name it.');
+        }
+
+        $site = parse_url($configured, \PHP_URL_HOST);
+        $url = parse_url($unsubscribe);
+
+        // HTTPS only: RFC 8058 requires it of one-click unsubscribe, and mail providers ignore it otherwise
+        if (1 === preg_match('/[\x00-\x20<>"]/', $unsubscribe) || false === $url || 'https' !== ($url['scheme'] ?? null) || !\is_string($site) || ($url['host'] ?? null) !== $site) {
+            throw new \LogicException(\sprintf('A bulk email\'s unsubscribe URL is an https URL at the site\'s address, from Mailer::link(), not "%s".', $unsubscribe));
+        }
+
+        $email->getHeaders()
+            ->addTextHeader('List-Unsubscribe', '<'.$unsubscribe.'>')
+            ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click')
+            // Symfony's mailer sends it through this transport, and removes the header
+            ->addTextHeader('X-Transport', Transports::BULK);
     }
 
     /**

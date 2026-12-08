@@ -1,0 +1,6 @@
+{#
+    What a form's own mail carries when the visitor ticked "Also send me the newsletter": the confirm
+    button, so they get one mail, not two. Variables: url, expires_at
+#}
+<p>{{ 'You also asked for the newsletter. Press the button to confirm; until then, you’re not subscribed.'|trans({}, 'quire-newsletter') }}</p>
+<p><a href="{{ url }}">{{ 'Yes, send me the newsletter'|trans({}, 'quire-newsletter') }}</a></p>

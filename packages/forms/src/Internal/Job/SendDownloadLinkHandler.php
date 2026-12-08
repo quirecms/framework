@@ -11,7 +11,9 @@ use Quire\Forms\Internal\Delivery\DeliveryTargets;
 use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\Delivery\ReplyTo;
 use Quire\Forms\Internal\Http\DownloadController;
+use Quire\Forms\Internal\OptInActions;
 use Quire\Forms\Internal\Submissions;
+use Quire\Forms\MailBlock;
 use Quire\Mail\Mail;
 use Quire\Mail\Mailer;
 use Quire\Mail\MailNotConfiguredException;
@@ -32,6 +34,7 @@ final readonly class SendDownloadLinkHandler
         private DeliveryTargets $targets,
         private Mailer $mailer,
         private ReplyTo $replyTo,
+        private OptInActions $actions,
         private LoggerInterface $logger,
     ) {
     }
@@ -69,6 +72,18 @@ final readonly class SendDownloadLinkHandler
             return;
         }
 
+        // What the visitor opted into, e.g. the newsletter's confirm button: never at the cost of this mail
+        $blocks = [];
+        $version = $this->submissions->versionOf($submission['id']);
+
+        foreach (null === $version ? [] : OptInActions::ticked($submission, $version, true) as ['action' => $action, 'optIn' => $optIn]) {
+            $block = $this->actions->mailBlock($action, $optIn);
+
+            if ($block instanceof MailBlock) {
+                $blocks[] = $block;
+            }
+        }
+
         $mail = Mail::to($link['subject_email'])
             ->template('@quire_forms/email/download')
             ->subject('Your download: {title}', ['title' => $target->title], 'quire-forms')
@@ -78,6 +93,7 @@ final readonly class SendDownloadLinkHandler
                 'expires_at' => Instant::parse($link['expires_at']),
                 'uses' => $link['max_uses'],
                 'sent_at' => Instant::parse($link['created_at']),
+                'blocks' => $blocks,
             ]);
         $mail = $mail->replyTo($replyTo);
 

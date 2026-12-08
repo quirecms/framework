@@ -248,6 +248,73 @@ final class MailerTest extends ExtensionTestCase
         }
     }
 
+    /**
+     * A newsletter's issue goes through the bulk transport only, with exactly the two headers that let a
+     * mail client unsubscribe in one press; without a bulk transport it isn't sent, never through the
+     * site's other one.
+     */
+    public function testBulkEmailGoesOnlyThroughItsOwnTransportWithOneClickUnsubscribe(): void
+    {
+        $container = self::getContainer();
+        $url = 'https://'.$this->configuredHost().'/newsletter/unsubscribe/abc';
+        $mailer = static fn (?string $bulk): Mailer => new Mailer($container->get(Postman::class), new Transports(['smtp://smtp.example.test:587'], $bulk), $container->get(SiteAddress::class));
+
+        foreach ([null, 'null://null'] as $bulk) {
+            try {
+                $mailer($bulk)->send($this->hello()->bulk($url));
+                self::fail('Sent without a bulk transport.');
+            } catch (MailNotConfiguredException $e) {
+                self::assertStringContainsString('MAILER_BULK_DSN', $e->getMessage());
+            }
+        }
+        self::assertEmailCount(0, message: 'Never through the transactional transport.');
+
+        $mailer('smtp://broadcast.example.test:587')->send($this->hello()->bulk($url));
+        [$queued, $sent] = self::getMailerEvents();
+        $routed = $queued->getMessage();
+        \assert($routed instanceof Email);
+        self::assertTrue($queued->isQueued());
+        self::assertSame('bulk', $routed->getHeaders()->getHeaderBody('X-Transport'), 'Queued for the bulk transport, by name.');
+        $email = $sent->getMessage();
+        \assert($email instanceof Email);
+        self::assertSame('<'.$url.'>', $email->getHeaders()->getHeaderBody('List-Unsubscribe'));
+        self::assertSame('List-Unsubscribe=One-Click', $email->getHeaders()->getHeaderBody('List-Unsubscribe-Post'));
+        self::assertFalse($email->getHeaders()->has('X-Transport'), 'The transport\'s name stays inside.');
+
+        $this->mailer()->send($this->hello());
+        $plain = self::getMailerEvents()[2]->getMessage();
+        \assert($plain instanceof Email);
+        self::assertFalse($plain->getHeaders()->has('List-Unsubscribe'));
+        self::assertFalse($plain->getHeaders()->has('X-Transport'), 'Other email goes through the default transport.');
+    }
+
+    public function testABulkEmailsUnsubscribeUrlIsTheSitesOwn(): void
+    {
+        $host = $this->configuredHost();
+        $mailer = new Mailer(self::getContainer()->get(Postman::class), new Transports(['smtp://smtp.example.test:587'], 'smtp://broadcast.example.test:587'), self::getContainer()->get(SiteAddress::class));
+
+        foreach (['https://evil.example/unsubscribe', '/newsletter/unsubscribe/abc', "https://{$host}/u\r\nBcc: x@example.test", "https://{$host}/u>, <mailto:x@example.test", 'javascript://'.$host.'/x', 'http://'.$host.'/newsletter/unsubscribe/abc'] as $url) {
+            try {
+                $mailer->send($this->hello()->bulk($url));
+                self::fail('Accepted: '.$url);
+            } catch (\LogicException $e) {
+                self::assertStringContainsString('unsubscribe URL', $e->getMessage());
+            }
+        }
+        self::assertEmailCount(0);
+    }
+
+    public function testBulkEmailNeedsTheSitesConfiguredAddress(): void
+    {
+        $container = self::getContainer();
+        $unconfigured = new SiteAddress($container->get(RouterInterface::class), $container->get(RequestStack::class), '');
+        $renderer = $container->get('twig.mime_body_renderer');
+        $postman = new Postman($this->settings, $unconfigured, $container->get(TranslatorInterface::class), $container->get(Environment::class), $renderer, $container->get(MailerInterface::class));
+
+        $this->expectExceptionMessageIsOrContains('Bulk email needs the site\'s address (DEFAULT_URI)');
+        $postman->send($this->hello()->bulk('https://'.$this->configuredHost().'/newsletter/unsubscribe/abc'));
+    }
+
     public function testAccountEmailsAreInTheSitesLanguageSubjectAndText(): void
     {
         $translator = self::getContainer()->get(TranslatorInterface::class);

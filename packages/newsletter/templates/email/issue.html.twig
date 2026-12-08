@@ -1,0 +1,16 @@
+{#
+    An issue, as one subscriber's mail. No images from elsewhere, nothing that tracks, at most 600 px wide.
+    Variables: subject, html (the issue’s text, sanitized), address, confirmed_at, unsubscribe (this mail's
+    own link), test (a test sent to an editor: its link works for nobody)
+#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    <div style="max-width: 600px">
+        {% if test %}<p><strong>{{ 'A test of this issue: its unsubscribe link works for nobody.'|trans({}, 'quire-newsletter') }}</strong></p>{% endif %}
+        {{ html|raw }}
+        <hr>
+        <p>{% if confirmed_at %}{{ 'You get this because you subscribed to the newsletter of {site} with {email} on {date}.'|trans({site: site.title, email: address, date: confirmed_at|quire_date}, 'quire-newsletter') }}{% else %}{{ 'You get this because you subscribed to the newsletter of {site} with {email}.'|trans({site: site.title, email: address}, 'quire-newsletter') }}{% endif %}</p>
+        <p><a href="{{ unsubscribe }}">{{ 'Unsubscribe'|trans({}, 'quire-newsletter') }}</a></p>
+    </div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{
+    "name": "quire/newsletter",
+    "type": "quire-extension",
+    "description": "A newsletter for Quire: a double opt-in list, with signups from the site and from forms' opt-in boxes.",
+    "keywords": [
+        "quire",
+        "cms",
+        "newsletter",
+        "double opt-in",
+        "email"
+    ],
+    "homepage": "https://quirecms.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "YorvoLabs",
+            "homepage": "https://quirecms.com"
+        }
+    ],
+    "support": {
+        "email": "hello@quirecms.com",
+        "issues": "https://github.com/quirecms/framework/issues",
+        "security": "https://github.com/quirecms/framework/security/policy"
+    },
+    "require": {
+        "php": ">=8.5",
+        "quire/core": "^0.6",
+        "quire/forms": "^0.6"
+    },
+    "require-dev": {
+        "quire/testing": "^0.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quire\\Newsletter\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quire\\Newsletter\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "quire": {
+            "title": "Newsletter",
+            "description": "A newsletter list visitors join and confirm by email, from the site or a form's opt-in box.",
+            "requires": [
+                "quire-forms",
+                "quire-admin"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "0.6.x-dev"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

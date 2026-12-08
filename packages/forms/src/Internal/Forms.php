@@ -88,6 +88,7 @@ final readonly class Forms
                 ),
                 FieldPrivacy::fromArray(\is_array($field['privacy'] ?? null) ? $field['privacy'] : []),
                 true === ($field['subject'] ?? false),
+                \is_string($field['optIn'] ?? null) ? $field['optIn'] : null,
             );
         }
 

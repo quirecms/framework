@@ -59,6 +59,15 @@ final readonly class NotifyOwner
 - **Add copies or headers.** There's one recipient per email, and no Cc, Bcc or custom headers. A name or subject with a line break can't add a header.
 - **Attach files.** Link to them instead, with a link that expires (below).
 
+### Bulk email
+
+A newsletter's issue is bulk email: `Mail::bulk($unsubscribeUrl)` marks it so. It then:
+
+- goes through the site's **bulk transport**, `MAILER_BULK_DSN`, e.g. a provider's broadcast stream, which keeps marketing mail apart from the site's own (password resets, download links), as providers ask. Without it, `send()` throws `MailNotConfiguredException`: bulk email never goes through `MAILER_DSN`. A site that wants one stream for everything sets both alike. `Mailer::sendsBulk()` says whether it's set. Symfony's mailer chooses the transport by name (`bulk`), which a site can also set itself in `framework.mailer.transports`;
+- gets the two headers that let a mail client unsubscribe in one press (RFC 8058): `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. These are the only headers an extension can cause. The URL must be an https URL at the site's configured address (`DEFAULT_URI`, through `Mailer::link()`; without that address, bulk email isn't sent), and it must unsubscribe on a POST with the body `List-Unsubscribe=One-Click`, from anywhere, without a page.
+
+A bulk email that waits in the queue while `MAILER_BULK_DSN` is removed is dropped when it's sent, never sent through `MAILER_DSN`. Experimental.
+
 ### Rules for emails that go to visitors
 
 Extensions that email addresses visitors type (forms, downloads, newsletters) follow these rules, so the site can't be used to send mail for someone else:

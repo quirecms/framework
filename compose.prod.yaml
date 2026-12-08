@@ -14,6 +14,8 @@ services:
       APP_SECRET: ${APP_SECRET:?Set APP_SECRET in prod.env}
       # Where emails go, e.g. smtp://user:pass@smtp.example.com:587. Without it, no email is sent.
       MAILER_DSN: ${MAILER_DSN:-null://null}
+      # Optional: where bulk email (newsletters) goes, e.g. a provider's broadcast stream. Without it, none is sent.
+      MAILER_BULK_DSN: ${MAILER_BULK_DSN:-null://null}
       # Optional: how long browsers keep to HTTPS, and Caddy directives of your own (docs/docker.md)
       QUIRE_HSTS_MAX_AGE: ${QUIRE_HSTS_MAX_AGE:-31536000}
       CADDY_SERVER_EXTRA_DIRECTIVES: ${CADDY_SERVER_EXTRA_DIRECTIVES:-}
@@ -26,6 +28,7 @@ services:
     environment:
       APP_SECRET: ${APP_SECRET:?Set APP_SECRET in prod.env}
       MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_BULK_DSN: ${MAILER_BULK_DSN:-null://null}
 
   database:
     environment:

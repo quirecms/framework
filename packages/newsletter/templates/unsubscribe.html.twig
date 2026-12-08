@@ -1,0 +1,22 @@
+{#
+    What an issue's unsubscribe link opens. Its buttons act; opening it changes nothing. Themes can
+    replace it. Variables: state (ready, unsubscribed, resubscribed, unknown), token (for the buttons)
+#}
+{% set domain = 'quire-newsletter' %}
+<div class="quire-newsletter quire-newsletter--{{ state }}">
+    {% if state == 'ready' %}
+        <p>{{ 'Press the button and you won’t get the newsletter any more.'|trans({}, domain) }}</p>
+        <form method="post" action="{{ path('quire_newsletter_unsubscribe_take', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Unsubscribe'|trans({}, domain) }}</button>
+        </form>
+    {% elseif state == 'unsubscribed' %}
+        <p role="status">{{ 'You won’t get the newsletter any more. Your address is deleted in a month.'|trans({}, domain) }}</p>
+        <form method="post" action="{{ path('quire_newsletter_unsubscribe_again', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Subscribe again'|trans({}, domain) }}</button>
+        </form>
+    {% elseif state == 'resubscribed' %}
+        <p role="status">{{ 'You’ll get new issues by email. Every issue has a link to unsubscribe.'|trans({}, domain) }}</p>
+    {% else %}
+        <p>{{ 'Nothing is sent to it, or the whole link from the email wasn’t opened.'|trans({}, domain) }}</p>
+    {% endif %}
+</div>

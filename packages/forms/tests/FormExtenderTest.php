@@ -65,6 +65,8 @@ final class FormExtenderTest extends TestCase
             'is used once' => $email(new Form('contact')->label('Contact'))->field('email', 'string', 'Again', privacy: FieldPrivacy::none(days: 30)),
             'the subject is an email address' => new Form('contact')->label('Contact')->field('name', 'string', 'Name', privacy: FieldPrivacy::identity('To address you', days: 30), subject: true),
             'exactly one email field as its subject' => new Form('contact')->label('Contact')->field('name', 'string', 'Name', privacy: FieldPrivacy::identity('To address you', days: 30)),
+            'the address the opt-in is for' => new Form('contact')->label('Contact')->optIn('news', 'quire-newsletter.subscribe', 'Send me the newsletter'),
+            'opt-in action is an ID starting with its extension' => $email(new Form('contact')->label('Contact'))->optIn('news', 'subscribe', 'Send me the newsletter'),
         ] as $message => $form) {
             try {
                 $this->apply($form);

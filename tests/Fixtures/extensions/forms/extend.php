@@ -9,6 +9,8 @@ use Quire\Forms\FieldPrivacy;
  * A contact form, as a site declares one, for forms' tests.
  */
 return [
+    new Quire\Extend\Services()->autoload('Quire\\Fixtures\\Forms\\', __DIR__.'/src'),
+
     new Form('contact')
         ->label('Contact')
         ->field('name', 'string', 'Your name', required: true, privacy: FieldPrivacy::identity('To address you', days: 365))
@@ -25,6 +27,8 @@ return [
     new Form('pdf')
         ->label('Get the PDF')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
+        ->optIn('newsletter', 'quire-fixture-forms.record', 'Also send me the newsletter', 'Optional. We ask you to confirm in the email.')
+        ->optIn('updates', 'quire-missing.updates', 'Also send me updates')
         ->notify(['office@example.test'])
         ->delivers('publication', 'pdf'),
     new Form('cover')
@@ -32,6 +36,13 @@ return [
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
         ->notify(['office@example.test'])
         ->delivers('publication', 'cover'),
+    // A question, with the newsletter on the side
+    new Form('question')
+        ->label('Ask a question')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To answer you', days: 365), subject: true)
+        ->field('question', 'text', 'Your question', required: true, privacy: FieldPrivacy::identity('To answer you', days: 365))
+        ->optIn('newsletter', 'quire-fixture-forms.record', 'Also send me the newsletter')
+        ->notify(['office@example.test']),
     // Delivers a file, but replies to its emails would go nowhere: never shown
     new Form('pdf_noreply')
         ->label('Get the PDF (no replies)')

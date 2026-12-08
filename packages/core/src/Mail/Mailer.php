@@ -24,16 +24,26 @@ final readonly class Mailer
     }
 
     /**
-     * @throws MailNotConfiguredException when the site sends no emails
+     * @throws MailNotConfiguredException when the site sends no emails, or for bulk email, no bulk email
      * @throws \LogicException            when a template is missing, or the email has no template or subject
      */
     public function send(Mail $mail): void
     {
-        if (!$this->transports->configured()) {
-            throw new MailNotConfiguredException();
+        if (null === $mail->unsubscribe ? !$this->transports->configured() : !$this->transports->bulkConfigured()) {
+            throw new MailNotConfiguredException(null !== $mail->unsubscribe);
         }
 
         $this->postman->send($mail);
+    }
+
+    /**
+     * Whether bulk email (see {@see Mail::bulk()}) is sent: the site has a transport for it.
+     *
+     * @experimental Until a second extension besides quire/newsletter sends bulk email
+     */
+    public function sendsBulk(): bool
+    {
+        return $this->transports->bulkConfigured();
     }
 
     /**

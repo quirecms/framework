@@ -1,0 +1,31 @@
+{#
+    What a confirm link opens. Its buttons act; opening it changes nothing. Themes can replace it.
+    Variables: state (ready, confirmed, subscribed, expired, unknown, renewed, soon, limit), token (for
+    the buttons), masked (the address, as a•••@example.com), expires_at
+#}
+{% set domain = 'quire-newsletter' %}
+<div class="quire-newsletter quire-newsletter--{{ state }}">
+    {% if state == 'ready' %}
+        <p>{{ 'Press the button to get the newsletter at {masked}.'|trans({masked: masked}, domain) }}</p>
+        <form method="post" action="{{ path('quire_newsletter_confirm_take', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Yes, send me the newsletter'|trans({}, domain) }}</button>
+        </form>
+        <p>{{ 'Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month.'|trans({}, domain) }}</p>
+    {% elseif state in ['confirmed', 'subscribed'] %}
+        <p role="status">{{ 'You’ll get new issues by email. Every issue has a link to unsubscribe.'|trans({}, domain) }}</p>
+    {% elseif state == 'expired' %}
+        <p>{{ 'Confirm links work for a week.'|trans({}, domain) }}</p>
+        <form method="post" action="{{ path('quire_newsletter_confirm_renew', {token: token}) }}">
+            <button type="submit" class="quire-form__submit">{{ 'Send a new link to {masked}'|trans({masked: masked}, domain) }}</button>
+        </form>
+    {% elseif state == 'renewed' %}
+        <p role="status">{{ 'We’ve sent a new link to {masked}.'|trans({masked: masked}, domain) }}</p>
+    {% elseif state == 'soon' %}
+        <p role="status">{{ 'We sent one less than a minute ago. Give it a minute, then check your inbox.'|trans({}, domain) }}</p>
+    {% elseif state == 'limit' %}
+        <p role="alert">{{ 'To protect inboxes from abuse, one address gets a few emails a day. Use the link in an earlier email, or try again tomorrow.'|trans({}, domain) }}</p>
+    {% else %}
+        <p>{{ 'Check that the whole link from the email was opened. If it still doesn’t work, sign up again.'|trans({}, domain) }}</p>
+        <p><a href="{{ path('quire_newsletter') }}">{{ 'Get the newsletter'|trans({}, domain) }}</a></p>
+    {% endif %}
+</div>

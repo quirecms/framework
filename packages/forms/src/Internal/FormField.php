@@ -17,6 +17,8 @@ final readonly class FormField
         public FieldDefinition $definition,
         public FieldPrivacy $privacy,
         public bool $subject,
+        /** The opt-in action it hands the address to when ticked, if it's an opt-in box */
+        public ?string $optIn = null,
     ) {
     }
 

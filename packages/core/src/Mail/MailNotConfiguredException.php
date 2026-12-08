@@ -12,8 +12,13 @@ namespace Quire\Mail;
  */
 final class MailNotConfiguredException extends \RuntimeException
 {
-    public function __construct()
+    /**
+     * @param bool $bulk For bulk email, which goes only through its own transport
+     */
+    public function __construct(bool $bulk = false)
     {
-        parent::__construct('The site sends no emails: set its mail server ("framework.mailer.dsn", usually MAILER_DSN).');
+        parent::__construct($bulk
+            ? 'The site sends no bulk email: set its bulk transport (MAILER_BULK_DSN). Bulk email never goes through the main one.'
+            : 'The site sends no emails: set its mail server ("framework.mailer.dsn", usually MAILER_DSN).');
     }
 }

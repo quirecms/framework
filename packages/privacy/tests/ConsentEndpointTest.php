@@ -115,6 +115,8 @@ final class ConsentEndpointTest extends PrivacyTestCase
 
     public function testAChoiceIsLoggedSoManyTimesAnHour(): void
     {
+        // The limits span an hour of real time, kept in the cache across runs: start from none
+        $this->service(CacheItemPoolInterface::class)->clear();
         $address = '203.0.113.'.random_int(1, 254);
         $id = bin2hex(random_bytes(16));
 

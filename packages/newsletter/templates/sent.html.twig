@@ -1,0 +1,10 @@
+{#
+    After a signup: the same for every address, on the list or not. Variables: email (as typed), state
+    (sent, or soon: sent less than a minute ago)
+#}
+{% set domain = 'quire-newsletter' %}
+<div class="quire-newsletter quire-newsletter--sent">
+    <p>{{ 'If {email} isn’t subscribed yet, we’ve sent it a link to confirm. Nobody is subscribed until they press the button in that email.'|trans({email: email}, domain) }}</p>
+    {% if state == 'soon' %}<p role="status">{{ 'This address was signed up less than a minute ago. Give it a minute, then check your inbox.'|trans({}, domain) }}</p>{% endif %}
+    <p>{{ 'Nothing after a few minutes? Check your spam folder.'|trans({}, domain) }}</p>
+</div>
