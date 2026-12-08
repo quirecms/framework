@@ -188,6 +188,7 @@ final class SignupTest extends NewsletterTestCase
         $this->client->request('GET', '/newsletter');
 
         self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         self::assertSelectorTextContains('h1', 'Get the newsletter');
         self::assertSelectorExists('form#newsletter-newsletter-page input[type="email"][name="email"][required]');
         self::assertSelectorExists('input[name="source"][value="newsletter-page"]');
