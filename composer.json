@@ -19,6 +19,7 @@
                     "quire/media": "0.6.x-dev",
                     "quire/newsletter": "0.6.x-dev",
                     "quire/privacy": "0.6.x-dev",
+                    "quire/search": "0.6.x-dev",
                     "quire/seo": "0.6.x-dev",
                     "quire/testing": "0.6.x-dev",
                     "quire/theme-default": "0.6.x-dev"
@@ -34,6 +35,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "quire/admin": "^0.6",
         "quire/core": "^0.6",
+        "quire/search": "^0.6",
         "quire/seo": "^0.6",
         "quire/theme-default": "^0.6",
         "symfony/asset": "8.2.*",
@@ -73,6 +75,7 @@
             "Quire\\Newsletter\\Tests\\": "packages/newsletter/tests/",
             "Quire\\Privacy\\Tests\\": "packages/privacy/tests/",
             "Quire\\Media\\Tests\\": "packages/media/tests/",
+            "Quire\\Search\\Tests\\": "packages/search/tests/",
             "Quire\\Seo\\Tests\\": "packages/seo/tests/",
             "Quire\\Fixtures\\Forms\\": "tests/Fixtures/extensions/forms/src/",
             "Quire\\Fixtures\\Hello\\": "tests/Fixtures/extensions/hello/src/",

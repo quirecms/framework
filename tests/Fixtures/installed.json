@@ -373,6 +373,35 @@
             }
         },
         {
+            "name": "quire/search",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "../../packages/search",
+            "description": "Site search for Quire",
+            "extra": {
+                "quire": {
+                    "title": "Site search",
+                    "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-search",
+            "version": "0.1.0.0",
+            "pretty_version": "0.1.0",
+            "type": "quire-extension",
+            "install-path": "extensions/search",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-search",
+                    "requires": [
+                        "quire-search"
+                    ]
+                }
+            }
+        },
+        {
             "name": "quire/fixture-newsletter",
             "version": "0.1.0.0",
             "pretty_version": "0.1.0",

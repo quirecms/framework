@@ -6,6 +6,7 @@
     {"path": "packages/media", "repository": "quirecms/media"},
     {"path": "packages/newsletter", "repository": "quirecms/newsletter"},
     {"path": "packages/privacy", "repository": "quirecms/privacy"},
+    {"path": "packages/search", "repository": "quirecms/search"},
     {"path": "packages/seo", "repository": "quirecms/seo"},
     {"path": "packages/testing", "repository": "quirecms/testing"},
     {"path": "packages/theme-default", "repository": "quirecms/theme-default"},

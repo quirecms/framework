@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f00c650d93bf0a125f8d3bfe214fabdd",
+    "content-hash": "dc9f623c3a7a27a06a222a6977ef5a78",
     "packages": [
         {
             "name": "composer/semver",
@@ -2173,7 +2173,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "b91e98f333071b49bb0d5d8e2563ad38a6f3959b"
+                "reference": "5a3515e36f6327c0cbb2ed7c6fcabb2af3dedb10"
             },
             "require": {
                 "php": ">=8.5",
@@ -2262,7 +2262,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "c7c122408572cfeb2af0fc3e288852310bcb4898"
+                "reference": "8b91ad61b5ae38e1ef28a38a5506428ddeed5629"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2361,12 +2361,73 @@
             }
         },
         {
+            "name": "quire/search",
+            "version": "0.6.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "packages/search",
+                "reference": "9c167c6062d8dc79493fefa90770b1c437c25cd0"
+            },
+            "require": {
+                "php": ">=8.5",
+                "quire/core": "^0.6"
+            },
+            "require-dev": {
+                "quire/testing": "^0.6"
+            },
+            "type": "quire-extension",
+            "extra": {
+                "quire": {
+                    "title": "Site search",
+                    "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
+                },
+                "branch-alias": {
+                    "dev-main": "0.6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Quire\\Search\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Quire\\Search\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "YorvoLabs",
+                    "homepage": "https://quirecms.com"
+                }
+            ],
+            "description": "Site search for Quire: a search page over everything visitors may see, with filters by kind.",
+            "homepage": "https://quirecms.com",
+            "keywords": [
+                "cms",
+                "full-text",
+                "quire",
+                "search"
+            ],
+            "support": {
+                "email": "hello@quirecms.com",
+                "issues": "https://github.com/quirecms/framework/issues",
+                "security": "https://github.com/quirecms/framework/security/policy"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "quire/seo",
             "version": "0.6.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "a97a83bfa278b33322dee8a4179daf49727e24f3"
+                "reference": "69697ccb9fc8988b6a89f3542f52c015bafa1f63"
             },
             "require": {
                 "php": ">=8.5",
@@ -2428,7 +2489,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "88c3eb16b7435afff917e9ce59a1735b9b982973"
+                "reference": "9051a91aeaa7af7c01dc8d27e0c6a508dd2de327"
             },
             "require": {
                 "php": ">=8.5",
@@ -9472,7 +9533,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "5f96ce4de00aa351ce5d2324ed14d85caac00049"
+                "reference": "c1ac2e5be32bbd0d02ff7775b623a48b20d25ae0"
             },
             "require": {
                 "php": ">=8.5",
@@ -9539,7 +9600,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "4702831bf44510231bd8feedfde1d5cf5a716229"
+                "reference": "7f3955168aff0c59804fa0cae545edf7552b3b75"
             },
             "require": {
                 "php": ">=8.5",
@@ -9604,7 +9665,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "33941da153c4dc3c23bb83454f1f8c045237b665"
+                "reference": "c52495c2e7651d78c5226c371b55fe4d90f0fd00"
             },
             "require": {
                 "ext-fileinfo": "*",
@@ -9671,7 +9732,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/newsletter",
-                "reference": "d6e05d22561626eb10248c0a02bd22da890654ed"
+                "reference": "a2fe76091697010d8b55617132d60184d74d7409"
             },
             "require": {
                 "php": ">=8.5",
@@ -9738,7 +9799,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "902a0b64f64ff704e554db1464763f789e6d9106"
+                "reference": "9b644b9e0eb41a3c291202411fdd549b18677625"
             },
             "require": {
                 "php": ">=8.5",
@@ -9801,7 +9862,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "e1b8042c9de4cf1c4c1d1625755d7fdcff1b80b4"
+                "reference": "dd02f8baf146804d70725580d70bac543d5c2eec"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",
