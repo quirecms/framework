@@ -114,7 +114,7 @@ final class SearchTest extends ExtensionTestCase
         self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
         self::assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
         self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        self::assertSame('noindex', $page->filter('meta[name="robots"]')->attr('content'));
+        self::assertSame(['noindex'], $page->filter('meta[name="robots"]')->each(static fn (Crawler $meta): string => (string) $meta->attr('content')), 'Once, from the head.');
 
         $this->client->request('GET', '/search');
         self::assertResponseIsSuccessful();

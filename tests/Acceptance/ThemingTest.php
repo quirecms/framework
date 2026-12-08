@@ -52,6 +52,9 @@ final class ThemingTest extends TestCase
 
         self::assertSame('Read by the child theme', $childPost->filter('main .child-banner')->text());
         self::assertCount(0, $defaultPost->filter('.child-banner'));
+        $classes = static fn (Crawler $page): array => explode(' ', (string) $page->filter('body')->attr('class'));
+        self::assertSame([...$classes($defaultPost), 'child-post'], $classes($childPost), 'The child marks its page with body_class, after the default theme\'s own classes.');
+        self::assertNotContains('', $classes($defaultPost), 'Without body_class, no stray space.');
         self::assertSame($defaultHome->filter('main')->html(), $childHome->filter('main')->html(), 'Everything else is the default theme\'s.');
     }
 
