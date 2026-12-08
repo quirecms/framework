@@ -18,6 +18,11 @@ namespace Quire\Runtime;
  * "absent", each file it has no good copy of with why ("unknown_disk", "missing", "damaged"). What the
  * commands print is for people: its wording isn't part of the contract.
  *
+ * Added within version 2, which a server can ignore (any exit code but 0 is a failure):
+ * quire:extension:disable exits with 4 ({@see \Quire\Extension\Console\DisableExtensionCommand::REQUIRED_BY_SITE})
+ * when the site requires an extension it was asked to disable ("extra.quire.requires" in the site's
+ * composer.json), and "quire:about --format=json" gives each extension "required_by_site" (true or false).
+ *
  * @api
  */
 final class ServerContract

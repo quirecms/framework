@@ -59,6 +59,24 @@ An extension can't be disabled while another enabled extension requires it. Disa
 bin/console quire:extension:disable acme-comments acme-reviews
 ```
 
+### Extensions the site requires
+
+When the site's own `extend.php` uses what an extension provides (a field of its type, say `quire-media.file`), the site needs that extension from its first start. List it in the site's `composer.json`, as extensions list theirs:
+
+```json
+"extra": {
+    "quire": {
+        "requires": ["quire-media"]
+    }
+}
+```
+
+The listed extensions, and those they require in turn, are then always enabled: on a fresh install before anything is in the database, when the application is built without a database (a Docker image), and in the admin. Their migrations run with Quire's (`quire:migrations:migrate`, at installation and on every deploy), also when you add an ID to the list later; when one fails, the install or deploy fails, since nothing would disable the extension again. An extension that's listed but not installed stops the build, naming it: install the package, or remove the ID.
+
+They can't be disabled, nor can an extension they require: `quire:extension:disable` refuses with exit code 4, and the admin shows "Required by the site" instead of Disable. `quire:about --format=json` marks each extension `required_by_site`. To disable one, remove it from the list and deploy first; it stays enabled, now as an ordinary extension you can disable.
+
+While a field of an extension's type is used by a site that doesn't require it, the error names the extension to add.
+
 ### Uninstalling an extension
 
 Disable it first, then remove the package:
@@ -92,7 +110,7 @@ quire:
         enabled: [acme-comments, acme-reviews]
 ```
 
-With `pinned: true`, the enable and disable commands refuse to make changes. To change the enabled extensions, edit the list and deploy again. The site's theme is then pinned too, with `theme:` next to `enabled:` (see [themes](themes.md#pinning-the-theme-in-production)).
+With `pinned: true`, the enable and disable commands refuse to make changes. The list is the whole set: the extensions the site requires ([above](#extensions-the-site-requires)) must be in it, or the build fails naming those that aren't; they aren't added silently. To change the enabled extensions, edit the list and deploy again. The site's theme is then pinned too, with `theme:` next to `enabled:` (see [themes](themes.md#pinning-the-theme-in-production)).
 
 While the site is pinned, every time its migrations run (`quire:migrations:migrate`, on each start of its container and at installation) Quire records the pinned extensions and theme in the database. Nothing uses that record while it stays pinned.
 

@@ -459,7 +459,7 @@ final class ContentType implements ExtenderInterface
         $where = \sprintf('Extend\ContentType("%s")::field("%s")', $this->id, $d['name']);
         $type = $d['type'] instanceof FieldType ? $d['type']->value : $d['type'];
         $types = $this->fieldTypes($context);
-        $class = $types[$type] ?? throw $context->error($where, \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', array_keys($types))));
+        $class = $types[$type] ?? throw $context->error($where, $this->unknownType($context, $type, array_keys($types)));
         $typeOwner = $this->fieldTypeOwner($context, $type);
 
         // A field of another extension's type depends on that extension: the type must be there whenever the field is.
@@ -588,6 +588,26 @@ final class ContentType implements ExtenderInterface
         }
 
         return $types;
+    }
+
+    /**
+     * Why a field's type isn't known: the types there are, and for an extension's type ("<extension>.<type>")
+     * of another extension, how to make it run whenever this one does, in case that extension provides it.
+     *
+     * @param list<string> $known
+     */
+    private function unknownType(ExtenderContext $context, string $type, array $known): string
+    {
+        $message = \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', $known));
+        $provider = str_contains($type, '.') ? strstr($type, '.', true) : null;
+
+        if (null === $provider || 'custom' === $provider || $provider === $context->id) {
+            return $message;
+        }
+
+        $whose = ExtenderContext::SITE === $context->id ? 'the site\'s' : 'the extension\'s';
+
+        return $message.\sprintf(' If the extension "%1$s" provides it, add "%1$s" to %2$s requirements ("extra.quire.requires" in %2$s composer.json), so it runs whenever this does.', $provider, $whose);
     }
 
     /**

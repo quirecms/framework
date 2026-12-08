@@ -12,6 +12,7 @@ use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Extension\State\PinnedExtensionStateStore;
+use Quire\Extension\State\SiteRequiredStateStore;
 use Quire\Tests\Extension\FakeAppRebuilder;
 use Quire\Tests\Extension\FakeComposerInstallation;
 use Quire\Tests\Extension\FakeExtensionPurger;
@@ -218,18 +219,66 @@ final class EnableDisableExtensionCommandTest extends TestCase
         self::assertSame([], $this->purger->purged);
     }
 
+    public function testDisableRefusesAnExtensionTheSiteRequires(): void
+    {
+        $state = new SiteRequiredStateStore(new InMemoryExtensionStateStore(['quire-seo']), ['quire-comments']);
+        $tester = $this->disable($state, ['quire-comments']);
+
+        foreach ([[], ['--dry-run' => true], ['--purge' => true, '--force' => true]] as $options) {
+            self::assertSame(4, $tester->execute(['ids' => ['quire-seo', 'quire-comments'], ...$options]), 'The exit code is a contract with servers.');
+            self::assertStringContainsString('The site requires "quire-comments"', $tester->getDisplay());
+            self::assertSame(['quire-comments', 'quire-seo'], $state->enabledIds(), 'Nothing is disabled, not even the one that could be.');
+        }
+
+        self::assertSame([], $this->purger->purged);
+    }
+
+    public function testDisableRefusesWhatARequiredExtensionNeeds(): void
+    {
+        // quire-reviews requires quire-comments: disabling that would take the required one with it.
+        $state = new SiteRequiredStateStore(new InMemoryExtensionStateStore([]), ['quire-comments', 'quire-reviews']);
+        $tester = $this->disable($state, ['quire-comments', 'quire-reviews']);
+
+        self::assertSame(DisableExtensionCommand::REQUIRED_BY_SITE, $tester->execute(['ids' => ['quire-comments']]));
+        self::assertSame(['quire-comments', 'quire-reviews'], $state->enabledIds());
+    }
+
+    public function testTheStoreRefusesWhenTheManagerDoesntKnow(): void
+    {
+        // A manager built without the requirements still can't disable one: the store refuses it.
+        $state = new SiteRequiredStateStore(new InMemoryExtensionStateStore([]), ['quire-comments']);
+        $tester = $this->disable($state);
+
+        self::assertSame(DisableExtensionCommand::REQUIRED_BY_SITE, $tester->execute(['ids' => ['quire-comments']]));
+        self::assertSame(['quire-comments'], $state->enabledIds());
+    }
+
+    public function testDisableStillWorksForWhatTheSiteDoesntRequire(): void
+    {
+        $state = new SiteRequiredStateStore(new InMemoryExtensionStateStore(['quire-seo']), ['quire-comments']);
+
+        self::assertSame(Command::SUCCESS, $this->disable($state, ['quire-comments'])->execute(['ids' => ['quire-seo']]));
+        self::assertSame(['quire-comments'], $state->enabledIds());
+    }
+
     private function enable(ExtensionStateStoreInterface $state): CommandTester
     {
         return new CommandTester(new Command(null, new EnableExtensionCommand($manager = $this->manager($state), new ExtensionSwitcher($manager, $this->purger, $this->rebuilder))));
     }
 
-    private function disable(ExtensionStateStoreInterface $state): CommandTester
+    /**
+     * @param list<string> $requiredBySite
+     */
+    private function disable(ExtensionStateStoreInterface $state, array $requiredBySite = []): CommandTester
     {
-        return new CommandTester(new Command(null, new DisableExtensionCommand($manager = $this->manager($state), new ExtensionSwitcher($manager, $this->purger, $this->rebuilder))));
+        return new CommandTester(new Command(null, new DisableExtensionCommand($manager = $this->manager($state, $requiredBySite), new ExtensionSwitcher($manager, $this->purger, $this->rebuilder))));
     }
 
-    private function manager(ExtensionStateStoreInterface $state): ExtensionManager
+    /**
+     * @param list<string> $requiredBySite
+     */
+    private function manager(ExtensionStateStoreInterface $state, array $requiredBySite = []): ExtensionManager
     {
-        return new ExtensionManager(new InstalledExtensions($this->composer->installedJsonPath()), $state, new EventDispatcher());
+        return new ExtensionManager(new InstalledExtensions($this->composer->installedJsonPath()), $state, new EventDispatcher(), requiredBySite: $requiredBySite);
     }
 }

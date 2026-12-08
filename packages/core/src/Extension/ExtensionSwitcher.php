@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Extension;
 
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\ExtensionRequiredBySiteException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
@@ -74,7 +75,8 @@ final readonly class ExtensionSwitcher
      *
      * @throws UnknownExtensionException
      * @throws DependencyException
-     * @throws ExtensionStateException   also when purging extensions that aren't running
+     * @throws ExtensionStateException          also when purging extensions that aren't running
+     * @throws ExtensionRequiredBySiteException
      * @throws RebuildFailedException
      */
     public function disable(array $ids, bool $purge, \Closure $output): array

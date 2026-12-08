@@ -78,7 +78,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Extension/ResolvedExtensions.php',
             '../src/Extension/Rebuild/RebuildFailedException.php',
             // The state store is chosen in QuireBundle::loadExtension(), depending on "quire.extensions.pinned".
-            '../src/Extension/State/{DatabaseExtensionStateStore,PinnedExtensionStateStore,ExtensionStateStoreInterface}.php',
+            '../src/Extension/State/{DatabaseExtensionStateStore,PinnedExtensionStateStore,SiteRequiredStateStore,ExtensionStateStoreInterface}.php',
             '../src/Settings/{Event,Exception}/',
             '../src/Settings/{SettingDefinition,SettingType}.php',
             '../src/Maker/{ExtensionSkeleton,ThemeSkeleton}.php',

@@ -17,7 +17,7 @@ use Quire\Translation\TranslationsDeclaration;
  */
 final class ManifestParser
 {
-    private const string ID_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+    public const string ID_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
     /** IDs that are core's: its assets are mapped as "quire/…", next to each extension's "<id>/…" */
     private const array RESERVED_IDS = ['quire', 'core'];

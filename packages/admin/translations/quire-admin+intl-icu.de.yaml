@@ -870,6 +870,7 @@
 "The settings already have these values: nothing would change.": "Die Einstellungen haben diese Werte schon: Nichts würde sich ändern."
 "Then": "Danach"
 "What it adds shows once it’s enabled.": "Was sie hinzufügt, zeigt sich, sobald sie aktiviert ist."
+"Required by the site, so it stays enabled.": "Die Website benötigt sie, daher bleibt sie aktiviert."
 "as a form": "als Formular"
 "change {setting}": "{setting} ändern"
 "changed values": "geänderte Werte"

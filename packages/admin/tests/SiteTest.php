@@ -188,6 +188,23 @@ final class SiteTest extends AdminTestCase
         self::assertSame([false, true], $rebuilds->calls, 'With migrations.');
     }
 
+    public function testWhatTheSiteRequiresCantBeDisabledHere(): void
+    {
+        [$state] = $this->unpinExtensions(['quire-admin'], requiredBySite: ['quire-admin']);
+        $this->signIn('admin');
+
+        $crawler = $this->client->request('GET', '/admin/extensions');
+        $card = $crawler->filter('.extension-card')->reduce(static fn (Crawler $c): bool => 'quire-admin' === $c->filter('.extension-card__meta code')->text());
+        self::assertCount(1, $card);
+        self::assertStringContainsString('Required by the site, so it stays enabled.', $card->text());
+        self::assertCount(0, $card->filter('.extension-card__actions a'), 'Neither Disable nor Delete its data.');
+
+        // Asked for anyway, it's refused and nothing changes.
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/disable');
+        self::assertStringContainsString('The site requires "quire-admin"', $crawler->text());
+        self::assertSame(['quire-admin'], $state->enabledIds());
+    }
+
     public function testPurgingTakesTheIdTyped(): void
     {
         [$state, , $purges] = $this->unpinExtensions(['quire-admin']);
@@ -222,10 +239,11 @@ final class SiteTest extends AdminTestCase
      * Extensions as on a site where they aren't pinned, with rebuilds and purges recorded instead of done.
      *
      * @param list<string> $enabled
+     * @param list<string> $requiredBySite
      *
      * @return array{ExtensionStateStoreInterface, object{calls: list<bool>}, object{purged: list<string>}}
      */
-    private function unpinExtensions(array $enabled): array
+    private function unpinExtensions(array $enabled, array $requiredBySite = []): array
     {
         $state = new class($enabled) implements ExtensionStateStoreInterface {
             /** @param list<string> $ids */
@@ -273,7 +291,7 @@ final class SiteTest extends AdminTestCase
         };
 
         $container = self::getContainer();
-        $manager = new ExtensionManager($this->service(InstalledExtensions::class), $state, $this->service(EventDispatcherInterface::class));
+        $manager = new ExtensionManager($this->service(InstalledExtensions::class), $state, $this->service(EventDispatcherInterface::class), requiredBySite: $requiredBySite);
         $container->set(ExtensionManager::class, $manager);
         $container->set(ExtensionSwitcher::class, new ExtensionSwitcher($manager, $purges, $rebuilds));
 

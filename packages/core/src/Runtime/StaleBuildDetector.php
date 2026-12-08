@@ -6,6 +6,7 @@ namespace Quire\Runtime;
 
 use Doctrine\DBAL\Connection;
 use Quire\Extension\Boot\CompileTimeState;
+use Quire\Extension\SiteRequirements;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -36,6 +37,9 @@ final class StaleBuildDetector
         #[Autowire(param: 'quire.extensions.check_interval')]
         private readonly int $interval,
         private readonly ?\Closure $clock = null,
+        /** @var list<string> The site's requirements, part of the enabled extensions */
+        #[Autowire(param: SiteRequirements::PARAMETER)]
+        private readonly array $required = [],
     ) {
     }
 
@@ -50,7 +54,7 @@ final class StaleBuildDetector
         }
 
         try {
-            $current = CompileTimeState::in($this->connection)->hash();
+            $current = CompileTimeState::in($this->connection, $this->required)->hash();
         } catch (\Throwable) {
             return false;
         }

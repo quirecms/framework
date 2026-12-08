@@ -14,11 +14,24 @@ use Symfony\Component\Config\Resource\SelfCheckingResourceInterface;
  *
  * @internal
  */
-final readonly class ExtensionStateResource implements SelfCheckingResourceInterface
+final class ExtensionStateResource implements SelfCheckingResourceInterface
 {
+    /**
+     * The site's requirements the build was made with. Not promoted, so that a resource a version without
+     * them stored (in the cache's metadata) is still read, with none, rather than failing every boot.
+     *
+     * @var list<string>
+     */
+    private array $required = [];
+
+    /**
+     * @param list<string> $required
+     */
     public function __construct(
-        private string $hash,
+        private readonly string $hash,
+        array $required = [],
     ) {
+        $this->required = $required;
     }
 
     public function __toString(): string
@@ -28,7 +41,7 @@ final readonly class ExtensionStateResource implements SelfCheckingResourceInter
 
     public function isFresh(int $timestamp): bool
     {
-        $current = CompileTimeState::read();
+        $current = CompileTimeState::read($this->required);
 
         // If the database is down now, keep the container rather than rebuild it without extensions.
         return !$current->available || $current->hash() === $this->hash;

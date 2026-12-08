@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Extension\Contributions;
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\ExtensionRequiredBySiteException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\ExtensionContributions;
@@ -102,6 +103,7 @@ final readonly class ExtensionsController
                 default => 'disabled',
             },
             'problem' => $resolved->broken[$manifest->id] ?? null,
+            'required_by_site' => \in_array($manifest->id, $this->extensions->requiredBySite(), true),
             // What it adds is known from what runs.
             'adds' => $resolved->isRunning($manifest->id) ? $this->adds($this->contributions->of($manifest->id)) : [],
         ], array_values($this->installed->all()));
@@ -131,7 +133,7 @@ final readonly class ExtensionsController
 
         try {
             $plan = $this->plan($id, $action);
-        } catch (UnknownExtensionException|DependencyException|ExtensionStateException $e) {
+        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException $e) {
             return $this->confirmPage($manifest, $action, [], $e->getMessage());
         }
 
@@ -167,7 +169,7 @@ final readonly class ExtensionsController
         try {
             $done = 'enable' === $action ? $this->switcher->enable([$id], $output) : $this->switcher->disable([$id], 'purge' === $action, $output);
             $session->getFlashBag()->add('success', $this->translator->trans('extensions.done.'.$action, ['ids' => implode(', ', $done)], 'quire-admin'));
-        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|RebuildFailedException $e) {
+        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException|RebuildFailedException $e) {
             $session->getFlashBag()->add('error', $e->getMessage());
         }
 

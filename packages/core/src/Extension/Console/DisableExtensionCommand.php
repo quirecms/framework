@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Extension\Console;
 
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\ExtensionRequiredBySiteException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\ExtensionManager;
@@ -24,8 +25,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
         Disables the given extensions. Their data stays in the database, so enabling them again
         restores them as they were.
 
-        An extension can't be disabled while another enabled extension requires it. Disable both
-        at once instead:
+        An extension the site requires ("extra.quire.requires" in its composer.json) can't be
+        disabled: the command exits with 4. Nor can one while another enabled extension requires
+        it. Disable both at once instead:
 
           <info>%command.full_name% acme-reviews acme-comments</info>
 
@@ -35,6 +37,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final readonly class DisableExtensionCommand
 {
+    /** The exit code when the site requires an extension it was asked to disable (see ServerContract) */
+    public const int REQUIRED_BY_SITE = 4;
+
     public function __construct(
         private ExtensionManager $extensions,
         private ExtensionSwitcher $switcher,
@@ -66,6 +71,10 @@ final readonly class DisableExtensionCommand
 
         try {
             $plan = $this->extensions->planDisable($ids);
+        } catch (ExtensionRequiredBySiteException $e) {
+            $io->error($e->getMessage());
+
+            return self::REQUIRED_BY_SITE;
         } catch (UnknownExtensionException|DependencyException|ExtensionStateException $e) {
             $io->error($e->getMessage());
 
@@ -101,6 +110,10 @@ final readonly class DisableExtensionCommand
 
         try {
             $this->switcher->disable($ids, $purge, $io->write(...));
+        } catch (ExtensionRequiredBySiteException $e) {
+            $io->error($e->getMessage());
+
+            return self::REQUIRED_BY_SITE;
         } catch (UnknownExtensionException|DependencyException|ExtensionStateException|RebuildFailedException $e) {
             $io->error($e->getMessage());
 

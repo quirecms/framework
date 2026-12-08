@@ -869,6 +869,7 @@
 "The settings already have these values: nothing would change.": "Поставките веќе ги имаат овие вредности: ништо не би се променило."
 "Then": "Потоа"
 "What it adds shows once it’s enabled.": "Она што го додава се прикажува откако ќе се вклучи."
+"Required by the site, so it stays enabled.": "Сајтот ја бара, па останува вклучена."
 "as a form": "како формулар"
 "change {setting}": "промени {setting}"
 "changed values": "променети вредности"
