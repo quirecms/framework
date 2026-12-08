@@ -591,25 +591,28 @@ final class ContentType implements ExtenderInterface
     }
 
     /**
-     * The extension that declared a type, or null for core's.
-     */
-    /**
+     * Why a field's type isn't known: the types there are, and for an extension's type ("<extension>.<type>")
+     * of another extension, how to make it run whenever this one does, in case that extension provides it.
+     *
      * @param list<string> $known
      */
     private function unknownType(ExtenderContext $context, string $type, array $known): string
     {
+        $message = \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', $known));
         $provider = str_contains($type, '.') ? strstr($type, '.', true) : null;
 
-        // An extension's type ("<extension>.<type>") is there only while its extension runs.
-        if (null !== $provider && 'custom' !== $provider) {
-            $whose = ExtenderContext::SITE === $context->id ? 'the site\'s' : 'the extension\'s';
-
-            return \sprintf('Unknown type "%s": the extension "%s" provides it, and it isn\'t running. Add "%2$s" to %s requirements ("extra.quire.requires" in %3$s composer.json), so it runs whenever this does.', $type, $provider, $whose);
+        if (null === $provider || 'custom' === $provider || $provider === $context->id) {
+            return $message;
         }
 
-        return \sprintf('Unknown type "%s". Use one of: %s.', $type, implode(', ', $known));
+        $whose = ExtenderContext::SITE === $context->id ? 'the site\'s' : 'the extension\'s';
+
+        return $message.\sprintf(' If the extension "%1$s" provides it, add "%1$s" to %2$s requirements ("extra.quire.requires" in %2$s composer.json), so it runs whenever this does.', $provider, $whose);
     }
 
+    /**
+     * The extension that declared a type, or null for core's.
+     */
     private function fieldTypeOwner(ExtenderContext $context, string $type): ?string
     {
         /** @var list<array{name: string, class: string, owner: string}> $registered */

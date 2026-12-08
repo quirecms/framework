@@ -80,6 +80,21 @@ final class FieldTypesTest extends ExtenderTestCase
         $this->assertExtenderFails(new ContentType('product')->field('rating', 'acme-reviews.stars', default: 20), 'The default value doesn\'t fit the field: At most 5 stars.');
         $this->assertExtenderFails(new ContentType('product')->field('rating', 'acme-reviews.stars', choices: [1, 2]), 'Choices only apply to fields of type "enum".');
         $this->assertExtenderFails(new ContentType('product')->field('rating', 'acme-maps.location'), 'Unknown type "acme-maps.location". Use one of: string, text, int, float, bool, enum, list, date, datetime, json, relation, acme-reviews.stars.');
+        $this->assertExtenderFails(new ContentType('product')->field('rating', 'acme-maps.location'), 'If the extension "acme-maps" provides it, add "acme-maps" to the extension\'s requirements ("extra.quire.requires" in the extension\'s composer.json), so it runs whenever this does.');
+    }
+
+    public function testAnExtensionsOwnUnknownTypeDoesntAskItToRequireItself(): void
+    {
+        $this->apply(new FieldTypes()->type('acme-reviews.stars', StarsField::class));
+
+        $this->assertExtenderFails(new ContentType('product')->field('rating', 'acme-reviews.star'), 'Unknown type "acme-reviews.star". Use one of: string, text, int, float, bool, enum, list, date, datetime, json, relation, acme-reviews.stars.');
+
+        try {
+            $this->apply(new ContentType('product')->field('rating', 'acme-reviews.star'));
+            self::fail('The extender accepted an unknown type.');
+        } catch (ExtenderException $e) {
+            self::assertStringNotContainsString('If the extension', $e->getMessage());
+        }
     }
 }
 

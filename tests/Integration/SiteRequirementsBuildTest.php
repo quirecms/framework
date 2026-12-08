@@ -66,11 +66,11 @@ final class SiteRequirementsBuildTest extends TestCase
         new SiteKernel($this->dir, ['acme-nowhere'])->boot();
     }
 
-    public function testAnUnknownTypeNamesTheExtensionThatProvidesIt(): void
+    public function testAnUnknownTypeNamesTheExtensionThatMayProvideIt(): void
     {
         $this->site([], self::USES_A_FILE_FIELD);
 
-        $this->expectExceptionMessageIsOrContains('Unknown type "quire-media.file": the extension "quire-media" provides it, and it isn\'t running. Add "quire-media" to the site\'s requirements ("extra.quire.requires" in the site\'s composer.json)');
+        $this->expectExceptionMessageIsOrContains('If the extension "quire-media" provides it, add "quire-media" to the site\'s requirements ("extra.quire.requires" in the site\'s composer.json), so it runs whenever this does.');
         new SiteKernel($this->dir, [])->boot();
     }
 
