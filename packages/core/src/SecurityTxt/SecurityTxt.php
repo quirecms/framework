@@ -64,10 +64,10 @@ final readonly class SecurityTxt
     /**
      * The file, or null while the site has no contact (or never had them checked).
      *
-     * @param string $canonical The file's own address
-     * @param string $siteUrl   The site's address, for a policy given as a path
+     * @param string|null $canonical The file's own address; null leaves it out
+     * @param string|null $siteUrl   The site's address, for a policy given as a path; null leaves such a policy out
      */
-    public function render(string $canonical, string $siteUrl): ?string
+    public function render(?string $canonical, ?string $siteUrl): ?string
     {
         $contacts = $this->contacts();
         $expires = $this->expires();
@@ -80,12 +80,15 @@ final readonly class SecurityTxt
         $lines[] = 'Expires: '.$expires->format('Y-m-d\TH:i:s\Z');
         $policy = $this->settings->get(self::POLICY);
 
-        if (\is_string($policy) && '' !== $policy) {
-            $lines[] = 'Policy: '.(str_starts_with($policy, '/') ? rtrim($siteUrl, '/').$policy : $policy);
+        if (\is_string($policy) && '' !== $policy && (!str_starts_with($policy, '/') || null !== $siteUrl)) {
+            $lines[] = 'Policy: '.(str_starts_with($policy, '/') ? rtrim((string) $siteUrl, '/').$policy : $policy);
         }
 
         $lines[] = 'Preferred-Languages: '.$this->settings->getString('site.locale');
-        $lines[] = 'Canonical: '.$canonical;
+
+        if (null !== $canonical) {
+            $lines[] = 'Canonical: '.$canonical;
+        }
 
         return implode("\n", $lines)."\n";
     }

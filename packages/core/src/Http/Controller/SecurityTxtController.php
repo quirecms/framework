@@ -6,7 +6,6 @@ namespace Quire\Http\Controller;
 
 use Quire\Http\SiteAddress;
 use Quire\SecurityTxt\SecurityTxt;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -28,11 +27,12 @@ final readonly class SecurityTxtController
     }
 
     #[Route('/.well-known/security.txt', name: self::ROUTE, methods: ['GET', 'HEAD'])]
-    public function __invoke(Request $request): Response
+    public function __invoke(): Response
     {
-        // The configured address, not the request's Host, which a client chooses (and this is cached publicly).
-        $site = $this->address->configured() ?? rtrim($request->getSchemeAndHttpHost().$request->getBasePath(), '/');
-        $text = $this->securityTxt->render($this->address->generate(self::ROUTE), $site);
+        // Only the configured address, never the request's Host, which a client chooses: the file is cached
+        // publicly. Without one, the fields that would name the site are left out.
+        $site = $this->address->configured();
+        $text = $this->securityTxt->render(null === $site ? null : $site.'/.well-known/security.txt', $site);
 
         if (null === $text) {
             throw new NotFoundHttpException('The site has no security contacts.');

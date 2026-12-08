@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use Quire\Http\SiteAddress;
 use Quire\Runtime\SiteReport;
 use Quire\SecurityTxt\SecurityTxt;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Testing\ExtensionTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * /.well-known/security.txt (RFC 9116), from the site's settings.
@@ -48,6 +51,26 @@ final class SecurityTxtTest extends ExtensionTestCase
             Canonical: http://localhost/.well-known/security.txt
 
             TXT, $this->client->getResponse()->getContent());
+    }
+
+    public function testWithoutAConfiguredAddressNothingNamesTheSite(): void
+    {
+        // A site with no DEFAULT_URI: the Host a visitor sends must not end up in a publicly cached file.
+        self::getContainer()->set(SiteAddress::class, new SiteAddress($this->service(RouterInterface::class), $this->service(RequestStack::class)));
+        self::mockTime(new \DateTimeImmutable('2026-12-08 12:00:00+00:00'));
+        $this->settings()->set(SecurityTxt::CONTACTS, ['mailto:security@example.com']);
+        $this->settings()->set(SecurityTxt::POLICY, '/security');
+
+        $this->client->request('GET', '/.well-known/security.txt', server: ['HTTP_HOST' => 'attacker.example']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame("Contact: mailto:security@example.com\nExpires: 2027-12-07T00:00:00Z\nPreferred-Languages: en\n", $this->client->getResponse()->getContent());
+
+        // A policy at an https:// address names no host of the request, so it stays.
+        $this->settings()->set(SecurityTxt::POLICY, 'https://example.com/security');
+        $this->client->request('GET', '/.well-known/security.txt', server: ['HTTP_HOST' => 'attacker.example']);
+        self::assertStringContainsString("Policy: https://example.com/security\n", $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('attacker.example', (string) $this->client->getResponse()->getContent());
     }
 
     public function testExpiresDoesntMoveAndTheReportWarnsBeforeIt(): void

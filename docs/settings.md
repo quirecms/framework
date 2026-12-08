@@ -138,7 +138,7 @@ Canonical: https://example.com/.well-known/security.txt
 - **Expires** is 364 days after `site.security_reviewed_at`, the day the contacts were last checked. It's set when the contacts or the policy change; when you've checked that they still hold, set it to today, in the admin (Settings → Site) or with `bin/console quire:settings:set site.security_reviewed_at 2026-12-08`. The date never moves by itself: a file that renewed itself would vouch for contacts nobody looked at.
 - From 30 days before it expires, `quire:about` warns, and keeps warning after it has. The file is still served then, with its date, so researchers can judge it.
 - While the contacts were never checked (e.g. they're set by an environment variable), the file isn't served, and `quire:about` says so.
-- `Policy` given as a path, and `Canonical`, use the site's configured address (`DEFAULT_URI`), not the address a visitor reached it by.
+- `Policy` given as a path, and `Canonical`, use the site's configured address (`DEFAULT_URI`), never the address a visitor reached it by. Without a configured address, both are left out.
 - `Preferred-Languages` is the site's language, `site.locale`.
 - A `public/.well-known/security.txt` of your own is served by the web server instead. The file isn't signed.
 
