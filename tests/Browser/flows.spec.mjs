@@ -3,7 +3,7 @@
  * can't see. They change the demo site (see playwright.config.mjs), each a different part of it.
  */
 import { test, expect } from '@playwright/test';
-import { signIn } from './sign-in.mjs';
+import { oneAtATime, signIn } from './sign-in.mjs';
 
 // One after the other: some share the site's state, e.g. the list's count.
 test.describe.configure({ mode: 'default' });
@@ -203,7 +203,7 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await page.fill('#username', 'ada');
     await page.fill('#password', 'correct-horse-42');
     await page.check('#remember-me');
-    await Promise.all([page.waitForURL(/\/(admin)?$/), page.click('form:has(#password) button[type=submit]')]);
+    await oneAtATime(() => Promise.all([page.waitForURL(/\/(admin)?$/), page.click('form:has(#password) button[type=submit]')]));
     const kept = (await context.cookies()).filter((cookie) => cookie.name === 'REMEMBERME');
     expect(kept).toHaveLength(1);
     await context.clearCookies();
