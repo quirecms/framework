@@ -748,6 +748,14 @@ final readonly class GalleryShortcode implements ShortcodeInterface
 }
 ```
 
+A shortcode written with a body, `[[tiles]]…[[/tiles]]` on lines of their own, gets it as `$shortcode->body`: the source, in the text's format, or null when there's none. `$context->renderBody($shortcode)` renders it as the text around it is rendered (same format and profile, sanitized by the profile, its own shortcodes run), one level deeper; past 8 levels, it returns the body escaped, as written. Put its HTML in your own markup:
+
+```php
+return '<div class="acme-tiles">'.$context->renderBody($shortcode).'</div>';
+```
+
+The body's HTML is safe as it comes; what you put around it is sanitized like any shortcode's output unless the shortcode is trusted.
+
 **Profiles** let different text get different features. Core has two:
 
 | Profile | For | Formats | Allows |
