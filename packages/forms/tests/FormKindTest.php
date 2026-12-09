@@ -50,6 +50,11 @@ final class FormKindTest extends TestCase
         ], new FormKind()->problems($document, 'The form "rsvp"'));
     }
 
+    public function testAFormMadeInTheAdminCantAskAFieldOnlySometimes(): void
+    {
+        self::assertNotContains('onlyWhen', new FormKind()->fieldKeys(), 'Declared in code only, for now: the admin layer refuses keys it doesn\'t know.');
+    }
+
     public function testARetiredFieldIsNoLongerTheSubject(): void
     {
         $document = $this->document();

@@ -67,6 +67,14 @@ final class FormExtenderTest extends TestCase
             'exactly one email field as its subject' => new Form('contact')->label('Contact')->field('name', 'string', 'Name', privacy: FieldPrivacy::identity('To address you', days: 30)),
             'the address the opt-in is for' => new Form('contact')->label('Contact')->optIn('news', 'quire-newsletter.subscribe', 'Send me the newsletter'),
             'opt-in action is an ID starting with its extension' => $email(new Form('contact')->label('Contact'))->optIn('news', 'subscribe', 'Send me the newsletter'),
+            '"subject" has certain values, but the form has no other field' => $this->pilot(['subject' => ['Pilot']]),
+            '"topic" has certain values, but the form has no other field' => new Form('contact')->label('Contact')->field('topic', 'enum', 'Topic', choices: ['A'], privacy: FieldPrivacy::none(days: 30), onlyWhen: ['topic' => ['A']]),
+            'one other field has certain values' => $this->pilot(['topic' => ['Pilot'], 'email' => ['x']]),
+            'itself asked only sometimes' => $this->pilot(['topic' => ['Pilot']])->field('team', 'string', 'Team', privacy: FieldPrivacy::none(days: 30), onlyWhen: ['role' => ['A plant']]),
+            'only "enum", "bool" and "string" fields' => new Form('contact')->label('Contact')->field('seats', 'int', 'Seats', privacy: FieldPrivacy::none(days: 30))->field('role', 'string', 'Role', privacy: FieldPrivacy::none(days: 30), onlyWhen: ['seats' => ['1']]),
+            'list the values it\'s asked for' => $this->pilot(['topic' => []]),
+            'isn\'t one of the values "topic" can have' => $this->pilot(['topic' => ['Beta']]),
+            'isn\'t one of the values "agree" can have' => new Form('contact')->label('Contact')->field('agree', 'bool', 'Agree', privacy: FieldPrivacy::none(days: 30))->field('why', 'string', 'Why', privacy: FieldPrivacy::none(days: 30), onlyWhen: ['agree' => ['yes']]),
         ] as $message => $form) {
             try {
                 $this->apply($form);
@@ -91,6 +99,33 @@ final class FormExtenderTest extends TestCase
 
         $this->expectExceptionMessageIsOrContains('already declared by "acme"');
         $this->apply($poll());
+    }
+
+    public function testAFieldAskedOnlySometimesKeepsItsCondition(): void
+    {
+        $this->apply($this->pilot(['topic' => ['Pilot']]));
+
+        $forms = (array) $this->container->getParameter(Form::PARAMETER);
+        $form = $forms[0];
+        self::assertIsArray($form);
+        self::assertIsArray($form['fields']);
+        $role = $form['fields'][1];
+        self::assertIsArray($role);
+        self::assertSame(['topic' => ['Pilot']], $role['onlyWhen']);
+        self::assertTrue($role['required'], 'Required while it\'s asked.');
+        $topic = $form['fields'][0];
+        self::assertIsArray($topic);
+        self::assertArrayNotHasKey('onlyWhen', $topic, 'A field asked always stores nothing new, so older definitions read the same.');
+    }
+
+    /**
+     * @param array<string, list<string|bool>> $onlyWhen
+     */
+    private function pilot(array $onlyWhen): Form
+    {
+        return new Form('contact')->label('Contact')
+            ->field('topic', 'enum', 'Topic', choices: ['Pilot', 'Other'], privacy: FieldPrivacy::none(days: 30))
+            ->field('role', 'enum', 'Role', required: true, choices: ['A plant'], privacy: FieldPrivacy::none(days: 30), onlyWhen: $onlyWhen);
     }
 
     private function apply(Form $form): void

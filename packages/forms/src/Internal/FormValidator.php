@@ -30,12 +30,24 @@ final readonly class FormValidator
         $errors = [];
         $entered = [];
         $subject = null;
+        // The values that passed, by field name: what a field asked only sometimes is decided by
+        $passed = [];
 
-        foreach ($form->fields as $field) {
+        // Fields asked always first, so a condition can depend on a field that comes later in the form
+        $fields = [...array_filter($form->fields, static fn (FormField $field): bool => null === $field->onlyWhen), ...array_filter($form->fields, static fn (FormField $field): bool => null !== $field->onlyWhen)];
+
+        foreach ($fields as $field) {
             $definition = $field->definition;
             $raw = $posted[$definition->name] ?? null;
-            $value = $this->coerce($definition->type, $raw);
+            // Shown again as sent, also when it isn't asked: fixing another field doesn't lose it
             $entered[$definition->name] = \is_string($raw) || \is_array($raw) ? $raw : null;
+
+            // Not asked: neither checked nor kept. Nor when the field it depends on didn't pass.
+            if (null !== $field->onlyWhen && !\in_array($passed[$field->onlyWhen['field']] ?? null, $field->onlyWhen['values'], true)) {
+                continue;
+            }
+
+            $value = $this->coerce($definition->type, $raw);
 
             if (null === $value || ('bool' === $definition->type && false === $value && $definition->required)) {
                 if ($definition->required) {
@@ -54,11 +66,17 @@ final readonly class FormValidator
             }
 
             $values[$field->id] = $value;
+            $passed[$definition->name] = $value;
 
             if ($field->subject && \is_string($value)) {
                 $subject = mb_strtolower($value);
             }
         }
+
+        // In the form's order, as before
+        $order = array_flip(array_map(static fn (FormField $field): string => $field->name(), $form->fields));
+        uksort($errors, static fn (string $a, string $b): int => ($order[$a] ?? 0) <=> ($order[$b] ?? 0));
+        uksort($entered, static fn (string $a, string $b): int => ($order[$a] ?? 0) <=> ($order[$b] ?? 0));
 
         return ['values' => $values, 'errors' => $errors, 'subject' => $subject, 'entered' => $entered];
     }

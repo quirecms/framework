@@ -35,6 +35,23 @@ return [
 - `confirmation()` is what the visitor sees after sending, in place of the form.
 - `acknowledge()` also mails the subject's address that the form was received. It's off unless a form asks for it. That mail holds only the confirmation and the site's name, never what the visitor wrote: nobody has checked the address is theirs, so otherwise anyone could make the site mail their text to anyone. An address gets at most one acknowledgement a day, from all forms together, so nobody can aim the site's mail at someone by sending a form many times. The address is remembered for that only as a keyed hash that expires.
 
+### A field asked only sometimes
+
+A field can be asked only when another field of the form has certain values, e.g. what the sender does only when they chose the topic "Pilot":
+
+```php
+->field('topic', 'enum', 'Topic', required: true, choices: ['Sales', 'Pilot'], privacy: FieldPrivacy::none(days: 730))
+->field('role', 'enum', 'You are', required: true, choices: ['A plant', 'An integrator', 'Something else'],
+    onlyWhen: ['topic' => ['Pilot']], privacy: FieldPrivacy::none(days: 730))
+```
+
+- **When the other field has one of the values,** the field is asked as any other: `required` applies, and its value is checked and kept.
+- **Otherwise it isn't asked:** whatever was sent for it is neither checked nor kept, so a value left over in the browser, or sent by a script, never reaches the submission. The same holds while the other field is itself wrong: only that field gets an error. When the form is shown again to correct something, the field shows what was sent for it, so it isn't lost.
+- **The condition is checked on the server,** so it holds without JavaScript. The form shows the field always, with "(required for Pilot)" or "(only for Pilot)" after its label. A theme may hide it with a script while the condition doesn't hold.
+- `onlyWhen` names one other field of the form, of type `enum`, `bool` or `string`, that isn't itself asked only sometimes, and values it can have (an `enum`'s choices, `true` or `false`). The field may come before or after it.
+
+It's declared in code only, and experimental: forms made in the admin can't ask a field only sometimes.
+
 A field's ID comes from the form's and the field's names, so it's the same in every installation. Submissions keep values by field ID, with the form as it was when they were sent: its labels and what each field's values are kept for.
 
 ## Making a form in the admin
