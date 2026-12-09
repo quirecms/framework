@@ -10,6 +10,7 @@ use Quire\Content\Check\ContentChecker;
 use Quire\Content\ContentRepository;
 use Quire\Testing\AdminTestCase;
 use Quire\Testing\Database\QueryLog;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -18,6 +19,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ContentScreensTest extends AdminTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testWhatNeedsWhom(): void
     {
         $kim = $this->createUser('Kim', ['editor']);
@@ -104,11 +107,12 @@ final class ContentScreensTest extends AdminTestCase
 
     public function testTheBoardAndTheCalendar(): void
     {
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now(); // mid-month, mid-week
         $this->signIn('editor');
         $this->content('post', 'Idea')->create();
-        $soon = new \DateTimeImmutable('+1 hour');
+        $soon = $now->modify('+1 hour');
         $this->content('post', 'Coming')->scheduled($soon)->create();
-        $live = $this->content('post', 'Out now')->published(new \DateTimeImmutable('-1 hour'))->create();
+        $live = $this->content('post', 'Out now')->published($now->modify('-1 hour'))->create();
         $this->changes($live)->title('Out now, again')->scheduled($soon)->create();
 
         $board = $this->client->request('GET', '/admin/content/post?mode=board');
