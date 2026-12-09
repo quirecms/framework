@@ -643,9 +643,8 @@ ins { text-decoration: none; background: color-mix(in oklab, #1a7f37 16%, var(--
     .qd-article-body > .qd-after { grid-column: auto; order: 4; }
     .qd-margin { order: 3; }
     .qd-row { grid-template-columns: 2.75rem minmax(0, 1fr) auto; }
-    
-    
-    .quire-consent__inner > .quire-consent__actions { grid-column: 1; }
+    /* the whole row, so a child's mark in consent_mark doesn't squeeze the text into its column */
+    .quire-consent__inner > .quire-consent__actions { grid-column: 1 / -1; }
 }
 .qd-lead .qd-lead__also h2.qd-kicker { font-family: var(--font-ui); font-size: var(--step--1); line-height: 1.4; letter-spacing: 0.07em; font-weight: 650; color: var(--muted); margin: 0 0 0.75rem; }
 .qd-auth__strip { --ang: 135deg; --cell: 1; --cx: 100%; --cy: 0%; }
