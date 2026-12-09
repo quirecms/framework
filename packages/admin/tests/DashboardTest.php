@@ -6,16 +6,19 @@ namespace Quire\Admin\Tests;
 
 use Doctrine\DBAL\Connection;
 use Quire\Testing\AdminTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class DashboardTest extends AdminTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testHomeSaysWhatNeedsTheUserAndHowTheWeekGoes(): void
     {
         $grace = $this->createUser('Grace Hopper', ['editor']);
         $ada = $this->signIn($this->createUser('Ada Lovelace', ['admin']));
-        $now = new \DateTimeImmutable();
-        $soon = min($now->modify('+1 hour'), $now->setTimezone(new \DateTimeZone('UTC'))->modify('monday next week')->setTime(0, 0)->modify('-1 minute'));
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now(); // a Wednesday, mid-day
+        $soon = $now->modify('+1 hour');
 
         $draw = $this->content('post', 'Spring draw')->body('Sixteen teams.')->excerpt('All groups.')->published()->create();
         $this->changes($draw)->by($grace)->body("Sixteen teams.\n\nGroup D is set.")->submitted()->create();
@@ -54,10 +57,27 @@ final class DashboardTest extends AdminTestCase
         self::assertSame(['Online', 'No backups yet'], [$health[0], $health[2]], 'Background tasks depend on whether a worker runs.');
     }
 
+    public function testWhatGoesLiveAfterMidnightSaysItsDay(): void
+    {
+        $this->signIn($this->createUser('Ada Lovelace', ['admin']));
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 23:30:00+00:00'))->now();
+
+        foreach (['Tonight' => '+15 minutes', 'Tomorrow' => '+1 hour'] as $title => $later) {
+            $this->content('post', $title)->body("Text.\n\n![](/{$title}.png)\n")->excerpt($title.'.')->scheduled($now->modify($later))->create();
+        }
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertSame([
+            'Tonight goes live today 23:45 with 1 thing to check',
+            'Tomorrow goes live Thu 00:30 with 1 thing to check',
+        ], $crawler->filter('.inbox__text')->each(static fn (Crawler $text): string => $text->text()));
+    }
+
     public function testLabelsTheWeekHasNoRoomForAreFoldedIntoTheOneBefore(): void
     {
         $this->signIn($this->createUser('Ada Lovelace', ['admin']));
-        $now = new \DateTimeImmutable();
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
 
         foreach (['Draw', 'Recap', 'Ceremony', 'Venues'] as $title) {
             $this->content('post', $title)->body('Text.')->excerpt($title.'.')->published($now)->create();
