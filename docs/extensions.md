@@ -722,7 +722,7 @@ new Extend\Formatter()
 
 | Method | Registers |
 |--------|-----------|
-| `shortcode($name, $class, $trusted)` | A `ShortcodeInterface` that renders `[[name …]]`. Its output is sanitized unless `trusted: true`, which only suits output that never contains unescaped user input (e.g. an embed's iframe). Shortcodes aren't cached: they run each time the text is shown. |
+| `shortcode($name, $class, $trusted)` | A `ShortcodeInterface` that renders `[[name …]]`. Its output is sanitized unless `trusted: true`, which only suits output that never contains unescaped user input (e.g. an embed's iframe): a trusted shortcode with a body prints only `renderBody()`'s result, never `$shortcode->body`. Shortcodes aren't cached: they run each time the text is shown. |
 | `commonMark($class, $profiles)` | A [league/commonmark extension](https://commonmark.thephpleague.com/2.x/customization/overview/): new syntax, nodes, renderers or document changes |
 | `preProcessor($class, $profiles)` | A `SourceProcessorInterface` that changes the source before parsing |
 | `postProcessor($class, $profiles)` | An `HtmlProcessorInterface` that changes the HTML before it's sanitized |
@@ -747,6 +747,14 @@ final readonly class GalleryShortcode implements ShortcodeInterface
     }
 }
 ```
+
+A shortcode written with a body, `[[tiles]]…[[/tiles]]` on lines of their own, gets it as `$shortcode->body`: the source, in the text's format, or null when there's none. `$context->renderBody($shortcode)` renders it as the text around it is rendered (same format and profile, sanitized by the profile, its own shortcodes run), one level deeper; past 8 levels, it returns the body escaped, as written. Put its HTML in your own markup:
+
+```php
+return '<div class="acme-tiles">'.$context->renderBody($shortcode).'</div>';
+```
+
+The body's HTML is safe as it comes; what you put around it is sanitized like any shortcode's output unless the shortcode is trusted. **Never print `$shortcode->body` itself**: it's the source as the author wrote it, or as it was imported, unsanitized. Only `renderBody()`'s result goes on the page, and trusted shortcodes are no exception, since their output isn't sanitized at all.
 
 **Profiles** let different text get different features. Core has two:
 

@@ -125,6 +125,8 @@ return [
     new Extend\Formatter()
         ->shortcode('greeting', Hello\Formatter\GreetingShortcode::class)
         ->shortcode('embed', Hello\Formatter\EmbedShortcode::class, trusted: true)
+        ->shortcode('box', Hello\Formatter\BoxShortcode::class)
+        ->shortcode('frame', Hello\Formatter\FrameShortcode::class, trusted: true)
         ->commonMark(FootnoteExtension::class, profiles: ['content'])
         ->preProcessor(Hello\Formatter\WaveProcessor::class)
         ->postProcessor(Hello\Formatter\LazyImages::class, profiles: ['content'])

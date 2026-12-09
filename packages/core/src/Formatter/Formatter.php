@@ -11,6 +11,7 @@ use Quire\Formatter\Exception\UnknownFormatException;
 use Quire\Formatter\Internal\DocumentStructure;
 use Quire\Formatter\Internal\NoEmbedGuard;
 use Quire\Formatter\Internal\Sanitizers;
+use Quire\Formatter\Internal\ShortcodeBlocks;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -85,11 +86,18 @@ final class Formatter implements ResetInterface
      */
     public function compile(string $source, string $format, string $profile = 'content', ?Content $content = null): CompiledText
     {
-        $context = $this->context($format, $profile, $content);
+        return $this->compileAt($source, $format, $profile, $content, 0);
+    }
+
+    private function compileAt(string $source, string $format, string $profile, ?Content $content, int $depth): CompiledText
+    {
+        $context = $this->context($format, $profile, $content, depth: $depth);
 
         // Placeholders can't be forged: their markers are removed from the source here, and those a character
         // reference decodes to later carry no mark, so they're dropped once the HTML is made (below).
         $source = str_replace([FormatContext::PLACEHOLDER_START, FormatContext::PLACEHOLDER_END], '', $source);
+        // Shortcodes with a body, before the format reads the source: the body is the shortcode's.
+        $source = ShortcodeBlocks::extract($source, $context);
 
         foreach ($this->processors('pre', $context->profile) as $processor) {
             \assert($processor instanceof SourceProcessorInterface);
@@ -130,11 +138,18 @@ final class Formatter implements ResetInterface
      */
     public function expand(CompiledText $compiled, ?Content $content = null): string
     {
+        return $this->expandAt($compiled, $content, 0);
+    }
+
+    private function expandAt(CompiledText $compiled, ?Content $content, int $depth): string
+    {
         if ([] === $compiled->shortcodes) {
             return $compiled->html;
         }
 
-        $context = $this->context($compiled->format, $compiled->profile, $content, $compiled->mark);
+        $context = $this->context($compiled->format, $compiled->profile, $content, $compiled->mark, $depth);
+        // A body is text of the same format and profile, one level deeper (FormatContext::MAX_DEPTH).
+        $context->renderBodiesWith(fn (string $body): string => $this->expandAt($this->compileAt($body, $compiled->format, $compiled->profile, $content, $depth + 1), $content, $depth + 1));
         $placeholder = FormatContext::placeholderPattern($compiled->mark);
         $rendered = [];
         $render = function (int $index) use ($compiled, $context, &$rendered): string {
@@ -176,7 +191,7 @@ final class Formatter implements ResetInterface
         $this->sanitizers = [];
     }
 
-    private function context(string $format, string $profileName, ?Content $content, ?string $mark = null): FormatContext
+    private function context(string $format, string $profileName, ?Content $content, ?string $mark = null, int $depth = 0): FormatContext
     {
         $profile = $this->profile($profileName);
 
@@ -186,7 +201,7 @@ final class Formatter implements ResetInterface
 
         $shortcodes = array_values(array_filter(array_keys($this->config['shortcodes']), $profile->allowsShortcode(...)));
 
-        return new FormatContext($profile, $format, $content, $shortcodes, $mark);
+        return new FormatContext($profile, $format, $content, $shortcodes, $mark, $depth);
     }
 
     private function renderShortcode(?Shortcode $shortcode, FormatContext $context): string

@@ -17,11 +17,15 @@ final readonly class Shortcode
     /**
      * @param array<string, string|true> $attributes
      * @param string                     $source     The shortcode as written, e.g. to show it when it fails
+     * @param string|null                $body       What's written between `[[name]]` and `[[/name]]`, as source in
+     *                                               the text's format; null for a shortcode without one. Render it
+     *                                               with {@see FormatContext::renderBody()}.
      */
     public function __construct(
         public string $name,
         public array $attributes,
         public string $source,
+        public ?string $body = null,
     ) {
     }
 

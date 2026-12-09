@@ -11,6 +11,7 @@ use Quire\Formatter\CompiledText;
 use Quire\Formatter\Exception\UnknownFormatException;
 use Quire\Formatter\FormatContext;
 use Quire\Formatter\Formatter;
+use Quire\Formatter\Internal\ShortcodeBlocks;
 use Quire\Formatter\Internal\StructureMark;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -97,6 +98,126 @@ final class FormatterTest extends KernelTestCase
         self::assertStringContainsString("\n<strong>Hello, Grace!</strong>\n", $html, 'Alone in a paragraph, it replaces the paragraph.');
         self::assertStringContainsString('<p>[[unknown x=1]]</p>', $html, 'Unknown shortcodes stay as written.');
         self::assertStringContainsString("aria-label=\"Code\"><code>[[greeting]]\n</code></pre>", $html, 'Literal in code blocks.');
+    }
+
+    public function testShortcodesWithABody(): void
+    {
+        $html = $this->markdown("Before\n\n[[box]]\n- **One**\n- Two [[greeting]]\n[[/box]]\n\nAfter");
+
+        self::assertMatchesRegularExpression('#<p>Before</p>\s*<aside><ul>\s*<li><strong>One</strong></li>\s*<li>Two <strong>Hello, world!</strong></li>\s*</ul>\s*</aside>\s*<p>After</p>#', $html, 'The body is Markdown, a block of its own, with its own shortcodes; and replaces the paragraph.');
+    }
+
+    public function testShortcodesWithABodyThatDontPair(): void
+    {
+        // A closing line alone stays as written; an opening line alone is a shortcode without a body.
+        self::assertStringContainsString('<p>[[/box]]</p>', $this->markdown("Text\n\n[[/box]]"));
+        self::assertStringContainsString('<aside></aside>', $this->markdown("[[box]]\n\nText"));
+
+        // Lines pair as brackets do: the inner pair closes first, and the opening line left is one without a body.
+        $html = $this->markdown("[[box]]\nouter\n\n[[box]]\ninner\n[[/box]]");
+        self::assertSame(2, substr_count($html, '<aside'));
+        self::assertStringContainsString('<aside><p>inner</p>', $html);
+        self::assertStringContainsString("<p><aside></aside>\nouter</p>", $html, 'With the next line, a paragraph as any inline shortcode makes.');
+        self::assertMatchesRegularExpression('#<aside>\s*<aside><p>inner</p>\s*</aside>\s*</aside>#', $this->markdown("[[box]]\n[[box]]\ninner\n[[/box]]\n[[/box]]"), 'Nested, of the same name.');
+
+        // Inside the line, or in fenced code, it isn't one.
+        self::assertStringContainsString('<p>A <aside></aside> b [[/box]] c</p>', $this->markdown('A [[box]] b [[/box]] c'), 'Not on lines of their own: no body.');
+        $fenced = $this->markdown("```\n[[box]]\nx\n[[/box]]\n```");
+        self::assertStringNotContainsString('<aside', $fenced);
+        self::assertStringContainsString('[[/box]]', $fenced);
+        $fenced = $this->markdown("[[box]]\n```\n[[/box]]\n```\n[[/box]]");
+        self::assertSame(1, substr_count($fenced, '<aside'), 'A closing line in code inside the body doesn\'t close it.');
+        self::assertStringContainsString('<code>[[/box]]', $fenced);
+
+        // A profile without the shortcode leaves it all as written.
+        $review = $this->formatter->render("[[box]]\nx\n[[/box]]", 'markdown', 'review');
+        self::assertStringNotContainsString('<aside', $review);
+        self::assertStringContainsString('[[/box]]', $review);
+    }
+
+    public function testTheBodyIsSanitisedAndNestedOnlySoDeep(): void
+    {
+        $html = $this->formatter->render("[[box]]\n<script>alert(1)</script> [x](javascript:alert(1))\n[[/box]]", 'html');
+        $this->assertSafe($html, 'The body, in HTML');
+        $this->assertSafe($this->markdown("[[box]]\n<img src=x onerror=alert(1)>\n[[/box]]"), 'The body, in Markdown');
+
+        // Each body is text of its own, one level deeper: up to the limit, then the rest is shown as written.
+        $html = $this->markdown($this->nest(10));
+        self::assertSame(FormatContext::MAX_DEPTH + 1, substr_count($html, '<aside'));
+        self::assertStringContainsString('[[box]]', $html);
+        self::assertStringContainsString('deep', $html);
+        self::assertStringNotContainsString('<script', $this->markdown($this->nest(12, '<script>alert(1)</script>')));
+    }
+
+    public function testATrustedShortcodesBodyIsSanitisedAllTheSame(): void
+    {
+        foreach (['markdown' => "<script>alert(1)</script>\n\n<img src=x onerror=alert(1)> [x](javascript:alert(1))", 'html' => '<p><script>alert(1)</script><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">x</a></p>'] as $format => $body) {
+            $html = $this->formatter->render("[[frame]]\n".$body."\n[[/frame]]", $format);
+
+            self::assertStringContainsString('<figure class="hello-frame">', $html, 'Its own output isn\'t sanitized: it\'s trusted.');
+            $this->assertSafe($html, 'A trusted shortcode\'s body, in '.$format);
+        }
+    }
+
+    public function testABodyTooLongStaysAsWritten(): void
+    {
+        $html = $this->markdown("[[box]]\n".str_repeat('a', ShortcodeBlocks::MAX_BODY + 1)."\n[[/box]]");
+
+        self::assertStringContainsString('[[/box]]', $html);
+        self::assertStringContainsString('<aside></aside>', $html, 'The opening line alone, as a shortcode without a body.');
+    }
+
+    public function testABodyIsKeptInTheCache(): void
+    {
+        $compiled = $this->formatter->compile("[[box]]\n*x*\n[[/box]]", 'markdown');
+        // As the render cache keeps it, an array; through JSON, so nothing but plain values survives.
+        /** @var array{html: string, shortcodes: list<array{name: string, attributes: array<string, string|true>, source: string, body?: string}>, profile: string, format: string, headings: list<array{id: string, text: string, level: int}>, mark: string} $stored */
+        $stored = json_decode(json_encode($compiled->toArray(), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR);
+        $cached = CompiledText::fromArray($stored);
+
+        self::assertSame('*x*', $cached->shortcodes[0]->body);
+        self::assertSame($this->formatter->expand($compiled), $this->formatter->expand($cached));
+
+        // Cached by an earlier version: no body.
+        $old = $compiled->toArray();
+        unset($old['shortcodes'][0]['body']);
+        self::assertNull(CompiledText::fromArray($old)->shortcodes[0]->body);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pathological(): iterable
+    {
+        yield 'opening lines without end' => [str_repeat("[[box]]\n", 50_000).'[[/greeting]]'];
+        yield 'pairs nested in each other, each body too long' => [str_repeat("[[box]]\n", 20_000).str_repeat("[[/box]]\n", 20_000)];
+        yield 'closing lines without start' => [str_repeat("[[/box]]\n", 50_000)];
+        yield 'alternating names' => [str_repeat("[[box]]\n[[greeting]]\n[[/greeting]]\n", 20_000)];
+        yield 'opening, then one far closing line' => [str_repeat("[[box a=1 b=2 c=3]]\nx\n", 20_000).'[[/box]]'];
+        yield 'long attribute lists' => [str_repeat('[[box'.str_repeat(' a=1', 2_000)."\n", 50).'[[/box]]'];
+        yield 'long attribute lists, never closed' => [str_repeat('[[box'.str_repeat(' a="x', 2_000)."\n", 50).str_repeat('[[box'.str_repeat('    a', 2_000)." ]\n", 50).'[[/box]]'];
+        yield 'fences' => [str_repeat("```\n[[box]]\n", 20_000)];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('pathological')]
+    public function testPathologicalTextTakesLinearTime(string $source): void
+    {
+        $context = new FormatContext($this->formatter->profile('content'), 'markdown', null, ['box', 'greeting']);
+        $start = hrtime(true);
+        ShortcodeBlocks::extract($source, $context);
+        $seconds = (hrtime(true) - $start) / 1e9;
+
+        // Quadratic work on these inputs takes minutes; linear takes milliseconds.
+        self::assertLessThan(1.0, $seconds, \sprintf('%d bytes took %.2f s.', \strlen($source), $seconds));
+    }
+
+    private function nest(int $levels, string $text = 'deep'): string
+    {
+        for ($i = 0; $i < $levels; ++$i) {
+            $text = "[[box]]\n".$text."\n[[/box]]";
+        }
+
+        return $text;
     }
 
     public function testShortcodeOutputIsSanitisedUnlessTrusted(): void

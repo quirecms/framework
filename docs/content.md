@@ -99,6 +99,17 @@ Extensions add **shortcodes** that insert dynamic content, such as a gallery or 
 
 A shortcode alone in a paragraph replaces the paragraph. Shortcodes inside code (`` `[[gallery]]` ``) are shown as written, and so are those no enabled extension provides.
 
+Some shortcodes take a **body**: text between `[[name]]` and `[[/name]]`, each on a line of its own, written like the rest of the text (in Markdown, a list here):
+
+```markdown
+[[tiles columns=2]]
+- **Fast**: renders in milliseconds
+- **Safe**: everything is sanitized
+[[/tiles]]
+```
+
+The shortcode decides what to do with its body, usually put it in a frame of its own. Opening and closing lines pair as brackets do, so a shortcode can hold another, up to 8 deep; deeper, the text is shown as written. A closing line without an opening one is shown as written, and an opening line without a closing one is an ordinary shortcode. In fenced code, nothing counts. A body longer than 64 KB isn't one: the lines are read as they stand.
+
 ### Previewing
 
 ```bash
