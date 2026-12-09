@@ -53,7 +53,7 @@ These are the default theme's interface for children, kept from one version to t
 
 - **Custom properties:** `--paper`, `--paper-2`, `--ink`, `--muted`, `--rule`, `--control`, `--accent`, `--on-accent`, `--notice`, `--notice-bg`, `--danger`, `--danger-bg`, `--font-read`, `--font-display`, `--font-ui`, `--font-mono`, `--measure`, `--container`, `--gutter`, `--radius`, `--band` (the accent band at the top of every page: `--band: 0` removes it).
 - **Classes:** `.qd-masthead`, `.qd-brand`, `.qd-site-nav`, `.qd-page`, `.qd-container`, `.qd-site-footer`, `.qd-prose` (the text of an item, where the renderer's markup goes), `.qd-btn`, `.qd-btn--solid`, `.qd-kicker`; and two every theme shares, `.skip-link` and `.visually-hidden`.
-- **Variables of the layout:** `body_class` (classes added to `<body>`), `minimal`.
+- **Variables of the layout:** `body_class` (classes added to `<body>`), `color_scheme` (`'light'` for a design that is light only; otherwise the reader's setting), `minimal`.
 - **Blocks of the layout:** `title`, `fonts` (replace it when the child brings its own fonts), `favicon` (replace it with the child's own icon, so the page names one), `head`, `ribbon`, `header`, `brand`, `content`, `footer`, `footer_base`.
 
 ## Using a theme
