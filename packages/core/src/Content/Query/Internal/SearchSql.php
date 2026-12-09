@@ -95,8 +95,8 @@ final class SearchSql
     public static function snippets(array $parsed): array
     {
         // Links and images keep their text; markers of emphasis and code go, and of headings and quotes at
-        // the start of a line.
-        $text = "regexp_replace(regexp_replace(regexp_replace(concat_ws(E'\\n\\n', c.excerpt, c.body), '!?\\[([^\\]]*)\\]\\([^)]*\\)', '\\1', 'g'), '[*`~]+', '', 'g'), '^[ \\t]*[#>]+[ \\t]*', '', 'gn')";
+        // the start of a line. The characters that mark the terms go first, so the text can't mark words itself.
+        $text = "regexp_replace(regexp_replace(regexp_replace(translate(concat_ws(E'\\n\\n', c.excerpt, c.body), '".self::START.self::STOP."', ''), '!?\\[([^\\]]*)\\]\\([^)]*\\)', '\\1', 'g'), '[*`~]+', '', 'g'), '^[ \\t]*[#>]+[ \\t]*', '', 'gn')";
 
         return [
             \sprintf("SELECT c.id, ts_headline(c.search_config, %s, %s, 'StartSel=%s, StopSel=%s, MaxWords=30, MinWords=12, MaxFragments=2, FragmentDelimiter=\" … \"') AS snippet FROM quire.content c WHERE c.id = ANY(CAST(? AS uuid[]))", $text, self::ownQuery($parsed), self::START, self::STOP),

@@ -153,6 +153,20 @@ final class ContentSearchTest extends KernelTestCase
         self::assertArrayNotHasKey('search_snippet', $this->content->query('post')->search('markdown')->first()->attributes ?? [], 'Only when asked for.');
     }
 
+    public function testTextCantMarkItsOwnWordsInASnippet(): void
+    {
+        // The characters that mark the terms until the snippet is escaped, in the text itself
+        $this->published('Guide', body: "Markdown and \u{2}chosen\u{3} words, \u{3}stray\u{2} too.");
+
+        $marked = $this->content->query('post')->search('markdown', snippets: true)->first()?->attribute('search_snippet');
+        self::assertInstanceOf(Markup::class, $marked);
+        $snippet = (string) $marked;
+
+        self::assertSame(1, substr_count($snippet, '<mark>'), 'Only the term is marked: '.$snippet);
+        self::assertSame(1, substr_count($snippet, '</mark>'));
+        self::assertStringContainsString('chosen words, stray', $snippet);
+    }
+
     public function testBlankTermsChangeNothing(): void
     {
         $this->published('One');
