@@ -89,6 +89,22 @@ final class ThemingTest extends TestCase
         self::assertSame(1, preg_match_all('#/quire-theme-default/style-[^/\n]+\.css$#m', $stylesheets($defaultPost)), 'The default theme itself keeps its stylesheet.');
     }
 
+    public function testLintWarnsWhenALookOfItsOwnLeavesWhatTheTemplatesPrintUnstyled(): void
+    {
+        $lint = function (string $theme): string {
+            $kernel = $this->kernel($theme);
+            $tester = new CommandTester(new Application($kernel)->find('quire:theme:lint'));
+            $tester->execute([]);
+            $kernel->shutdown();
+
+            return preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '';
+        };
+
+        self::assertStringContainsString('its own stylesheets have no rule for [hidden], .visually-hidden, .skip-link, which the templates it inherits print', $lint('quire-fixture-default-own-look-bare'), 'A rule in a comment or for another class doesn\'t count.');
+        self::assertStringNotContainsString('which the templates it inherits print', $lint('quire-fixture-default-own-look'), 'Not when it styles them.');
+        self::assertStringNotContainsString('which the templates it inherits print', $lint('quire-fixture-default-child'), 'Nor for a child that keeps its parent\'s stylesheet.');
+    }
+
     #[DataProvider('provideThemes')]
     public function testTheThemePassesItsChecks(string $theme): void
     {

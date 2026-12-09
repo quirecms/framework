@@ -1,0 +1,3 @@
+/* A look of its own that forgot the rules the inherited templates need, e.g. [hidden] in a comment */
+body { font-family: system-ui, sans-serif; }
+.skip-linked { color: red; }
