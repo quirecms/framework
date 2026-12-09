@@ -141,6 +141,15 @@ final readonly class ExtensionBooter
             }
         }
 
+        // A theme with a look of its own keeps its parents' templates, but not their stylesheets.
+        $withoutStylesheets = ThemeChain::withoutStylesheets($themes);
+
+        if ([] !== $withoutStylesheets) {
+            /** @var list<array{type: string, path: string, group: string, owner: string}> $assets */
+            $assets = $container->getParameter(Assets::PARAMETER);
+            $container->setParameter(Assets::PARAMETER, array_values(array_filter($assets, static fn (array $asset): bool => 'stylesheet' !== $asset['type'] || !\in_array($asset['owner'], $withoutStylesheets, true))));
+        }
+
         $this->addTranslations($container, $resolved, $themes);
         $container->setParameter(ThemePreview::PARAMETER, ThemePreviews::analyze($this->installed->themes(), $bootOrder));
 

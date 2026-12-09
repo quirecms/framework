@@ -93,6 +93,10 @@ final class ManifestParserTest extends TestCase
         $edition = $this->parse($this->package('acme/reviews', ['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['supports' => ['edition', 'edition']]]]]));
         self::assertSame(['edition'], $edition?->supports, 'What it says it draws.');
         self::assertSame([], $manifest->supports);
+
+        self::assertTrue($manifest->parentStylesheets, 'A child theme builds on its parent\'s look unless it says otherwise.');
+        $ownLook = $this->parse($this->package('acme/reviews', ['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parent' => 'quire-theme-default', 'parent_stylesheets' => false]]]]));
+        self::assertFalse($ownLook?->parentStylesheets);
     }
 
     public function testReadsTheNpmPackagesItsScriptsImport(): void
@@ -153,7 +157,9 @@ final class ManifestParserTest extends TestCase
         yield 'both required and optional' => [['extra' => ['quire' => ['requires' => ['quire-tags'], 'optional' => ['quire-tags']]]], '"quire-tags" is listed in both'];
         yield 'theme section in an extension' => [['extra' => ['quire' => ['theme' => ['parent' => 'acme-base']]]], '"extra.quire.theme" is only for packages of type "quire-theme"'];
         yield 'theme section is a list' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['acme-base']]]], '"extra.quire.theme" must be a JSON object'];
-        yield 'unknown theme key' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parnet' => 'acme-base']]]], '"extra.quire.theme.parnet" is not a known key. Known keys: parent, screenshot, supports.'];
+        yield 'unknown theme key' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parnet' => 'acme-base']]]], '"extra.quire.theme.parnet" is not a known key. Known keys: parent, parent_stylesheets, screenshot, supports.'];
+        yield 'parent_stylesheets that isn\'t true or false' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parent' => 'acme-base', 'parent_stylesheets' => 'no']]]], '"extra.quire.theme.parent_stylesheets" must be true or false; got "no".'];
+        yield 'parent_stylesheets without a parent' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parent_stylesheets' => false]]]], '"extra.quire.theme.parent_stylesheets" is only for a theme with a parent.'];
         yield 'something a theme can\'t say it draws' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['supports' => ['editions']]]]], '"extra.quire.theme.supports" must be a list of what the theme draws, of: "edition"'];
         yield 'supports that isn\'t a list' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['supports' => 'edition']]]], '"extra.quire.theme.supports" must be a list'];
         yield 'screenshot outside the package' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['screenshot' => '../shot.png']]]], '"extra.quire.theme.screenshot" must be the path of a PNG, JPEG or WebP image in the package'];

@@ -47,4 +47,28 @@ final class ThemeChain
 
         return array_values($chain);
     }
+
+    /**
+     * The themes of a chain whose stylesheets don't load: those above a theme that doesn't want its
+     * parents' stylesheets ("parent_stylesheets": false). Their templates, settings and files still do.
+     *
+     * @param list<ExtensionManifest> $chain The theme first, then its parents, as resolve() returns it
+     *
+     * @return list<string> Their IDs
+     */
+    public static function withoutStylesheets(array $chain): array
+    {
+        $ids = [];
+        $loads = true;
+
+        foreach ($chain as $theme) {
+            if (!$loads) {
+                $ids[] = $theme->id;
+            }
+
+            $loads = $loads && $theme->parentStylesheets;
+        }
+
+        return $ids;
+    }
 }

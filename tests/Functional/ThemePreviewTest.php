@@ -59,6 +59,20 @@ final class ThemePreviewTest extends ExtensionTestCase
         self::assertSelectorNotExists('.child-banner');
     }
 
+    public function testAPreviewOfAChildWithALookOfItsOwnLeavesOutItsParentsStylesheet(): void
+    {
+        $this->content('post', 'Spring draw')->body('Sixteen teams.')->published()->create();
+        self::assertNull($this->service(ThemePreview::class)->reason('quire-fixture-default-own-look'));
+
+        $this->signIn('admin');
+        $this->client->request('POST', '/_quire/theme-preview', ['_token' => $this->csrfToken('quire_theme_preview'), 'theme' => 'quire-fixture-default-own-look', 'back' => '/blog/spring-draw']);
+        $crawler = $this->client->request('GET', '/blog/spring-draw');
+
+        self::assertSelectorExists('.skip-link', 'The default theme\'s templates.');
+        self::assertCount(0, $crawler->filter('link[rel=stylesheet][href*="quire-theme-default/style"]'), 'Not its stylesheet.');
+        self::assertCount(1, $crawler->filter('link[rel=stylesheet][href*="quire-fixture-default-own-look/own"]'), 'Its own instead.');
+    }
+
     public function testWhatCantBePreviewed(): void
     {
         $preview = $this->service(ThemePreview::class);

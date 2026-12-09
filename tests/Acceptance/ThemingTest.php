@@ -32,6 +32,7 @@ final class ThemingTest extends TestCase
         yield 'the default theme' => ['quire-theme-default'];
         yield 'a child of the default theme' => ['quire-fixture-default-child'];
         yield 'a child that replaces blocks of its layout' => ['quire-fixture-default-blocks'];
+        yield 'a child with a look of its own' => ['quire-fixture-default-own-look'];
     }
 
     #[DataProvider('provideThemes')]
@@ -74,6 +75,18 @@ final class ThemingTest extends TestCase
         self::assertSame(['/acme.svg'], $post->filter('link[rel=icon]')->each(static fn (Crawler $link): ?string => $link->attr('href')), 'Its own icon, and not the parent\'s beside it.');
         self::assertSame('light', $post->filter('meta[name=color-scheme]')->attr('content'), 'A light-only design asks the browser for no dark colors.');
         self::assertSame('qd-light', $post->filter('html')->attr('class'), 'Nor the default theme\'s own.');
+    }
+
+    public function testAChildWithALookOfItsOwnKeepsTheTemplatesButNotTheStylesheet(): void
+    {
+        [$post] = $this->pages('quire-fixture-default-own-look');
+        [$defaultPost] = $this->pages('quire-theme-default');
+        $stylesheets = static fn (Crawler $page): string => implode("\n", $page->filter('link[rel=stylesheet]')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
+
+        self::assertCount(1, $post->filter('.skip-link'), 'The default theme\'s layout.');
+        self::assertStringNotContainsString('/quire-theme-default/', $stylesheets($post), 'Without its stylesheet.');
+        self::assertSame(1, preg_match_all('#/quire-fixture-default-own-look/own-[^/\n]+\.css$#m', $stylesheets($post)), 'With its own.');
+        self::assertSame(1, preg_match_all('#/quire-theme-default/style-[^/\n]+\.css$#m', $stylesheets($defaultPost)), 'The default theme itself keeps its stylesheet.');
     }
 
     #[DataProvider('provideThemes')]
