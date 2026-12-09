@@ -13,7 +13,9 @@
 <li class="qd-row{{ dated ? '' : ' qd-row--undated' }}">
     {% if dated %}<p class="qd-daynum" aria-hidden="true">{{ item.publishedAt|quire_date('day') }}{% if with_month ?? false %}<small>{{ item.publishedAt|quire_date('month') }}</small>{% endif %}</p>{% endif %}
     <div>
-        <h3><a href="{{ quire_url(item) }}">{{ item.title }}</a></h3>
+        {#- An item without a page of its own (e.g. a person) is listed, not linked -#}
+        {% set url = quire_url(item) %}
+        <h3>{% if url %}<a href="{{ url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</h3>
         {% if excerpt %}<p class="qd-ex">{{ excerpt }}</p>{% endif %}
         {% if dated %}<p class="visually-hidden"><time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|quire_date }}</time></p>{% endif %}
     </div>

@@ -192,6 +192,23 @@ final class ContentTypeTest extends ExtenderTestCase
         $this->assertExtenderFails(ContentType::existing('doc')->field('extra', 'string'), '"acme-reviews" manages this type: only its code writes the items, so fields added elsewhere could never be filled.');
     }
 
+    public function testATypeWithoutPagesKeepsItAndCantBeListed(): void
+    {
+        $this->apply(new ContentType('person')->pages(false));
+        $this->apply(new ContentType('product'));
+
+        self::assertFalse($this->registry()->get('person')->pages, 'Its items have no pages by default.');
+        self::assertTrue($this->registry()->get('product')->pages, 'Types have pages unless they say otherwise.');
+
+        $this->apply(ContentType::existing('person')->addCapabilities('commentable'));
+        self::assertFalse($this->registry()->get('person')->pages, 'An extension adding to it keeps it.');
+
+        $listable = 'A type without pages can\'t be listable: its list would link to items that have no page. Leave out Capability::LISTABLE, or give the type pages.';
+        $this->assertExtenderFails(new ContentType('author')->pages(false)->capabilities(Capability::LISTABLE), $listable);
+        $this->assertExtenderFails(ContentType::existing('person')->addCapabilities(Capability::LISTABLE), $listable);
+        $this->assertExtenderFails(ContentType::existing('product')->pages(false), 'Only capabilities and fields can be added to a type registered elsewhere.');
+    }
+
     public function testUnknownTypesSuggestCloseMatches(): void
     {
         $this->apply(new ContentType('product'));

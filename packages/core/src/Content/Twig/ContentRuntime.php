@@ -67,10 +67,16 @@ final readonly class ContentRuntime implements RuntimeExtensionInterface
     }
 
     /**
-     * The item's URL: `{{ quire_url(post) }}`, or with the domain: `{{ quire_url(post, true) }}`.
+     * The item's URL: `{{ quire_url(post) }}`, or with the domain: `{{ quire_url(post, true) }}`. Null for an
+     * item without a page of its own, e.g. a person named as an author: link it only when there is one,
+     * `{% set url = quire_url(person) %}{% if url %}<a href="{{ url }}">…</a>{% else %}…{% endif %}`.
      */
-    public function url(Content $content, bool $absolute = false): string
+    public function url(Content $content, bool $absolute = false): ?string
     {
+        if (!$this->permalinks->hasPage($content)) {
+            return null;
+        }
+
         return $this->permalinks->url($content, $absolute ? UrlGeneratorInterface::ABSOLUTE_URL : UrlGeneratorInterface::ABSOLUTE_PATH);
     }
 

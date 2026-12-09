@@ -21,7 +21,7 @@ namespace Quire\Content\Command;
  */
 final class UpdateContent
 {
-    public const array CHANGEABLE = ['title', 'slug', 'body', 'body_format', 'excerpt', 'fields', 'parent_id', 'position', 'locale', 'author_id', 'published_at'];
+    public const array CHANGEABLE = ['title', 'slug', 'body', 'body_format', 'excerpt', 'fields', 'parent_id', 'position', 'locale', 'author_id', 'published_at', 'has_page'];
 
     /** @var array<string, mixed> */
     private array $changes = [];
@@ -108,6 +108,15 @@ final class UpdateContent
     public function publishedAt(\DateTimeImmutable $publishedAt): self
     {
         return $this->set('published_at', $publishedAt);
+    }
+
+    /**
+     * Gives the item a page of its own (true), takes it off the site (false), or lets it follow its type (null).
+     * The item's old addresses then lead to redirects or "not found", never to the item.
+     */
+    public function hasPage(?bool $hasPage): self
+    {
+        return $this->set('has_page', $hasPage);
     }
 
     /**

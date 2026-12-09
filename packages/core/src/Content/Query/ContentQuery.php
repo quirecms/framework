@@ -301,7 +301,8 @@ final class ContentQuery implements \IteratorAggregate
 
     /**
      * Items published after this one, the next first: `quire_content('post').newerThan(post).first()`
-     * is the newer neighbor. Ties in the date are broken by the id, so none is skipped or repeated.
+     * is the newer neighbor. Ties in the date are broken by the id, so none is skipped or repeated. Only
+     * items with a page of their own are neighbors: a page links to its neighbors.
      */
     public function newerThan(Content $item): self
     {
@@ -838,6 +839,8 @@ final class ContentQuery implements \IteratorAggregate
                 'params' => [$item->publishedAt->format('Y-m-d\TH:i:s.uP'), $item->id],
             ])
             : $this->withCondition(['sql' => 'FALSE', 'params' => []]);
+        [$sql, $params] = $this->runner->pageCondition();
+        $query = $query->withCondition(['sql' => '('.$sql.')', 'params' => $params]);
         // The query adds the id after the date, in the same direction: ties are broken the same way
         $query->orders = [['sql' => 'c.published_at', 'direction' => $direction]];
 

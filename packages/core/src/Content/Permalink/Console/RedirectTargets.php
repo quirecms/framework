@@ -36,6 +36,12 @@ final readonly class RedirectTargets
             throw new \InvalidArgumentException(\sprintf('"%s" already shows published content, which takes precedence over redirects. Change that item\'s URL first.', Redirects::normalize($source)));
         }
 
+        $pageless = str_starts_with($target, '/') ? $this->resolver->itemWithoutPage(Redirects::normalize($target)) : null;
+
+        if ($pageless instanceof Content) {
+            throw new \InvalidArgumentException(\sprintf('"%s" has no page of its own, so a redirect to "%s" would lead nowhere. Redirect to another page, or give the item its page.', $pageless->title, Redirects::normalize($target)));
+        }
+
         $resolved = str_starts_with($target, '/') ? $this->resolver->resolve(Redirects::normalize($target)) : null;
 
         $this->redirects->add($source, $resolved?->content instanceof Content ? $resolved->content : $target, $status);

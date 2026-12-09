@@ -142,6 +142,19 @@
             }
         },
         {
+            "name": "quire/fixture-pageless",
+            "version": "1.0.0.0",
+            "pretty_version": "1.0.0",
+            "type": "quire-extension",
+            "install-path": "extensions/pageless",
+            "description": "Test extension with a type whose items have no pages of their own",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-pageless"
+                }
+            }
+        },
+        {
             "name": "quire/fixture-video",
             "version": "0.1.0.0",
             "pretty_version": "0.1.0",

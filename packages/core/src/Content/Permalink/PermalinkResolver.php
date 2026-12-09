@@ -20,7 +20,8 @@ use Quire\Settings\Settings;
  * In order: a type's listing; an item at its current URL (any other spelling of that URL, e.g. with a
  * trailing slash or the wrong date, redirects to it); a redirect added by hand; an item at one of its
  * earlier paths, or at a URL in a type's earlier pattern, which redirects to its current URL. Only items
- * visitors may see are found.
+ * visitors may see are found, and only items with a page of their own: the paths of an item without one
+ * lead to a redirect or "not found".
  *
  * @internal
  */
@@ -105,12 +106,32 @@ final readonly class PermalinkResolver
     }
 
     /**
+     * The visible item without a page of its own that the path would show if it had one, for saying why
+     * the path leads nowhere: a link to it, or a redirect to it.
+     */
+    public function itemWithoutPage(string $path): ?Content
+    {
+        $normalized = '/'.trim(mb_strtolower($path), '/');
+
+        foreach ($this->permalinks->patterns() as $type => $pattern) {
+            $item = $this->find($type, $pattern, $normalized, earlier: false, withoutPage: true);
+
+            if ($item instanceof Content) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The visible item of the type at the path, when the path fits the pattern.
      *
      * Items of types the viewer may not view are found too, so the page can ask them to sign in. With
-     * $drafts, unpublished items are found as well (not trashed ones).
+     * $drafts, unpublished items are found as well (not trashed ones). With $withoutPage, only items
+     * without a page of their own are found; otherwise only items with one.
      */
-    private function find(string $type, PermalinkPattern $pattern, string $path, bool $earlier, bool $drafts = false): ?Content
+    private function find(string $type, PermalinkPattern $pattern, string $path, bool $earlier, bool $drafts = false, bool $withoutPage = false): ?Content
     {
         $values = $pattern->match($path);
 
@@ -141,7 +162,7 @@ final readonly class PermalinkResolver
                 : $query->where($column, '=', $value);
         }
 
-        $items = $query->orderBy('created_at')->limit(10)->get();
+        $items = array_values(array_filter($query->orderBy('created_at')->limit(10)->get(), fn (Content $item): bool => $withoutPage !== $this->permalinks->hasPage($item)));
         $locale = $this->settings->getString('site.locale');
 
         // Translations can share a path: prefer the site's language.
@@ -156,7 +177,7 @@ final readonly class PermalinkResolver
 
         $item = $this->content->query(...array_keys($this->types->all()))->where('id', '=', $redirect->targetContentId)->first();
 
-        return $item instanceof Content ? $this->permalinks->url($item) : null;
+        return $item instanceof Content && $this->permalinks->hasPage($item) ? $this->permalinks->url($item) : null;
     }
 
     /**

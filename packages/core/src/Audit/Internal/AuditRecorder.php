@@ -95,7 +95,16 @@ final readonly class AuditRecorder
             ? $this->command('content.update', ['content' => $event->content->id, ...$renamed])
             : null;
 
-        $this->content('content.updated', $event->content, $details, $command, coalesce: true);
+        // A changed address, or a page taken off the site or given back, is kept with its old and new
+        // values, in an entry of its own: coalescing would replace the old value with a later one.
+        $traced = array_intersect($details['changed'], ['slug', 'has_page']);
+
+        foreach ($traced as $property) {
+            $details['from'][$property] = 'slug' === $property ? $event->before->slug : $event->before->hasPage;
+            $details['to'][$property] = 'slug' === $property ? $event->content->slug : $event->content->hasPage;
+        }
+
+        $this->content('content.updated', $event->content, $details, $command, coalesce: [] === $traced);
     }
 
     #[AsEventListener]
@@ -497,6 +506,7 @@ final readonly class AuditRecorder
             'position' => $before->position !== $after->position,
             'author' => $before->authorId !== $after->authorId,
             'published_at' => $before->publishedAt?->getTimestamp() !== $after->publishedAt?->getTimestamp(),
+            'has_page' => $before->hasPage !== $after->hasPage,
         ]));
 
         foreach (array_keys($before->fields + $after->fields) as $field) {

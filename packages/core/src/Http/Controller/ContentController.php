@@ -221,6 +221,7 @@ final readonly class ContentController
         $definition = $this->types->get($type);
         $items = $this->content->query($type)
             ->locale($this->settings->getString('site.locale'))
+            ->whereSql(...$this->permalinks->pageCondition())
             ->orderBy($definition->sortField, $definition->sortDirection)
             ->limit(AtomFeed::SIZE)
             ->get();

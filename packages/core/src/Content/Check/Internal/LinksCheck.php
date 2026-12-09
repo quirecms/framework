@@ -102,8 +102,11 @@ final readonly class LinksCheck implements ContentCheckInterface
 
         $relative = \is_string($match['path'] ?? null) ? '/'.$match['path'] : $path;
         $resolution = $this->resolver->resolve($relative);
+        // An item that would be there, had it a page of its own: the link is broken all the same
+        $pageless = $resolution instanceof Resolution ? null : $this->resolver->itemWithoutPage($relative);
 
         return match (true) {
+            $pageless instanceof Content => \sprintf('The link to “%s” leads to no page: “%s” has no page of its own.', $path, $pageless->title),
             !$resolution instanceof Resolution => \sprintf('The link to “%s” leads to no page: the item may be a draft, in the trash, or gone.', $path),
             Resolution::CONTENT === $resolution->kind && $resolution->content instanceof Content && !$resolution->content->isPublic($this->clock->now()) => \sprintf('The link to “%s” leads to “%s”, which visitors can\'t see yet (%s).', $path, $resolution->content->title, $resolution->content->status),
             default => null,

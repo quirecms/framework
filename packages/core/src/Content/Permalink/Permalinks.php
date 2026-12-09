@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Quire\Content\Content;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
 use Quire\Content\Type\Capability;
+use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Http\SiteAddress;
 use Quire\Settings\Event\SettingChanged;
@@ -112,12 +113,48 @@ final class Permalinks implements ResetInterface
     }
 
     /**
+     * Whether the item has a page of its own: its own setting when it has one, otherwise its type's
+     * ({@see \Quire\Extend\ContentType::pages()}). The item the homepage shows always has its page.
+     *
+     * Without one, the item has no URL, and isn't in the sitemap, feeds or search results; it's still read
+     * through relations and queries, e.g. as a publication's author. Ask this before {@see url()}.
+     */
+    public function hasPage(Content $content): bool
+    {
+        return ($content->hasPage ?? $this->types->get($content->type)->pages) || $content->id === $this->homepageId();
+    }
+
+    /**
+     * {@see hasPage()} as a condition on "c", the content table of a query: for lists that page or count,
+     * e.g. `$query->whereSql(...$permalinks->pageCondition())`.
+     *
+     * @internal
+     *
+     * @return array{string, list<string>} The SQL and its parameters
+     */
+    public function pageCondition(): array
+    {
+        $without = array_keys(array_filter($this->types->all(), static fn (ContentTypeDefinition $type): bool => !$type->pages));
+        $sql = [] === $without ? 'c.has_page IS NOT FALSE' : 'COALESCE(c.has_page, c.type <> ALL(CAST(? AS text[])))';
+        $params = [] === $without ? [] : ['{'.implode(',', $without).'}'];
+        $homepage = $this->homepageId();
+
+        return null === $homepage ? [$sql, $params] : [$sql.' OR c.id = ?', [...$params, $homepage]];
+    }
+
+    /**
      * The item's URL path relative to where Quire is mounted, e.g. "/blog/hello-world"; "/" for the homepage.
+     *
+     * @throws NoPageException when the item has no page of its own (see {@see hasPage()})
      */
     public function path(Content $content): string
     {
         if ($content->id === $this->homepageId()) {
             return '/';
+        }
+
+        if (!$this->hasPage($content)) {
+            throw NoPageException::for($content);
         }
 
         $date = ($content->publishedAt ?? $content->createdAt)->setTimezone(new \DateTimeZone(date_default_timezone_get()));
@@ -134,6 +171,8 @@ final class Permalinks implements ResetInterface
 
     /**
      * @param int $referenceType One of the {@see UrlGeneratorInterface} constants, e.g. ABSOLUTE_URL
+     *
+     * @throws NoPageException when the item has no page of its own (see {@see hasPage()})
      */
     public function url(Content $content, int $referenceType = UrlGeneratorInterface::ABSOLUTE_PATH): string
     {

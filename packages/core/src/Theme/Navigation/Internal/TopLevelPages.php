@@ -39,7 +39,7 @@ final readonly class TopLevelPages implements NavigationProviderInterface
             return [];
         }
 
-        $pages = $this->content->query(...$types)->childrenOf(null)->orderBy('position')->limit(self::LIMIT)->get();
+        $pages = $this->content->query(...$types)->childrenOf(null)->whereSql(...$this->permalinks->pageCondition())->orderBy('position')->limit(self::LIMIT)->get();
 
         return array_map(fn (Content $page): NavigationItem => new NavigationItem($page->title, $this->permalinks->url($page), $page), $pages);
     }

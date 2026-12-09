@@ -50,8 +50,9 @@
                 <details class="q-menu content-list__menu">
                     <summary class="q-link-btn" aria-label="{{ 'More actions for “{title}”'|trans({title: item.title}, 'quire-admin') }}"><span aria-hidden="true">⋯</span></summary>
                     <ul class="q-menu__panel q-menu__panel--end">
-                        {% if item.isPublic(quire_now()) %}
-                            <li><a href="{{ quire_url(item) }}">{{ 'View on the site'|trans({}, 'quire-admin') }}</a></li>
+                        {% set url = item.isPublic(quire_now()) ? quire_url(item) : null %}
+                        {% if url %}
+                            <li><a href="{{ url }}">{{ 'View on the site'|trans({}, 'quire-admin') }}</a></li>
                         {% endif %}
                         {% for action, label in others %}
                             <li>

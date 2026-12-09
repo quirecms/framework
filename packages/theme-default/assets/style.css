@@ -292,7 +292,7 @@ h2:hover .quire-heading-anchor, h3:hover .quire-heading-anchor, .quire-heading-a
 .qd-in-section { margin-block-start: 3rem; padding-block-start: 1rem; border-block-start: 2px solid var(--ink); font-family: var(--font-ui); }
 .qd-in-section h2 { font-family: var(--font-read); font-size: 1.3rem; margin: 0 0 1rem; }
 .qd-in-section ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.75rem; }
-.qd-in-section a { display: block; padding: 0.9rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.qd-in-section :is(a, .qd-unlinked) { display: block; padding: 0.9rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
 .qd-in-section a:hover { border-color: var(--ink); }
 .qd-in-section b { display: block; font-family: var(--font-read); font-size: 1.15rem; }
 .qd-in-section span { color: var(--muted); font-size: var(--step--1); }
@@ -545,7 +545,7 @@ ins { text-decoration: none; background: color-mix(in oklab, #1a7f37 16%, var(--
 .qd-section-index { margin-block: 3.5rem 4rem; }
 .qd-section-index .qd-section-map { border-block-start: 2px solid var(--ink); padding-block-start: 2rem; }
 .qd-section-map { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2.75rem; list-style: none; margin: 0; padding: 0; }
-.qd-section-map a { color: var(--ink); text-decoration: none; display: grid; gap: 0.6rem; }
+.qd-section-map :is(a, .qd-unlinked) { color: var(--ink); text-decoration: none; display: grid; gap: 0.6rem; }
 .qd-section-map :is(h2, h3) { font-family: var(--font-read); font-size: 1.45rem; margin: 0.4rem 0 0; }
 .qd-section-map a:hover h2 { text-decoration: underline; text-decoration-color: var(--accent); }
 .qd-section-map p { margin: 0; color: var(--muted); }

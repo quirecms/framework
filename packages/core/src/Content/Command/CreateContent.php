@@ -22,6 +22,7 @@ final class CreateContent
      * @param int|null             $position      Among siblings; defaults to after the last one
      * @param string|null          $translationOf ID of the item this one translates
      * @param string|null          $actorId       Who makes the change, recorded in the revision
+     * @param bool|null            $hasPage       Whether the item has a page of its own; null follows its type
      */
     public function __construct(
         public string $type,
@@ -38,6 +39,7 @@ final class CreateContent
         public ?string $translationOf = null,
         public ?string $revisionMessage = null,
         public ?string $actorId = null,
+        public ?bool $hasPage = null,
     ) {
     }
 }

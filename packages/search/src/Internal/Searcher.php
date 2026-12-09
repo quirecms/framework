@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Quire\Search\Internal;
 
 use Quire\Content\ContentRepository;
+use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Query\ContentPage;
 use Quire\Content\Query\ContentQuery;
 
 /**
- * Searches the published items the viewer may see, in one group or in all of them ("All": what any group
+ * Searches the published items with pages of their own that the viewer may see, in one group or in all of them ("All": what any group
  * finds, each group narrowed by its own conditions).
  *
  * @internal
@@ -21,6 +22,7 @@ final readonly class Searcher
     public function __construct(
         private ContentRepository $content,
         private SearchGroups $groups,
+        private Permalinks $permalinks,
     ) {
     }
 
@@ -53,7 +55,7 @@ final readonly class Searcher
         }
 
         $types = array_values(array_unique(array_merge(...array_map(static fn (array $one): array => $one['types'], $chosen))));
-        $query = $this->content->query(...$types)->published()->search($terms, snippets: $snippets);
+        $query = $this->content->query(...$types)->published()->whereSql(...$this->permalinks->pageCondition())->search($terms, snippets: $snippets);
 
         if (1 === \count($chosen)) {
             foreach ($chosen[0]['where'] as $field => $value) {

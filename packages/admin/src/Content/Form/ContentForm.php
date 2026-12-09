@@ -29,7 +29,7 @@ use Twig\Markup;
  *
  * @internal
  *
- * @phpstan-type Values array{title: string, slug: string, body: string, excerpt: ?string, parent_id: ?string, position: ?int, author_id?: ?string, fields: array<string, mixed>}
+ * @phpstan-type Values array{title: string, slug: string, body: string, excerpt: ?string, parent_id: ?string, position: ?int, author_id?: ?string, has_page?: ?bool, fields: array<string, mixed>}
  */
 final readonly class ContentForm
 {
@@ -176,6 +176,7 @@ final readonly class ContentForm
             createdAt: $item->createdAt ?? $now,
             updatedAt: $now,
             deletedAt: $item?->deletedAt,
+            hasPage: \array_key_exists('has_page', $values) ? $values['has_page'] : $item?->hasPage,
         );
     }
 
@@ -280,6 +281,9 @@ final readonly class ContentForm
         $position = trim($input->getString('position'));
         // Only those who may edit anyone's items choose the author; otherwise it stays as it is.
         $author = $input->has('author_id') ? ['author_id' => '' === $input->getString('author_id') ? null : $input->getString('author_id')] : [];
+        // Only those who may publish see whether it has a page (a box, sent only when ticked): otherwise it
+        // stays as it is. The type's default is kept as null, so the item follows a later change of it.
+        $hasPage = $input->has('has_page_shown') ? ['has_page' => $input->has('has_page') === $type->pages ? null : $input->has('has_page')] : [];
 
         return [
             'values' => [
@@ -290,6 +294,7 @@ final readonly class ContentForm
                 'parent_id' => '' === $input->getString('parent_id') ? null : $input->getString('parent_id'),
                 'position' => 1 === preg_match('/^\d+$/', $position) ? (int) $position : null,
                 ...$author,
+                ...$hasPage,
                 'fields' => $fields,
             ],
             'errors' => $errors,
@@ -312,6 +317,7 @@ final readonly class ContentForm
             position: $type->has('hierarchical') ? $values['position'] : null,
             authorId: $type->has('author') ? ($values['author_id'] ?? $actorId) : null,
             actorId: $actorId,
+            hasPage: $values['has_page'] ?? null,
         );
     }
 
@@ -353,6 +359,10 @@ final readonly class ContentForm
 
         if ($type->has('author') && \array_key_exists('author_id', $values) && $values['author_id'] !== $item->authorId) {
             $command = $command->author($values['author_id']);
+        }
+
+        if (\array_key_exists('has_page', $values) && $values['has_page'] !== $item->hasPage) {
+            $command = $command->hasPage($values['has_page']);
         }
 
         foreach ($values['fields'] as $name => $value) {

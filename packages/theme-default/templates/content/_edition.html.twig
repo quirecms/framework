@@ -38,10 +38,11 @@
 <div class="qd-container qd-front">
     <section class="qd-lead qd-lead--text" aria-labelledby="lead-heading">
         <p class="qd-kicker"><span class="qd-accent">{{ 'Latest'|quire_trans({}, domain) }}{% if dated and lead.publishedAt %} · <time datetime="{{ lead.publishedAt|date('c') }}">{{ lead.publishedAt|quire_date('full') }}</time>{% endif %}</span> · {{ rows.reading_time(lead) }}</p>
-        <h2 id="lead-heading"><a href="{{ quire_url(lead) }}">{{ lead.title }}</a></h2>
+        {% set lead_url = quire_url(lead) %}
+        <h2 id="lead-heading">{% if lead_url %}<a href="{{ lead_url }}">{{ lead.title }}</a>{% else %}{{ lead.title }}{% endif %}</h2>
         {% set standfirst = lead.excerpt ?: quire_excerpt(lead, 220) %}
         {% if standfirst %}<p class="qd-standfirst">{{ standfirst }}</p>{% endif %}
-        <a class="qd-readmore" href="{{ quire_url(lead) }}">{{ 'Read the story'|quire_trans({}, domain) }} <span class="visually-hidden">{{ lead.title }}</span><span class="qd-arrow" aria-hidden="true">→</span></a>
+        {% if lead_url %}<a class="qd-readmore" href="{{ lead_url }}">{{ 'Read the story'|quire_trans({}, domain) }} <span class="visually-hidden">{{ lead.title }}</span><span class="qd-arrow" aria-hidden="true">→</span></a>{% endif %}
     </section>
 
     {% if week is not empty %}
@@ -52,14 +53,14 @@
                 <ol>
                     {% for day in week|map(item => item.publishedAt|date('Y-m-d'))|reduce((carry, key) => key in carry ? carry : carry|merge([key]), []) %}
                         {% set on_day = week|filter(item => item.publishedAt|date('Y-m-d') == day) %}
-                        <li class="qd-week__day"><span class="qd-week__date"><time datetime="{{ day }}">{{ (on_day|first).publishedAt|quire_date('weekday-day') }}</time></span><ul class="qd-week__items">{% for item in on_day %}<li><a href="{{ quire_url(item) }}">{{ item.title }}</a></li>{% endfor %}</ul></li>
+                        <li class="qd-week__day"><span class="qd-week__date"><time datetime="{{ day }}">{{ (on_day|first).publishedAt|quire_date('weekday-day') }}</time></span><ul class="qd-week__items">{% for item in on_day %}{% set url = quire_url(item) %}<li>{% if url %}<a href="{{ url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</li>{% endfor %}</ul></li>
                     {% endfor %}
                 </ol>
             </section>
         {% else %}
             <section class="qd-week qd-week--plain" aria-labelledby="week-heading">
                 <div class="qd-week__head"><h2 id="week-heading">{{ 'Also new'|quire_trans({}, domain) }}</h2></div>
-                <ul class="qd-plain-list">{% for item in week %}<li><a href="{{ quire_url(item) }}">{{ item.title }}</a><span class="qd-when">{{ rows.reading_time(item) }}</span></li>{% endfor %}</ul>
+                <ul class="qd-plain-list">{% for item in week %}{% set url = quire_url(item) %}<li>{% if url %}<a href="{{ url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}<span class="qd-when">{{ rows.reading_time(item) }}</span></li>{% endfor %}</ul>
             </section>
         {% endif %}
     {% endif %}

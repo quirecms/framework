@@ -6,6 +6,7 @@ namespace Quire\Content\Query;
 
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
+use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
@@ -41,6 +42,7 @@ final readonly class LatestPublished
         private CacheInterface $cache,
         private AsVisitor $asVisitor,
         private RequestStack $requests,
+        private Permalinks $permalinks,
     ) {
     }
 
@@ -65,7 +67,7 @@ final readonly class LatestPublished
             return $this->asVisitor->run(function () use ($locale): array {
                 $types = array_values(array_map(static fn (ContentTypeDefinition $type): string => $type->id, $this->types->withCapability(Capability::LISTABLE)));
 
-                return [] === $types ? [] : $this->content->query(...$types)->published()->locale($locale)->latest()->limit(self::KEPT)->get();
+                return [] === $types ? [] : $this->content->query(...$types)->published()->locale($locale)->whereSql(...$this->permalinks->pageCondition())->latest()->limit(self::KEPT)->get();
             });
         });
 

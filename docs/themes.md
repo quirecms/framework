@@ -560,6 +560,17 @@ A theme's `error404.html.twig` that fails (a query, a template error) gives a pl
 
 A theme provides the pages for errors in `templates/bundles/TwigBundle/Exception/`: `error404.html.twig` for addresses where nothing is published, `error.html.twig` for everything else, as in any Symfony application. They're shown in production; development shows the error itself. The default theme has both. A child theme's error pages win over its parent's, and those it doesn't have come from its parent.
 
+## Content without a page
+
+Since 0.7, an item can have no page of its own (see [content](content.md#content-without-a-page)), and `quire_url(item)` is null for it. Link it only when it has a URL, and name it without a link otherwise:
+
+```twig
+{% set url = quire_url(item) %}
+{% if url %}<a href="{{ url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+```
+
+Printed as it is, a null URL makes `href=""`, a link back to the page it's on; `quire:theme:lint` warns about it. The default theme names such items in lists, sections and breadcrumbs without a link (`.qd-unlinked` in a section's map), and leaves out "Read the story" for them.
+
 ## Checking a theme
 
 ```bash
@@ -567,7 +578,7 @@ bin/console quire:theme:lint             # the site's theme
 bin/console quire:theme:lint acme-dark   # any installed theme
 ```
 
-It checks, without rendering a page, the templates the site would use with the theme: the theme's, its parents' where it has none, and Quire's built-in ones where neither has one. It reports templates that don't compile (including functions nothing provides, e.g. of an extension that isn't enabled), standard slots no template renders, files linked with `quire_asset()` that don't exist, cards that use the request, and a screenshot that's missing or not an image; it warns when no template calls `quire_head()`, when a template still uses its old name `quire_seo()`, when a template writes by hand a tag `quire_head()` prints (a description, canonical link, robots, Open Graph or Twitter tag), when a template has code the site's [Content-Security-Policy](#content-security-policy) blocks (an inline script or `<style>`, a `style` or `on…=` attribute, a `javascript:` link; e-mails' templates aren't checked for these), when a template loads a URL of another site the policy doesn't allow, when a list stops at 10 without saying so (`quire_content(…)…get()`, or a `{% for %}` over `quire_content(…)`, with none of `limit()`, `paginate()`, `page()`, `first()`, `count()` or `countBy()`: templates read 10 items unless told otherwise; a query kept in a variable and listed later isn't followed), and when the theme has no screenshot or one of another size. With `quire/privacy`, it also reports a template that loads a service visitors are asked about directly, and a theme's own cookie banner that doesn't keep the choice fair (see [privacy.md](privacy.md#theming)). It exits with an error code when something is wrong, so it can run in CI.
+It checks, without rendering a page, the templates the site would use with the theme: the theme's, its parents' where it has none, and Quire's built-in ones where neither has one. It reports templates that don't compile (including functions nothing provides, e.g. of an extension that isn't enabled), standard slots no template renders, files linked with `quire_asset()` that don't exist, cards that use the request, and a screenshot that's missing or not an image; it warns when no template calls `quire_head()`, when a template still uses its old name `quire_seo()`, when a template writes by hand a tag `quire_head()` prints (a description, canonical link, robots, Open Graph or Twitter tag), when a template has code the site's [Content-Security-Policy](#content-security-policy) blocks (an inline script or `<style>`, a `style` or `on…=` attribute, a `javascript:` link; e-mails' templates aren't checked for these), when a template loads a URL of another site the policy doesn't allow, when a link prints `quire_url()` without checking it (it's null for [an item without a page](#content-without-a-page); a check on the same line is seen, one on an earlier line isn't), when a list stops at 10 without saying so (`quire_content(…)…get()`, or a `{% for %}` over `quire_content(…)`, with none of `limit()`, `paginate()`, `page()`, `first()`, `count()` or `countBy()`: templates read 10 items unless told otherwise; a query kept in a variable and listed later isn't followed), and when the theme has no screenshot or one of another size. With `quire/privacy`, it also reports a template that loads a service visitors are asked about directly, and a theme's own cookie banner that doesn't keep the choice fair (see [privacy.md](privacy.md#theming)). It exits with an error code when something is wrong, so it can run in CI.
 
 The admin's themes page shows what it finds for the theme in use.
 

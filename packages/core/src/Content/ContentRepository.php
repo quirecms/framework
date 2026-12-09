@@ -19,7 +19,7 @@ use Quire\Content\Query\Internal\QueryRunner;
 final readonly class ContentRepository
 {
     /** @internal */
-    public const string COLUMNS = 'id, type, status, locale, translation_group_id, title, slug, path, parent_id, position, excerpt, body, body_format, fields, author_id, version, published_at, created_at, updated_at, deleted_at';
+    public const string COLUMNS = 'id, type, status, locale, translation_group_id, title, slug, path, parent_id, position, excerpt, body, body_format, fields, author_id, version, published_at, created_at, updated_at, deleted_at, has_page';
 
     /** The methods of ContentQuery that {@see toArray()} writes down */
     private const array REPLAYED = ['where', 'whereSql', 'withIssues', 'published', 'search', 'scope', 'withoutVisibilityScope', 'withTrashed', 'onlyTrashed', 'select', 'join', 'with', 'orderBy', 'limit', 'offset'];
@@ -162,6 +162,8 @@ final readonly class ContentRepository
             createdAt: $row->date('created_at'),
             updatedAt: $row->date('updated_at'),
             deletedAt: $row->nullableDate('deleted_at'),
+            // A row read before the column existed, e.g. in a backup's restore check, follows its type.
+            hasPage: $row->nullableBool('has_page'),
         );
     }
 }

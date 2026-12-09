@@ -289,6 +289,24 @@ When a URL changes, the old one redirects to the new one with "301 Moved Permane
 
 Other spellings of a URL also redirect to the right one: a trailing slash, capital letters, or a date that doesn't match the item's (`/2024/01/hello` when it was published in 2025).
 
+### Content without a page
+
+Not everything is a page. People named as authors, a product that lives on its own site, a part of a page: they're content to read and relate to, but have no page of their own. A type says so with [`pages(false)`](extensions.md#extendcontenttype); one item says so with **Has its own page** in the admin's "Address and place" (unticked, or ticked for an item of such a type). Only those who may publish the item see it. The homepage's own item always keeps its page.
+
+An item without a page:
+
+- has no URL: its paths, current and earlier, answer "404 Not Found", even to those who may preview drafts, and a [redirect](#redirects) at one of them applies;
+- isn't in the sitemap, the feeds, search results, the latest items or the site's navigation, and is skipped as a neighbor (`newerThan()`, `olderThan()`);
+- is still read by queries and relations, so a list or an author line names it, without a link.
+
+`quire_url(item)` is null for it, and `Permalinks::url()` throws `NoPageException`; `Permalinks::hasPage(item)` says which. A theme links an item only when it has a URL (see [themes](themes.md#content-without-a-page)). A link in the text to an item without a page is reported by the [checks before publishing](#checks-before-publishing), and a redirect to one is refused. Giving or taking a page is kept in the [activity log](audit.md), with what it was.
+
+To send its old address elsewhere, e.g. a product that moved to its own site:
+
+```bash
+bin/console quire:redirect:add /products/quire https://quirecms.com
+```
+
 ### Lists and the homepage
 
 Listable types such as `post` have a list of their items, newest first by default. Its URL is the setting `quire.listings.<type>`, e.g. `/blog`, and pages after the first add `?page=2`. Set it to an empty value for no list. Lists show the items in the site's language (`site.locale`), and the number of items per page is the setting `quire.content.per_page`.
