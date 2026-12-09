@@ -5,6 +5,8 @@
     <a class="fixture-brand" href="{{ quire_home_url() }}">Acme Ltd</a>
 {% endblock %}
 
+{% block favicon %}<link rel="icon" href="/acme.svg" type="image/svg+xml">{% endblock %}
+
 {% block footer_base %}
     <p class="fixture-legal">© Acme Ltd · Reg. 123</p>
     {{ parent() }}

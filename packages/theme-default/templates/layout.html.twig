@@ -32,7 +32,8 @@
         <link rel="preload" href="{{ quire_asset('quire-theme-default/fonts/' ~ font ~ '.woff2') }}" as="font" type="font/woff2" crossorigin>
     {% endfor %}
     {% endblock %}
-    <link rel="icon" href="{{ quire_asset('quire-theme-default/favicon.svg') }}" type="image/svg+xml">
+    {# A child theme with an icon of its own replaces the block, so the page names one icon #}
+    {% block favicon %}<link rel="icon" href="{{ quire_asset('quire-theme-default/favicon.svg') }}" type="image/svg+xml">{% endblock %}
     {% block head %}{% endblock %}
     {{ quire_slot('head') }}
 </head>

@@ -69,6 +69,7 @@ final class ThemingTest extends TestCase
         self::assertSame('© Acme Ltd · Reg. 123', $post->filter('footer .qd-base .fixture-legal')->text(), 'Its own footer line.');
         self::assertCount(1, $post->filter('footer .qd-base .qd-runs'), 'With the parent\'s through parent().');
         self::assertCount(1, $post->filter('.skip-link'), 'The rest is the default theme\'s.');
+        self::assertSame(['/acme.svg'], $post->filter('link[rel=icon]')->each(static fn (Crawler $link): ?string => $link->attr('href')), 'Its own icon, and not the parent\'s beside it.');
     }
 
     #[DataProvider('provideThemes')]
