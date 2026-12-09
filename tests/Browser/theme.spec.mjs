@@ -23,10 +23,28 @@ const screens = {
 
 const mask = (page) => [page.locator('.qd-reference')];
 
+// The theme's fonts are font-display: optional, as they should be for readers: one that misses a page's first
+// paint stays the fallback on that page, and document.fonts.ready doesn't change that. Under a busy run that
+// happened to one screen in a few hundred, as a screenshot in another typeface. So every test first loads all
+// of the theme's fonts on one page, and each screen finds them in the browser's cache when it first paints.
+test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
+});
+
+// And a screen that still had to download a font fails here, saying so, not as a screenshot that differs
+const fontsFromCache = async (page) => {
+    const downloaded = await page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((entry) => entry.name.endsWith('.woff2') && entry.transferSize > 0)
+        .map((entry) => new URL(entry.name).pathname));
+    expect(downloaded, 'fonts the screen downloaded instead of finding them in the cache').toEqual([]);
+};
+
 for (const [name, path] of Object.entries(screens)) {
     test(name, async ({ page }) => {
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
+        await fontsFromCache(page);
         await page.mouse.move(0, 0);
 
         await expect(page).toHaveScreenshot(`${name}.png`, {
@@ -39,6 +57,7 @@ for (const [name, path] of Object.entries(screens)) {
 // The screens that need a visitor's action or a session: 08a2, 08i, 07a
 const shoot = async (page, name) => {
     await page.evaluate(() => document.fonts.ready);
+    await fontsFromCache(page);
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: mask(page) });
 };
