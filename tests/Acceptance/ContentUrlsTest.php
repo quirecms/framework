@@ -66,6 +66,38 @@ final class ContentUrlsTest extends ExtensionTestCase
         ]);
     }
 
+    public function testAnItemItsExtensionDoesntListKeepsItsPage(): void
+    {
+        $current = $this->manual('Installing the gate', 'gate', 'install');
+        $older = $this->content('manual', 'Installing the old gate')->fields(['product' => 'gate', 'path' => 'old/install', 'older' => true])->published()->create();
+
+        self::assertTrue($this->service(Permalinks::class)->isListed($current));
+        self::assertFalse($this->service(Permalinks::class)->isListed($older));
+        self::assertContains('/manuals/gate/install', $this->sitemap());
+        self::assertNotContains('/manuals/gate/old/install', $this->sitemap(), 'Not in the sitemap...');
+        self::assertSame('/manuals/gate/old/install', $this->service(ContentRuntime::class)->url($older), '...still linked...');
+        $this->client->request('GET', '/manuals/gate/old/install');
+        self::assertResponseIsSuccessful('...and still served.');
+
+        $this->assertUrlsServeTheirItems([$current, $older], static fn (string $path): array => [$path.'-not']);
+    }
+
+    public function testTheContractCatchesAListedPageThatSaysNoindex(): void
+    {
+        $manual = $this->manual('Installing the gate', 'gate', 'install');
+        // The page, read from the database, says noindex; the item as given is listed
+        $this->connection()->executeStatement("UPDATE quire.content SET fields = fields || '{\"older\": true}' WHERE id = ?", [$manual->id]);
+
+        try {
+            $this->assertUrlsServeTheirItems([$manual], static fn (string $path): array => [$path.'-not']);
+        } catch (\PHPUnit\Framework\AssertionFailedError $e) {
+            self::assertStringContainsString('/manuals/gate/install is listed, so its page doesn\'t say noindex', $e->getMessage());
+
+            return;
+        }
+        self::fail('The contract let a listed page say noindex.');
+    }
+
     public function testTheContractCatchesRoutesThatServeAnotherItem(): void
     {
         $gate = $this->manual('Installing the gate', 'gate', 'install');

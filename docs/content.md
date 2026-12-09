@@ -309,7 +309,7 @@ bin/console quire:redirect:add /products/quire https://quirecms.com
 
 ### URLs given by an extension
 
-Some content has addresses no pattern can express: an extension's docs live under a product and a version, `/products/acme/docs/1.2.0/install`. Such a type takes its URLs from its extension ([`urls()`](extensions.md#extendcontenttype)), and that extension's own routes serve its pages. Quire asks it for each item's path, so `quire_url()`, the sitemap, feeds, search results and the admin's links lead there, as they do for any page.
+Some content has addresses no pattern can express: an extension's docs live under a product and a version, `/products/acme/docs/1.2.0/install`. Such a type takes its URLs from its extension ([`urls()`](extensions.md#extendcontenttype)), and that extension's own routes serve its pages. Quire asks it for each item's path, so `quire_url()`, the sitemap, feeds, search results and the admin's links lead there, as they do for any page. The extension can also leave an item out of the sitemap while it keeps its page, as the docs of an older version are: such a page says noindex.
 
 Such a type has no `quire.permalinks.<type>` setting and no list of Quire's own; `quire:permalink:list` shows it as given by its extension. An item whose URL no route of the site serves is refused when it's saved. Its old URLs don't redirect by themselves when it moves: the extension decides what its routes answer.
 
