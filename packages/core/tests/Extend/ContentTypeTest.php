@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Quire\Tests\Extend;
 
+use Quire\Content\Content;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
+use Quire\Content\Permalink\ContentUrlsInterface;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Content\Type\Exception\UnknownContentTypeException;
@@ -209,6 +211,24 @@ final class ContentTypeTest extends ExtenderTestCase
         $this->assertExtenderFails(ContentType::existing('product')->pages(false), 'Only capabilities and fields can be added to a type registered elsewhere.');
     }
 
+    public function testATypeCanTakeItsUrlsFromItsExtension(): void
+    {
+        $this->apply(new ContentType('doc')->urls(DocUrls::class));
+
+        $doc = $this->registry()->get('doc');
+        self::assertSame(DocUrls::class, $doc->urls);
+        self::assertSame('', $doc->permalink, 'No pattern.');
+        self::assertTrue($doc->pages);
+        self::assertSame([['type' => 'doc']], $this->container->getDefinition(DocUrls::class)->getTag(ContentType::URLS_TAG), 'Its resolver is found by type.');
+
+        $this->assertExtenderFails(new ContentType('guide')->urls(DocUrls::class)->permalink('/guides/{slug}'), 'A type has a permalink pattern or URLs from its extension (urls()), not both.');
+        $this->assertExtenderFails(new ContentType('guide')->urls(\stdClass::class), 'urls() takes a class implementing Quire\\Content\\Permalink\\ContentUrlsInterface.'); // @phpstan-ignore argument.type (testing the runtime check)
+        $this->assertExtenderFails(new ContentType('guide')->urls(DocUrls::class)->capabilities(Capability::LISTABLE), 'A type whose extension gives its URLs (urls()) isn\'t listable');
+        $this->assertExtenderFails(ContentType::existing('doc')->addCapabilities(Capability::LISTABLE), 'Its extension gives its URLs (urls()), so it isn\'t listable');
+        $this->apply(new ContentType('product'));
+        $this->assertExtenderFails(ContentType::existing('product')->urls(DocUrls::class), 'Only capabilities and fields can be added to a type registered elsewhere.');
+    }
+
     public function testUnknownTypesSuggestCloseMatches(): void
     {
         $this->apply(new ContentType('product'));
@@ -318,5 +338,13 @@ final class ContentTypeTest extends ExtenderTestCase
         $types = $this->container->getParameterBag()->all()[ContentTypeRegistry::PARAMETER];
 
         return new ContentTypeRegistry($types);
+    }
+}
+
+final class DocUrls implements ContentUrlsInterface
+{
+    public function path(Content $item): string
+    {
+        return '/docs/'.$item->slug;
     }
 }

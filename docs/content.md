@@ -307,6 +307,12 @@ To send its old address elsewhere, e.g. a product that moved to its own site:
 bin/console quire:redirect:add /products/quire https://quirecms.com
 ```
 
+### URLs given by an extension
+
+Some content has addresses no pattern can express: an extension's docs live under a product and a version, `/products/acme/docs/1.2.0/install`. Such a type takes its URLs from its extension ([`urls()`](extensions.md#extendcontenttype)), and that extension's own routes serve its pages. Quire asks it for each item's path, so `quire_url()`, the sitemap, feeds, search results and the admin's links lead there, as they do for any page.
+
+Such a type has no `quire.permalinks.<type>` setting and no list of Quire's own; `quire:permalink:list` shows it as given by its extension. An item whose URL no route of the site serves is refused when it's saved. Its old URLs don't redirect by themselves when it moves: the extension decides what its routes answer.
+
 ### Lists and the homepage
 
 Listable types such as `post` have a list of their items, newest first by default. Its URL is the setting `quire.listings.<type>`, e.g. `/blog`, and pages after the first add `?page=2`. Set it to an empty value for no list. Lists show the items in the site's language (`site.locale`), and the number of items per page is the setting `quire.content.per_page`.

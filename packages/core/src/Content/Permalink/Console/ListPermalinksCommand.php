@@ -43,6 +43,11 @@ final readonly class ListPermalinksCommand
         foreach ($this->permalinks->patterns() as $type => $pattern) {
             $rows[] = [$type, $pattern->pattern, $this->permalinks->listingPath($type) ?? '–'];
         }
+        foreach ($this->types->all() as $type => $definition) {
+            if (null !== $definition->urls) {
+                $rows[] = [$type, 'by its extension ('.$definition->urls.')', '–'];
+            }
+        }
 
         $io->table(['Type', 'Items', 'List'], $rows);
 

@@ -695,7 +695,8 @@ final readonly class ContentWriter
     }
 
     /**
-     * Refuses URLs that a route of the site takes, where visitors would never reach the item.
+     * Refuses URLs that a route of the site takes, where visitors would never reach the item; for a type whose
+     * extension gives its URLs, the opposite: a URL no route of the site serves.
      */
     private function assertReachable(Content $content): void
     {
@@ -704,6 +705,15 @@ final readonly class ContentWriter
         }
 
         $url = $this->permalinks->url($content);
+        $urls = $this->types->get($content->type)->urls;
+        if (null !== $urls) {
+            if (null === $this->routes->routeTaking($url)) {
+                throw InvalidContentException::single('slug', \sprintf('No page of the site serves %s, the URL %s gives this item. Check its fields, or the routes of its extension.', $url, $urls));
+            }
+
+            return;
+        }
+
         $route = '/' === $this->permalinks->path($content) ? null : $this->routes->routeTaking($url);
 
         if (null !== $route) {

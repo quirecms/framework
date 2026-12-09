@@ -9,6 +9,7 @@ use Quire\Content\Field\FieldType;
 use Quire\Content\Field\FieldTypeInstances;
 use Quire\Content\Field\FieldTypeInterface;
 use Quire\Content\Field\HoldsStorageObjectsInterface;
+use Quire\Content\Permalink\ContentUrlsInterface;
 use Quire\Content\Permalink\PermalinkPattern;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
@@ -47,6 +48,9 @@ final class ContentType implements ExtenderInterface
     /** @internal Parameter: list<{owner, by, type, contentType, field}>, fields of another extension's type */
     public const string FIELD_TYPE_USES_PARAMETER = 'quire.content.field_type_uses';
 
+    /** Tags the {@see ContentUrlsInterface} services, with the type they serve as "type". */
+    public const string URLS_TAG = 'quire.content.urls';
+
     private const string ID_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/';
 
     private const string CAPABILITY_PATTERN = '/^[a-z][a-z0-9_]*$/';
@@ -80,6 +84,9 @@ final class ContentType implements ExtenderInterface
     private bool $managed = false;
 
     private bool $pages = true;
+
+    /** @var ?class-string */
+    private ?string $urls = null;
 
     /** @var list<array<string, mixed>> */
     private array $fields = [];
@@ -268,6 +275,23 @@ final class ContentType implements ExtenderInterface
         return $this;
     }
 
+    /**
+     * The items' URLs come from the given {@see ContentUrlsInterface} instead of a permalink pattern, and the
+     * extension's own routes serve them: for URLs a pattern can't express, e.g. docs by product and version.
+     * Sites then can't change the URLs in settings, and the type isn't listable: its lists are the extension's
+     * pages.
+     *
+     * @experimental Until a second extension uses it
+     *
+     * @param class-string<ContentUrlsInterface> $class
+     */
+    public function urls(string $class): self
+    {
+        $this->urls = $class;
+
+        return $this;
+    }
+
     public function extend(ExtenderContext $context): void
     {
         $container = $context->container();
@@ -307,8 +331,22 @@ final class ContentType implements ExtenderInterface
         $capabilities = $this->validCapabilities($context, $where, [...$this->capabilities ?? [], ...$this->addedCapabilities]);
         $hierarchical = \in_array(Capability::HIERARCHICAL, $capabilities, true);
         $this->validatePages($context, $where, $this->pages, $capabilities);
-        $permalink = $this->permalink ?? \sprintf('/%s/{%s}', str_replace('_', '-', $this->id), $hierarchical ? 'path' : 'slug');
-        $this->validatePermalink($context, $where, $permalink, $hierarchical);
+        if (null !== $this->urls) {
+            $error = match (true) {
+                null !== $this->permalink => 'A type has a permalink pattern or URLs from its extension (urls()), not both.',
+                !class_exists($this->urls) || !is_a($this->urls, ContentUrlsInterface::class, true) => \sprintf('urls() takes a class implementing %s.', ContentUrlsInterface::class),
+                \in_array(Capability::LISTABLE, $capabilities, true) => 'A type whose extension gives its URLs (urls()) isn\'t listable: its lists are the extension\'s own pages. Leave out Capability::LISTABLE.',
+                default => null,
+            };
+            if (null !== $error) {
+                throw $context->error($where, $error);
+            }
+            $context->service($this->urls)->addTag(self::URLS_TAG, ['type' => $this->id]);
+            $permalink = '';
+        } else {
+            $permalink = $this->permalink ?? \sprintf('/%s/{%s}', str_replace('_', '-', $this->id), $hierarchical ? 'path' : 'slug');
+            $this->validatePermalink($context, $where, $permalink, $hierarchical);
+        }
 
         $sortField = $this->sortField ?? ($hierarchical ? 'position' : 'published_at');
         $sortDirection = null === $this->sortField && !$hierarchical ? 'desc' : $this->sortDirection;
@@ -352,6 +390,7 @@ final class ContentType implements ExtenderInterface
             phrases: $phrases,
             managed: $this->managed,
             pages: $this->pages,
+            urls: $this->urls,
         );
     }
 
@@ -367,7 +406,7 @@ final class ContentType implements ExtenderInterface
             throw $context->error($where, 'No content type with this ID is registered yet. If another extension provides it, require that extension in composer.json, so it boots first.');
         }
 
-        if (null !== $this->label || null !== $this->phrases || null !== $this->capabilities || null !== $this->permalink || null !== $this->sortField || !$this->pages) {
+        if (null !== $this->label || null !== $this->phrases || null !== $this->capabilities || null !== $this->permalink || null !== $this->sortField || !$this->pages || null !== $this->urls) {
             throw $context->error($where, 'Only capabilities and fields can be added to a type registered elsewhere. Sites change permalinks in settings.');
         }
 
@@ -384,6 +423,10 @@ final class ContentType implements ExtenderInterface
         }
 
         $this->validatePages($context, $where, $type->pages, $capabilities);
+
+        if (null !== $type->urls && \in_array(Capability::LISTABLE, $capabilities, true)) {
+            throw $context->error($where, 'Its extension gives its URLs (urls()), so it isn\'t listable: its lists are that extension\'s own pages.');
+        }
 
         if ($type->managed && [] !== $this->fields) {
             throw $context->error($where, \sprintf('"%s" manages this type: only its code writes the items, so fields added elsewhere could never be filled.', $type->owner));
@@ -402,6 +445,7 @@ final class ContentType implements ExtenderInterface
             phrases: $type->phrases,
             managed: $type->managed,
             pages: $type->pages,
+            urls: $type->urls,
         );
     }
 
@@ -479,6 +523,7 @@ final class ContentType implements ExtenderInterface
             phrases: $type->phrases,
             managed: $type->managed,
             pages: $type->pages,
+            urls: $type->urls,
         );
     }
 

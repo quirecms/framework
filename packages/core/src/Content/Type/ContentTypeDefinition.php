@@ -33,6 +33,7 @@ final readonly class ContentTypeDefinition
      * @param array<string, string>          $phrases       Of {@see PHRASES}: English ICU messages, translated in the owner's domain
      * @param bool                           $managed       Written only by its owner's code, e.g. a sync: read-only in the admin (see {@see \Quire\Content\ManagedContent})
      * @param bool                           $pages         Whether its items have pages of their own by default; an item can say otherwise (see {@see \Quire\Content\Permalink\Permalinks::hasPage()})
+     * @param ?class-string                  $urls          The {@see \Quire\Content\Permalink\ContentUrlsInterface} that gives its items' URLs, instead of a permalink pattern; $permalink is "" then
      */
     public function __construct(
         public string $id,
@@ -47,6 +48,7 @@ final readonly class ContentTypeDefinition
         public array $phrases = [],
         public bool $managed = false,
         public bool $pages = true,
+        public ?string $urls = null,
     ) {
     }
 
@@ -80,6 +82,7 @@ final readonly class ContentTypeDefinition
             'phrases' => $this->phrases,
             'managed' => $this->managed,
             'pages' => $this->pages,
+            'urls' => $this->urls,
         ];
     }
 
@@ -90,7 +93,7 @@ final readonly class ContentTypeDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool} $type */
+        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string} $type */
         $type = $data;
 
         return new self(
@@ -106,6 +109,7 @@ final readonly class ContentTypeDefinition
             phrases: $type['phrases'] ?? [],
             managed: $type['managed'] ?? false,
             pages: $type['pages'] ?? true,
+            urls: $type['urls'] ?? null,
         );
     }
 }

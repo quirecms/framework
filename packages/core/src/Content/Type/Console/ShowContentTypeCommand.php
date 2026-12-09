@@ -36,7 +36,7 @@ final readonly class ShowContentTypeCommand
             ['Type' => $definition->id],
             ['Label' => \sprintf('%s / %s', $definition->label, $definition->pluralLabel)],
             ['Capabilities' => implode(', ', $definition->capabilities)],
-            ['Permalink' => $definition->permalink],
+            ['Permalink' => $definition->urls ?? $definition->permalink],
             ['Sorted by' => $definition->sortField.' '.$definition->sortDirection],
             ['Registered by' => $definition->owner],
         );
