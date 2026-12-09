@@ -47,7 +47,7 @@ final class SiteTest extends AdminTestCase
         self::assertSame('page', $crawler->filter('.section-switch a')->first()->attr('aria-current'));
         $site = $crawler->filter('.settings-doc__part')->first();
         $text = $this->readable($site->filter('.settings-doc__text'));
-        self::assertSame('This site is called Tournament News. It\'s described as not set. It\'s written in English. It\'s in the UTC time zone. Its homepage shows an edition of the newest content. The homepage\'s list is of post. When a page without an image of its own is shared, it shows not set.', $text, 'In the order it reads best; the homepage\'s page only when it shows one.');
+        self::assertSame('This site is called Tournament News. It\'s described as not set. It\'s written in English. It\'s in the UTC time zone. Its homepage shows an edition of the newest content. The homepage\'s list is of post. When a page without an image of its own is shared, it shows not set. Its security contacts are not set.', $text, 'In the order it reads best; the homepage\'s page only when it shows one, the security policy only with a contact.');
         self::assertStringStartsWith('Changes to live content need a reviewer\'s approval before they go live. Checks of content before it\'s published: each at its default level.', $this->readable($crawler->filter('.settings-doc__text')->eq(1)));
         self::assertCount(2, $crawler->filter('.settings-doc__value--changed'), 'What differs from the defaults stands out.');
         self::assertSame(['Site title: Quire → Tournament News', 'Approve changes: off → on'], $crawler->filter('.settings-changed div')->each(fn (Crawler $d): string => $d->filter('dt')->text().': '.$this->readable($d->filter('dd'))));
@@ -79,6 +79,17 @@ final class SiteTest extends AdminTestCase
         self::assertSelectorTextSame('.q-notice--success', '1 setting changed.');
         $this->client->submit($crawler->selectButton('Back to the defaults…')->form());
         self::assertSame(['Quire', false], [$this->settings()->get('site.title'), $this->settings()->get('quire.content.changes_need_approval')]);
+    }
+
+    public function testTheSecurityPolicyReadsOnceThereIsAContact(): void
+    {
+        $this->signIn('admin');
+        $this->settings()->set('site.security_contacts', ['mailto:security@example.com']);
+        $this->settings()->set('site.security_policy', '/security');
+        $crawler = $this->client->request('GET', '/admin/settings');
+
+        $text = $this->readable($crawler->filter('.settings-doc__part')->first()->filter('.settings-doc__text'));
+        self::assertStringContainsString('How to report one is at /security. They were last checked on ', $text);
     }
 
     public function testSettingsAreChangedAGroupAtATime(): void
