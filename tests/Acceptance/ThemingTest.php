@@ -55,6 +55,8 @@ final class ThemingTest extends TestCase
         $classes = static fn (Crawler $page): array => explode(' ', (string) $page->filter('body')->attr('class'));
         self::assertSame([...$classes($defaultPost), 'child-post'], $classes($childPost), 'The child marks its page with body_class, after the default theme\'s own classes.');
         self::assertNotContains('', $classes($defaultPost), 'Without body_class, no stray space.');
+        self::assertSame('light dark', $defaultPost->filter('meta[name=color-scheme]')->attr('content'), 'The default theme follows the reader\'s setting.');
+        self::assertNull($defaultPost->filter('html')->attr('class'));
         self::assertSame($defaultHome->filter('main')->html(), $childHome->filter('main')->html(), 'Everything else is the default theme\'s.');
     }
 
@@ -69,6 +71,9 @@ final class ThemingTest extends TestCase
         self::assertSame('© Acme Ltd · Reg. 123', $post->filter('footer .qd-base .fixture-legal')->text(), 'Its own footer line.');
         self::assertCount(1, $post->filter('footer .qd-base .qd-runs'), 'With the parent\'s through parent().');
         self::assertCount(1, $post->filter('.skip-link'), 'The rest is the default theme\'s.');
+        self::assertSame(['/acme.svg'], $post->filter('link[rel=icon]')->each(static fn (Crawler $link): ?string => $link->attr('href')), 'Its own icon, and not the parent\'s beside it.');
+        self::assertSame('light', $post->filter('meta[name=color-scheme]')->attr('content'), 'A light-only design asks the browser for no dark colors.');
+        self::assertSame('qd-light', $post->filter('html')->attr('class'), 'Nor the default theme\'s own.');
     }
 
     #[DataProvider('provideThemes')]

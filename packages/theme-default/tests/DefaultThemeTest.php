@@ -63,6 +63,7 @@ final class DefaultThemeTest extends ExtensionTestCase
         self::assertSelectorTextSame('main h1', 'Hello world');
         self::assertSelectorTextSame('main .qd-kicker time[datetime="2025-03-04T10:00:00+00:00"]', 'March 4, 2025');
         self::assertSelectorTextContains('main .qd-kicker', "1\u{a0}min read");
+        self::assertSame(['March 4, 2025 ·', "1\u{a0}min read"], $crawler->filter('main .qd-kicker .qd-kicker__part')->each(static fn (Crawler $part): string => $part->text()), 'The date line breaks between its parts, with the separator ending a part, never starting one.');
         self::assertSelectorTextSame('main .qd-prose em', 'text');
         self::assertSelectorExists('main .qd-prose.qd-prose--opening', 'A post opens with a drop cap (its first paragraph, in CSS).');
         self::assertSelectorExists('html[lang=en][dir=ltr]');

@@ -58,7 +58,7 @@
             {% endif %}
 
             {% if not is_page %}
-                <p class="qd-kicker">{% if preview|default(false) %}{{ content.publishedAt ? 'Scheduled for {date}'|quire_trans({date: content.publishedAt|quire_date('long-time')}, domain) : 'Draft · not scheduled'|quire_trans({}, domain) }} · {% elseif dated %}<time datetime="{{ content.publishedAt|date('c') }}">{{ content.publishedAt|quire_date }}</time> · {% endif %}{{ rows.reading_time(content) }}</p>
+                <p class="qd-kicker">{% if preview|default(false) %}<span class="qd-kicker__part">{{ content.publishedAt ? 'Scheduled for {date}'|quire_trans({date: content.publishedAt|quire_date('long-time')}, domain) : 'Draft · not scheduled'|quire_trans({}, domain) }} ·</span> {% elseif dated %}<span class="qd-kicker__part"><time datetime="{{ content.publishedAt|date('c') }}">{{ content.publishedAt|quire_date }}</time> ·</span> {% endif %}<span class="qd-kicker__part">{{ rows.reading_time(content) }}</span></p>
             {% endif %}
             {{ quire_slot('content.before_title', { content }) }}
             <h1>{{ content.title }}</h1>

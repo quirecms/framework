@@ -4,6 +4,8 @@
     Variables: site (title, description, url, locale, direction), theme (settings), canonical_url when
     the page has one, is_home on the homepage, and the variables of the page's own template.
     body_class: classes a child theme's template adds to <body>, after the theme's own.
+    color_scheme: 'light' from a child theme whose design is light only: the page asks for no dark colors,
+    from the browser or from the default theme's own; otherwise 'light dark', which follows the reader's setting.
     minimal: true on pages that must render when the site can't (the error page): no navigation, nothing
     read from the database.
     Blocks: title, fonts (the preloaded fonts), head, ribbon (above the whole site, e.g. the preview notice), header (the masthead
@@ -16,12 +18,13 @@
 {% import 'partials/identity.html.twig' as identity %}
 {% set minimal = minimal|default(false) %}
 {% set domain = 'quire-theme-default' %}
+{% set color_scheme = (color_scheme ?? null) == 'light' ? 'light' : 'light dark' %}
 <!doctype html>
-<html lang="{{ app.request.locale|default(site.locale) }}" dir="{{ site.direction }}">
+<html lang="{{ app.request.locale|default(site.locale) }}" dir="{{ site.direction }}"{% if color_scheme == 'light' %} class="qd-light"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="{{ color_scheme }}">
     <title>{% block title %}{{ site.title }}{% endblock %}</title>
     {% if not minimal %}{{ quire_head() }}{% endif %}
     {# The fonts of the first screen: preloaded, and never swapped in mid-read (font-display: optional), the
@@ -32,7 +35,8 @@
         <link rel="preload" href="{{ quire_asset('quire-theme-default/fonts/' ~ font ~ '.woff2') }}" as="font" type="font/woff2" crossorigin>
     {% endfor %}
     {% endblock %}
-    <link rel="icon" href="{{ quire_asset('quire-theme-default/favicon.svg') }}" type="image/svg+xml">
+    {# A child theme with an icon of its own replaces the block, so the page names one icon #}
+    {% block favicon %}<link rel="icon" href="{{ quire_asset('quire-theme-default/favicon.svg') }}" type="image/svg+xml">{% endblock %}
     {% block head %}{% endblock %}
     {{ quire_slot('head') }}
 </head>
