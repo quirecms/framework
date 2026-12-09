@@ -592,6 +592,8 @@ ins { text-decoration: none; background: color-mix(in oklab, #1a7f37 16%, var(--
 /* A date moves to a line of its own rather than break inside itself ("November / 19, 2026"), and breaks only when a
    line can't hold it (a phone with large text) */
 .qd-kicker time { display: inline-block; }
+/* the date line breaks between its parts, never inside one, and never before a separator */
+.qd-kicker__part { white-space: nowrap; }
 .qd-pager--numbers .qd-numbers { flex-wrap: wrap; }
 @media (max-width: 60rem) { .qd-pager--numbers { grid-template-columns: minmax(0, 1fr) auto; } .qd-pager--numbers .qd-newer { display: none; } .qd-pager--numbers .qd-numbers { justify-content: flex-start; } }
 
@@ -976,12 +978,10 @@ a:not(.qd-btn):active { background: var(--tint-1); }
     .qd-prose .quire-table > table td, .qd-prose .quire-table > table:has(td[data-kind="pair"]) td { display: block; padding: 0.1rem 0; border: 0; text-align: start; font-size: var(--step-0); }
     .qd-prose .quire-table > table td::before, .qd-prose .quire-table > table:has(td[data-kind="pair"]) td::before { content: attr(data-label); display: block; font-weight: 650; color: var(--muted); font-size: var(--step--1); }
 }
-/* phone first screen: tagline off the masthead, breadcrumb and date on one line, byline without stray separators */
+/* phone first screen: tagline off the masthead, byline without stray separators */
 @media (max-width: 30rem) {
     .qd-masthead .qd-brand__desc { display: none; }
     .qd-masthead__main { padding-block: 0.9rem; }
-    .qd-article-head .qd-inner > .qd-crumbs--article { display: inline-flex; margin-inline-end: 0.6rem; }
-    .qd-article-head .qd-inner > .qd-crumbs--article + .qd-kicker { display: inline; }
     .qd-status .qd-cover { display: none; }
     .qd-status { padding-block: 1.75rem 1rem; }
 }
