@@ -38,6 +38,8 @@ final class ContentBuilder
 
     private ?string $translationOf = null;
 
+    private ?bool $hasPage = null;
+
     private string $state = Status::DRAFT;
 
     private ?\DateTimeImmutable $at = null;
@@ -111,6 +113,16 @@ final class ContentBuilder
     }
 
     /**
+     * Whether the item has a page of its own; null (the default) follows its type.
+     */
+    public function hasPage(?bool $hasPage): self
+    {
+        $this->hasPage = $hasPage;
+
+        return $this;
+    }
+
+    /**
      * @param \DateTimeImmutable|null $at When it was published; now by default
      */
     public function published(?\DateTimeImmutable $at = null): self
@@ -154,6 +166,7 @@ final class ContentBuilder
             parentId: $this->parentId,
             authorId: $this->authorId,
             translationOf: $this->translationOf,
+            hasPage: $this->hasPage,
         ));
 
         $item = match ($this->state) {

@@ -41,6 +41,11 @@ final readonly class Content
         public \DateTimeImmutable $updatedAt,
         public ?\DateTimeImmutable $deletedAt,
         public array $attributes = [],
+        /**
+         * Whether the item has a page of its own: true or false when set for the item, null to follow its type
+         * ({@see Type\ContentTypeDefinition::$pages}). Ask {@see Permalink\Permalinks::hasPage()}, which decides.
+         */
+        public ?bool $hasPage = null,
     ) {
     }
 

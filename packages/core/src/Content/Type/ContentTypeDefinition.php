@@ -32,6 +32,7 @@ final readonly class ContentTypeDefinition
      * @param array<string, FieldDefinition> $fields        Keyed by name, in form order
      * @param array<string, string>          $phrases       Of {@see PHRASES}: English ICU messages, translated in the owner's domain
      * @param bool                           $managed       Written only by its owner's code, e.g. a sync: read-only in the admin (see {@see \Quire\Content\ManagedContent})
+     * @param bool                           $pages         Whether its items have pages of their own by default; an item can say otherwise (see {@see \Quire\Content\Permalink\Permalinks::hasPage()})
      */
     public function __construct(
         public string $id,
@@ -45,6 +46,7 @@ final readonly class ContentTypeDefinition
         public array $fields = [],
         public array $phrases = [],
         public bool $managed = false,
+        public bool $pages = true,
     ) {
     }
 
@@ -77,6 +79,7 @@ final readonly class ContentTypeDefinition
             'fields' => array_map(static fn (FieldDefinition $field): array => $field->toArray(), $this->fields),
             'phrases' => $this->phrases,
             'managed' => $this->managed,
+            'pages' => $this->pages,
         ];
     }
 
@@ -87,7 +90,7 @@ final readonly class ContentTypeDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool} $type */
+        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool} $type */
         $type = $data;
 
         return new self(
@@ -102,6 +105,7 @@ final readonly class ContentTypeDefinition
             fields: array_map(FieldDefinition::fromArray(...), $type['fields'] ?? []),
             phrases: $type['phrases'] ?? [],
             managed: $type['managed'] ?? false,
+            pages: $type['pages'] ?? true,
         );
     }
 }

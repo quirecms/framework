@@ -14,6 +14,7 @@ use Quire\Permission\Permissions;
 use Quire\Testing\AdminTestCase;
 use Quire\User\User;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 final class EditorTest extends AdminTestCase
 {
@@ -176,6 +177,58 @@ final class EditorTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/content/post/'.$published->id);
         self::assertSame(['preview', 'save', 'submit'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
         self::assertSelectorNotExists('fieldset.editor__main[disabled]');
+    }
+
+    public function testAnEditorTakesAnItemOffTheSite(): void
+    {
+        $this->signIn('editor');
+        $item = $this->post('Old news');
+
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        self::assertNotNull($crawler->filter('#has_page')->attr('checked'), 'Posts have pages of their own.');
+        $form = $crawler->filter('button[name=intent][value="save"]')->form();
+        $box = $form['has_page'];
+        self::assertInstanceOf(ChoiceFormField::class, $box);
+        $box->untick();
+        $this->client->submit($form);
+
+        $item = $this->service(ContentRepository::class)->get($item->id);
+        self::assertFalse($item->hasPage);
+        $published = $this->service(ContentWriter::class)->transition($item->id, $item->version, Status::PUBLISH);
+
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$published->id);
+        self::assertNull($crawler->filter('#has_page')->attr('checked'));
+        self::assertSelectorTextContains('.editor-page', 'No page of its own');
+        self::assertSelectorNotExists('.editor-page a:contains("View on the site")');
+        self::assertSelectorTextContains('.placement', 'It has no page of its own, so it isn\'t in search results and can\'t be shared.');
+        self::assertSelectorNotExists('.placement__search', 'No search result to preview.');
+
+        // Published, its address and place are saved on their own; ticked again, it follows its type once
+        // more: stored as the type's default, not as "yes"
+        $this->client->submit($crawler->filter('#place-form')->form(['has_page' => '1']));
+        self::assertNull($this->service(ContentRepository::class)->get($item->id)->hasPage);
+        self::assertSame(Status::PUBLISHED, $this->service(ContentRepository::class)->get($item->id)->status);
+    }
+
+    public function testOnlyThoseWhoMayPublishChooseWhetherAnItemHasAPage(): void
+    {
+        $member = $this->signIn('member');
+        $this->service(Permissions::class)->grant('member', ['quire.admin.access', 'content.post.create', 'content.post.edit_own']);
+        $theirs = $this->post('Theirs', author: $member);
+
+        $crawler = $this->client->request('GET', '/admin/content/post/new');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#has_page'), 'Not shown to those who may not publish.');
+
+        // Sent anyway, by hand: ignored, on a new item and on their own
+        $form = $crawler->filter('button[name=intent][value="save"]')->form(['title' => 'Forged']);
+        $this->client->request('POST', $form->getUri(), [...$form->getPhpValues(), 'intent' => 'save', 'has_page_shown' => '1']);
+        self::assertNull($this->latest()?->hasPage);
+
+        $form = $this->client->request('GET', '/admin/content/post/'.$theirs->id)->filter('button[name=intent][value="save"]')->form();
+        $this->client->request('POST', $form->getUri(), [...$form->getPhpValues(), 'intent' => 'save', 'title' => 'Renamed', 'has_page_shown' => '1']);
+        $theirs = $this->service(ContentRepository::class)->get($theirs->id);
+        self::assertSame(['Renamed', null], [$theirs->title, $theirs->hasPage]);
     }
 
     public function testPagesChooseTheirParentButNotThemselvesOrTheirChildren(): void

@@ -38,7 +38,7 @@ final readonly class ShowContentCommand
                 ['Type' => $content->type],
                 ['Title' => $content->title],
                 ['Slug' => $content->slug],
-                ['URL' => $this->permalinks->path($content).($content->isPublic($this->clock->now()) ? '' : ' (not public)')],
+                ['URL' => $this->permalinks->hasPage($content) ? $this->permalinks->path($content).($content->isPublic($this->clock->now()) ? '' : ' (not public)') : '(no page of its own)'],
                 ['Status' => $content->status.($content->isTrashed() ? ' (in the trash)' : '')],
                 ['Transitions' => $content->isTrashed() ? '' : implode(', ', $this->workflow->enabledTransitions($content))],
                 ['Locale' => $content->locale],

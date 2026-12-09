@@ -80,6 +80,7 @@ final class ExtensionPurgerTest extends KernelTestCase
             \Quire\Migrations\Version20261207180000::class,
             \Quire\Migrations\Version20261208180000::class,
             \Quire\Migrations\Version20261208190000::class,
+            \Quire\Migrations\Version20261209180000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261022100000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261022150000::class,
             \Quire\Fixtures\Hello\Migrations\Version20261023230000::class,

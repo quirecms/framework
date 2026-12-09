@@ -51,7 +51,7 @@
             {% if is_page %}
                 {% set ancestors = quire_content(type.id).ancestorsOf(content) %}
                 {% if ancestors|length > 0 %}
-                    <nav class="qd-crumbs" aria-label="{{ 'Breadcrumb'|trans({}, domain) }}">{% for ancestor in ancestors %}<a href="{{ quire_url(ancestor) }}">{{ ancestor.title }}</a> <span aria-hidden="true">›</span> {% endfor %}<span aria-current="page">{{ content.title }}</span></nav>
+                    <nav class="qd-crumbs" aria-label="{{ 'Breadcrumb'|trans({}, domain) }}">{% for ancestor in ancestors %}{% set url = quire_url(ancestor) %}{% if url %}<a href="{{ url }}">{{ ancestor.title }}</a>{% else %}{{ ancestor.title }}{% endif %} <span aria-hidden="true">›</span> {% endfor %}<span aria-current="page">{{ content.title }}</span></nav>
                 {% endif %}
             {% elseif type.has('listable') %}
                 <nav class="qd-crumbs qd-crumbs--article" aria-label="{{ 'Breadcrumb'|trans({}, domain) }}"><a href="{{ quire_listing_url(type.id) }}">{{ quire_type_label(type, true) }}</a>{% if month_url %} <span aria-hidden="true">›</span> <a href="{{ month_url }}">{{ content.publishedAt|quire_date('month-year') }}</a>{% endif %}</nav>
@@ -105,7 +105,7 @@
                         {% set parent = ancestors|last %}
                         {% if siblings|length > 0 %}
                             <section class="qd-in-section" aria-labelledby="section-heading"><h2 id="section-heading">{{ parent ? 'Also in {section}'|quire_trans({section: parent.title}, domain) : 'Also in this section'|quire_trans({}, domain) }}</h2>
-                                <ul>{% for sibling in siblings %}<li><a href="{{ quire_url(sibling) }}"><b>{{ sibling.title }}</b>{% if sibling.excerpt %}<span>{{ sibling.excerpt }}</span>{% endif %}</a></li>{% endfor %}</ul>
+                                <ul>{% for sibling in siblings %}{% set url = quire_url(sibling) %}<li>{% if url %}<a href="{{ url }}">{% else %}<div class="qd-unlinked">{% endif %}<b>{{ sibling.title }}</b>{% if sibling.excerpt %}<span>{{ sibling.excerpt }}</span>{% endif %}{% if url %}</a>{% else %}</div>{% endif %}</li>{% endfor %}</ul>
                             </section>
                         {% endif %}
                     {% endif %}
@@ -135,7 +135,8 @@
                 <ul class="qd-section-map">{% for child in children %}
                     {%- set line = child.excerpt ?: quire_excerpt(child, 120) -%}
                     {%- set count = sections[child.id] ?? 0 -%}
-                    <li><a href="{{ quire_url(child) }}"><h3>{{ child.title }}</h3>{% if line %}<p>{{ line }}</p>{% endif %}<span class="qd-sub">{% if count > 0 %}{{ '{count, plural, one {# section} other {# sections}}'|quire_trans({count: count}, domain) }} · {% endif %}{{ 'updated {date}'|quire_trans({date: child.updatedAt|quire_date('day-month-short')}, domain) }}</span></a></li>
+                    {%- set url = quire_url(child) -%}
+                    <li>{% if url %}<a href="{{ url }}">{% else %}<div class="qd-unlinked">{% endif %}<h3>{{ child.title }}</h3>{% if line %}<p>{{ line }}</p>{% endif %}<span class="qd-sub">{% if count > 0 %}{{ '{count, plural, one {# section} other {# sections}}'|quire_trans({count: count}, domain) }} · {% endif %}{{ 'updated {date}'|quire_trans({date: child.updatedAt|quire_date('day-month-short')}, domain) }}</span>{% if url %}</a>{% else %}</div>{% endif %}</li>
                 {%- endfor %}</ul>
             </section>
         {% endif %}
@@ -150,8 +151,9 @@
             <div class="qd-container">
                 {% if newer or older %}
                     <nav class="qd-next" aria-label="{{ 'More posts'|trans({}, domain) }}">
-                        <div class="qd-newer">{% if newer %}<a href="{{ quire_url(newer) }}"><span class="qd-arrow" aria-hidden="true">←</span><div><p class="qd-kicker">{{ 'Newer'|quire_trans({}, domain) }}</p><b class="qd-next__title">{{ newer.title }}</b></div></a>{% endif %}</div>
-                        <div class="qd-older">{% if older %}<a href="{{ quire_url(older) }}"><div><p class="qd-kicker">{{ 'Older'|quire_trans({}, domain) }}</p><b class="qd-next__title">{{ older.title }}</b></div><span class="qd-arrow" aria-hidden="true">→</span></a>{% endif %}</div>
+                        {#- Neighbors are items with pages of their own (newerThan and olderThan skip the others) -#}
+                        <div class="qd-newer">{% set url = newer ? quire_url(newer) : null %}{% if url %}<a href="{{ url }}"><span class="qd-arrow" aria-hidden="true">←</span><div><p class="qd-kicker">{{ 'Newer'|quire_trans({}, domain) }}</p><b class="qd-next__title">{{ newer.title }}</b></div></a>{% endif %}</div>
+                        <div class="qd-older">{% set url = older ? quire_url(older) : null %}{% if url %}<a href="{{ url }}"><div><p class="qd-kicker">{{ 'Older'|quire_trans({}, domain) }}</p><b class="qd-next__title">{{ older.title }}</b></div><span class="qd-arrow" aria-hidden="true">→</span></a>{% endif %}</div>
                     </nav>
                 {% endif %}
                 <p class="qd-browse"><a href="{{ quire_listing_url(type.id) }}">{{ quire_type_phrase(type, 'all') }}</a>{% if month_url %}<a href="{{ month_url }}">{{ 'More from {month}'|quire_trans({month: content.publishedAt|quire_date('month-year')}, domain) }}</a>{% endif %}</p>

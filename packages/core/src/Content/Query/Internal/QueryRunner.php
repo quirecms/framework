@@ -17,6 +17,7 @@ use Quire\Content\Field\Type\RelationField;
 use Quire\Content\Internal\FieldRenames;
 use Quire\Content\Internal\RelationFieldsPass;
 use Quire\Content\Internal\Row;
+use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Query\ContentPage;
 use Quire\Content\Query\ContentQuery;
 use Quire\Content\Query\Exception\InvalidQueryException;
@@ -25,6 +26,7 @@ use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Permission\Internal\Viewer;
 use Quire\Settings\Settings;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Twig\Markup;
 
 /**
@@ -73,6 +75,9 @@ final readonly class QueryRunner
         private ContentChecker $checker,
         private ClockInterface $clock,
         private FieldRenames $renames,
+        /** @var \Closure(): Permalinks Late, since what permalinks resolve is read with queries */
+        #[AutowireServiceClosure(Permalinks::class)]
+        private \Closure $permalinks,
         /** @var array<string, array<string, list<array{type: string, field: string}>>> Inverses of relation fields: target type → name → sources */
         #[Autowire(param: RelationFieldsPass::INVERSES_PARAMETER)]
         private array $inverses = [],
@@ -84,6 +89,16 @@ final readonly class QueryRunner
         $columns = explode(', ', ContentRepository::COLUMNS);
         $this->columns = implode(', ', array_map(static fn (string $column): string => 'c.'.$column, $columns));
         $this->columnKeys = array_flip($columns);
+    }
+
+    /**
+     * Permalinks::pageCondition(), for the neighbors a page links to.
+     *
+     * @return array{string, list<string>}
+     */
+    public function pageCondition(): array
+    {
+        return ($this->permalinks)()->pageCondition();
     }
 
     /**

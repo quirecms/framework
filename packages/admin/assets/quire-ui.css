@@ -812,6 +812,7 @@
     .q-field input:not([type="checkbox"], [type="radio"], [type="hidden"]), .q-field select { width: 100%; }
     .q-field--check { grid-template-columns: auto 1fr; align-items: center; }
     .q-field--check > label { grid-column: 2; grid-row: 1; font-weight: 500; }
+    .q-field--check > .q-help, .q-field--check > .q-error { grid-column: 1 / -1; }
 
     .q-help { margin: 0; color: var(--q-muted); font-size: var(--q-text-sm); }
     .q-error { margin: 0; color: var(--q-danger); font-weight: 600; }

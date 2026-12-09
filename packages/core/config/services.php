@@ -115,7 +115,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Content/Query/{ContentPage,ContentQuery}.php',
             '../src/Content/Query/Exception/',
             '../src/Content/Query/Internal/{NoMatch,QueryFields,QueryServicesPass}.php',
-            '../src/Content/Permalink/{PermalinkPattern,Redirect,Resolution}.php',
+            '../src/Content/Permalink/{NoPageException,PermalinkPattern,Redirect,Resolution}.php',
             '../src/Content/Permalink/Internal/PermalinkSettings.php',
             '../src/Backup/{BackupContents,BackupRun}.php',
             '../src/User/{User,Role,CreateUser,UpdateUser,Invitation}.php',

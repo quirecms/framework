@@ -1,13 +1,16 @@
 {#
     Where an item will appear: its card in lists, as the site's theme draws it (in a sandboxed frame,
     with the theme's stylesheets and no scripts), in search results, and when shared.
-    Variables: placement (card, title, site, description, url, slug, breadcrumb, image, domain).
+    Variables: placement (has_page, card, title, site, description, url, slug, breadcrumb, image, domain).
     The editor takes the address and the slug from the data attributes when this comes again as it's written.
 #}
 <div class="placement" data-url="{{ placement.url|replace({'https://': '', 'http://': ''}) }}" data-slug="{{ placement.slug }}">
     <h3 class="placement__label">{{ 'In lists'|trans({}, 'quire-admin') }}</h3>
     <iframe class="placement__card" sandbox="" srcdoc="{{ placement.card }}" title="{{ 'The item in lists, as the site shows it'|trans({}, 'quire-admin') }}" loading="lazy"></iframe>
 
+    {% if not placement.has_page %}
+    <p class="q-help placement__no-page">{{ 'It has no page of its own, so it isn\'t in search results and can\'t be shared. It appears where other pages show it.'|trans({}, 'quire-admin') }}</p>
+    {% else %}
     <h3 class="placement__label">{{ 'In search results'|trans({}, 'quire-admin') }}</h3>
     <div class="placement__search">
         <p class="placement__breadcrumb">{{ placement.breadcrumb|join(' › ') }}</p>
@@ -25,4 +28,5 @@
         <p class="placement__domain">{{ placement.domain|upper }}</p>
         <p class="placement__share-title">{{ placement.title ?: 'Untitled'|trans({}, 'quire-admin') }}</p>
     </div>
+    {% endif %}
 </div>

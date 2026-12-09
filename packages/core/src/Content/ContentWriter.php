@@ -163,8 +163,8 @@ final readonly class ContentWriter
             $position = $command->position ?? ($type->has(Capability::HIERARCHICAL) ? $this->nextPosition($type->id, $command->parentId, $locale) : 0);
 
             $id = $this->connection->fetchOne(
-                'INSERT INTO quire.content (type, status, locale, translation_group_id, title, slug, parent_id, position, excerpt, body, body_format, fields, author_id, search_config, created_at, updated_at)
-                 VALUES (:type, :status, :locale, :group, :title, :slug, :parent, :position, :excerpt, :body, :format, :fields, :author, CAST(:search AS regconfig), :now, :now)
+                'INSERT INTO quire.content (type, status, locale, translation_group_id, title, slug, parent_id, position, excerpt, body, body_format, fields, author_id, search_config, has_page, created_at, updated_at)
+                 VALUES (:type, :status, :locale, :group, :title, :slug, :parent, :position, :excerpt, :body, :format, :fields, :author, CAST(:search AS regconfig), :has_page, :now, :now)
                  RETURNING id',
                 [
                     'type' => $type->id,
@@ -181,6 +181,7 @@ final readonly class ContentWriter
                     'fields' => $this->json($fields),
                     'author' => $command->authorId,
                     'search' => Locales::searchConfiguration($locale),
+                    'has_page' => null === $command->hasPage ? null : ($command->hasPage ? 'true' : 'false'),
                     'now' => $now->format(Instant::SQL),
                 ],
             );
@@ -698,6 +699,10 @@ final readonly class ContentWriter
      */
     private function assertReachable(Content $content): void
     {
+        if (!$this->permalinks->hasPage($content)) {
+            return;
+        }
+
         $url = $this->permalinks->url($content);
         $route = '/' === $this->permalinks->path($content) ? null : $this->routes->routeTaking($url);
 
@@ -734,6 +739,7 @@ final readonly class ContentWriter
             $assignments[] = 'search_config' === $column ? 'search_config = CAST(:search_config AS regconfig)' : \sprintf('%1$s = :%1$s', $column);
             $parameters[$column] = match (true) {
                 $value instanceof \DateTimeImmutable => $value->format('Y-m-d H:i:sP'),
+                'has_page' === $column => \is_bool($value) ? ($value ? 'true' : 'false') : null,
                 'fields' === $column => $this->json($value),
                 default => $value,
             };
@@ -786,7 +792,7 @@ final readonly class ContentWriter
             'title' => $current->title, 'slug' => $current->slug, 'body' => $current->body, 'body_format' => $current->bodyFormat,
             'excerpt' => $current->excerpt, 'fields' => $current->fields, 'parent_id' => $current->parentId,
             'position' => $current->position, 'locale' => $current->locale, 'author_id' => $current->authorId,
-            'published_at' => $current->publishedAt,
+            'published_at' => $current->publishedAt, 'has_page' => $current->hasPage,
         ];
 
         return array_filter(
@@ -823,6 +829,7 @@ final readonly class ContentWriter
                 },
                 'fields' => \is_array($value) && ([] === $value || !array_is_list($value)) ? null : 'Fields must be an object of names and values.',
                 'position' => \is_int($value) ? null : 'The position must be a whole number.',
+                'has_page' => null === $value || \is_bool($value) ? null : 'Whether the item has a page is true, false, or null to follow its type.',
                 default => null,
             };
 

@@ -5,7 +5,8 @@
     templates/content/<type>/_card.html.twig.
 #}
 <article>
-    <h2><a href="{{ quire_url(item) }}">{{ item.title }}</a></h2>
+    {% set url = quire_url(item) %}
+    <h2>{% if url %}<a href="{{ url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</h2>
     {% if item.publishedAt %}<p><time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|date('j F Y') }}</time></p>{% endif %}
     <p>{{ quire_excerpt(item) }}</p>
 </article>

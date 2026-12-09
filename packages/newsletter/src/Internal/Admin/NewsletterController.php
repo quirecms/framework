@@ -140,7 +140,9 @@ final readonly class NewsletterController
 
         if ($item instanceof Content) {
             $subject = $item->title;
-            $body = trim(($item->excerpt ?? '')."\n\n[".$this->translator->trans('Read “{title}”', ['title' => $item->title], 'quire-newsletter').']('.$this->permalinks->url($item).')');
+            // An item without a page of its own has nothing to link to
+            $link = $this->permalinks->hasPage($item) ? '['.$this->translator->trans('Read “{title}”', ['title' => $item->title], 'quire-newsletter').']('.$this->permalinks->url($item).')' : '';
+            $body = trim(($item->excerpt ?? '')."\n\n".$link);
         }
 
         if ($request->isMethod('POST')) {

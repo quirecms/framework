@@ -327,6 +327,13 @@ final readonly class ContentChangesController
             }
         }
 
+        // A box, sent only when ticked; the type's default is kept as null
+        $hasPage = $input->has('has_page') === $definition->pages ? null : $input->has('has_page');
+
+        if ($input->has('has_page_shown') && $hasPage !== $item->hasPage) {
+            $command = $command->hasPage($hasPage);
+        }
+
         try {
             if (!$command->isEmpty()) {
                 $this->writer->update($command);

@@ -58,8 +58,9 @@ final readonly class DeliveryTargets
         $definition = $this->field($item->type, $field);
         $implementation = $definition?->implementation();
 
-        // Withheld here, so the gate isn't a detour around a file anyone may download directly
-        if (!$definition instanceof FieldDefinition || !$implementation instanceof HoldsStorageObjectsInterface || !$definition->isWithheld($visible->fields)) {
+        // Withheld here, so the gate isn't a detour around a file anyone may download directly. An item
+        // without a page of its own has no form to ask for it on.
+        if (!$this->permalinks->hasPage($visible) || !$definition instanceof FieldDefinition || !$implementation instanceof HoldsStorageObjectsInterface || !$definition->isWithheld($visible->fields)) {
             return null;
         }
 

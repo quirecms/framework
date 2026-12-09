@@ -122,7 +122,7 @@ final readonly class PublicUrls
         $page = 1;
 
         do {
-            $items = $this->content->query($type)->orderBy('created_at')->paginate($page, self::PAGE_SIZE);
+            $items = $this->content->query($type)->whereSql(...$this->permalinks->pageCondition())->orderBy('created_at')->paginate($page, self::PAGE_SIZE);
 
             foreach ($items->items as $item) {
                 $path = $this->permalinks->path($item);

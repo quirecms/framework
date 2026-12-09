@@ -22,6 +22,7 @@ use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\MergeConflictException;
 use Quire\Content\Exception\PendingRevisionConflictException;
 use Quire\Content\Exception\TransitionNotAllowedException;
+use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Revision\Comment;
 use Quire\Content\Revision\CommentThread;
 use Quire\Content\Revision\PendingRevision;
@@ -105,6 +106,7 @@ final readonly class ContentEditController
         private ContentPreviews $previews,
         private RelativeTime $time,
         private ClockInterface $clock,
+        private Permalinks $permalinks,
     ) {
     }
 
@@ -129,6 +131,11 @@ final readonly class ContentEditController
         $intent = $request->request->getString('intent', 'save');
         // Files are stored only on an explicit save, never for a preview.
         ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, null, files: 'preview' !== $intent);
+
+        // Whether it has a page decides what's on the site: only those who may publish choose it.
+        if (!$this->changes->mayPublishType($definition)) {
+            unset($values['has_page']);
+        }
 
         if ('preview' === $intent) {
             return $this->page($definition, null, $values, $errors, preview: $this->preview($values['body'], null));
@@ -171,6 +178,12 @@ final readonly class ContentEditController
         $intent = $request->request->getString('intent', 'save');
         // Files are stored only on an explicit save: never for an autosave or a preview.
         ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, $item, files: !\in_array($intent, ['autosave', 'preview'], true));
+
+        // Whether it has a page decides what's on the site: only those who may publish choose it.
+        if (!$this->changes->mayPublish($item)) {
+            unset($values['has_page']);
+        }
+
         // The version the editor opened: changes saved since are someone else's.
         $opened = $request->request->getInt('version', $item->version);
 
@@ -252,15 +265,17 @@ final readonly class ContentEditController
     /**
      * @param array<string, mixed> $values
      *
-     * @return array{card: string, title: string, site: string, description: ?string, url: string, slug: string, breadcrumb: list<string>, image: ?string, domain: string}
+     * @return array{has_page: bool, card: string, title: string, site: string, description: ?string, url: string, slug: string, breadcrumb: list<string>, image: ?string, domain: string}
      */
     private function placement(ContentTypeDefinition $type, ?Content $item, array $values): array
     {
         $preview = $this->previewItem($type, $item, $values);
+        $hasPage = $this->permalinks->hasPage($preview);
 
         try {
             $card = $this->previews->cardDocument($preview);
-            $tags = $this->previews->seo($preview);
+            // Without a page, it isn't in search results and can't be shared
+            $tags = $hasPage ? $this->previews->seo($preview) : null;
         } catch (\Throwable $e) {
             // E.g. a theme whose card needs what a preview doesn't have: the editor still works.
             $card = \sprintf('<!doctype html><p>%s</p>', htmlspecialchars($this->translator->trans('The theme couldn\'t show the card: {problem}', ['problem' => $e->getMessage()], 'quire-admin')));
@@ -272,6 +287,7 @@ final readonly class ContentEditController
         $segments = array_values(array_filter(explode('/', (string) parse_url($url, \PHP_URL_PATH)), static fn (string $segment): bool => '' !== $segment));
 
         return [
+            'has_page' => $hasPage,
             'card' => $card,
             'title' => $tags->title ?? $preview->title,
             'site' => $tags->siteName ?? $this->settings->getString('site.title'),
@@ -636,6 +652,12 @@ final readonly class ContentEditController
             'can_save' => !$item instanceof Content || $changes || $this->changes->maySave($item),
             'authors' => $type->has('author') && $editAny ? $this->authors(\is_string($values['author_id'] ?? null) ? $values['author_id'] : null) : [],
             'parents' => $type->has('hierarchical') ? $this->parents($type, $item) : [],
+            // Whether it has a page of its own: chosen by those who may publish, ticked as it is or as written
+            'has_page' => [
+                'shown' => $item instanceof Content ? $this->changes->mayPublish($item) : $this->changes->mayPublishType($type),
+                'on' => \array_key_exists('has_page', $values) ? $values['has_page'] ?? $type->pages : ($item instanceof Content ? $item->hasPage : null) ?? $type->pages,
+                'default' => $type->pages,
+            ],
             'preview' => $preview,
             'conflict' => $conflict,
             'stale' => $stale,

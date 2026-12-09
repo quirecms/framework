@@ -34,7 +34,7 @@ final readonly class ListRedirectsCommand
 
         foreach ($this->redirects->all() as $redirect) {
             $item = null === $redirect->targetContentId ? null : $this->content->find($redirect->targetContentId);
-            $target = $redirect->targetUrl ?? ($item instanceof \Quire\Content\Content ? \sprintf('%s (%s "%s")', $this->permalinks->path($item), $item->type, $item->title) : '(missing item)');
+            $target = $redirect->targetUrl ?? ($item instanceof \Quire\Content\Content ? \sprintf('%s (%s "%s")', $this->permalinks->hasPage($item) ? $this->permalinks->path($item) : 'no page of its own, so the redirect leads nowhere:', $item->type, $item->title) : '(missing item)');
             $rows[] = [$redirect->source, $target, $redirect->status];
         }
 

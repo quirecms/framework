@@ -30,6 +30,10 @@ use Quire\Schema\SchemaIds;
  *         ->addCapabilities('commentable')
  *         ->field('subtitle', 'string', maxLength: 200);
  *
+ * A type whose items are content but not pages, e.g. the people named as authors, is `->pages(false)`:
+ * they're read through relations and queries, and have no URL, sitemap entry, feed entry or search
+ * result of their own. An item can still be given its page, and an item of another type can do without.
+ *
  * A type whose items an extension's own code writes, e.g. synced from elsewhere, is `->managed()`: the
  * admin shows its items without letting anyone change them, and core refuses writes outside
  * {@see \Quire\Content\ManagedContent::write()}.
@@ -74,6 +78,8 @@ final class ContentType implements ExtenderInterface
     private string $sortDirection = 'asc';
 
     private bool $managed = false;
+
+    private bool $pages = true;
 
     /** @var list<array<string, mixed>> */
     private array $fields = [];
@@ -250,6 +256,18 @@ final class ContentType implements ExtenderInterface
         return $this;
     }
 
+    /**
+     * Whether items have pages of their own: true by default. With false, an item has a page only if it's
+     * given one (the item's "Has its own page" setting), and the type can't be listable, since its list
+     * would link nowhere. Changing it later changes every item that follows the type's default.
+     */
+    public function pages(bool $pages = true): self
+    {
+        $this->pages = $pages;
+
+        return $this;
+    }
+
     public function extend(ExtenderContext $context): void
     {
         $container = $context->container();
@@ -288,6 +306,7 @@ final class ContentType implements ExtenderInterface
 
         $capabilities = $this->validCapabilities($context, $where, [...$this->capabilities ?? [], ...$this->addedCapabilities]);
         $hierarchical = \in_array(Capability::HIERARCHICAL, $capabilities, true);
+        $this->validatePages($context, $where, $this->pages, $capabilities);
         $permalink = $this->permalink ?? \sprintf('/%s/{%s}', str_replace('_', '-', $this->id), $hierarchical ? 'path' : 'slug');
         $this->validatePermalink($context, $where, $permalink, $hierarchical);
 
@@ -332,6 +351,7 @@ final class ContentType implements ExtenderInterface
             sortDirection: $sortDirection,
             phrases: $phrases,
             managed: $this->managed,
+            pages: $this->pages,
         );
     }
 
@@ -347,7 +367,7 @@ final class ContentType implements ExtenderInterface
             throw $context->error($where, 'No content type with this ID is registered yet. If another extension provides it, require that extension in composer.json, so it boots first.');
         }
 
-        if (null !== $this->label || null !== $this->phrases || null !== $this->capabilities || null !== $this->permalink || null !== $this->sortField) {
+        if (null !== $this->label || null !== $this->phrases || null !== $this->capabilities || null !== $this->permalink || null !== $this->sortField || !$this->pages) {
             throw $context->error($where, 'Only capabilities and fields can be added to a type registered elsewhere. Sites change permalinks in settings.');
         }
 
@@ -362,6 +382,8 @@ final class ContentType implements ExtenderInterface
         if ($this->managed) {
             throw $context->error($where, 'Only the extension that registers a type can make it managed.');
         }
+
+        $this->validatePages($context, $where, $type->pages, $capabilities);
 
         if ($type->managed && [] !== $this->fields) {
             throw $context->error($where, \sprintf('"%s" manages this type: only its code writes the items, so fields added elsewhere could never be filled.', $type->owner));
@@ -379,7 +401,18 @@ final class ContentType implements ExtenderInterface
             fields: $type->fields,
             phrases: $type->phrases,
             managed: $type->managed,
+            pages: $type->pages,
         );
+    }
+
+    /**
+     * @param list<string> $capabilities
+     */
+    private function validatePages(ExtenderContext $context, string $where, bool $pages, array $capabilities): void
+    {
+        if (!$pages && \in_array(Capability::LISTABLE, $capabilities, true)) {
+            throw $context->error($where, 'A type without pages can\'t be listable: its list would link to items that have no page. Leave out Capability::LISTABLE, or give the type pages.');
+        }
     }
 
     private function validateSort(ExtenderContext $context, ContentTypeDefinition $type): void
@@ -445,6 +478,7 @@ final class ContentType implements ExtenderInterface
             fields: $fields,
             phrases: $type->phrases,
             managed: $type->managed,
+            pages: $type->pages,
         );
     }
 

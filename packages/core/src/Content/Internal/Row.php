@@ -51,6 +51,21 @@ final readonly class Row
         };
     }
 
+    /**
+     * A boolean column that may be NULL, or missing from the row (a row read before the column existed).
+     */
+    public function nullableBool(string $column): ?bool
+    {
+        $value = $this->values[$column] ?? null;
+
+        return match (true) {
+            null === $value || \is_bool($value) => $value,
+            't' === $value, 'true' === $value, 1 === $value => true,
+            'f' === $value, 'false' === $value, 0 === $value => false,
+            default => throw $this->unexpected($column, 'a boolean'),
+        };
+    }
+
     public function date(string $column): \DateTimeImmutable
     {
         return Instant::parse($this->string($column));
