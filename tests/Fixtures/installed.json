@@ -303,6 +303,40 @@
             }
         },
         {
+            "name": "quire/fixture-theme-default-own-look",
+            "version": "1.0.0.0",
+            "pretty_version": "1.0.0",
+            "type": "quire-theme",
+            "install-path": "themes/default-own-look",
+            "description": "Test theme that keeps the default theme's templates and brings its own look",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-default-own-look",
+                    "theme": {
+                        "parent": "quire-theme-default",
+                        "parent_stylesheets": false
+                    }
+                }
+            }
+        },
+        {
+            "name": "quire/fixture-theme-default-own-look-bare",
+            "version": "1.0.0.0",
+            "pretty_version": "1.0.0",
+            "type": "quire-theme",
+            "install-path": "themes/default-own-look-bare",
+            "description": "Test theme that leaves out the default theme's stylesheet without styling what its templates print",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-default-own-look-bare",
+                    "theme": {
+                        "parent": "quire-theme-default",
+                        "parent_stylesheets": false
+                    }
+                }
+            }
+        },
+        {
             "name": "quire/forms",
             "version": "0.1.0.0",
             "pretty_version": "0.1.0",

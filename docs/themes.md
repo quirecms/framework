@@ -215,6 +215,7 @@ acme-dark/
 | Key | Meaning |
 |-----|---------|
 | `theme.parent` | ID of the theme this one inherits from. Templates the theme doesn't have come from the parent. |
+| `theme.parent_stylesheets` | `false` for a theme with a look of its own: the stylesheets of the themes it inherits from don't load, while their templates, settings and files are still used. Defaults to `true`, so a child theme's stylesheet adds to its parent's. |
 
 The theme's ID comes from the package name (`acme/dark` becomes `acme-dark`) unless `extra.quire.id` sets one. IDs of themes and extensions share one namespace.
 
@@ -425,6 +426,14 @@ Site admins change them like other settings (`quire:settings:set theme.acme-dark
 A theme's `assets/` directory holds its stylesheets, scripts, images and fonts. They're handled by Symfony's AssetMapper, with no Node.js and no build step: every file gets a version in its URL (`/assets/acme-dark/style-3f2a1b.css`), so browsers cache it for good and fetch it again only when it changes.
 
 Files are available as `<theme-id>/<path>`, and as `theme/<path>` for the active theme: that's the active theme's file, or its parent's when it doesn't have one. So a child theme replaces a file of its parent by having one at the same path, just like templates.
+
+A child theme's stylesheets load after its parent's, so its rules build on the parent's look. A theme with a design of its own, which only wants its parent's templates, sets `"parent_stylesheets": false` in `extra.quire.theme`: then its parents' stylesheets don't load at all, and it doesn't have to undo their rules one by one. Their templates' class names stay, with nothing styling them but the theme's own stylesheet. So it must style what those templates print for every page, at least:
+
+- `[hidden]`, e.g. `[hidden] { display: none !important; }`: without it, elements that should be hidden show;
+- `.visually-hidden`: text for screen readers only, which would otherwise show;
+- `.skip-link`: the default layout's "Skip to content", which should show only while it has keyboard focus.
+
+`quire:theme:lint` warns when a theme that leaves out its parents' stylesheets has no rule for one of them. It should also replace the layout's `fonts` block, which otherwise preloads its parent's fonts for nothing.
 
 Add the stylesheets and scripts every page needs in the theme's `extend.php`:
 

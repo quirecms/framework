@@ -39,7 +39,7 @@ final class ManifestParser
     /** An exact version, so that every site downloads the same file: "8.0.23", "1.0.0-beta.2" */
     private const string VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/';
 
-    private const array KNOWN_THEME_KEYS = ['parent', 'screenshot', 'supports'];
+    private const array KNOWN_THEME_KEYS = ['parent', 'parent_stylesheets', 'screenshot', 'supports'];
 
     /** What a theme may say it draws ("extra.quire.theme.supports"): "edition", a front page for site.homepage = edition */
     public const array THEME_FEATURES = ['edition'];
@@ -88,7 +88,7 @@ final class ManifestParser
             throw InvalidManifestException::forPackage($name, \sprintf('"%s" is listed in both "extra.quire.requires" and "extra.quire.optional". Keep it in only one of them.', $overlap[0]));
         }
 
-        [$parent, $screenshot, $supports] = $this->theme($name, $type, $manifest, $id);
+        [$parent, $screenshot, $supports, $parentStylesheets] = $this->theme($name, $type, $manifest, $id);
 
         return new ExtensionManifest(
             id: $id,
@@ -108,6 +108,7 @@ final class ManifestParser
             screenshot: $screenshot,
             supports: $supports,
             translations: $this->translations($name, $manifest, $id),
+            parentStylesheets: $parentStylesheets,
         );
     }
 
@@ -182,13 +183,14 @@ final class ManifestParser
      *
      * @param array<string, mixed> $manifest
      *
-     * @return array{0: ?string, 1: ?string, 2: list<string>} The parent's ID, the screenshot's path in the package, and
-     *                                                        what it says it draws ("supports")
+     * @return array{0: ?string, 1: ?string, 2: list<string>, 3: bool} The parent's ID, the screenshot's path in the
+     *                                                                 package, what it says it draws ("supports"),
+     *                                                                 and whether its parents' stylesheets load
      */
     private function theme(string $name, ExtensionType $type, array $manifest, string $ownId): array
     {
         if (!\array_key_exists('theme', $manifest)) {
-            return [null, null, []];
+            return [null, null, [], true];
         }
 
         if (ExtensionType::Theme !== $type) {
@@ -217,6 +219,16 @@ final class ManifestParser
             throw InvalidManifestException::forPackage($name, '"extra.quire.theme.parent" is the theme itself.');
         }
 
+        $parentStylesheets = $theme['parent_stylesheets'] ?? true;
+
+        if (!\is_bool($parentStylesheets)) {
+            throw InvalidManifestException::forPackage($name, \sprintf('"extra.quire.theme.parent_stylesheets" must be true or false; got %s.', json_encode($parentStylesheets)));
+        }
+
+        if (!$parentStylesheets && null === $parent) {
+            throw InvalidManifestException::forPackage($name, '"extra.quire.theme.parent_stylesheets" is only for a theme with a parent.');
+        }
+
         $screenshot = $theme['screenshot'] ?? null;
 
         if (null !== $screenshot && (!\is_string($screenshot) || 1 !== preg_match('~^(?!/)(?!.*\.\./)[\w./-]+\.(png|jpe?g|webp)$~i', $screenshot))) {
@@ -231,7 +243,7 @@ final class ManifestParser
             throw InvalidManifestException::forPackage($name, \sprintf('"extra.quire.theme.supports" must be a list of what the theme draws, of: "%s"; got %s.', implode('", "', self::THEME_FEATURES), json_encode($supports)));
         }
 
-        return [$parent, $screenshot, array_values(array_unique($features))];
+        return [$parent, $screenshot, array_values(array_unique($features)), $parentStylesheets];
     }
 
     /**

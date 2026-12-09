@@ -53,6 +53,20 @@ final class ThemeChainTest extends TestCase
         self::assertCount(2, ThemeChain::resolve($this->themes(['acme-dark' => 'acme-base', 'acme-base' => null]), 'acme-dark', ['acme-slider']));
     }
 
+    public function testAThemeWithALookOfItsOwnLeavesOutTheStylesheetsOfAllItsParents(): void
+    {
+        $chain = static function (bool ...$parentStylesheets): array {
+            $ids = ['acme-night', 'acme-dark', 'quire-theme-default'];
+
+            return array_map(static fn (string $id, int $i): ExtensionManifest => new ExtensionManifest($id, 'acme/'.$id, ExtensionType::Theme, '1.0.0', '/themes/'.$id, $id, parent: $ids[$i + 1] ?? null, parentStylesheets: $parentStylesheets[$i]), $ids, array_keys($ids));
+        };
+
+        self::assertSame([], ThemeChain::withoutStylesheets($chain(true, true, true)), 'By default, every theme\'s stylesheets load, parents first.');
+        self::assertSame(['acme-dark', 'quire-theme-default'], ThemeChain::withoutStylesheets($chain(false, true, true)), 'The active theme leaves out its parent\'s, and the grandparent\'s too.');
+        self::assertSame(['quire-theme-default'], ThemeChain::withoutStylesheets($chain(true, false, true)), 'A parent with its own look keeps its own and leaves out its parent\'s.');
+        self::assertSame([], ThemeChain::withoutStylesheets([]), 'No theme in use.');
+    }
+
     /**
      * @param array<string, ?string> $parents Parent by ID; "acme-base" requires the extension "acme-slider"
      *

@@ -46,6 +46,8 @@ final class ThemePreviews
 
             $preview['chain'] = array_map(static fn (ExtensionManifest $theme): array => ['id' => $theme->id, 'path' => $theme->path], $chain);
 
+            $withoutStylesheets = ThemeChain::withoutStylesheets($chain);
+
             // Parents first, as they're built.
             foreach (array_reverse($chain) as $theme) {
                 $file = $theme->path.\DIRECTORY_SEPARATOR.'extend.php';
@@ -68,7 +70,7 @@ final class ThemePreviews
 
                             if ('stylesheet' !== $asset['type']) {
                                 $preview['reason'] ??= \sprintf('The theme "%s" has scripts, which only run once the site uses it.', $theme->id);
-                            } else {
+                            } elseif (!\in_array($theme->id, $withoutStylesheets, true)) {
                                 $preview['stylesheets'][] = $asset['path'];
                             }
                         }

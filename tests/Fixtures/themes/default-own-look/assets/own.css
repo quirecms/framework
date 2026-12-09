@@ -1,0 +1,5 @@
+/* The fixture theme's own look, instead of the default theme's, with the rules its templates need */
+body { font-family: system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
