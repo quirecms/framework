@@ -347,4 +347,9 @@ final class DocUrls implements ContentUrlsInterface
     {
         return '/docs/'.$item->slug;
     }
+
+    public function listed(Content $item): bool
+    {
+        return true;
+    }
 }

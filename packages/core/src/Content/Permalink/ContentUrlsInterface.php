@@ -13,8 +13,8 @@ use Quire\Content\Content;
  * search results and the admin's links lead to those pages.
  *
  * The routes that serve the pages answer 404 for any path this doesn't return, and mark the item they show
- * as the request's content ({@see \Quire\Theme\Navigation\Navigation::CONTENT_ATTRIBUTE}). Prove both with
- * {@see \Quire\Testing\ContentUrlsContract}.
+ * as the request's content ({@see \Quire\Theme\Navigation\Navigation::CONTENT_ATTRIBUTE}). A page it doesn't list
+ * says noindex, and only such a page. Prove these with {@see \Quire\Testing\ContentUrlsContract}.
  *
  * @experimental Until a second extension uses it
  */
@@ -26,4 +26,12 @@ interface ContentUrlsInterface
      * database, or load what's shared once per request.
      */
     public function path(Content $item): string;
+
+    /**
+     * Whether the item's page is listed where the site's pages are, such as the sitemap. An item that isn't
+     * listed keeps its page and its URL: e.g. the docs of an older version, which name the latest as canonical
+     * and aren't indexed. Its page must say noindex when it isn't listed, and must not when it is. Read the
+     * item's own fields, as for path().
+     */
+    public function listed(Content $item): bool;
 }

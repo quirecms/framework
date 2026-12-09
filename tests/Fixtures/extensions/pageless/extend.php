@@ -28,7 +28,8 @@ return [
         ->capabilities(Capability::SEARCHABLE)
         ->urls(ManualUrls::class)
         ->field('product', 'string', filterable: true)
-        ->field('path', 'string', filterable: true),
+        ->field('path', 'string', filterable: true)
+        ->field('older', 'bool', default: false),
 
     new Extend\Routes()
         ->get('/manuals/{product}/{path}', 'fixture_manual', ManualController::class, requirements: ['product' => '[a-z0-9-]+', 'path' => '[a-z0-9-]+(?:/[a-z0-9-]+)*']),

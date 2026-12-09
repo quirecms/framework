@@ -153,6 +153,27 @@ final class Permalinks implements ResetInterface
     }
 
     /**
+     * Whether the item's page is listed with the site's pages, e.g. in the sitemap: every page, except those an
+     * extension that gives its type's URLs says aren't ({@see ContentUrlsInterface::listed()}).
+     */
+    public function isListed(Content $content): bool
+    {
+        if ($content->id === $this->homepageId()) {
+            return true;
+        }
+        if (!$this->hasPage($content)) {
+            return false;
+        }
+        if (null === $this->types->get($content->type)->urls) {
+            return true;
+        }
+        $resolver = $this->contentUrls->get($content->type);
+        \assert($resolver instanceof ContentUrlsInterface);
+
+        return $resolver->listed($content);
+    }
+
+    /**
      * The item's URL path relative to where Quire is mounted, e.g. "/blog/hello-world"; "/" for the homepage.
      *
      * @throws NoPageException when the item has no page of its own (see {@see hasPage()})

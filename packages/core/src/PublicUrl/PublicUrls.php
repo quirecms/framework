@@ -125,6 +125,9 @@ final readonly class PublicUrls
             $items = $this->content->query($type)->whereSql(...$this->permalinks->pageCondition())->orderBy('created_at')->paginate($page, self::PAGE_SIZE);
 
             foreach ($items->items as $item) {
+                if (!$this->permalinks->isListed($item)) {
+                    continue;
+                }
                 $path = $this->permalinks->path($item);
 
                 // The homepage's item is listed once, as the homepage

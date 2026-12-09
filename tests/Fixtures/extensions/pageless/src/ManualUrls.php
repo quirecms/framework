@@ -17,6 +17,14 @@ final class ManualUrls implements ContentUrlsInterface
         return '/manuals/'.self::text($item->field('product')).'/'.self::text($item->field('path'));
     }
 
+    /**
+     * A manual marked as an older edition isn't listed.
+     */
+    public function listed(Content $item): bool
+    {
+        return true !== $item->field('older');
+    }
+
     private static function text(mixed $value): string
     {
         return \is_string($value) ? $value : '';

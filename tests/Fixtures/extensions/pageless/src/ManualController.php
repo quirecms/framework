@@ -15,8 +15,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class ManualController
 {
-    public function __construct(private ContentRepository $content)
-    {
+    public function __construct(
+        private ContentRepository $content,
+        private ManualUrls $urls,
+    ) {
     }
 
     public function __invoke(Request $request, string $product, string $path): Response
@@ -25,6 +27,8 @@ final readonly class ManualController
             ?? throw new NotFoundHttpException();
         $request->attributes->set(Navigation::CONTENT_ATTRIBUTE, $manual);
 
-        return new Response('<h1>'.htmlspecialchars($manual->title).'</h1>');
+        $robots = $this->urls->listed($manual) ? '' : '<meta name="robots" content="noindex">';
+
+        return new Response('<html><head>'.$robots.'</head><body><h1>'.htmlspecialchars($manual->title).'</h1></body></html>');
     }
 }
