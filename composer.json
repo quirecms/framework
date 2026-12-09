@@ -79,6 +79,7 @@
             "Quire\\Seo\\Tests\\": "packages/seo/tests/",
             "Quire\\Fixtures\\Forms\\": "tests/Fixtures/extensions/forms/src/",
             "Quire\\Fixtures\\Hello\\": "tests/Fixtures/extensions/hello/src/",
+            "Quire\\Fixtures\\Pageless\\": "tests/Fixtures/extensions/pageless/src/",
             "Quire\\Fixtures\\Pages\\": "tests/Fixtures/extensions/pages/src/",
             "Quire\\Fixtures\\Recipes\\": "tests/Fixtures/extensions/recipes/src/",
             "Quire\\Fixtures\\Video\\": "tests/Fixtures/extensions/video/src/",

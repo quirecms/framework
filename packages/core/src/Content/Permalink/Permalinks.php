@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Quire\Content\Permalink;
 
 use Doctrine\DBAL\Connection;
+use Psr\Container\ContainerInterface;
 use Quire\Content\Content;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Extend\ContentType;
 use Quire\Http\SiteAddress;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
 use Quire\Theme\Themes;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -57,6 +60,8 @@ final class Permalinks implements ResetInterface
         #[AutowireServiceClosure(Themes::class)]
         private readonly \Closure $themes,
         private readonly SiteAddress $address,
+        #[AutowireLocator(ContentType::URLS_TAG, indexAttribute: 'type')]
+        private readonly ContainerInterface $contentUrls,
     ) {
     }
 
@@ -83,6 +88,9 @@ final class Permalinks implements ResetInterface
         }
 
         $definition = $this->types->get($type);
+        if (null !== $definition->urls) {
+            throw new \LogicException(\sprintf('The content type "%s" has no permalink pattern: its extension gives its URLs (%s).', $type, $definition->urls));
+        }
         $hierarchical = $definition->has(Capability::HIERARCHICAL);
 
         try {
@@ -103,8 +111,10 @@ final class Permalinks implements ResetInterface
     {
         $patterns = [];
 
-        foreach (array_keys($this->types->all()) as $type) {
-            $patterns[$type] = $this->pattern($type);
+        foreach ($this->types->all() as $type => $definition) {
+            if (null === $definition->urls) {
+                $patterns[$type] = $this->pattern($type);
+            }
         }
 
         uasort($patterns, static fn (PermalinkPattern $a, PermalinkPattern $b): int => $b->specificity() <=> $a->specificity());
@@ -114,7 +124,7 @@ final class Permalinks implements ResetInterface
 
     /**
      * Whether the item has a page of its own: its own setting when it has one, otherwise its type's
-     * ({@see \Quire\Extend\ContentType::pages()}). The item the homepage shows always has its page.
+     * ({@see ContentType::pages()}). The item the homepage shows always has its page.
      *
      * Without one, the item has no URL, and isn't in the sitemap, feeds or search results; it's still read
      * through relations and queries, e.g. as a publication's author. Ask this before {@see url()}.
@@ -155,6 +165,19 @@ final class Permalinks implements ResetInterface
 
         if (!$this->hasPage($content)) {
             throw NoPageException::for($content);
+        }
+
+        $urls = $this->types->get($content->type)->urls;
+        if (null !== $urls) {
+            $resolver = $this->contentUrls->get($content->type);
+            \assert($resolver instanceof ContentUrlsInterface);
+            $path = $resolver->path($content);
+            // One URL per item: a browser resolves "." and ".." segments to somewhere else
+            if (1 !== preg_match('#^/(?:(?!\.{1,2}(?:/|$))[^/?\#\s\p{Cc}]+(?:/(?!\.{1,2}(?:/|$))[^/?\#\s\p{Cc}]+)*)?$#uD', $path)) {
+                throw new \LogicException(\sprintf('%s gave "%s" as the path of "%s": a path starts with "/", and has no empty, "." or ".." segment, whitespace, control character, "?" or "#".', $urls, addcslashes($path, "\0..\37\177"), $content->id));
+            }
+
+            return $path;
         }
 
         $date = ($content->publishedAt ?? $content->createdAt)->setTimezone(new \DateTimeZone(date_default_timezone_get()));

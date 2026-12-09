@@ -33,7 +33,7 @@ final readonly class ListContentTypesCommand
                 $id,
                 $type->pluralLabel,
                 implode(', ', $type->capabilities),
-                $type->permalink,
+                $type->urls ?? $type->permalink,
                 $type->sortField.' '.$type->sortDirection,
                 $type->owner,
             ];

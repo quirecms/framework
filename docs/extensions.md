@@ -460,6 +460,7 @@ new Extend\ContentType('product')
 | `capabilities(...)` | What the type can do. Use the `Capability` constants for core's flags, and plain strings for your own (e.g. `'reviewable'`). Defaults to none. |
 | `permalink($pattern)` | Default URL pattern, made of static text and the placeholders `{slug}`, `{path}` (the slugs of the item's ancestors and its own, for hierarchical types), `{id}`, `{year}`, `{month}` and `{day}`. It needs `{slug}`, `{path}` or `{id}`. Defaults to `/{type}/{slug}`, or `/{type}/{path}` for hierarchical types. Sites change it with the setting `quire.permalinks.<type>` (see [URLs](content.md#urls)). Listable types also get a list, by default at the pattern's static start (`/products`). |
 | `pages(false)` | Its items have no pages of their own: no URL, no sitemap or feed entry, no search result. They're still read, listed by queries and related to, e.g. people named as authors. Such a type can't be listable. One item can still be given its page in the admin. See [Content without a page](content.md#content-without-a-page). |
+| `urls($class)` | Its items' URLs come from your class implementing `Quire\Content\Permalink\ContentUrlsInterface` (`path(Content $item): string`, e.g. `/products/acme/docs/1.2.0/install`) instead of a pattern, and your own [routes](#extendroutes) serve them: for URLs a pattern can't express. `quire_url()`, the sitemap, feeds and search link there. Build the path from the item's own fields, never a query per item: the sitemap asks for every item. Your controller answers 404 for any other path and marks the item it shows with `$request->attributes->set(Navigation::CONTENT_ATTRIBUTE, $item)`; prove both with the `ContentUrlsContract` test trait (see [Testing your extension](#testing-your-extension)). Such a type has no pattern, no permalink setting, and can't be listable. *Experimental.* See [URLs given by an extension](content.md#urls-given-by-an-extension). |
 | `field($name, $type, ...)` | Declares a typed field (see below) |
 | `sortBy($field, $direction)` | Default order of listings: `published_at`, `created_at`, `updated_at`, `title`, `position` or a sortable field such as `fields.price`, `asc` or `desc`. Defaults to newest first, or by position for hierarchical types. |
 
@@ -1277,6 +1278,8 @@ public function testEditorsSeeTheirDrafts(): void
     $this->assertAudited('content.created', $draft->id);
 }
 ```
+
+A type with [`urls()`](#extendcontenttype) proves its URLs and routes agree with the `Quire\Testing\ContentUrlsContract` trait: `assertUrlsServeTheirItems($items, $nearMisses)` requests each item's URL and expects that item, marked as the request's content, and expects 404 for each path one segment off it (another version, product or page) that `$nearMisses` returns. It also fails when a permalink pattern claims the URL for another item. *Experimental.*
 
 For pages your extension adds to the [admin](admin.md), extend `Quire\Testing\AdminTestCase` instead. It enables `quire-admin` and adds `formToken($page)` (the CSRF token of a form, for requests built by hand), `assertNotice($type, $text)` and `assertCommandShown($page, $command)`.
 

@@ -40,6 +40,10 @@ final class PermalinkSettings
 
         foreach ($types as $data) {
             $type = ContentTypeDefinition::fromArray($data);
+            if (null !== $type->urls) {
+                // Its extension gives its URLs: nothing for the site to set
+                continue;
+            }
             $plural = strtolower($type->pluralLabel);
 
             $settings[self::PERMALINK_PREFIX.$type->id] = new SettingDefinition(
