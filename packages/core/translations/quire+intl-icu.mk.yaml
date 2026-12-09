@@ -289,3 +289,8 @@
 "Contacts checked on": "Контактите проверени на"
 "When the contacts were last checked, as YYYY-MM-DD. It's set when they change; security.txt says they hold for a year after it. Set it to today when you've checked them.": "Кога контактите последен пат се проверени, како ГГГГ-ММ-ДД. Се поставува кога ќе се сменат; security.txt вели дека важат една година потоа. Поставете го на денешниот датум кога ќе ги проверите."
 "They were last checked on {value}.": "Последен пат се проверени на {value}."
+"Full text in feeds": "Целосен текст во фидовите"
+"Whether the Atom feeds of lists (e.g. /blog/feed.atom) carry each item's whole text, without its shortcodes, rather than its summary alone. Feed readers then show it without visiting the site.": "Дали Atom-фидовите на листите (на пр. /blog/feed.atom) го носат целиот текст на секоја ставка, без нејзините кратки кодови, наместо само резимето. Читачите на фидови тогаш го прикажуваат без посета на сајтот."
+"Feeds {value}.": "Фидовите {value}."
+"carry each item's whole text": "го носат целиот текст на секоја ставка"
+"carry each item's summary": "го носат резимето на секоја ставка"

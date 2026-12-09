@@ -311,6 +311,15 @@ bin/console quire:settings:set site.homepage_page home
 bin/console quire:settings:set site.homepage page
 ```
 
+### Feeds
+
+Each list has an [Atom](https://www.rfc-editor.org/rfc/rfc4287) feed of its 20 newest items, at its URL plus `/feed.atom`: `/blog/feed.atom`, or `/feed.atom` while the homepage is the list. Feed readers follow it to see what's new.
+
+- Each entry has the item's title, URL, dates and summary (its excerpt, or the start of its text). With the setting `quire.feeds.full_text` on, it carries the item's whole text too, **without its shortcodes**: what they show (a form, files for those who may see them) depends on who looks, and a feed is read elsewhere. The feed is by the site (its title), never by a person.
+- A feed shows what its list shows to the same reader: published items only, and only to those who may read the type. Feeds read by visitors who aren't signed in, as feed readers are, may be cached by anyone for 5 minutes; anyone signed in gets theirs privately.
+- The list's page points to its feed (`<link rel="alternate" type="application/atom+xml">`) while everyone may read the list: a feed reader doesn't sign in.
+- Addresses in the feed use the site's configured address (`DEFAULT_URI`). Set it for feeds: without one, addresses are relative to the feed's own, which Atom allows but some feed readers handle poorly.
+
 ### Redirects
 
 To keep the URLs of a previous site working, add redirects by hand:

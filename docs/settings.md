@@ -121,6 +121,7 @@ Values use the same format as `quire:settings:set`. A setting fixed by an enviro
 | `quire.storage.gc_grace_days` | int | `1` | For how many days the daily clean-up keeps stored files nothing uses (see [storage](storage.md#cleaning-up)) |
 | `quire.audit.retention_days` | int | `365` | For how many days the [audit log](audit.md) keeps entries; `0` keeps them forever |
 | `quire.jobs.failed_retention_days` | int | `7` | For how many days [jobs](jobs.md) that failed after their retries, e.g. emails that couldn't be sent, are kept; at least `1` |
+| `quire.feeds.full_text` | bool | `false` | Whether lists' [Atom feeds](content.md#feeds) carry each item's whole text, without its shortcodes, rather than its summary alone |
 | `quire.content.changes_need_approval` | bool | `false` | Whether [pending revisions](content.md#pending-revisions) must be approved by a reviewer before they're published |
 
 ### security.txt

@@ -13,6 +13,8 @@ use Quire\Content\Check\Internal\LinksCheck;
 use Quire\Content\Check\Internal\TitleLengthCheck;
 use Quire\Content\Check\Job\RecheckContent;
 use Quire\Content\ContentWriter;
+use Quire\Content\Internal\AtomFeed;
+use Quire\Content\Internal\FeedLink;
 use Quire\Content\Job\PublishDueContent;
 use Quire\Content\Query\Relation;
 use Quire\Content\Status;
@@ -65,7 +67,9 @@ return [
 
     // The page's SEO tags, in quire_head(); a contributor with the default priority comes after them.
     new Extend\Head()
-        ->contributor(SeoHeadContributor::class, priority: SeoHeadContributor::PRIORITY),
+        ->contributor(SeoHeadContributor::class, priority: SeoHeadContributor::PRIORITY)
+        // A listing's page points to its Atom feed.
+        ->contributor(FeedLink::class),
 
     // Checks before publishing (see docs/content.md): warnings until a site makes them errors.
     new Extend\ContentChecks()
@@ -88,6 +92,7 @@ return [
         ->define(ContentChecker::LEVELS_SETTING, 'json', [], label: 'Content checks', help: 'The level of each check of content before it\'s published, where it isn\'t the default: "error" (blocks publishing), "warning" or "off", e.g. {"core.alt-text": "error"}. List the checks with "bin/console quire:content:check --list".', group: 'content', phrase: 'Checks of content before it\'s published: {value}.')
         ->define('quire.content.revisions_keep', 'int', 50, label: 'Revisions to keep', help: 'How many revisions to keep per content item. Older ones are deleted. 0 keeps all.', group: 'content', phrase: 'Each item keeps its last {value} versions.')
         ->define(CollectGarbageHandler::GRACE_SETTING, 'int', 1, label: 'Keep unused files', help: 'For how many days the daily clean-up keeps stored files that nothing uses any more (at least 1). Make it at least as long as you keep backups that don\'t contain the files.', group: 'storage', phrase: 'Stored files nothing uses any more are kept for {value} days.')
+        ->define(AtomFeed::FULL_TEXT_SETTING, 'bool', false, label: 'Full text in feeds', help: 'Whether the Atom feeds of lists (e.g. /blog/feed.atom) carry each item\'s whole text, without its shortcodes, rather than its summary alone. Feed readers then show it without visiting the site.', group: 'content', phrase: 'Feeds {value}.', valueLabels: ['on' => 'carry each item\'s whole text', 'off' => 'carry each item\'s summary'])
         ->define('quire.content.per_page', 'int', 10, label: 'Items per page', help: 'How many items lists such as the blog show per page (1 to 100).', group: 'content', exposed: true, phrase: 'Lists show {value} items at a time.')
         // What the homepage shows. The URL patterns of each content type are settings too: quire.permalinks.<type>.
         ->define('site.homepage', 'enum', 'edition', label: 'Homepage', help: 'What the homepage shows: the list of a content type (see "Homepage list"), an edition of its newest items with the whole list at its own address (e.g. /blog), a page (see "Homepage page"), or a page of an extension (see "Homepage route").', group: 'site', choices: ['listing', 'edition', 'page', 'route'], phrase: 'Its homepage shows {value}.', valueLabels: ['listing' => 'a list of content', 'edition' => 'an edition of the newest content', 'page' => 'a page', 'route' => 'a page of an extension'])

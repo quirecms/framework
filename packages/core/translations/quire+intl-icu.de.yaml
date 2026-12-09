@@ -288,3 +288,8 @@
 "Contacts checked on": "Kontakte geprüft am"
 "When the contacts were last checked, as YYYY-MM-DD. It's set when they change; security.txt says they hold for a year after it. Set it to today when you've checked them.": "Wann die Kontakte zuletzt geprüft wurden, als JJJJ-MM-TT. Es wird gesetzt, wenn sie sich ändern; security.txt sagt, dass sie ein Jahr danach gelten. Setzen Sie es auf heute, wenn Sie sie geprüft haben."
 "They were last checked on {value}.": "Sie wurden zuletzt am {value} geprüft."
+"Full text in feeds": "Volltext in Feeds"
+"Whether the Atom feeds of lists (e.g. /blog/feed.atom) carry each item's whole text, without its shortcodes, rather than its summary alone. Feed readers then show it without visiting the site.": "Ob die Atom-Feeds der Listen (z. B. /blog/feed.atom) den ganzen Text jedes Eintrags enthalten, ohne seine Shortcodes, statt nur seiner Zusammenfassung. Feed-Reader zeigen ihn dann, ohne dass jemand die Website besucht."
+"Feeds {value}.": "Feeds {value}."
+"carry each item's whole text": "enthalten den ganzen Text jedes Eintrags"
+"carry each item's summary": "enthalten die Zusammenfassung jedes Eintrags"

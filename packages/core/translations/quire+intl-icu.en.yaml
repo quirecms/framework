@@ -290,3 +290,8 @@
 "Contacts checked on": "Contacts checked on"
 "When the contacts were last checked, as YYYY-MM-DD. It's set when they change; security.txt says they hold for a year after it. Set it to today when you've checked them.": "When the contacts were last checked, as YYYY-MM-DD. It's set when they change; security.txt says they hold for a year after it. Set it to today when you've checked them."
 "They were last checked on {value}.": "They were last checked on {value}."
+"Full text in feeds": "Full text in feeds"
+"Whether the Atom feeds of lists (e.g. /blog/feed.atom) carry each item's whole text, without its shortcodes, rather than its summary alone. Feed readers then show it without visiting the site.": "Whether the Atom feeds of lists (e.g. /blog/feed.atom) carry each item's whole text, without its shortcodes, rather than its summary alone. Feed readers then show it without visiting the site."
+"Feeds {value}.": "Feeds {value}."
+"carry each item's whole text": "carry each item's whole text"
+"carry each item's summary": "carry each item's summary"

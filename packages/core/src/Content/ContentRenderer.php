@@ -48,6 +48,16 @@ final readonly class ContentRenderer
     }
 
     /**
+     * The body as HTML without its shortcodes, the same for everyone who reads it: for text read away
+     * from the site, such as a feed, where what a shortcode shows (a form, files for those who may see
+     * them) doesn't belong.
+     */
+    public function bodyWithoutShortcodes(Content $content, string $profile = 'content'): string
+    {
+        return $this->compiled($content, $profile)['body']->htmlWithoutShortcodes();
+    }
+
+    /**
      * The part of the body before a `<!--more-->` line, as HTML, or null when the body has no such line.
      */
     public function teaser(Content $content, string $profile = 'content'): ?string
