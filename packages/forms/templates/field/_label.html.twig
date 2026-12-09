@@ -1,4 +1,4 @@
 {# A field's label, help and error. Variables: field, id, error #}
-<label for="{{ id }}">{{ field.label() }}{% if field.definition.required %} <span class="quire-form__required">{{ '(required)'|trans({}, 'quire-forms') }}</span>{% endif %}</label>
+<label for="{{ id }}">{{ field.label() }}{{ include('@quire_forms/field/_when.html.twig') }}</label>
 {% if field.definition.help %}<p class="quire-form__help" id="{{ id }}-help">{{ field.definition.help }}</p>{% endif %}
 {% if error %}<p class="quire-form__error" id="{{ id }}-error">{{ error }}</p>{% endif %}

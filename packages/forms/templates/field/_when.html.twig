@@ -1,0 +1,7 @@
+{#- After a field's label: whether it's required, and when it's asked if only sometimes. Variables: field -#}
+{%- if field.onlyWhen -%}
+  {%- set values = field.onlyWhen.values|map(v => v is same as(true) ? 'yes'|trans({}, 'quire-forms') : (v is same as(false) ? 'no'|trans({}, 'quire-forms') : v))|join(', ') -%}
+  {{- ' ' }}<span class="quire-form__required">{{ (field.definition.required ? '(required for {values})' : '(only for {values})')|trans({values: values}, 'quire-forms') }}</span>
+{%- elseif field.definition.required -%}
+  {{- ' ' }}<span class="quire-form__required">{{ '(required)'|trans({}, 'quire-forms') }}</span>
+{%- endif -%}

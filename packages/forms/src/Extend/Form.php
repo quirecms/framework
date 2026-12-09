@@ -69,10 +69,13 @@ final class Form implements ExtenderInterface
     }
 
     /**
-     * @param string       $type    One of "string", "text", "int", "float", "bool", "enum", "list", "date", "datetime" or "quire-forms.email"
-     * @param list<string> $choices For "enum" and "list"
-     * @param bool         $subject The address the form's values are exported and erased by: one "quire-forms.email" field, when any field is personal
-     * @param string|null  $id      Its stable ID; code gets one from the form's and field's names
+     * @param string                                $type     One of "string", "text", "int", "float", "bool", "enum", "list", "date", "datetime" or "quire-forms.email"
+     * @param list<string>                          $choices  For "enum" and "list"
+     * @param bool                                  $subject  The address the form's values are exported and erased by: one "quire-forms.email" field, when any field is personal
+     * @param string|null                           $id       Its stable ID; code gets one from the form's and field's names
+     * @param array<string, list<string|bool>>|null $onlyWhen Asked, checked and kept only when another field of the form has one of these
+     *                                                        values, e.g. ['topic' => ['Pilot']]; otherwise what was sent for it is dropped.
+     *                                                        `required` applies while it's asked. Experimental.
      */
     public function field(
         string $name,
@@ -87,6 +90,7 @@ final class Form implements ExtenderInterface
         ?FieldPrivacy $privacy = null,
         bool $subject = false,
         ?string $id = null,
+        ?array $onlyWhen = null,
     ): self {
         $this->fields[] = [
             'id' => $id ?? SchemaIds::field(FormKind::NAME, $this->name, $name),
@@ -101,6 +105,7 @@ final class Form implements ExtenderInterface
             'maxLength' => $maxLength,
             'privacy' => $privacy?->toArray(),
             'subject' => $subject,
+            ...(null === $onlyWhen ? [] : ['onlyWhen' => $onlyWhen]),
         ];
 
         return $this;
@@ -265,6 +270,10 @@ final class Form implements ExtenderInterface
             }
         }
 
+        if (null !== $problem = $this->onlyWhenProblem($fields)) {
+            return $problem;
+        }
+
         if (1 !== $subjects && [] !== array_filter($fields, static fn (array $field): bool => isset($field['optIn']))) {
             return 'A form with an opt-in marks one email field as its subject (subject: true): the address the opt-in is for.';
         }
@@ -275,6 +284,60 @@ final class Form implements ExtenderInterface
 
         if (!$personal && $subjects > 1) {
             return 'A form marks at most one field as its subject.';
+        }
+
+        return null;
+    }
+
+    /**
+     * A field asked only when another has certain values names one other field of the form, of a type with
+     * values to compare, which isn't itself asked only sometimes, and values that field can have.
+     *
+     * @param list<array<string, mixed>> $fields
+     */
+    private function onlyWhenProblem(array $fields): ?string
+    {
+        $byName = [];
+        foreach ($fields as $field) {
+            if (\is_string($field['name'])) {
+                $byName[$field['name']] = $field;
+            }
+        }
+
+        foreach ($fields as $field) {
+            if (!\array_key_exists('onlyWhen', $field)) {
+                continue;
+            }
+            $at = \sprintf('The field "%s"', \is_string($field['name']) ? $field['name'] : '?');
+            $condition = $field['onlyWhen'];
+            if (!\is_array($condition) || 1 !== \count($condition)) {
+                return $at.' is asked only when one other field has certain values: onlyWhen: [\'<field>\' => [<values>]].';
+            }
+            $other = array_key_first($condition);
+            $values = $condition[$other];
+            $controller = \is_string($other) ? ($byName[$other] ?? null) : null;
+            if (null === $controller || $other === $field['name']) {
+                return \sprintf('%s is asked only when "%s" has certain values, but the form has no other field of that name.', $at, $other);
+            }
+            if (\array_key_exists('onlyWhen', $controller)) {
+                return \sprintf('%s depends on "%s", which is itself asked only sometimes: a condition can\'t depend on another.', $at, $other);
+            }
+            if (!\in_array($controller['type'], ['enum', 'bool', 'string'], true)) {
+                return \sprintf('%s depends on "%s", a field of type "%s": only "enum", "bool" and "string" fields have values to compare.', $at, $other, \is_string($controller['type']) ? $controller['type'] : '?');
+            }
+            if (!\is_array($values) || [] === $values || !array_is_list($values)) {
+                return \sprintf('%s depends on "%s": list the values it\'s asked for, e.g. [\'%s\' => [\'...\']].', $at, $other, $other);
+            }
+            foreach ($values as $value) {
+                $fits = match ($controller['type']) {
+                    'bool' => \is_bool($value),
+                    'enum' => \is_string($value) && \in_array($value, \is_array($controller['choices'] ?? null) ? $controller['choices'] : [], true),
+                    default => \is_string($value),
+                };
+                if (!$fits) {
+                    return \sprintf('%s depends on "%s" being %s, which isn\'t one of the values "%s" can have.', $at, $other, json_encode($value), $other);
+                }
+            }
         }
 
         return null;

@@ -89,6 +89,7 @@ final readonly class Forms
                 FieldPrivacy::fromArray(\is_array($field['privacy'] ?? null) ? $field['privacy'] : []),
                 true === ($field['subject'] ?? false),
                 \is_string($field['optIn'] ?? null) ? $field['optIn'] : null,
+                self::onlyWhen($field['onlyWhen'] ?? null),
             );
         }
 
@@ -107,6 +108,18 @@ final readonly class Forms
             array_diff_key($form, ['owner' => true]),
             self::delivers($form['delivers'] ?? null),
         );
+    }
+
+    /**
+     * @return array{field: string, values: list<string|bool>}|null
+     */
+    private static function onlyWhen(mixed $spec): ?array
+    {
+        if (!\is_array($spec) || 1 !== \count($spec) || !\is_string($field = array_key_first($spec)) || !\is_array($spec[$field])) {
+            return null;
+        }
+
+        return ['field' => $field, 'values' => array_values(array_filter($spec[$field], static fn (mixed $v): bool => \is_string($v) || \is_bool($v)))];
     }
 
     /**

@@ -19,6 +19,8 @@ final readonly class FormField
         public bool $subject,
         /** The opt-in action it hands the address to when ticked, if it's an opt-in box */
         public ?string $optIn = null,
+        /** @var array{field: string, values: list<string|bool>}|null Asked only when that field has one of these values */
+        public ?array $onlyWhen = null,
     ) {
     }
 

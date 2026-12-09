@@ -48,6 +48,14 @@ return [
         ->label('Get the PDF (no replies)')
         ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To send you the link', days: 730), subject: true)
         ->delivers('publication', 'pdf'),
+    // A field asked only for one topic: declared before the field it depends on, to show the order doesn't matter
+    new Form('pilot')
+        ->label('Pilot')
+        ->field('email', 'quire-forms.email', 'Your email', required: true, privacy: FieldPrivacy::contact('To answer you', days: 365), subject: true)
+        ->field('role', 'enum', 'You are', required: true, choices: ['A plant', 'An integrator', 'Something else'], onlyWhen: ['topic' => ['Pilot']], privacy: FieldPrivacy::none(days: 730))
+        ->field('note', 'string', 'Your team', onlyWhen: ['topic' => ['Pilot']], privacy: FieldPrivacy::none(days: 730))
+        ->field('topic', 'enum', 'Topic', required: true, choices: ['Pilot', 'Other'], privacy: FieldPrivacy::none(days: 730))
+        ->notify(['office@example.test']),
     // The pages fixture's notices, some for members only
     new Form('leaflet')
         ->label('Get the leaflet')
