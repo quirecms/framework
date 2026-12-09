@@ -98,10 +98,10 @@
                     <aside class="qd-sidebar" aria-label="{{ 'Sidebar'|trans({}, 'quire-theme-default') }}">{{ quire_slot('sidebar') }}</aside>
                 {% endif %}
 
-                {% set children = is_page and not preview|default(false) ? quire_content(type.id).childrenOf(content).get() : [] %}
+                {% set children = is_page and not preview|default(false) ? quire_content(type.id).childrenOf(content).limit(100).get() : [] %}
                 {% if is_page and not preview|default(false) and children is empty %}
                     {% if content.parentId %}
-                        {% set siblings = quire_content(type.id).siblingsOf(content) %}
+                        {% set siblings = quire_content(type.id).siblingsOf(content).limit(100) %}
                         {% set parent = ancestors|last %}
                         {% if siblings|length > 0 %}
                             <section class="qd-in-section" aria-labelledby="section-heading"><h2 id="section-heading">{{ parent ? 'Also in {section}'|quire_trans({section: parent.title}, domain) : 'Also in this section'|quire_trans({}, domain) }}</h2>

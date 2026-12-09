@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Theme\Internal;
 
+use Quire\Content\Query\ContentQuery;
 use Quire\Extension\Boot\ExtensionBooter;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionManifest;
@@ -16,6 +17,8 @@ use Twig\Environment;
 use Twig\Error\Error;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\GetAttrExpression;
+use Twig\Node\ForNode;
 use Twig\Node\Node;
 use Twig\Source;
 
@@ -115,6 +118,10 @@ final readonly class ThemeLinter
                         ? 'and quire_head() prints it too, so pages would have it twice.'
                         : 'and quire_head() prints it too on the pages where Quire, an extension or the theme sets it, so those would have it twice.',
                 );
+            }
+
+            foreach ($this->uncappedQueries($module) as $line) {
+                $warnings[] = \sprintf('%s line %d: quire_content() without limit() or paginate() lists at most %d items, and says nothing when there are more. Add .limit(n) for a fixed number, or .paginate(page, perPage) for a list with pages.', $this->relative($file, $chain), $line, ContentQuery::TEMPLATE_DEFAULT_LIMIT);
             }
 
             foreach ($page ? $this->inlineCode((string) file_get_contents($file)) : [] as [$what, $line]) {
@@ -247,6 +254,57 @@ final readonly class ThemeLinter
         }
 
         return $calls;
+    }
+
+    /** What a template query ends with that sets how many it reads, or reads one or a number. */
+    private const array CAPPED = ['limit', 'paginate', 'page', 'first', 'count', 'countBy'];
+
+    /**
+     * Lines of template queries that list items without saying how many: `quire_content(…)…get()`, or
+     * a `{% for %}` over `quire_content(…)…` itself, with none of limit(), paginate() or page() (or
+     * first(), count(), countBy(), which read one item or a number).
+     *
+     * @return list<int>
+     */
+    private function uncappedQueries(Node $node, bool $inChain = false): array
+    {
+        $lines = [];
+        $chain = $inChain ? null : $this->queryChain($node);
+
+        if (null !== $chain && [] === array_intersect($chain, self::CAPPED) && \in_array('get', $chain, true)) {
+            $lines[] = $node->getTemplateLine();
+        }
+
+        if ($node instanceof ForNode) {
+            $sequence = $node->getNode('seq');
+            $methods = $this->queryChain($sequence);
+            if (null !== $methods && [] === array_intersect($methods, self::CAPPED) && !\in_array('get', $methods, true)) {
+                $lines[] = $sequence->getTemplateLine();
+            }
+        }
+
+        foreach ($node as $name => $child) {
+            $lines = [...$lines, ...$this->uncappedQueries($child, $node instanceof GetAttrExpression && 'node' === $name)];
+        }
+
+        return array_values(array_unique($lines));
+    }
+
+    /**
+     * The methods called on quire_content(…), in order, when the expression is such a call chain.
+     *
+     * @return list<string>|null
+     */
+    private function queryChain(Node $node): ?array
+    {
+        $methods = [];
+        while ($node instanceof GetAttrExpression && 'method' === $node->getAttribute('type')) {
+            $attribute = $node->getNode('attribute');
+            $methods[] = $attribute instanceof ConstantExpression && \is_string($attribute->getAttribute('value')) ? $attribute->getAttribute('value') : '';
+            $node = $node->getNode('node');
+        }
+
+        return $node instanceof FunctionExpression && 'quire_content' === $node->getAttribute('name') ? array_reverse($methods) : null;
     }
 
     /**
