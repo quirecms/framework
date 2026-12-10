@@ -97,7 +97,7 @@ final class FormatterTest extends KernelTestCase
         self::assertStringContainsString('<p>Say <strong>Hello, Ada Lovelace!</strong> and <code>[[greeting]]</code>.</p>', $html, 'Inline, and literal in code spans.');
         self::assertStringContainsString("\n<strong>Hello, Grace!</strong>\n", $html, 'Alone in a paragraph, it replaces the paragraph.');
         self::assertStringContainsString('<p>[[unknown x=1]]</p>', $html, 'Unknown shortcodes stay as written.');
-        self::assertStringContainsString("aria-label=\"Code\"><code>[[greeting]]\n</code></pre>", $html, 'Literal in code blocks.');
+        self::assertStringContainsString("aria-label=\"Code 1\"><code>[[greeting]]\n</code></pre>", $html, 'Literal in code blocks.');
     }
 
     public function testShortcodesWithABody(): void
@@ -376,8 +376,16 @@ final class FormatterTest extends KernelTestCase
 
     public function testCodeBlocksAreNamedRegionsThatScrollByKeyboard(): void
     {
-        self::assertStringContainsString('<pre role="region" tabindex="0" aria-label="Code: php"><code class="language-php">', $this->markdown("```php\necho 1;\n```"));
-        self::assertStringContainsString('<pre role="region" tabindex="0" aria-label="Code"><code>', $this->markdown('    indented'));
+        self::assertStringContainsString('<pre role="region" tabindex="0" aria-label="Code 1: php"><code class="language-php">', $this->markdown("```php\necho 1;\n```"));
+        self::assertStringContainsString('<pre role="region" tabindex="0" aria-label="Code 1"><code>', $this->markdown('    indented'));
+    }
+
+    public function testNoTwoCodeBlocksShareAName(): void
+    {
+        $html = $this->markdown("```bash\nls\n```\n\nText.\n\n```bash\npwd\n```\n\n    indented");
+
+        preg_match_all('/<pre [^>]*aria-label="([^"]*)"/', $html, $names);
+        self::assertSame(['Code 1: bash', 'Code 2: bash', 'Code 3'], $names[1], 'Numbered in page order, as tables are, so each region has its own name.');
     }
 
     public function testTheHeadingsComeWithTheRenderNamedAsAReaderReadsThem(): void
