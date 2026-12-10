@@ -35,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   has `data-label` (its column's header), the first cell of a body row is a row header, a column's
  *   cells say what it holds (`data-kind`: "num" for numbers, "pair" for pairs such as "2–1"), and the
  *   table has `data-columns`. A theme decides a layout from these, never from the table's words.
- * - **Code blocks**: `<pre role="region" tabindex="0">`, named "Code" (or "Code: php").
+ * - **Code blocks**: `<pre role="region" tabindex="0">`, named by their number on the page, as tables are: "Code 1"
+ *   (or "Code 2: php"), so no two share a name.
  * - **Images from other sites the page's policy blocks** (ExternalImages): instead of a broken picture,
  *   `<figure class="quire-ext-image">` (an image alone in its paragraph) or `<span class="quire-ext-image">` (in
  *   text), with its description, why, and a link to it on the other site.
@@ -429,7 +430,9 @@ final readonly class DocumentStructure
 
     private function codeBlocks(\Dom\HTMLElement $body, ?string $locale): void
     {
+        $count = 0;
         foreach ($body->querySelectorAll('pre') as $pre) {
+            ++$count;
             $language = null;
             $code = $pre->querySelector('code');
 
@@ -439,8 +442,8 @@ final readonly class DocumentStructure
             $pre->setAttribute('role', 'region');
             $pre->setAttribute('tabindex', '0');
             $pre->setAttribute('aria-label', null === $language
-                ? $this->translator->trans('Code', [], self::DOMAIN, $locale)
-                : $this->translator->trans('Code: {language}', ['language' => $language], self::DOMAIN, $locale));
+                ? $this->translator->trans('Code {number}', ['number' => $count], self::DOMAIN, $locale)
+                : $this->translator->trans('Code {number}: {language}', ['number' => $count, 'language' => $language], self::DOMAIN, $locale));
         }
     }
 
