@@ -6,6 +6,7 @@ use Quire\Admin\Extend\Admin;
 use Quire\Extend;
 use Quire\Privacy\Internal\Admin\PrivacyController;
 use Quire\Privacy\Internal\Formatter\ServicesShortcode;
+use Quire\Privacy\Internal\Formatter\WhenShortcode;
 use Quire\Privacy\Internal\Http\ConsentController;
 use Quire\Privacy\Internal\Job\PurgeConsentLog;
 use Quire\Privacy\Internal\Lint\ConsentLoadsPass;
@@ -64,9 +65,11 @@ return [
     new Extend\Jobs()
         ->schedule('quire-privacy.purge', '40 3 * * *', PurgeConsentLog::class),
 
-    // [[privacy_services]] in a page's text: the site's services, for its privacy notice.
+    // [[privacy_services]] in a page's text: the site's services, for its privacy notice; and
+    // [[privacy_when service="…"]]…[[/privacy_when]]: a part of it only while that service runs (or, with "off", doesn't).
     new Extend\Formatter()
-        ->shortcode('privacy_services', ServicesShortcode::class, trusted: true),
+        ->shortcode('privacy_services', ServicesShortcode::class, trusted: true)
+        ->shortcode('privacy_when', WhenShortcode::class),
 
     new Extend\Permissions()
         ->ability(PrivacyController::ABILITY, 'Manage privacy and cookies', roles: [], group: 'admin'),

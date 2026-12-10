@@ -55,6 +55,22 @@ With `quire/admin`, "Privacy and cookies" under Site (the ability `quire-privacy
 
 The site's privacy notice should list its services. Rather than copy them, put `[[privacy_services]]` in the notice's text, or `{{ quire_privacy_services() }}` in a template: the list comes from the services' declarations each time the page is shown, so it's never out of date. It gives each service's company, purpose, the sites it reaches, how long its company keeps the data, its privacy policy, and what it keeps on the visitor's device. Set the notice's address in `quire-privacy.privacy_page`, and the cookie settings link to it.
 
+A part of the notice that holds only while a service runs goes between `[[privacy_when service="<id>"]]` and `[[/privacy_when]]`; with `off`, the part holds only while the service doesn't run. The notice then follows the owner's settings without being edited, e.g. for Google Analytics (`quire/analytics`), which runs only once its measurement ID is set:
+
+```markdown
+[[privacy_when service="google-analytics"]]
+## Analytics
+
+With your consent, we use Google Analytics to count visits. …
+[[/privacy_when]]
+
+[[privacy_when service="google-analytics" off]]
+This site sets no cookies.
+[[/privacy_when]]
+```
+
+`off` is a flag: written with any value, even `off="false"`, it still means off. The part is written like the text around it. Which services run is decided each time the page is shown. A service the site doesn't declare is shown as written, so a misspelled ID can't hide a part of the notice, or show one, unnoticed.
+
 ## Proof of consent
 
 A site may have to show what a visitor agreed to. Each time a visitor chooses, the loader sends the choice to the site (`POST /_quire/privacy/consent`), which keeps:
