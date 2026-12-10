@@ -79,7 +79,7 @@ final class PrivacyWhenTest extends TestCase
         $parsed = [];
         preg_match_all('/(\w+)(?:="([^"]*)")?/', $attributes, $matches, \PREG_SET_ORDER);
         foreach ($matches as $match) {
-            $parsed[$match[1]] = isset($match[2]) ? $match[2] : true;
+            $parsed[$match[1]] = $match[2] ?? true;
         }
 
         $shortcode = new Shortcode('privacy_when', $parsed, '[[privacy_when '.$attributes.']]', 'Analytics.');

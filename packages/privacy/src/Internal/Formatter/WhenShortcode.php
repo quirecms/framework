@@ -7,6 +7,7 @@ namespace Quire\Privacy\Internal\Formatter;
 use Quire\Formatter\FormatContext;
 use Quire\Formatter\Shortcode;
 use Quire\Formatter\ShortcodeInterface;
+use Quire\Privacy\Service;
 use Quire\Privacy\Services;
 
 /**
@@ -29,13 +30,13 @@ final readonly class WhenShortcode implements ShortcodeInterface
     public function render(Shortcode $shortcode, FormatContext $context): string
     {
         $id = $shortcode->attribute('service');
-        $declared = array_map(static fn ($service): string => $service->id, $this->services->declared());
+        $declared = array_map(static fn (Service $service): string => $service->id, $this->services->declared());
 
         if (null === $id || !\in_array($id, $declared, true)) {
             return '<p>'.htmlspecialchars($shortcode->source, \ENT_QUOTES | \ENT_SUBSTITUTE).'</p>';
         }
 
-        $runs = null !== $this->services->get($id);
+        $runs = $this->services->get($id) instanceof Service;
 
         return $runs !== $shortcode->has('off') ? $context->renderBody($shortcode) : '';
     }
