@@ -69,7 +69,7 @@ This site sets no cookies.
 [[/privacy_when]]
 ```
 
-The part is written like the text around it. Which services run is decided each time the page is shown. A service the site doesn't declare is shown as written, so a misspelled ID can't hide a part of the notice, or show one, unnoticed.
+`off` is a flag: written with any value, even `off="false"`, it still means off. The part is written like the text around it. Which services run is decided each time the page is shown. A service the site doesn't declare is shown as written, so a misspelled ID can't hide a part of the notice, or show one, unnoticed.
 
 ## Proof of consent
 
