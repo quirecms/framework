@@ -76,11 +76,13 @@ final readonly class Links
      */
     public function find(string $token): ?array
     {
-        [$selector, $verifier] = $this->parse($token) ?? [null, null];
+        $parts = $this->parse($token);
 
-        if (null === $selector || null === $verifier) {
+        if (null === $parts) {
             return null;
         }
+
+        [$selector, $verifier] = $parts;
 
         $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.', l.verifier_hash FROM quire.forms_link l JOIN quire.forms_submission s ON s.id = l.submission_id WHERE l.selector = ?', [$selector]);
 
@@ -112,11 +114,13 @@ final readonly class Links
      */
     public function spend(string $token): ?array
     {
-        [$selector, $verifier] = $this->parse($token) ?? [null, null];
+        $parts = $this->parse($token);
 
-        if (null === $selector || null === $verifier) {
+        if (null === $parts) {
             return null;
         }
+
+        [$selector, $verifier] = $parts;
 
         $row = $this->connection->fetchAssociative(
             'UPDATE quire.forms_link l SET uses = l.uses + 1 FROM quire.forms_submission s WHERE s.id = l.submission_id AND l.selector = ? AND l.verifier_hash = ? AND l.uses < l.max_uses AND l.expires_at > ? RETURNING '.self::COLUMNS.', l.verifier_hash',

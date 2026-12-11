@@ -180,9 +180,7 @@ final readonly class Uploads
         if (isset(FileField::TYPES['image'][$object->mimeType])) {
             $stream = $this->objects->read($object);
             $head = \is_resource($stream) ? (string) fread($stream, 262_144) : '';
-            $size = '' === $head ? false : @getimagesizefromstring($head);
-            $value['width'] = \is_array($size) ? $size[0] : 0;
-            $value['height'] = \is_array($size) ? $size[1] : 0;
+            [$value['width'], $value['height']] = $this->measured($head);
         }
 
         return $value;
@@ -220,6 +218,18 @@ final readonly class Uploads
         $type = new \finfo(\FILEINFO_MIME_TYPE)->buffer($bytes);
 
         return \is_string($type) ? $type : 'application/octet-stream';
+    }
+
+    /**
+     * The image's width and height, or zeros when the bytes aren't one Quire can read.
+     *
+     * @return array{int<0, max>, int<0, max>}
+     */
+    private function measured(string $head): array
+    {
+        $size = '' === $head ? false : @getimagesizefromstring($head);
+
+        return \is_array($size) ? [$size[0], $size[1]] : [0, 0];
     }
 
     /**
