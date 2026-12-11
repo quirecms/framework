@@ -46,9 +46,10 @@ for (const colorScheme of ['light', 'dark']) {
                 continue;
             }
 
+            // Label in name (WCAG 2.5.3) is experimental in axe, so off unless asked for.
             // Frames that may run no scripts, e.g. the editor's preview of the theme's card, can't be
             // checked from inside (axe waits for them in vain); the site's own pages are checked for that.
-            const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('iframe[sandbox=""]').analyze();
+            const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).options({ rules: { 'label-content-name-mismatch': { enabled: true } } }).exclude('iframe[sandbox=""]').analyze();
 
             for (const violation of results.violations) {
                 violations++;

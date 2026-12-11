@@ -45,10 +45,10 @@
                 </li>
             {% endfor %}
         </ol>
-        <p class="activity-days__legend" aria-hidden="true">
-            <span>{{ (days|first).date|quire_admin_date('d MMM') }}</span>
+        <p class="activity-days__legend">
+            <span aria-hidden="true">{{ (days|first).date|quire_admin_date('d MMM') }}</span>
             <span>{{ 'Last 30 days · {count, plural, one {# action} other {# actions}}'|trans({count: days_total}, 'quire-admin') }}{% if state.since %} · <a href="{{ urls.all_days }}">{{ state.since == state.until ? 'one day chosen'|trans({}, 'quire-admin') : 'some days chosen'|trans({}, 'quire-admin') }}</a>{% endif %}</span>
-            <span>{{ 'today'|trans({}, 'quire-admin') }}</span>
+            <span aria-hidden="true">{{ 'today'|trans({}, 'quire-admin') }}</span>
         </p>
     </section>
 

@@ -1,6 +1,7 @@
 'Admin': 'Verwaltung'
 'Admin menu': 'Verwaltungsmenü'
 'Account': 'Konto'
+'{initials}, account of {name}': '{initials}, Konto von {name}'
 'Skip to content': 'Zum Inhalt springen'
 'Sign out': 'Abmelden'
 'Dashboard': 'Übersicht'

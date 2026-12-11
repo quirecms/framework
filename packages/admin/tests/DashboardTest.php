@@ -129,6 +129,7 @@ final class DashboardTest extends AdminTestCase
         self::assertSelectorExists('nav.q-rail[aria-label="Admin menu"]');
         self::assertSelectorExists('html[lang=en]');
         self::assertSelectorTextSame('.q-account .q-menu__label', 'Editor');
+        self::assertSelectorExists('.q-account summary[aria-label="E, account of Editor"]', 'Its name says what it shows.');
         self::assertSelectorExists('.q-account a[href^="/logout"]');
     }
 

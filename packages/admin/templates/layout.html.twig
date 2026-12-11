@@ -102,7 +102,9 @@
                     </form>
                     {% if app.user %}
                         <details class="q-menu q-account">
-                            <summary aria-label="{{ 'Account'|trans({}, 'quire-admin') }}"><span class="q-avatar">{{ (app.user.displayName ?? app.user.userIdentifier)|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span></summary>
+                            {% set account_name = app.user.displayName ?? app.user.userIdentifier %}
+                            {% set account_initials = account_name|split(' ')|map(word => word|first)|slice(0, 2)|join|upper %}
+                            <summary aria-label="{{ '{initials}, account of {name}'|trans({initials: account_initials, name: account_name}, 'quire-admin') }}"><span class="q-avatar">{{ account_initials }}</span></summary>
                             <ul class="q-menu__panel q-menu__panel--end">
                                 <li class="q-menu__label">{{ app.user.displayName ?? app.user.userIdentifier }}</li>
                                 <li><a href="{{ path('quire_admin_preferences') }}" data-action="shortcuts#preferences">{{ 'Your preferences'|trans({}, 'quire-admin') }}</a></li>

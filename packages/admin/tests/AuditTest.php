@@ -69,6 +69,9 @@ final class AuditTest extends AdminTestCase
         self::assertStringStartsWith('Admin · Admin', $cards->first()->filter('.activity-card__meta')->text(), 'Who, and where: in the admin.');
         self::assertStringStartsWith('Command line', $cards->eq(1)->filter('.activity-card__meta')->text(), 'Created outside a request, as by a console command.');
         self::assertStringContainsString('Today · 6 actions', $crawler->filter('.activity-day__title')->text());
+        $chosen = $this->client->click($crawler->filter('.activity-days__bar')->last()->link());
+        self::assertCount(1, $chosen->filter('.activity-days__legend a'), 'Back to every day.');
+        self::assertCount(0, $chosen->filter('.activity-days__legend[aria-hidden] a, .activity-days__legend [aria-hidden] a'), 'Nothing hidden from screen readers can be focused.');
         self::assertSame(6, array_sum($crawler->filter('.activity-days__bar')->each(static fn (Crawler $bar): int => (int) preg_replace('/\D+/', '', explode(':', $bar->text())[1] ?? ''))), 'The bars count them by day.');
 
         // Narrowed to what was done together: the bulk action, from under the hood.
