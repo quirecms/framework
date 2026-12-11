@@ -399,7 +399,8 @@ final readonly class RolesController
      */
     private function refusal(array $abilities): ?string
     {
-        $missing = array_values(array_intersect(array_values(array_unique($abilities)), $this->beyond()));
+        $actor = $this->security->getUser();
+        $missing = $actor instanceof \Symfony\Component\Security\Core\User\UserInterface ? $this->delegation->missing($actor, $abilities) : array_values(array_unique($abilities));
 
         return [] === $missing ? null : $this->translator->trans('You can\'t give or take away {abilities}: you don\'t have it yourself.', ['abilities' => $this->delegation->labels($missing)], 'quire-admin');
     }
