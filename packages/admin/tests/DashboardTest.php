@@ -97,6 +97,29 @@ final class DashboardTest extends AdminTestCase
         self::assertCount(1, $crawler->filter('.week__point--below .week__more'), 'The label folded into is the last one placed.');
     }
 
+    public function testPhonesListTheWeekByDay(): void
+    {
+        $this->signIn($this->createUser('Ada Lovelace', ['admin']));
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
+        $this->content('post', 'Venue update')->body('Text.')->published($now->modify('-2 days 10:00'))->create();
+        $this->content('post', 'Draw ceremony')->body('Text.')->published($now->modify('09:00'))->create();
+        $this->content('post', 'Ticket sales')->body('Text.')->scheduled($now->modify('+2 days 18:30'))->create();
+
+        $crawler = $this->client->request('GET', '/admin');
+        $days = $crawler->filter('.week-list__day')->each(static fn (Crawler $day): array => [
+            $day->filter('.week-list__name')->text(),
+            $day->filter('.week-list__point')->each(static fn (Crawler $point): string => $point->filter('.week-list__title')->text().' '.$point->filter('.week-list__when')->text()),
+        ]);
+
+        self::assertSame([
+            ['Monday 7 December', ['Venue update Went live: 10:00']],
+            ['Wednesday 9 December', ['Draw ceremony Went live: 09:00']],
+            ['Friday 11 December', ['Ticket sales Scheduled: 18:30 · 1 to check']],
+        ], $days, 'Only the days with something, in order, each thing once.');
+        self::assertSame($crawler->filter('.week__link')->each(static fn (Crawler $link): ?string => $link->attr('href')), $crawler->filter('.week-list__link')->each(static fn (Crawler $link): ?string => $link->attr('href')), 'The same links as the line.');
+        self::assertCount(1, $crawler->filter('.week-list__day--today'));
+    }
+
     public function testANewSiteStartsWithItsFirstSteps(): void
     {
         $this->signIn('admin');

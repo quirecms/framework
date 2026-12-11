@@ -205,7 +205,10 @@ final readonly class Home
 
             $week[] = [
                 'x' => $x,
+                // The day of the week it falls on, 0 for Monday: for the list phones show
+                'day' => $start->diff($point['at']->setTimezone($timezone)->setTime(0, 0))->days,
                 'title' => $point['title'],
+                'time' => $this->format($point['at']->setTimezone($timezone), 'HH:mm'),
                 'when' => $this->format($point['at']->setTimezone($timezone), $point['at']->setTimezone($timezone)->format('Y-m-d') === $now->setTimezone($timezone)->format('Y-m-d') ? 'HH:mm' : 'EEE HH:mm'),
                 'kind' => $point['kind'],
                 'url' => $point['url'],
@@ -225,7 +228,7 @@ final readonly class Home
         $days = [];
 
         for ($day = $start; $day < $end; $day = $day->modify('+1 day')) {
-            $days[] = ['label' => $this->format($day, $day->getTimestamp() === $start->getTimestamp() ? 'EEE d' : 'EEE'), 'today' => $day->format('Y-m-d') === $now->setTimezone($timezone)->format('Y-m-d')];
+            $days[] = ['label' => $this->format($day, $day->getTimestamp() === $start->getTimestamp() ? 'EEE d' : 'EEE'), 'name' => $this->format($day, 'EEEE d MMMM'), 'today' => $day->format('Y-m-d') === $now->setTimezone($timezone)->format('Y-m-d')];
         }
 
         return ['days' => $days, 'now' => round(100 * ($now->getTimestamp() - $start->getTimestamp()) / $span, 2), 'points' => $week];
