@@ -146,11 +146,11 @@
             <ol class="editor-versions__line">
                 {% for version in scrubber.versions %}
                     <li>
-                        <a class="editor-versions__dot{% if version.live %} editor-versions__dot--live{% endif %}" href="{{ path('quire_admin_content_history', {type: type.id, id: item.id}) }}#revision-{{ version.id }}" title="{{ version.label }}" aria-label="{{ 'Version {number}: {label}'|trans({number: version.version, label: version.label}, 'quire-admin') }}">{% if version.live %}<span class="editor-versions__live">{{ version.at|quire_admin_date('d MMM') }} · {{ 'live version'|trans({}, 'quire-admin') }}</span>{% endif %}</a>
+                        <a class="editor-versions__dot{% if version.live %} editor-versions__dot--live{% endif %}" href="{{ path('quire_admin_content_history', {type: type.id, id: item.id}) }}#revision-{{ version.id }}" title="{{ version.label }}">{% if version.live %}<span class="editor-versions__live">{{ version.at|quire_admin_date('d MMM') }} · {{ 'live version'|trans({}, 'quire-admin') }}</span><span class="q-sr">, </span>{% endif %}<span class="q-sr">{{ 'Version {number}: {label}'|trans({number: version.version, label: version.label}, 'quire-admin') }}</span></a>
                     </li>
                 {% endfor %}
                 {% if pending %}
-                    <li><a class="editor-versions__dot editor-versions__dot--yours" href="{{ path('quire_admin_content_changes', {type: type.id, id: item.id, pending: pending.id}) }}" title="{{ 'Your changes'|trans({}, 'quire-admin') }}" aria-label="{{ 'Your changes, not published yet'|trans({}, 'quire-admin') }}"></a></li>
+                    <li><a class="editor-versions__dot editor-versions__dot--yours" href="{{ path('quire_admin_content_changes', {type: type.id, id: item.id, pending: pending.id}) }}" title="{{ 'Your changes'|trans({}, 'quire-admin') }}"><span class="q-sr">{{ 'Your changes, not published yet'|trans({}, 'quire-admin') }}</span></a></li>
                 {% endif %}
             </ol>
             <a class="editor-versions__link" href="{{ path('quire_admin_content_history', {type: type.id, id: item.id}) }}">{{ 'Compare and restore'|trans({}, 'quire-admin') }}</a>

@@ -3,6 +3,7 @@
 'Admin': 'Admin'
 'Admin menu': 'Admin menu'
 'Account': 'Account'
+'{initials}, account of {name}': '{initials}, account of {name}'
 'Skip to content': 'Skip to content'
 'Sign out': 'Sign out'
 'Dashboard': 'Dashboard'

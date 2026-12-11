@@ -72,6 +72,8 @@ final class DefaultThemeTest extends ExtensionTestCase
         self::assertCount(4, $crawler->filter('head link[rel=preload][as=font][crossorigin]'), 'The first screen\'s fonts, preloaded: on a post, its stand-first\'s italic too.');
         self::assertCount(1, $crawler->filter('head link[rel=preload][href*="Newsreader-text-italic-latin"]'));
         self::assertSame('TN', trim($crawler->filter('.qd-brand .qd-monogram')->text()), 'The mark made from the site\'s name, skipping small words.');
+        self::assertNull($crawler->filter('.qd-brand')->attr('aria-label'), 'Named by what it shows (WCAG 2.5.3): its name and description.');
+        self::assertSame(', home page', $crawler->filter('.qd-brand .visually-hidden')->text(), 'Then where it goes, for screen readers.');
     }
 
     public function testAPostSaysWhereItLivesAndWhatsAround(): void

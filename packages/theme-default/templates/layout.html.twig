@@ -51,9 +51,10 @@
     <header class="qd-masthead">
         <div class="qd-container qd-masthead__main">
             {% block brand %}
-            <a class="qd-brand" href="{{ quire_home_url() }}"{% if is_home|default(false) %} aria-current="page"{% endif %} aria-label="{{ '{site}, home page'|trans({site: site.title}, domain) }}">
+            {# Named by what it shows, then where it goes (WCAG 2.5.3) #}
+            <a class="qd-brand" href="{{ quire_home_url() }}"{% if is_home|default(false) %} aria-current="page"{% endif %}>
                 {{ identity.monogram(site.title) }}
-                <span><span class="qd-brand__name">{{ site.title }}</span>{% if site.description %}<span class="qd-brand__desc">{{ site.description }}</span>{% endif %}</span>
+                <span><span class="qd-brand__name">{{ site.title }}</span>{% if site.description %}<span class="qd-brand__desc">{{ site.description }}</span>{% endif %}<span class="visually-hidden">{{ ', home page'|trans({}, domain) }}</span></span>
             </a>
             {% endblock %}
             {% if not minimal %}
