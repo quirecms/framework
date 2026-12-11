@@ -12,6 +12,7 @@ use Quire\Admin\Permission\AbilityCatalog;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Permission\Access;
 use Quire\Permission\Delegation;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\ViewAs;
 use Quire\Routing\AdminAccessListener;
 use Quire\Settings\Settings;
@@ -587,7 +588,7 @@ final readonly class UsersController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Managing users takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Managing users takes the right to do so.', [], 'quire-admin'));
         }
     }
 

@@ -10,6 +10,7 @@ use Quire\Content\ContentRepository;
 use Quire\Permission\AccessExplainer;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\InvalidRoleException;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
 use Quire\Translation\Labels;
@@ -477,7 +478,7 @@ final readonly class RolesController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Changing roles takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Changing roles takes the right to do so.', [], 'quire-admin'));
         }
     }
 

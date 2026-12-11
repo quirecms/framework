@@ -4,6 +4,8 @@
 
     The menu's sections are the rail (at the bottom on phones); a section's entries are tabs above its
     pages. Everything works without JavaScript: the "New" and account menus are <details>.
+
+    A page that sets "bare" has neither the rail nor the top bar: e.g. for someone who doesn't use the admin.
 #}
 {% import '@quire_admin/_ui.html.twig' as ui %}
 {% set menu = quire_admin_menu() %}
@@ -42,7 +44,8 @@
     </svg>
     <a class="q-skip" href="#main">{{ 'Skip to content'|trans({}, 'quire-admin') }}</a>
 
-    <div class="q-shell">
+    <div class="q-shell{{ bare|default(false) ? ' q-shell--bare' }}">
+        {% if not bare|default(false) %}
         <nav class="q-rail" aria-label="{{ 'Admin menu'|trans({}, 'quire-admin') }}">
             <a class="q-rail__brand" href="{{ path('quire_admin_dashboard') }}" title="{{ 'Admin'|trans({}, 'quire-admin') }}">{{ ui.logo() }}<span class="q-sr">{{ 'Admin'|trans({}, 'quire-admin') }}</span></a>
 
@@ -72,8 +75,10 @@
             </ul>
             <span class="q-rail__spacer"></span>
         </nav>
+        {% endif %}
 
         <div class="q-canvas">
+            {% if not bare|default(false) %}
             <header class="q-topbar">
                 <div class="q-topbar__site"><span class="q-live-dot" aria-hidden="true"></span>{{ site.title }} <a href="{{ path('quire_home') }}">{{ 'view site'|trans({}, 'quire-admin') }} ↗</a></div>
                 {# The intent bar: a search form without JavaScript; with it, a dialog (Ctrl/⌘+K) that understands as you type. #}
@@ -115,6 +120,7 @@
                     {% endif %}
                 </div>
             </header>
+            {% endif %}
 
             <main class="q-main" id="main" tabindex="-1">
                 {% set schema_problems = quire_admin_schema_problems() %}

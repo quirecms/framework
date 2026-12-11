@@ -14,5 +14,8 @@ return [
         ->capabilities(Capability::LISTABLE, Capability::SEARCHABLE, Capability::REVISIONS, Capability::SCHEDULING)
         ->permalink('/synced/{slug}')
         ->field('version', 'string', filterable: true, label: 'Version')
-        ->managed(),
+        ->field('html_url', 'string', label: 'Address upstream')
+        // Shown by another extension's widget (quire-fixture-hello's), which a read-only view leaves out
+        ->field('shade', 'string', label: 'Shade', widget: 'color')
+        ->managed(source: 'Upstream', link: 'html_url'),
 ];

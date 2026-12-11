@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Theme\Exception\ThemeException;
 use Quire\Theme\ThemeChecks;
 use Quire\Theme\ThemePreview;
@@ -151,7 +152,7 @@ final readonly class ThemesController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Changing the site\'s theme takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Changing the site\'s theme takes the right to do so.', [], 'quire-admin'));
         }
     }
 }

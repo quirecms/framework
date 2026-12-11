@@ -20,10 +20,10 @@
         {% for cell in row.cells %}
             {% if loop.first %}
                 <th scope="row">
+                    <a class="content-list__title" href="{{ path('quire_admin_content_edit', {type: type.id, id: item.id}) }}" data-content-list-target="edit">{{ cell }}</a>
                     {% if type.managed %}
-                        <span class="content-list__title">{{ cell }}</span>
-                    {% else %}
-                        <a class="content-list__title" href="{{ path('quire_admin_content_edit', {type: type.id, id: item.id}) }}" data-content-list-target="edit">{{ cell }}</a>
+                        {# Read-only here: changed where it comes from #}
+                        <span class="q-tag">{{ type.source ? 'From {source}'|trans({source: type.source|trans({}, quire_domain(type.owner))}, 'quire-admin') : 'Synced'|trans({}, 'quire-admin') }}</span>
                     {% endif %}
                     {% for badge in row.badges %}
                         <span class="q-tag q-tag--{{ badge.kind }}">{{ badge.label }}</span>

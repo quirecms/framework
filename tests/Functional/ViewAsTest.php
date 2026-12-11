@@ -46,7 +46,7 @@ final class ViewAsTest extends AdminTestCase
         // Nothing changes while seeing as them, not even what Kim may do.
         $this->client->request('POST', '/admin/content/post/new', ['title' => 'By Kim?', '_token' => $this->csrfToken('quire_admin_content_editor')]);
         self::assertResponseStatusCodeSame(403);
-        self::assertStringContainsString('You\'re seeing the site as Kim Ono, so nothing can be changed.', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('You\'re seeing the site as Kim Ono, so nothing can be changed.', $this->client->getCrawler()->filter('.refused')->text());
 
         // Every page says so, the site's too, and stopping is let through: they're themselves again.
         $crawler = $this->client->request('GET', '/');

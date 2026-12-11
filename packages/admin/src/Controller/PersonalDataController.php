@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Clock\Instant;
 use Quire\Mail\MailNotConfiguredException;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\PersonalData\EmailAddress;
 use Quire\PersonalData\Internal\AccountData;
 use Quire\PersonalData\Internal\PersonalDataDelivery;
@@ -223,7 +224,7 @@ final readonly class PersonalDataController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Answering requests for a person\'s data takes the right to do so, which admins too must be granted.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Answering requests for a person\'s data takes the right to do so, which admins too must be granted.', [], 'quire-admin'));
         }
     }
 

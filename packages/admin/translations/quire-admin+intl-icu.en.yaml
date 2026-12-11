@@ -1,6 +1,20 @@
 # The admin's texts, in ICU MessageFormat. Translate them in a file per language, e.g.
 # quire-admin+intl-icu.de.yaml; a site overrides them in its own translations/ directory.
 'Admin': 'Admin'
+"This item comes from {source} and is updated from there. Change it on {source}.": "This item comes from {source} and is updated from there. Change it on {source}."
+"Open on {source}": "Open on {source}"
+"From {source}": "From {source}"
+"Synced": "Synced"
+"Your account doesn't use the admin": "Your account doesn't use the admin"
+"You don't have permission to open this page": "You don't have permission to open this page"
+"You don't have permission for this": "You don't have permission for this"
+"The admin is for the people who run the site. Your account is for the site itself.": "The admin is for the people who run the site. Your account is for the site itself."
+"Go to the site": "Go to the site"
+"An admin can tell you why.": "An admin can tell you why."
+"{count, plural, one {It needs {names}.} other {It needs one of these: {names}.}}": "{count, plural, one {It needs {names}.} other {It needs one of these: {names}.}}"
+"It's given on the site's command line: ask whoever runs the site.": "It's given on the site's command line: ask whoever runs the site."
+"{count, plural, one {Someone with the role {roles} can give it to you.} other {Someone with one of the roles {roles} can give it to you.}}": "{count, plural, one {Someone with the role {roles} can give it to you.} other {Someone with one of the roles {roles} can give it to you.}}"
+"Go to the admin home": "Go to the admin home"
 'Admin menu': 'Admin menu'
 'Account': 'Account'
 '{initials}, account of {name}': '{initials}, account of {name}'

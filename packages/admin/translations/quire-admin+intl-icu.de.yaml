@@ -1,4 +1,18 @@
 'Admin': 'Verwaltung'
+"This item comes from {source} and is updated from there. Change it on {source}.": "Dieser Eintrag kommt von {source} und wird von dort aktualisiert. Ändern Sie ihn auf {source}."
+"Open on {source}": "Auf {source} öffnen"
+"From {source}": "Von {source}"
+"Synced": "Synchronisiert"
+"Your account doesn't use the admin": "Ihr Konto nutzt die Verwaltung nicht"
+"You don't have permission to open this page": "Sie haben keine Berechtigung, diese Seite zu öffnen"
+"You don't have permission for this": "Dafür haben Sie keine Berechtigung"
+"The admin is for the people who run the site. Your account is for the site itself.": "Die Verwaltung ist für die Menschen, die die Website betreiben. Ihr Konto ist für die Website selbst."
+"Go to the site": "Zur Website"
+"An admin can tell you why.": "Ein Admin kann Ihnen sagen, warum."
+"{count, plural, one {It needs {names}.} other {It needs one of these: {names}.}}": "{count, plural, one {Dafür braucht es {names}.} other {Dafür braucht es eines davon: {names}.}}"
+"It's given on the site's command line: ask whoever runs the site.": "Das wird auf der Kommandozeile der Website vergeben: Fragen Sie, wer die Website betreibt."
+"{count, plural, one {Someone with the role {roles} can give it to you.} other {Someone with one of the roles {roles} can give it to you.}}": "{count, plural, one {Jemand mit der Rolle {roles} kann es Ihnen geben.} other {Jemand mit einer der Rollen {roles} kann es Ihnen geben.}}"
+"Go to the admin home": "Zur Startseite der Verwaltung"
 'Admin menu': 'Verwaltungsmenü'
 'Account': 'Konto'
 '{initials}, account of {name}': '{initials}, Konto von {name}'
