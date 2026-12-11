@@ -7,6 +7,7 @@ namespace Quire\Permission\Internal;
 use Quire\Extend\Auth;
 use Quire\Extend\Permissions;
 use Quire\Permission\AccessExplainer;
+use Quire\Permission\Delegation;
 use Quire\Permission\Security\AbilityVoter;
 use Quire\User\Security\ExtensionAuthenticators;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -16,7 +17,7 @@ use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * Makes the rules of Extend\Permissions and the authenticators of Extend\Auth services that
- * {@see AbilityVoter}, {@see AccessExplainer} and {@see ExtensionAuthenticators} can reach.
+ * {@see AbilityVoter}, {@see AccessExplainer}, {@see Delegation} and {@see ExtensionAuthenticators} can reach.
  *
  * @internal
  */
@@ -32,6 +33,7 @@ final class PermissionsPass implements CompilerPassInterface
 
         $this->locate($container, AbilityVoter::class, '$rules', $permissions['rules'] ?? []);
         $this->locate($container, AccessExplainer::class, '$rules', $permissions['rules'] ?? []);
+        $this->locate($container, Delegation::class, '$rules', $permissions['rules'] ?? []);
         $this->locate($container, ExtensionAuthenticators::class, '$services', $authenticators);
     }
 

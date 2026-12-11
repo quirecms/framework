@@ -6,6 +6,7 @@ namespace Quire\Permission\Internal;
 
 use Quire\Content\ManagedContent;
 use Quire\Permission\AbilityRuleInterface;
+use Quire\Permission\RefusesEveryoneInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -15,7 +16,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * @internal
  */
-final readonly class ManagedContentRule implements AbilityRuleInterface
+final readonly class ManagedContentRule implements AbilityRuleInterface, RefusesEveryoneInterface
 {
     private const array WRITES = ['create', 'edit_own', 'edit_any', 'publish', 'review', 'delete'];
 
@@ -26,10 +27,13 @@ final readonly class ManagedContentRule implements AbilityRuleInterface
 
     public function decide(string $ability, ?UserInterface $user, mixed $subject): ?bool
     {
-        if (1 !== preg_match('/^content\.([a-z][a-z0-9_]*)\.([a-z_]+)$/D', $ability, $parts)) {
-            return null;
-        }
+        return $this->refusesEveryone($ability) ? false : null;
+    }
 
-        return \in_array($parts[2], self::WRITES, true) && $this->managed->isManaged($parts[1]) ? false : null;
+    public function refusesEveryone(string $ability): bool
+    {
+        return 1 === preg_match('/^content\.([a-z][a-z0-9_]*)\.([a-z_]+)$/D', $ability, $parts)
+            && \in_array($parts[2], self::WRITES, true)
+            && $this->managed->isManaged($parts[1]);
     }
 }

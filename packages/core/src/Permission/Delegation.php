@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Quire\Permission;
 
+use Psr\Container\ContainerInterface;
+use Quire\Extend\Permissions as PermissionsExtender;
 use Quire\Translation\Labels;
 use Quire\User\User;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,6 +21,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * user's account, writing the permission settings. The command line doesn't: whoever runs bin/console
  * runs the site, and strict abilities are granted there.
  *
+ * A role confers what it really allows: an ability that a rule refuses to everyone
+ * ({@see RefusesEveryoneInterface}), e.g. writing a managed type's items, is no part of it, so giving the
+ * role doesn't take holding that ability.
+ *
  *     $delegation->missing($actor, ['quire.extensions.manage']);   // what of these they lack
  *     $delegation->rolesBeyond($actor, ['admin']);                 // roles they may not give
  *     $delegation->beyond($actor, $kim);                           // what Kim holds and they don't
@@ -26,11 +33,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class Delegation
 {
+    /**
+     * @param array{rules: list<array{class: string, owner: string}>} $config
+     * @param ContainerInterface                                      $rules  The rule services, by class, set by the permissions pass
+     */
     public function __construct(
         private Permissions $permissions,
         private Access $access,
         private Labels $labels,
         private TranslatorInterface $translator,
+        #[Autowire(param: PermissionsExtender::PARAMETER)]
+        private array $config,
+        private ContainerInterface $rules,
     ) {
     }
 
@@ -109,6 +123,19 @@ final readonly class Delegation
      */
     private function abilitiesOf(array $roles): array
     {
-        return array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $ability): bool => $this->permissions->allows($roles, $ability)));
+        return array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $ability): bool => $this->permissions->allows($roles, $ability) && !$this->refusedToEveryone($ability)));
+    }
+
+    private function refusedToEveryone(string $ability): bool
+    {
+        foreach ($this->config['rules'] as $rule) {
+            $service = $this->rules->get($rule['class']);
+
+            if ($service instanceof RefusesEveryoneInterface && $service->refusesEveryone($ability)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
