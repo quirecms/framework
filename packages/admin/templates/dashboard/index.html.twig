@@ -70,6 +70,30 @@
                     {% for day in week.days %}<li{% if day.today %} class="week__today"{% endif %}>{{ day.label }}</li>{% endfor %}
                 </ol>
             </div>
+            {# Phones: the same things as a list of days, as the line has no room for their names #}
+            {% if week.points is not empty %}
+                <ol class="week-list">
+                    {% for day in week.days %}
+                        {% set index = loop.index0 %}
+                        {% set points = week.points|filter(point => point.day == index) %}
+                        {% if points is not empty %}
+                            <li class="week-list__day{% if day.today %} week-list__day--today{% endif %}">
+                                <h3 class="week-list__name">{{ day.name }}</h3>
+                                <ul class="week-list__points">
+                                    {% for point in points %}
+                                        <li class="week-list__point week-list__point--{{ point.kind }}">
+                                            <a class="week-list__link" href="{{ point.url }}">
+                                                <span class="week-list__title">{{ point.title }}</span>
+                                                <span class="week-list__when"><span class="q-sr">{{ ('week.' ~ point.kind)|trans({}, 'quire-admin') }} </span>{{ point.time }}{% if point.note %} · {{ point.note }}{% endif %}</span>
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ol>
+            {% endif %}
         </section>
 
         <div class="home__layout">

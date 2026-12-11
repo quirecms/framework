@@ -568,6 +568,21 @@
     .week__days li { padding-left: var(--q-space-2); border-left: 1px solid var(--q-line); }
     .week__days .week__today { color: var(--q-ink); font-weight: 600; }
     .week__empty { position: absolute; inset: auto 0 2.25rem; margin: 0; text-align: center; }
+    /* The week as a list of days: phones only, where the line has no room for the names */
+    .week-list { display: none; margin: 0; padding: 0; list-style: none; }
+    .week-list__day + .week-list__day { margin-top: var(--q-space-3); }
+    .week-list__name { margin: 0 0 var(--q-space-1); color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 600; }
+    .week-list__day--today .week-list__name { color: var(--q-ink); }
+    .week-list__points { display: grid; gap: var(--q-space-1); margin: 0; padding: 0; list-style: none; }
+    .week-list__point { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-2); align-items: baseline; }
+    .week-list__point::before { content: ""; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%; }
+    .week-list__point--happened::before { border: 2px solid var(--q-live); background: var(--q-live); }
+    .week-list__point--scheduled::before { border: 2px solid var(--q-scheduled); background: var(--q-surface); }
+    .week-list__point--review::before { border: 2px solid var(--q-review); background: var(--q-review); }
+    .week-list__link { display: grid; min-width: 0; color: var(--q-ink); text-decoration: none; }
+    .week-list__link:hover .week-list__title, .week-list__link:focus-visible .week-list__title { text-decoration: underline; }
+    .week-list__title { font-weight: 600; overflow-wrap: anywhere; }
+    .week-list__when { color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
 
     /* Needs you */
     .home-inbox { display: grid; gap: 0; padding: 0; }
@@ -635,7 +650,9 @@
         .week__point { position: static; width: auto; height: auto; }
         .week__point::before { left: calc(var(--x) - 0.8rem); top: calc(var(--line) - 0.8rem); }
         .week__label, .week__point--below .week__label, .week__point--end .week__label, .week__point--folded .week__label { position: static; display: block; width: auto; max-width: none; text-align: left; }
+        .week__points { grid-template-columns: minmax(0, 1fr); }
         .week__link { display: flex; flex-wrap: wrap; gap: 0 var(--q-space-2); min-height: 1.5rem; }
+        .week__title, .week__when { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
         /* Every point has its line here: nothing is folded */
         .week__more { display: none; }
         .week__days { inset: 4.25rem 0 auto; }
@@ -645,6 +662,12 @@
         .inbox__action { justify-content: center; min-height: 3rem; }
         .first-steps__step { grid-template-columns: auto minmax(0, 1fr); }
         .first-steps__step > .q-btn, .first-steps__done { grid-column: 2; justify-self: start; }
+    }
+
+    /* Below 600px: the list of days instead of the line */
+    @media (max-width: 37.5rem) {
+        .home-week .week:has(+ .week-list) { display: none; }
+        .week-list { display: block; }
     }
 
     /* People: who's here, in what role and status, and inviting more */
