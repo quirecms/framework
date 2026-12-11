@@ -11,6 +11,13 @@ namespace Quire\Permission;
  * the role doesn't take holding it.
  *
  * A rule that refuses only some users, or only some subjects, doesn't refuse everyone: say false for those.
+ * Saying true for an ability that decide() can allow lets anyone who gives roles hand it out without
+ * holding it. Derive decide() from refusesEveryone(), so the two can't disagree:
+ *
+ *     public function decide(string $ability, ?UserInterface $user, mixed $subject): ?bool
+ *     {
+ *         return $this->refusesEveryone($ability) ? false : null;
+ *     }
  *
  * @api
  */
