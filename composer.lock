@@ -1077,16 +1077,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.4",
+            "version": "2.10.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "40821b7606d8d946bac57dbd2290076c722e3a65"
+                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/40821b7606d8d946bac57dbd2290076c722e3a65",
-                "reference": "40821b7606d8d946bac57dbd2290076c722e3a65",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
+                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
                 "shasum": ""
             },
             "require": {
@@ -1180,7 +1180,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-17T19:59:50+00:00"
+            "time": "2026-12-10T23:24:15+00:00",
+            "published-time": "2026-12-10T23:24:35+00:00"
         },
         {
             "name": "league/config",
@@ -2246,7 +2247,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "8b91ad61b5ae38e1ef28a38a5506428ddeed5629"
+                "reference": "d395b9c0832eba2020f1a08364e1dbb26fc4ba5d"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2254,7 +2255,7 @@
                 "doctrine/migrations": "^3.9",
                 "dragonmantank/cron-expression": "^3.4",
                 "ext-intl": "*",
-                "league/commonmark": "^2.7",
+                "league/commonmark": "^2.10.9",
                 "league/flysystem": "^3.29",
                 "league/flysystem-local": "^3.29",
                 "php": ">=8.5",
@@ -11719,5 +11720,5 @@
         "ext-iconv": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
