@@ -123,7 +123,7 @@ final readonly class IntentParser
         $denied = match (true) {
             'schedule' === $verb && null === $at => $this->trans('Say when, e.g. “friday 18:00” or “tomorrow at 9”.'),
             'schedule' === $verb && $at <= $now => $this->trans('That time has passed.'),
-            'content.transition' === $action && !\in_array($arguments['transition'] ?? null, $this->workflow->enabledTransitions($item), true) => $this->trans('{title} can’t be {verb} as it is now ({status}).', ['title' => $title, 'verb' => $this->trans('intent.past.'.$verb), 'status' => $this->lists->statusLabel($item->status)]),
+            'content.transition' === $action && !\in_array($arguments['transition'], $this->workflow->enabledTransitions($item), true) => $this->trans('{title} can’t be {verb} as it is now ({status}).', ['title' => $title, 'verb' => $this->trans('intent.past.'.$verb), 'status' => $this->lists->statusLabel($item->status)]),
             'trash' === $verb && $item->isTrashed() => $this->trans('{title} is in the trash already.', ['title' => $title]),
             'restore' === $verb && !$item->isTrashed() => $this->trans('{title} isn’t in the trash.', ['title' => $title]),
             default => null,

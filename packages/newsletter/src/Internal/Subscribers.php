@@ -122,11 +122,13 @@ final readonly class Subscribers
      */
     public function find(string $token): ?array
     {
-        [$selector, $verifier] = Tokens::parse($token) ?? [null, null];
+        $parts = Tokens::parse($token);
 
-        if (null === $selector || null === $verifier) {
+        if (null === $parts) {
             return null;
         }
+
+        [$selector, $verifier] = $parts;
 
         $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.', c.verifier_hash, c.expires_at AS link_expires_at FROM quire.newsletter_confirmation c JOIN quire.newsletter_subscriber s ON s.id = c.subscriber_id WHERE c.selector = ?', [$selector]);
 
@@ -147,11 +149,13 @@ final readonly class Subscribers
      */
     public function confirm(string $token): bool
     {
-        [$selector, $verifier] = Tokens::parse($token) ?? [null, null];
+        $parts = Tokens::parse($token);
 
-        if (null === $selector || null === $verifier) {
+        if (null === $parts) {
             return false;
         }
+
+        [$selector, $verifier] = $parts;
 
         $now = $this->clock->now()->format(Instant::SQL);
 

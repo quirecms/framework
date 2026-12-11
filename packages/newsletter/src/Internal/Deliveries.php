@@ -106,11 +106,13 @@ final readonly class Deliveries
      */
     public function subscriberOf(string $token): ?string
     {
-        [$selector, $verifier] = Tokens::parse($token) ?? [null, null];
+        $parts = Tokens::parse($token);
 
-        if (null === $selector || null === $verifier) {
+        if (null === $parts) {
             return null;
         }
+
+        [$selector, $verifier] = $parts;
 
         $row = $this->connection->fetchAssociative('SELECT d.subscriber_id, u.verifier_hash FROM quire.newsletter_unsubscribe u JOIN quire.newsletter_delivery d ON d.id = u.delivery_id WHERE u.selector = ?', [$selector]);
 
