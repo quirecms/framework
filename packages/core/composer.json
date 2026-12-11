@@ -23,7 +23,7 @@
         "doctrine/doctrine-bundle": "^3.0",
         "doctrine/migrations": "^3.9",
         "dragonmantank/cron-expression": "^3.4",
-        "league/commonmark": "^2.7",
+        "league/commonmark": "^2.10.9",
         "league/flysystem": "^3.29",
         "league/flysystem-local": "^3.29",
         "psr/event-dispatcher": "^1.0",
