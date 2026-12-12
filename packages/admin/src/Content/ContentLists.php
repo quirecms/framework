@@ -95,7 +95,7 @@ final readonly class ContentLists
      */
     public function canList(ContentTypeDefinition $type): bool
     {
-        return array_any($this->listAbilities($type), $this->security->isGranted(...));
+        return array_any($this->listAbilities($type), fn (string $ability): bool => $this->security->isGranted($ability));
     }
 
     /**

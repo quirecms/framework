@@ -35,3 +35,16 @@ test('approving changes, the verdict in reach of the thumb', async ({ page }) =>
     await approve.tap();
     await expect(page.locator('.q-notice--success')).toBeVisible();
 });
+
+test('a long address breaks, and the page stays as wide as the screen', async ({ page }) => {
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+
+        for (const [path, value] of [['/admin/settings', '.settings-doc__value'], ['/admin/setup', '#setup-address + p > code']]) {
+            await page.goto(path, { waitUntil: 'networkidle' });
+            // A site's own can be any length: the check's is short
+            await page.locator(value).first().evaluate((element) => { element.textContent = 'https://a-rather-long-name-of-a-site.203-0-113-148.example.org/'; });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0);
+        }
+    }
+});

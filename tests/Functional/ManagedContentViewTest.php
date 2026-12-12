@@ -50,6 +50,17 @@ final class ManagedContentViewTest extends ExtensionTestCase
         self::assertSame('Install', $this->title($doc->id), 'Still nobody changes it here.');
     }
 
+    public function testListsAreShownToo(): void
+    {
+        $doc = $this->synced(fn (): Content => $this->content('synced_doc', 'Release')->fields(['platforms' => ['linux/amd64', 'linux/arm64', 8], 'files' => [['name' => 'install.sh', 'size' => 1200]]])->create());
+        $this->signIn('admin');
+
+        $values = $this->client->request('GET', '/admin/content/synced_doc/'.$doc->id)->filter('.content-view__value')->each(static fn ($dd): string => $dd->text());
+        self::assertResponseIsSuccessful();
+        self::assertContains('linux/amd64, linux/arm64, 8', $values);
+        self::assertContains('[ { "name": "install.sh", "size": 1200 } ]', $values);
+    }
+
     public function testOnlyAWebAddressIsLinked(): void
     {
         $this->signIn('admin');

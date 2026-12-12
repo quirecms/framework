@@ -857,10 +857,12 @@
     .settings-doc__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--q-space-1) var(--q-space-2); margin: 0 0 var(--q-space-2); font-size: 1.1875rem; }
     .settings-doc__form-link { margin-left: auto; }
     .settings-doc__text { margin: 0; max-width: 46rem; font: 1.1875rem / 2 var(--q-font-serif); }
-    .settings-doc__value { display: inline; padding: 0 0.15em; border: 0; border-bottom: 2px dotted var(--q-accent); border-radius: 0.2em; background: none; color: var(--q-accent-strong); font: 600 1rem / 1.6 var(--q-font); cursor: pointer; }
+    .settings-doc__value { display: inline; padding: 0 0.15em; border: 0; border-bottom: 2px dotted var(--q-accent); border-radius: 0.2em; background: none; color: var(--q-accent-strong); font: 600 1rem / 1.6 var(--q-font); overflow-wrap: anywhere; cursor: pointer; }
     .settings-doc__value:hover, .settings-doc__value:focus-visible { background: var(--q-accent-soft); }
     .settings-doc__value--changed { border-bottom-color: color-mix(in srgb, var(--q-scheduled) 75%, var(--q-ink)); background: color-mix(in srgb, var(--q-scheduled) 22%, transparent); color: var(--q-ink); }
     .settings-doc__value--locked { border-bottom-style: solid; border-bottom-color: var(--q-line); color: var(--q-muted); cursor: default; }
+    /* An address is one long word: it breaks rather than make the page wider than the screen */
+    .q-card p > code { overflow-wrap: anywhere; }
     .settings-doc__edit { width: min(30rem, calc(100vw - 2rem)); max-height: 80vh; padding: var(--q-space-4) var(--q-space-5); border: 1px solid var(--q-line); border-radius: var(--q-radius); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow); overflow: auto; }
     .settings-doc__edit::backdrop { background: rgb(20 18 28 / 0.25); }
     .settings-doc__edit form { display: grid; gap: var(--q-space-3); }

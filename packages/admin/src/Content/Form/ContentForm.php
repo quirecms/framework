@@ -411,7 +411,7 @@ final readonly class ContentForm
             \is_bool($value) => $this->translator->trans($value ? 'Yes' : 'No', [], 'quire-admin'),
             \is_scalar($value) => (string) $value,
             $value instanceof \DateTimeInterface => $value->format('Y-m-d H:i'),
-            \is_array($value) && array_is_list($value) && array_all($value, \is_scalar(...)) => implode(', ', array_map(static fn (mixed $part): string => \is_scalar($part) ? (string) $part : '', $value)),
+            \is_array($value) && array_is_list($value) && array_all($value, static fn (mixed $part): bool => \is_scalar($part)) => implode(', ', array_map(static fn (mixed $part): string => \is_scalar($part) ? (string) $part : '', $value)),
             default => (string) json_encode($value, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR),
         };
     }
