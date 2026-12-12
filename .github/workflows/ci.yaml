@@ -209,6 +209,21 @@ jobs:
             sh -c 'item=$(node upload.mjs https://quire.localhost media-site/photo.png) || { echo "$item"; exit 1; }; node check.mjs https://quire.localhost /admin/content/post/new "$item"' || status=$?
           cp "$RUNNER_TEMP/extend.php" extend.php
           exit "$status"
+      - name: Check the admin's read-only view of synced items (with axe-core)
+        run: |
+          # The site with a type only its own code writes (tests/Accessibility/managed-site) and one item of it, then its own extend.php back.
+          cp extend.php "$RUNNER_TEMP/extend.php"
+          cp tests/Accessibility/managed-site/extend.php extend.php
+          mkdir -p src/Ci && cp tests/Accessibility/managed-site/src/*.php src/Ci/
+          docker compose exec -T php bin/console cache:clear
+          doc=$(docker compose exec -T php bin/console ci:sync)
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          status=0
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            sh -c 'npm ci --no-audit --no-fund && node check.mjs https://quire.localhost /admin/content/synced_doc "/admin/content/synced_doc/'"$doc"'"' || status=$?
+          cp "$RUNNER_TEMP/extend.php" extend.php
+          rm -r src/Ci
+          exit "$status"
       - name: Check a form on the site (quire/forms, with axe-core)
         run: |
           # A contact form of every field type (tests/Accessibility/forms-site) on a page, then the site's own extend.php back.

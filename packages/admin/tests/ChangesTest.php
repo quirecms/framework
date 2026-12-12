@@ -38,7 +38,7 @@ final class ChangesTest extends AdminTestCase
         $crawler = $this->client->followRedirect();
 
         self::assertSelectorTextSame('.q-notice--success', 'Your changes are saved. Visitors see them once they\'re published.');
-        self::assertInputValueSame('title', 'Opening times', 'The editor shows the changes.');
+        self::assertSelectorTextSame('#title', 'Opening times', 'The editor shows the changes.');
         self::assertSame('Hours', $this->live($post)->title, 'Visitors still see the published text.');
         self::assertSelectorTextContains('.content-list__table, body', '');
         $list = $this->client->request('GET', '/admin/content/post');
@@ -223,7 +223,7 @@ final class ChangesTest extends AdminTestCase
         $this->client->followRedirect();
 
         self::assertSame([], $this->pendingOf($post));
-        self::assertInputValueSame('title', 'Hours');
+        self::assertSelectorTextSame('#title', 'Hours');
     }
 
     public function testHistoryAndRestoringAVersion(): void
@@ -251,7 +251,7 @@ final class ChangesTest extends AdminTestCase
         $this->client->submit($crawler->selectButton('Restore as your changes')->form());
         $this->client->followRedirect();
         self::assertSelectorTextSame('.q-notice--success', 'The old version is in your changes now. Publish them to restore it.');
-        self::assertInputValueSame('title', 'Hours');
+        self::assertSelectorTextSame('#title', 'Hours');
         self::assertSame('Renamed', $this->live($published)->title);
     }
 

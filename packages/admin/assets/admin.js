@@ -807,6 +807,59 @@ application.register('focus', class extends Controller {
     }
 });
 
+// A text of one line, such as a title, in a <textarea>: it wraps and grows to show whole, and never takes a
+// line break (the server makes one a space too). Without JavaScript, browsers with field-sizing still grow it.
+application.register('wrapping-line', class extends Controller {
+    connect() {
+        if (CSS.supports('field-sizing', 'content')) {
+            return;
+        }
+
+        // Its height depends on its width (a turned phone, a resized window) and its font
+        this.observer = new ResizeObserver(() => {
+            if (this.element.clientWidth !== this.width) {
+                this.fit();
+            }
+        });
+        this.observer.observe(this.element);
+        document.fonts.ready.then(() => this.fit());
+    }
+
+    disconnect() {
+        this.observer?.disconnect();
+    }
+
+    keydown(event) {
+        // Enter while an input method composes chooses its suggestion
+        if (event.key === 'Enter' && !event.isComposing && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+        }
+    }
+
+    input() {
+        const { value, selectionStart } = this.element;
+
+        // Pasted or dropped: one line, with the caret where it was
+        if (/[\r\n]/.test(value)) {
+            const line = (text) => text.replace(/\s*[\r\n]+\s*/g, ' ');
+            const caret = line(value.slice(0, selectionStart)).length;
+            this.element.value = line(value);
+            this.element.setSelectionRange(caret, caret);
+        }
+
+        if (this.observer) {
+            this.fit();
+        }
+    }
+
+    fit() {
+        this.width = this.element.clientWidth;
+        // From nothing: from "auto", Firefox measures more than the text takes, a little more each time
+        this.element.style.height = '0';
+        this.element.style.height = `${this.element.scrollHeight}px`;
+    }
+});
+
 // Narrows a role's abilities to those matching what's typed, by label or name. Without JavaScript, all show.
 application.register('ability-filter', class extends Controller {
     static targets = ['tools', 'input', 'item', 'section'];

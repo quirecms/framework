@@ -39,6 +39,46 @@ test('the intent bar finds and does, as a plan first', async ({ page }) => {
     await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
 });
 
+test('a long title wraps and grows, and stays one line', async ({ page }) => {
+    await page.goto('/admin/content/post/new', { waitUntil: 'networkidle' });
+    const title = page.getByLabel('Title', { exact: true });
+    const shown = () => title.evaluate((field) => field.scrollWidth <= field.clientWidth && field.scrollHeight <= field.clientHeight + 1);
+    await title.focus();
+    await page.keyboard.type('Short');
+    const height = (await title.boundingBox()).height;
+
+    await page.keyboard.press('Enter');
+    await expect(title).toHaveValue('Short');
+    await expect(title).toBeFocused();
+
+    await page.keyboard.type(': which check runs first, when health and deploy endpoints are behind one shared secret, or behind nothing at all');
+    expect((await title.boundingBox()).height).toBeGreaterThan(height);
+    expect(await shown()).toBe(true);
+
+    // Pasted line breaks are spaces, and the caret stays after what was pasted.
+    await title.evaluate((field) => field.setSelectionRange(5, 5));
+    await page.keyboard.insertText(' one\ntwo');
+    await expect(title).toHaveValue(/^Short one two: which check/);
+    expect(await title.evaluate((field) => field.selectionStart)).toBe('Short one two'.length);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(shown).toBe(true);
+});
+
+test('the live version\'s label covers neither the count nor the link', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Draw+ceremony', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).click();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+
+    for (const width of [1280, 800]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [count, label, link] = await Promise.all(['count', 'live', 'link'].map((part) => page.locator(`.editor-versions__${part}`).boundingBox()));
+        const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+        expect(apart(label, count)).toBe(true);
+        expect(apart(label, link)).toBe(true);
+    }
+});
+
 test('changes to a published item save as they are written, and take notes in the margin', async ({ page }) => {
     await page.goto('/admin/content/post?q=Draw+ceremony', { waitUntil: 'networkidle' });
     await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).click();
