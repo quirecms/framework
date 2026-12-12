@@ -16,6 +16,8 @@ return [
         ->permalink('/synced/{slug}')
         ->field('version', 'string', filterable: true, label: 'Version')
         ->field('html_url', 'string', label: 'Address upstream')
+        ->field('platforms', 'json', label: 'Platforms')
+        ->field('files', 'json', label: 'Files')
         // Shown by another extension's widget (quire-fixture-hello's), which a read-only view leaves out
         ->field('shade', 'string', label: 'Shade', widget: 'color')
         ->managed(source: 'Upstream', link: 'html_url'),
