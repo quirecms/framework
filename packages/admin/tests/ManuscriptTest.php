@@ -86,6 +86,7 @@ final class ManuscriptTest extends AdminTestCase
         self::assertCount(0, $crawler->filter('.editor-versions__dot[aria-label]'), 'Named by what they show, then which version (WCAG 2.5.3).');
         $shown = $crawler->filter('.editor-versions__dot--live .editor-versions__live')->text();
         self::assertNotSame('', $shown);
+        self::assertCount(1, $crawler->filter('.editor-versions__live--start'), 'The first stop\'s label grows away from the count beside it.');
         self::assertTrue(str_starts_with($crawler->filter('.editor-versions__dot--live')->text(), $shown), 'Its name starts with what it shows.');
     }
 

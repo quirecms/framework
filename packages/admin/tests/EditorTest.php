@@ -54,6 +54,20 @@ final class EditorTest extends AdminTestCase
         self::assertNull($this->latest(), 'Nothing was saved.');
     }
 
+    public function testALongTitleWrapsAndStaysOneLine(): void
+    {
+        $this->signIn('editor');
+        $crawler = $this->client->request('GET', '/admin/content/post/new');
+        self::assertSame('textarea', $crawler->filter('#title')->nodeName(), 'It wraps, so a long title shows whole.');
+        self::assertSame('Title', $crawler->filter('label[for=title]')->text());
+
+        $this->client->submit($crawler->filter('button[name=intent][value="save"]')->form(['title' => " Which check \r\n runs\nfirst? "]));
+        self::assertSame('Which check runs first?', $this->latest()?->title, 'Line breaks, e.g. pasted ones, are spaces.');
+
+        $this->client->followRedirect();
+        self::assertSame('Which check runs first?', $this->client->getCrawler()->filter('#title')->text(null, false), 'Nothing added around it.');
+    }
+
     public function testPreviewWithoutSaving(): void
     {
         $this->signIn('editor');
@@ -124,7 +138,7 @@ final class EditorTest extends AdminTestCase
         $crawler = $this->client->submit($form);
         self::assertResponseStatusCodeSame(409);
         self::assertSelectorTextContains('.q-notice--warning', 'Someone saved this item after you opened it.');
-        self::assertInputValueSame('title', 'Mine', 'What was entered stays.');
+        self::assertSelectorTextSame('#title', 'Mine', 'What was entered stays.');
         self::assertSame('Theirs', $this->service(ContentRepository::class)->get($item->id)->title);
 
         // Saving again replaces their changes, knowingly.

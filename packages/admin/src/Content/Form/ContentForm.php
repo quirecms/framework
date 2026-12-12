@@ -313,7 +313,8 @@ final readonly class ContentForm
 
         return [
             'values' => [
-                'title' => trim($input->getString('title')),
+                // One line: its field wraps, so a browser may send line breaks (e.g. pasted ones)
+                'title' => trim((string) preg_replace('/\s*[\r\n]+\s*/', ' ', $input->getString('title'))),
                 'slug' => trim($input->getString('slug')),
                 'body' => str_replace("\r\n", "\n", $input->getString('body')),
                 'excerpt' => '' === trim($input->getString('excerpt')) ? null : trim($input->getString('excerpt')),
