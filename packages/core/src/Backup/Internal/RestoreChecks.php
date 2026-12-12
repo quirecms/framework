@@ -12,10 +12,12 @@ use Quire\Database\MigrationOrder;
 use Quire\Extend\ExtenderException;
 use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\InstalledExtensions;
+use Quire\Extension\SiteRequirements;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Schema\Internal\AdminLayer;
 use Quire\Storage\Internal\InstalledDisks;
 use Quire\Storage\StorageDisks;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Decides whether a backup can be restored here, before anything is changed.
@@ -31,12 +33,17 @@ final readonly class RestoreChecks
     /** Where a restore keeps the data it replaces until it has succeeded */
     public const string REPLACED_SCHEMA = DatabaseSchema::NAME.'_before_restore';
 
+    /**
+     * @param list<string> $required The extensions the site requires, with those they require
+     */
     public function __construct(
         private Connection $connection,
         private InstalledExtensions $installed,
         private ExtensionStateStoreInterface $state,
         private InstalledDisks $disks,
         private OfflineBoot $boot,
+        #[Autowire(param: SiteRequirements::PARAMETER)]
+        private array $required,
     ) {
     }
 
@@ -146,13 +153,15 @@ final readonly class RestoreChecks
     }
 
     /**
+     * What runs once the backup is restored: the extensions it has enabled, with those the site requires. A
+     * site's requirements are never stored as enabled, so its own backup doesn't list them ({@see SiteRequirements}).
      * Pinned extensions come from the configuration, whatever the backup has enabled.
      *
      * @return list<string>
      */
     private function enabled(BackupContents $backup): array
     {
-        return null === $this->state->readOnlyReason() ? $backup->enabledExtensions : $this->state->enabledIds();
+        return null === $this->state->readOnlyReason() ? SiteRequirements::with($backup->enabledExtensions, $this->required) : $this->state->enabledIds();
     }
 
     /**

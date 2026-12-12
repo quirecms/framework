@@ -19,6 +19,7 @@ use Quire\Extension\Boot\OfflineBoot;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Extension\State\SiteRequiredStateStore;
 use Quire\Storage\Internal\InstalledDisks;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -229,36 +230,44 @@ final class BackupsTest extends WebTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $checks = new RestoreChecks(
-            $container->get(Connection::class),
-            $container->get(InstalledExtensions::class),
-            new class implements ExtensionStateStoreInterface {
-                public function enabledIds(): array
-                {
-                    return [];
-                }
-
-                public function readOnlyReason(): ?string
-                {
-                    return null;
-                }
-
-                public function enable(array $ids): void
-                {
-                }
-
-                public function disable(array $ids): void
-                {
-                }
-            },
-            $container->get(InstalledDisks::class),
-            $container->get(OfflineBoot::class),
-        );
+        $checks = $this->checks($container->get(OfflineBoot::class));
 
         self::assertSame([], $checks->problems($this->contents(extensions: ['quire-fixture-hello'])), 'An installed extension the backup has enabled is fine.');
         self::assertSame(
             ['The backup has the extension "acme-gone" enabled, which isn\'t installed here. Install it with Composer first.'],
             $checks->problems($this->contents(extensions: ['acme-gone', 'quire-fixture-hello'])),
+        );
+    }
+
+    /**
+     * The site's required extensions aren't in its database, so not in its backup's list either.
+     */
+    public function testTheExtensionsTheSiteRequiresRunWithTheBackups(): void
+    {
+        self::bootKernel();
+        $installed = self::getContainer()->get(InstalledExtensions::class);
+        file_put_contents($this->directory.'/extend.php', <<<'PHP'
+            <?php
+
+            use Quire\Extend;
+
+            return [
+                new Extend\ContentType('publication')
+                    ->label('Publication', 'Publications')
+                    ->field('pdf', 'quire-media.file', options: ['accept' => ['pdf']]),
+            ];
+            PHP);
+        $boot = new OfflineBoot($installed, $this->directory, 'test');
+        $backup = $this->contents(extensions: ['quire-seo']);
+
+        self::assertSame([], $this->checks($boot, ['quire-admin', 'quire-media'])->problems($backup), 'As the site itself runs.');
+        self::assertStringContainsString('Unknown type "quire-media.file"', implode("\n", $this->checks($boot)->problems($backup)), 'A site that doesn\'t require it can\'t load its types.');
+
+        $newer = $this->contents(migrations: ['Quire\Media\Migrations\Version29990101000000'], extensions: ['quire-seo']);
+        self::assertSame(
+            ['The backup was made with a newer version of the extension "quire-media": it has migrations this code doesn\'t have (Version29990101000000). Update the extension "quire-media" first.'],
+            $this->checks($boot, ['quire-admin', 'quire-media'])->problems($newer),
+            'Their migrations are checked too.',
         );
     }
 
@@ -304,6 +313,43 @@ final class BackupsTest extends WebTestCase
     private function contents(array $migrations = [], array $extensions = [], array $schemaDocuments = []): BackupContents
     {
         return new BackupContents(null, 'app', '18.0', 8, $migrations, $extensions, schemaDocuments: $schemaDocuments);
+    }
+
+    /**
+     * The checks of a site whose extensions aren't pinned, as the tests' are.
+     *
+     * @param list<string> $required The extensions the site requires
+     */
+    private function checks(OfflineBoot $boot, array $required = []): RestoreChecks
+    {
+        $container = self::getContainer();
+
+        return new RestoreChecks(
+            $container->get(Connection::class),
+            $container->get(InstalledExtensions::class),
+            new SiteRequiredStateStore(new class implements ExtensionStateStoreInterface {
+                public function enabledIds(): array
+                {
+                    return [];
+                }
+
+                public function readOnlyReason(): ?string
+                {
+                    return null;
+                }
+
+                public function enable(array $ids): void
+                {
+                }
+
+                public function disable(array $ids): void
+                {
+                }
+            }, $required),
+            $container->get(InstalledDisks::class),
+            $boot,
+            $required,
+        );
     }
 
     private function countRows(string $sql): int

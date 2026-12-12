@@ -372,6 +372,7 @@ final class BackupFilesTest extends WebTestCase
             $state ?? $container->get(ExtensionStateStoreInterface::class),
             $installed,
             $container->get(OfflineBoot::class),
+            [],
         );
 
         return new Backups($container->get(Connection::class), $container->get(PostgresTools::class), $checks, $container->get(AppRebuilderInterface::class), $container->get(ContentRenderer::CACHE_POOL), $installed, $container->get(BackupLog::class), new NativeClock());
