@@ -1,0 +1,45 @@
+{#
+    A managed type's item, read-only: nobody changes it here, so its values show as text, with where it comes
+    from and a link there. Only the fields the form shows with core's widgets, and none that's withheld.
+
+    Variables: type, item, fields (by group: field, text), source (where it comes from, translated; null when
+    the type doesn't say), link (the item's address there; only http(s), else null).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% set plural = quire_type_label(type, true) %}
+
+{% block title %}{{ item.title }}{% endblock %}
+{% block eyebrow %}<a href="{{ path('quire_admin_content', {type: type.id}) }}"><span aria-hidden="true">←</span> {{ plural }}</a>{% endblock %}
+
+{% block content %}
+    <div class="q-notice content-view__source">
+        {% if source %}
+            <p>{{ 'This item comes from {source} and is updated from there. Change it on {source}.'|trans({source: source}, 'quire-admin') }}</p>
+            {% if link %}<p><a href="{{ link }}" rel="noopener noreferrer">{{ 'Open on {source}'|trans({source: source}, 'quire-admin') }} <span aria-hidden="true">↗</span></a></p>{% endif %}
+        {% else %}
+            <p>{{ 'An extension keeps these up to date, so they can\'t be changed here.'|trans({}, 'quire-admin') }}</p>
+        {% endif %}
+    </div>
+
+    <section class="q-card content-view">
+        <dl class="q-facts content-view__facts">
+            <dt>{{ 'Address'|trans({}, 'quire-admin') }}</dt>
+            <dd>{{ item.slug }}</dd>
+            {% if item.excerpt %}
+                <dt>{{ 'Excerpt'|trans({}, 'quire-admin') }}</dt>
+                <dd>{{ item.excerpt }}</dd>
+            {% endif %}
+            {% for group, group_fields in fields %}
+                {% for entry in group_fields %}
+                    <dt>{{ entry.field.label ? entry.field.label|trans({}, quire_domain(entry.field.owner)) : entry.field.name|replace({'_': ' '})|capitalize }}</dt>
+                    <dd class="content-view__value">{{ entry.text }}</dd>
+                {% endfor %}
+            {% endfor %}
+        </dl>
+        {% if item.body %}
+            <h2 class="content-view__heading">{{ 'Text'|trans({}, 'quire-admin') }}</h2>
+            <div class="content-view__body">{{ item.body }}</div>
+        {% endif %}
+    </section>
+{% endblock %}

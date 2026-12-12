@@ -36,6 +36,7 @@ use Quire\Content\Revision\Snapshot;
 use Quire\Content\Revision\Verdict;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
 use Quire\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -112,7 +113,11 @@ final readonly class ContentChangesController
                 case 'approve':
                 case 'request_changes':
                 case 'comment':
-                    if (!$this->changes->mayReview($item) || ('approve' === $intent && !$this->changes->mayApprove($item, $revision))) {
+                    if (!$this->changes->mayReview($item)) {
+                        throw MissingAbilityException::of(ContentLists::ability($definition, 'review'), $this->translator->trans('You may not review these changes.', [], 'quire-admin'));
+                    }
+
+                    if ('approve' === $intent && !$this->changes->mayApprove($item, $revision)) {
                         throw new AccessDeniedHttpException($this->translator->trans('You may not review these changes.', [], 'quire-admin'));
                     }
 
@@ -255,7 +260,7 @@ final readonly class ContentChangesController
 
         // Restored straight into the item, it changes what visitors see or will see: as saving does
         if (!$this->changes->applies($item) && !$this->changes->maySave($item)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
+            throw MissingAbilityException::of(ContentLists::ability($this->types->get($item->type), 'publish'), $this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
         }
 
         try {
@@ -299,7 +304,7 @@ final readonly class ContentChangesController
         $flash = $this->flash($request);
 
         if (!$this->changes->mayPublish($item)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
+            throw MissingAbilityException::of(ContentLists::ability($this->types->get($item->type), 'publish'), $this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
         }
 
         $input = $request->request;
@@ -521,7 +526,7 @@ final readonly class ContentChangesController
         $type = $this->types->get($id);
 
         if (!$this->lists->canList($type)) {
-            throw new AccessDeniedHttpException(\sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
+            throw new MissingAbilityException($this->lists->listAbilities($type), \sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
         }
 
         return $type;

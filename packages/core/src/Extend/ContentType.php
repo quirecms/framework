@@ -83,6 +83,10 @@ final class ContentType implements ExtenderInterface
 
     private bool $managed = false;
 
+    private ?string $source = null;
+
+    private ?string $sourceLink = null;
+
     private bool $pages = true;
 
     /** @var ?class-string */
@@ -252,13 +256,21 @@ final class ContentType implements ExtenderInterface
     /**
      * Items are written only by the registering extension's code, through
      * {@see \Quire\Content\ManagedContent::write()}: e.g. docs synced from a repository. The admin shows them,
-     * and nobody can change them there, admins included.
+     * and nobody can change them there, admins included: it shows them read-only, saying where they come
+     * from and linking there.
+     *
+     *     ->field('html_url', 'string')->managed(source: 'GitHub', link: 'html_url')
      *
      * @experimental Until a second extension manages a type
+     *
+     * @param string|null $source Where the items come from, e.g. "GitHub", translated in the extension's domain
+     * @param string|null $link   A string field of the type with each item's address there; only http(s) addresses are linked
      */
-    public function managed(): self
+    public function managed(?string $source = null, ?string $link = null): self
     {
         $this->managed = true;
+        $this->source = $source;
+        $this->sourceLink = $link;
 
         return $this;
     }
@@ -391,6 +403,8 @@ final class ContentType implements ExtenderInterface
             managed: $this->managed,
             pages: $this->pages,
             urls: $this->urls,
+            source: $this->source,
+            sourceLink: $this->sourceLink,
         );
     }
 
@@ -446,6 +460,8 @@ final class ContentType implements ExtenderInterface
             managed: $type->managed,
             pages: $type->pages,
             urls: $type->urls,
+            source: $type->source,
+            sourceLink: $type->sourceLink,
         );
     }
 
@@ -508,6 +524,10 @@ final class ContentType implements ExtenderInterface
             }
         }
 
+        if (null !== $type->sourceLink && FieldType::String->value !== ($fields[$type->sourceLink] ?? null)?->type) {
+            throw $context->error(\sprintf('Extend\ContentType("%s")::managed()', $this->id), \sprintf('The link "%s" isn\'t a string field of the type: declare it with ->field("%s", "string").', $type->sourceLink, $type->sourceLink));
+        }
+
         uasort($fields, static fn (FieldDefinition $a, FieldDefinition $b): int => $a->order <=> $b->order);
 
         return new ContentTypeDefinition(
@@ -524,6 +544,8 @@ final class ContentType implements ExtenderInterface
             managed: $type->managed,
             pages: $type->pages,
             urls: $type->urls,
+            source: $type->source,
+            sourceLink: $type->sourceLink,
         );
     }
 

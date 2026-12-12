@@ -11,6 +11,7 @@ use Quire\Csp\Csp;
 use Quire\Jobs\JobStatus;
 use Quire\Jobs\PruneFailedJobs;
 use Quire\Mail\MailSettings;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
 use Quire\User\Mail\MailSetup;
 use Quire\User\User;
@@ -147,7 +148,7 @@ final readonly class SetupController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Seeing the site\'s setup takes the right to manage its settings.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Seeing the site\'s setup takes the right to manage its settings.', [], 'quire-admin'));
         }
     }
 }

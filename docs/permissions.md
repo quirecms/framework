@@ -153,6 +153,21 @@ A rule that refuses an ability to everyone, whoever they are and whatever the su
 
 Plain Symfony voters work too, e.g. one registered by a host application. With Symfony's default strategy, any voter that grants an ability grants it; Quire's own refusals are decided in one vote, so a rule's refusal stays a refusal only among Quire's rules. Use the `unanimous` strategy if any voter's refusal should win.
 
+
+### Refusals that say what it takes
+
+When code refuses because the user lacks an ability, it says which: the admin's refusal page then names it and the roles whose holders can give it, instead of a bare 403.
+
+```php
+$this->access->require('quire.settings.manage', 'Changing the site\'s settings takes the right to do so.');
+// Or, with any one of several, as the exception itself:
+throw new MissingAbilityException(['content.doc.edit_any', 'content.doc.edit_own'], 'You may not edit any docs.');
+```
+
+- `Access::require()` refuses the signed-in user unless they may do any of the abilities. It decides as `is_granted()` does, with a subject if you pass one.
+- `MissingAbilityException` is a 403 (`AccessDeniedHttpException`) carrying `abilities()`. Outside the admin it's a 403 like any other.
+- In the admin, a refusal shows the page "You don't have permission for this": your message, the ability's name, and who can give it (`Delegation::giversOf()`: roles that may manage users and hold it themselves). For a strict ability, nobody's role gives it, so the page says it's given on the command line. A refusal without abilities shows its message, and a signed-in user who may not use the admin is told so, with a link to the site. A request for JSON gets `{"status": 403, "abilities": […]}` instead.
+- No refusal says "try again": the theme's error page says so only for server errors (5xx).
 ## In code
 
 `Quire\Permission\Permissions` tells what roles alone allow, and changes grants:

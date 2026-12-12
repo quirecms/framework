@@ -63,8 +63,11 @@ Some items are written by an extension's own code, not by people: docs synced fr
 new Extend\ContentType('doc')
     ->label('Doc', 'Docs')
     ->capabilities(Capability::LISTABLE, Capability::SEARCHABLE)
-    ->managed(),
+    ->field('html_url', 'string')
+    ->managed(source: 'GitHub', link: 'html_url'),
 ```
+
+`source` says where the items come from, translated in your extension's domain; `link` names a string field of the type with each item's address there. Both are optional.
 
 - Core refuses to create, change, publish, move to the trash, restore or delete its items, and to start changes to them, unless the extension's code writes them through `ManagedContent::write()`:
 
@@ -72,7 +75,7 @@ new Extend\ContentType('doc')
   $this->managed->write('acme-docs', fn () => $this->writer->create(new CreateContent('doc', 'Install')));
   ```
 
-- In the admin, those who may preview its unpublished items see its list, without ways to change anything. Nobody has the abilities to create, edit, publish, review or delete its items, admins included.
+- In the admin, those who may preview its unpublished items see its list, without ways to change anything. Each item opens read-only, its values as text, with "This item comes from GitHub… Change it on GitHub" and a link to its address there. Only `http` and `https` addresses are linked: anything else, e.g. `javascript:`, isn't. Fields shown by another extension's widget, such as files, are left out, so the view never shows more than the editor would. Nobody has the abilities to create, edit, publish, review or delete its items, admins included.
 - Items scheduled for later are still published on time.
 - Only the extension that registers a type can make it managed, and other extensions can't add fields to it: nothing would fill them. They can add capabilities.
 

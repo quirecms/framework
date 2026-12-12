@@ -14,6 +14,7 @@ use Quire\Audit\AuditQuery;
 use Quire\Audit\AuditUndo;
 use Quire\Audit\Origin;
 use Quire\Clock\Instant;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
 use Quire\User\CurrentUser;
 use Quire\User\Security\Confirmation;
@@ -365,7 +366,7 @@ final readonly class AuditController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Seeing the audit log takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Seeing the audit log takes the right to do so.', [], 'quire-admin'));
         }
     }
 

@@ -37,8 +37,10 @@ use Quire\Content\Status;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Formatter\Formatter;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
 use Quire\Theme\ContentPreviews;
+use Quire\Translation\Labels;
 use Quire\User\CurrentUser;
 use Quire\User\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -107,6 +109,7 @@ final readonly class ContentEditController
         private RelativeTime $time,
         private ClockInterface $clock,
         private Permalinks $permalinks,
+        private Labels $labels,
     ) {
     }
 
@@ -159,6 +162,12 @@ final readonly class ContentEditController
     public function edit(string $type, string $id): Response
     {
         $definition = $this->type($type);
+
+        // Nobody edits a managed type's items here: they're shown as they are, with where they come from
+        if ($definition->managed) {
+            return $this->view($definition, $id);
+        }
+
         $item = $this->item($definition, $id);
         $own = $this->changes->applies($item) ? $this->changes->own($item) : null;
 
@@ -520,7 +529,7 @@ final readonly class ContentEditController
     private function scheduleChanges(Content $item, PendingRevision $pending, ?\DateTimeImmutable $at, ?string $actor): string
     {
         if (!$this->changes->mayPublish($item)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
+            throw MissingAbilityException::of(ContentLists::ability($this->types->get($item->type), 'publish'), $this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
         }
 
         $pending = $this->pendingWriter->schedule($pending->id, $pending->version, $at, $actor);
@@ -768,6 +777,27 @@ final readonly class ContentEditController
         }
     }
 
+    private function view(ContentTypeDefinition $type, string $id): Response
+    {
+        $item = $this->lists->query($type, withTrashed: true)->where('id', $id)->first();
+
+        if (!$item instanceof Content) {
+            throw new NotFoundHttpException(\sprintf('There\'s no %s with the ID "%s".', strtolower($type->label), $id));
+        }
+
+        $link = null === $type->sourceLink ? null : $item->fields[$type->sourceLink] ?? null;
+        // Synced from elsewhere: only a web address is a link, never e.g. "javascript:"
+        $link = \is_string($link) && \in_array(strtolower((string) parse_url($link, \PHP_URL_SCHEME)), ['http', 'https'], true) ? $link : null;
+
+        return new Response($this->twig->render('@quire_admin/content/view.html.twig', [
+            'type' => $type,
+            'item' => $item,
+            'fields' => $this->form->readOnly($type, $item->fields),
+            'source' => null === $type->source ? null : $this->labels->owned($type->source, $type->owner),
+            'link' => $link,
+        ]));
+    }
+
     private function type(string $id): ContentTypeDefinition
     {
         if (!$this->types->has($id)) {
@@ -777,7 +807,7 @@ final readonly class ContentEditController
         $type = $this->types->get($id);
 
         if (!$this->lists->canList($type)) {
-            throw new AccessDeniedHttpException(\sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
+            throw new MissingAbilityException($this->lists->listAbilities($type), \sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
         }
 
         return $type;
@@ -802,7 +832,7 @@ final readonly class ContentEditController
     private function assertCanCreate(ContentTypeDefinition $type): void
     {
         if (!$this->security->isGranted(ContentLists::ability($type, 'create'))) {
-            throw new AccessDeniedHttpException(\sprintf('You may not create %s.', strtolower($type->pluralLabel)));
+            throw MissingAbilityException::of(ContentLists::ability($type, 'create'), \sprintf('You may not create %s.', strtolower($type->pluralLabel)));
         }
     }
 

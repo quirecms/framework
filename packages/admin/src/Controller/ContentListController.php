@@ -19,6 +19,7 @@ use Quire\Content\Content;
 use Quire\Content\Query\ContentPage;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\User\CurrentUser;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -355,7 +356,7 @@ final readonly class ContentListController
         $type = $this->types->get($id);
 
         if (!$this->lists->canList($type)) {
-            throw new AccessDeniedHttpException(\sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
+            throw new MissingAbilityException($this->lists->listAbilities($type), \sprintf('You may not edit any %s.', strtolower($type->pluralLabel)));
         }
 
         return $type;

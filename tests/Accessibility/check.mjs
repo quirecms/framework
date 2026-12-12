@@ -37,10 +37,11 @@ for (const colorScheme of ['light', 'dark']) {
             await Promise.all([page.waitForNavigation(), page.click('form:has(#password) button[type=submit]')]);
         }
 
-        for (const path of pages) {
+        // "<path> 403": a page that's meant to refuse, e.g. the admin's refusal page
+        for (const [path, expected] of pages.map((entry) => entry.split(' '))) {
             const response = await page.goto(base + path, { waitUntil: 'networkidle' });
 
-            if (!response || !response.ok()) {
+            if (!response || (expected ? response.status() !== Number(expected) : !response.ok())) {
                 console.log(`✗ ${path}: HTTP ${response?.status()}`);
                 violations++;
                 continue;
@@ -76,12 +77,13 @@ for (const colorScheme of ['light', 'dark']) {
             console.log(`✗ JavaScript error (${colorScheme}, ${width}px): ${error}`);
         }
 
-        await page.goto(base + pages[0]);
+        const [first] = pages[0].split(' ');
+        await page.goto(base + first);
         await page.keyboard.press('Tab');
 
         if (!(await page.evaluate(() => document.activeElement?.matches('.skip-link, .q-skip')))) {
             violations++;
-            console.log(`✗ ${pages[0]} (${colorScheme}, ${width}px): the first Tab doesn't reach the skip link`);
+            console.log(`✗ ${first} (${colorScheme}, ${width}px): the first Tab doesn't reach the skip link`);
         }
 
         await context.close();

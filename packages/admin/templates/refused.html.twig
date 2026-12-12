@@ -1,0 +1,40 @@
+{#
+    A refusal (403): what it takes and who can give it. Never "try again": trying again can't help.
+    Variables: member (the account doesn't use the admin), abilities (labels; any one would do, none when the
+    refusal didn't say), givers (role labels whose holders can give them), reason (the refusal's own
+    sentence, when it has one for people).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{# Someone who doesn't use the admin gets none of its ways around #}
+{% set bare = member %}
+
+{% set heading = member ? 'Your account doesn\'t use the admin'|trans({}, 'quire-admin') : (abilities is empty ? 'You don\'t have permission to open this page'|trans({}, 'quire-admin') : 'You don\'t have permission for this'|trans({}, 'quire-admin')) %}
+
+{% block title %}{{ heading }}{% endblock %}
+{% block page_head %}{% endblock %}
+
+{% block content %}
+    <section class="q-card refused">
+        <h1>{{ heading }}</h1>
+        {% if member %}
+            <p>{{ 'The admin is for the people who run the site. Your account is for the site itself.'|trans({}, 'quire-admin') }}</p>
+            <p><a class="q-btn" href="{{ quire_home_url() }}">{{ 'Go to the site'|trans({}, 'quire-admin') }}</a></p>
+        {% else %}
+            {% if reason %}<p>{{ reason }}</p>{% endif %}
+            {% if abilities is empty %}
+                {% if not reason %}<p>{{ 'An admin can tell you why.'|trans({}, 'quire-admin') }}</p>{% endif %}
+            {% else %}
+                {% set names = abilities|map(label => '“' ~ label ~ '”')|join(', ') %}
+                <p>{{ '{count, plural, one {It needs {names}.} other {It needs one of these: {names}.}}'|trans({count: abilities|length, names: names}, 'quire-admin') }}
+                    {% if givers is empty %}
+                        {{ 'It\'s given on the site\'s command line: ask whoever runs the site.'|trans({}, 'quire-admin') }}
+                    {% else %}
+                        {{ '{count, plural, one {Someone with the role {roles} can give it to you.} other {Someone with one of the roles {roles} can give it to you.}}'|trans({count: givers|length, roles: givers|join(', ')}, 'quire-admin') }}
+                    {% endif %}
+                </p>
+            {% endif %}
+            <p><a class="q-btn" href="{{ path('quire_admin_dashboard') }}">{{ 'Go to the admin home'|trans({}, 'quire-admin') }}</a></p>
+        {% endif %}
+    </section>
+{% endblock %}

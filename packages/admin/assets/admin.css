@@ -362,6 +362,18 @@
     .checks__item--warning { color: var(--q-warn); background: var(--q-warn-soft); }
     .checks__item a { display: inline-block; min-height: var(--q-target); }
 
+    /* --- A managed item, read-only ---------------------------------------------------- */
+    .content-view__source { background: var(--q-surface); color: var(--q-ink); border-color: var(--q-line); }
+    .content-view__source p { margin: 0; }
+    .content-view__source p + p { margin-top: var(--q-space-2); }
+    .content-view__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .content-view__heading { margin: var(--q-space-5) 0 var(--q-space-2); font-size: 1rem; }
+    .content-view__body { max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; font: 0.9375rem / 1.6 var(--q-font-mono, monospace); }
+
+    /* --- A refusal (403) ------------------------------------------------------------- */
+    .refused { max-width: 40rem; }
+    .refused h1 { margin-top: 0; }
+
     /* --- Changes, reviews, history ------------------------------------------------- */
     /* Colors mark changes along with signs (+, −) and hidden words, never alone. */
     .diff-properties td { vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }

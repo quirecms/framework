@@ -151,6 +151,10 @@ jobs:
         run: |
           docker compose exec -T php bin/console quire:extension:enable quire-admin --no-interaction
           printf 'correct-horse-42\ncorrect-horse-42\n' | docker compose exec -T php bin/console quire:user:create admin@example.com --name="Ada Lovelace" --role=admin
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          # Before it's granted, the personal data pages refuse: the admin's refusal page
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            sh -c 'npm ci --no-audit --no-fund && node check.mjs https://quire.localhost "/admin/personal-data 403"'
           # A strict ability, which admins have only when granted: for the personal data pages
           docker compose exec -T php bin/console quire:permissions:grant admin quire.personal_data.manage --no-interaction
           # The editor and the review, on the demo site's items: a draft with what the checks found, and changes
@@ -161,7 +165,6 @@ jobs:
           # A content type made in the admin, with a retired field, for the builder's pages; then the site rebuilt with it.
           sql "with r as (insert into quire.schema_revision (status, documents, steps, created_at, applied_at) values ('applied', '[{\"quire-schema\":1,\"kind\":\"content-type\",\"id\":\"00000000-0000-4000-8000-0000000000a1\",\"name\":\"event\",\"label\":\"Event\",\"plural\":\"Events\",\"capabilities\":[\"listable\"],\"fields\":[{\"id\":\"00000000-0000-4000-8000-0000000000a2\",\"name\":\"venue\",\"type\":\"string\",\"label\":\"Venue\",\"help\":null,\"required\":true,\"options\":{\"maxLength\":120}},{\"id\":\"00000000-0000-4000-8000-0000000000a3\",\"name\":\"seats\",\"type\":\"int\",\"label\":\"Seats\",\"help\":null,\"required\":false,\"options\":{},\"retired\":true}]}]', '[]', now(), now()) returning id) insert into quire.schema_head (singleton, revision_id) select true, id from r"
           docker compose exec -T php bin/console quire:app:refresh
-          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
           docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
             sh -c 'npm ci --no-audit --no-fund && node check.mjs https://quire.localhost /admin /admin/content/post /admin/content/page "/admin/content/post?q=hello" /admin/content/post/new /admin/content/page/new /admin/content/post/'"$draft"' '"${changes%/changes/*}"' '"$changes"' /admin/settings /admin/settings/content /admin/setup /admin/themes /admin/extensions /admin/extensions/quire-admin/purge /admin/schema /admin/schema/types/new /admin/schema/types/event /admin/schema/types/event/fields/00000000-0000-4000-8000-0000000000a3/purge /admin/users /admin/users/new /admin/roles /admin/roles/member /admin/roles/admin "/admin/access?user=admin&ability=quire.settings.manage" /admin/audit "/admin/audit?since=$(date -u +%F)&until=$(date -u +%F)" "/admin/audit?area=user." /admin/personal-data /admin/personal-data/new /admin/ui "/admin/content/post?mode=board" "/admin/content/post?mode=calendar" "/admin/content/post?view=needs-me" "/admin/content/post?f[status][]=draft&f[checks][]=any" "/admin/find?q=spring" "/admin/find?q=schedule+venue+guide+friday+18:00" /admin/preferences'
       - name: Check the cookie banner, its settings and its loader (quire/privacy, with axe-core)

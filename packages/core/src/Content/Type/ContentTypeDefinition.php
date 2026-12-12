@@ -33,6 +33,8 @@ final readonly class ContentTypeDefinition
      * @param array<string, string>          $phrases       Of {@see PHRASES}: English ICU messages, translated in the owner's domain
      * @param bool                           $managed       Written only by its owner's code, e.g. a sync: read-only in the admin (see {@see \Quire\Content\ManagedContent})
      * @param bool                           $pages         Whether its items have pages of their own by default; an item can say otherwise (see {@see \Quire\Content\Permalink\Permalinks::hasPage()})
+     * @param string|null                    $source        Where a managed type's items come from, e.g. "GitHub", in the owner's domain
+     * @param string|null                    $sourceLink    A managed type's string field with each item's address there
      * @param ?class-string                  $urls          The {@see \Quire\Content\Permalink\ContentUrlsInterface} that gives its items' URLs, instead of a permalink pattern; $permalink is "" then
      */
     public function __construct(
@@ -49,6 +51,8 @@ final readonly class ContentTypeDefinition
         public bool $managed = false,
         public bool $pages = true,
         public ?string $urls = null,
+        public ?string $source = null,
+        public ?string $sourceLink = null,
     ) {
     }
 
@@ -83,6 +87,8 @@ final readonly class ContentTypeDefinition
             'managed' => $this->managed,
             'pages' => $this->pages,
             'urls' => $this->urls,
+            'source' => $this->source,
+            'source_link' => $this->sourceLink,
         ];
     }
 
@@ -93,7 +99,7 @@ final readonly class ContentTypeDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string} $type */
+        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string, source?: ?string, source_link?: ?string} $type */
         $type = $data;
 
         return new self(
@@ -110,6 +116,8 @@ final readonly class ContentTypeDefinition
             managed: $type['managed'] ?? false,
             pages: $type['pages'] ?? true,
             urls: $type['urls'] ?? null,
+            source: $type['source'] ?? null,
+            sourceLink: $type['source_link'] ?? null,
         );
     }
 }

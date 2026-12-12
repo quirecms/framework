@@ -16,6 +16,7 @@ use Quire\Extension\ExtensionManifest;
 use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Permission\Exception\MissingAbilityException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -215,7 +216,7 @@ final readonly class ExtensionsController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Managing extensions takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Managing extensions takes the right to do so.', [], 'quire-admin'));
         }
     }
 }

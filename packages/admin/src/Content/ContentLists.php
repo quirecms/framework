@@ -95,11 +95,17 @@ final readonly class ContentLists
      */
     public function canList(ContentTypeDefinition $type): bool
     {
-        if ($type->managed) {
-            return $this->security->isGranted(self::ability($type, 'view_drafts'));
-        }
+        return array_any($this->listAbilities($type), $this->security->isGranted(...));
+    }
 
-        return $this->security->isGranted(self::ability($type, 'edit_any')) || $this->security->isGranted(self::ability($type, 'edit_own'));
+    /**
+     * The abilities of which any one opens the type's list (see {@see canList()}).
+     *
+     * @return non-empty-list<string>
+     */
+    public function listAbilities(ContentTypeDefinition $type): array
+    {
+        return $type->managed ? [self::ability($type, 'view_drafts')] : [self::ability($type, 'edit_any'), self::ability($type, 'edit_own')];
     }
 
     /**

@@ -257,6 +257,9 @@
         background: linear-gradient(to right, var(--q-surface) calc(var(--q-rail) - 1px), var(--q-line) calc(var(--q-rail) - 1px) var(--q-rail), transparent var(--q-rail));
     }
 
+    /* Without the rail and the top bar */
+    .q-shell--bare { grid-template-columns: minmax(0, 1fr); background: none; }
+
     .q-rail {
         position: sticky;
         top: 0;

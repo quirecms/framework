@@ -6,6 +6,7 @@ namespace Quire\Admin\Controller;
 
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Admin\Site\SettingsForm;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Permissions;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
@@ -239,7 +240,7 @@ final readonly class SettingsController
     private function group(?string $group): string
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Changing the site\'s settings takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Changing the site\'s settings takes the right to do so.', [], 'quire-admin'));
         }
 
         $groups = $this->form->groups();

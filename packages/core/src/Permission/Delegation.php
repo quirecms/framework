@@ -28,11 +28,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *     $delegation->missing($actor, ['quire.extensions.manage']);   // what of these they lack
  *     $delegation->rolesBeyond($actor, ['admin']);                 // roles they may not give
  *     $delegation->beyond($actor, $kim);                           // what Kim holds and they don't
+ *     $delegation->giversOf('quire.settings.manage');              // roles whose holders can give it
  *
  * @api
  */
 final readonly class Delegation
 {
+    /** Giving users roles */
+    private const string GIVE = 'quire.users.manage';
+
     /**
      * @param array{rules: list<array{class: string, owner: string}>} $config
      * @param ContainerInterface                                      $rules  The rule services, by class, set by the permissions pass
@@ -102,6 +106,31 @@ final readonly class Delegation
         $theirs = $this->access->for($target);
 
         return $this->missing($actor, array_filter(array_keys($this->permissions->abilities()), $theirs->allows(...)));
+    }
+
+    /**
+     * The roles whose holders can give an ability: those that may manage users and hold it themselves.
+     * A strict ability is given only on the command line, so nobody's role gives it.
+     *
+     * @return list<string> Role names
+     */
+    public function giversOf(string $ability): array
+    {
+        if (!$this->permissions->has($ability) || $this->permissions->abilities()[$ability]['strict']) {
+            return [];
+        }
+
+        $givers = [];
+
+        foreach (array_keys($this->permissions->roles()) as $role) {
+            $abilities = $this->abilitiesOf([$role]);
+
+            if (\in_array(self::GIVE, $abilities, true) && \in_array($ability, $abilities, true)) {
+                $givers[] = $role;
+            }
+        }
+
+        return $givers;
     }
 
     /**

@@ -9,6 +9,7 @@ use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
 use Quire\Content\Permalink\ContentUrlsInterface;
 use Quire\Content\Type\Capability;
+use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Content\Type\Exception\UnknownContentTypeException;
 use Quire\Extend\ContentType;
@@ -192,6 +193,26 @@ final class ContentTypeTest extends ExtenderTestCase
 
         self::assertTrue($this->registry()->get('doc')->managed);
         $this->assertExtenderFails(ContentType::existing('doc')->field('extra', 'string'), '"acme-reviews" manages this type: only its code writes the items, so fields added elsewhere could never be filled.');
+    }
+
+    public function testAManagedTypeSaysWhereItsItemsComeFrom(): void
+    {
+        $this->apply(new ContentType('doc')->field('html_url', 'string')->managed(source: 'GitHub', link: 'html_url'));
+
+        $doc = $this->registry()->get('doc');
+        self::assertSame(['GitHub', 'html_url'], [$doc->source, $doc->sourceLink]);
+        self::assertSame(['GitHub', 'html_url'], [ContentTypeDefinition::fromArray($doc->toArray())->source, ContentTypeDefinition::fromArray($doc->toArray())->sourceLink]);
+
+        $before = $doc->toArray();
+        unset($before['source'], $before['source_link']);
+        self::assertNull(ContentTypeDefinition::fromArray($before)->source, 'A type stored before they existed has neither.');
+        self::assertNull(ContentTypeDefinition::fromArray($before)->sourceLink);
+    }
+
+    public function testAManagedTypesLinkIsOneOfItsStringFields(): void
+    {
+        $this->assertExtenderFails(new ContentType('doc')->managed(source: 'GitHub', link: 'html_url'), 'The link "html_url" isn\'t a string field of the type');
+        $this->assertExtenderFails(new ContentType('guide')->field('stars', 'int')->managed(link: 'stars'), 'The link "stars" isn\'t a string field of the type');
     }
 
     public function testATypeWithoutPagesKeepsItAndCantBeListed(): void

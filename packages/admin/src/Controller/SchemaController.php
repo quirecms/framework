@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Quire\Admin\Schema\TypeForm;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Schema\Internal\AdminLayer;
 use Quire\Schema\Internal\ContentFieldsParticipant;
 use Quire\Schema\Internal\ContentTypeKind;
@@ -256,7 +257,7 @@ final readonly class SchemaController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Changing content types takes the right to do so.', [], 'quire-admin'));
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Changing content types takes the right to do so.', [], 'quire-admin'));
         }
     }
 

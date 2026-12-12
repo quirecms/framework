@@ -425,6 +425,16 @@ final class DefaultThemeTest extends ExtensionTestCase
         self::assertCount(0, $page->filter('.qd-row'));
         self::assertSame('500 · Server error', $page->filter('.qd-kicker')->text(), 'Not Symfony\'s "Internal Server Error".');
         self::assertCount(0, $page->filter('.qd-reference'), 'No reference until the failure has one.');
+        self::assertSame('Try again', $page->filter('.qd-actions a')->first()->text(), 'Only a server error can be tried again.');
+
+        $refused = new Crawler($twig->render('@Twig/Exception/error.html.twig', ['status_code' => 403, 'status_text' => 'Forbidden']));
+        self::assertSame('You don’t have permission to open this page', $refused->filter('h1')->text());
+        self::assertSame('The site’s owner can tell you why.', $refused->filter('.qd-lede')->text());
+        self::assertSame(['Go to the homepage'], $refused->filter('.qd-actions a')->each(static fn (Crawler $a): string => $a->text()), 'Never "try again": it can\'t help.');
+        self::assertStringNotContainsStringIgnoringCase('try again', $refused->filter('main')->text());
+
+        $gone = new Crawler($twig->render('@Twig/Exception/error.html.twig', ['status_code' => 410, 'status_text' => 'Gone']));
+        self::assertStringNotContainsStringIgnoringCase('try again', $gone->filter('main')->text(), 'Nor on any other refusal of the request.');
         self::assertCount(0, $page->filter('.qd-foot-site'), 'No empty "This site" in the minimal footer.');
 
         $code = $this->service(ErrorReference::class)->make();

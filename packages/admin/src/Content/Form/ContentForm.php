@@ -19,6 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
 /**
@@ -44,6 +45,7 @@ final readonly class ContentForm
         #[AutowireLocator(Admin::FIELD_WIDGET_TAG)]
         private ServiceLocator $services,
         private ClockInterface $clock,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -226,6 +228,30 @@ final readonly class ContentForm
     }
 
     /**
+     * The fields a read-only view shows, as text: by their order and group, as the form has them, with only
+     * plain values. Those an extension's widget shows (e.g. files, which may be private) and withheld ones
+     * are left out, so the view never shows more than the editor would.
+     *
+     * @param array<string, mixed> $values The item's fields
+     *
+     * @return array<string, list<array{field: FieldDefinition, text: string}>> By group; "" for fields without one
+     */
+    public function readOnly(ContentTypeDefinition $type, array $values): array
+    {
+        $groups = [];
+
+        foreach ($this->groups($type) as $group => $fields) {
+            foreach ($fields as $field) {
+                if ($this->core->has($this->widget($field)) && !$field->isWithheld($values)) {
+                    $groups[$group][] = ['field' => $field, 'text' => $this->text($values[$field->name] ?? null)];
+                }
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
      * Whether the type's form has a widget that takes files, so the editor sends it as multipart/form-data.
      */
     public function acceptsFiles(ContentTypeDefinition $type): bool
@@ -375,6 +401,18 @@ final readonly class ContentForm
         }
 
         return $command;
+    }
+
+    private function text(mixed $value): string
+    {
+        return match (true) {
+            null === $value, '' === $value, [] === $value => '—',
+            \is_bool($value) => $this->translator->trans($value ? 'Yes' : 'No', [], 'quire-admin'),
+            \is_scalar($value) => (string) $value,
+            $value instanceof \DateTimeInterface => $value->format('Y-m-d H:i'),
+            \is_array($value) && array_is_list($value) && array_all($value, \is_scalar(...)) => implode(', ', array_map(static fn (mixed $part): string => \is_scalar($part) ? (string) $part : '', $value)),
+            default => (string) json_encode($value, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR),
+        };
     }
 
     private function extensionWidget(string $widget): FieldWidgetInterface
