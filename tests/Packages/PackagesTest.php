@@ -45,7 +45,9 @@ final class PackagesTest extends TestCase
     {
         foreach ($this->glob('packages/*', \GLOB_ONLYDIR) as $package) {
             self::assertFileEquals(self::ROOT.'/LICENSE', $package.'/LICENSE');
-            self::assertSame("# Left out of the archives that Composer installs\n/.gitattributes export-ignore\n/.github export-ignore\n/tests export-ignore\n", file_get_contents($package.'/.gitattributes'));
+            // The files it ships with checksums keep their line endings in its own repository too
+            $shipped = is_dir($package.'/importmap') ? "\n# Shipped with their checksums: never changed, not even their line endings\n/importmap/** -text\n" : '';
+            self::assertSame("# Left out of the archives that Composer installs\n/.gitattributes export-ignore\n/.github export-ignore\n/tests export-ignore\n".$shipped, file_get_contents($package.'/.gitattributes'));
         }
     }
 

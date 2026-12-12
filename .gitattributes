@@ -16,5 +16,8 @@ composer.lock text eol=lf merge=ours
 *.ico binary
 *.png binary
 
+# Shipped with their checksums (.github/importmap.php): never changed, not even their line endings
+/packages/admin/importmap/** -text linguist-vendored
+
 # Left out of archives, e.g. those that Composer installs
 /.github export-ignore

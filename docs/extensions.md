@@ -292,7 +292,9 @@ Don't copy libraries into `assets/`. List the npm packages your scripts import i
 import { Chart } from 'chart.js';
 ```
 
-Sites download the packages of every installed extension and theme when Composer installs them, and again when an extension is enabled, into `assets/vendor/`, like the packages of their own `importmap.php` (Symfony's [AssetMapper](https://symfony.com/doc/current/frontend/asset_mapper.html) does it, from the jsDelivr CDN). Production images download them when they're built, so they need no network access when they run. `bin/console importmap:audit` reports known vulnerabilities in them, and `importmap:outdated` newer versions.
+Sites download the packages of every installed extension and theme when Composer installs them, and again when an extension is enabled, into `assets/vendor/`, like the packages of their own `importmap.php` (Symfony's [AssetMapper](https://symfony.com/doc/current/frontend/asset_mapper.html) does it, from the jsDelivr CDN). Production images download them when they're built, so they need no network access when they run. `bin/console importmap:audit` reports known vulnerabilities in them, and `importmap:outdated` newer versions. A download whose host doesn't answer is tried twice more.
+
+The packages that Quire's admin lists come with it, checked against their checksums, so a site without others is built without the CDN. If your site's `importmap.php` lists one of them in another version, that one is downloaded.
 
 - **List what the packages import too.** Packages that import other packages need those in the list as well, e.g. `chart.js` imports `@kurkle/color`. To find them, run `bin/console importmap:require chart.js` in a site and look at what it adds to `importmap.php`. A missing one is reported when the page is built, in development.
 - **One version per site.** When two extensions list a package in different versions, the site can't be built, and the error names them. The site settles it by listing the package in its own `importmap.php` (`bin/console importmap:require chart.js@4.5.0`): its own version always wins.

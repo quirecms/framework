@@ -1,0 +1,290 @@
+{
+    "@codemirror/autocomplete": {
+        "version": "6.20.3",
+        "type": "js",
+        "file": "@codemirror/autocomplete.js",
+        "sha256": "cfdffcba7982d9d2da1dfb832f50b4e01d63d4657858c37efa36797364554e87",
+        "license": "@codemirror/autocomplete.LICENSE",
+        "dependencies": [
+            "@codemirror/state",
+            "@codemirror/view",
+            "@codemirror/language"
+        ]
+    },
+    "@codemirror/commands": {
+        "version": "6.11.1",
+        "type": "js",
+        "file": "@codemirror/commands.js",
+        "sha256": "344190fd5e945f5f6c225069fd0671681e58344cf3496d49c503076864068bcf",
+        "license": "@codemirror/commands.LICENSE",
+        "dependencies": [
+            "@codemirror/state",
+            "@codemirror/view",
+            "@codemirror/language",
+            "@lezer/common"
+        ]
+    },
+    "@codemirror/lang-css": {
+        "version": "6.3.1",
+        "type": "js",
+        "file": "@codemirror/lang-css.js",
+        "sha256": "061776185e76f6e3614a5e5e0e1225042edf56529491487ad797d0a057eb301e",
+        "license": "@codemirror/lang-css.LICENSE",
+        "dependencies": [
+            "@lezer/css",
+            "@codemirror/language",
+            "@lezer/common"
+        ]
+    },
+    "@codemirror/lang-html": {
+        "version": "6.4.12",
+        "type": "js",
+        "file": "@codemirror/lang-html.js",
+        "sha256": "5bf410e4e1488633844926a766ee7c8cc0697bbe897ee2383657b7062ac183e9",
+        "license": "@codemirror/lang-html.LICENSE",
+        "dependencies": [
+            "@lezer/html",
+            "@codemirror/lang-css",
+            "@codemirror/lang-javascript",
+            "@codemirror/view",
+            "@codemirror/state",
+            "@codemirror/language"
+        ]
+    },
+    "@codemirror/lang-javascript": {
+        "version": "6.2.5",
+        "type": "js",
+        "file": "@codemirror/lang-javascript.js",
+        "sha256": "2324f15f511231ab33ddedd31dbf52b3ad235290776fb10c35854395d9b206a0",
+        "license": "@codemirror/lang-javascript.LICENSE",
+        "dependencies": [
+            "@lezer/javascript",
+            "@codemirror/language",
+            "@codemirror/state",
+            "@codemirror/view",
+            "@codemirror/autocomplete",
+            "@lezer/common"
+        ]
+    },
+    "@codemirror/lang-markdown": {
+        "version": "6.5.2",
+        "type": "js",
+        "file": "@codemirror/lang-markdown.js",
+        "sha256": "b87ba421dd227b77f49a85165097a05ff9bca33122d2c44c8f2a2bd19c6d9297",
+        "license": "@codemirror/lang-markdown.LICENSE",
+        "dependencies": [
+            "@codemirror/state",
+            "@codemirror/view",
+            "@codemirror/language",
+            "@codemirror/autocomplete",
+            "@lezer/markdown",
+            "@codemirror/lang-html",
+            "@lezer/common"
+        ]
+    },
+    "@codemirror/language": {
+        "version": "6.13.1",
+        "type": "js",
+        "file": "@codemirror/language.js",
+        "sha256": "5222334d1adcfd19dce43a726fa7f275264ba562d849f2ef5079a26b0436810f",
+        "license": "@codemirror/language.LICENSE",
+        "dependencies": [
+            "@lezer/common",
+            "@codemirror/state",
+            "@codemirror/view",
+            "@lezer/highlight",
+            "style-mod",
+            "@codemirror/streamparser"
+        ]
+    },
+    "@codemirror/merge": {
+        "version": "6.12.2",
+        "type": "js",
+        "file": "@codemirror/merge.js",
+        "sha256": "2bf7677a3c8ce870157159a524515c68493b61050a310f1c28dc03d5f41a7746",
+        "license": "@codemirror/merge.LICENSE",
+        "dependencies": [
+            "@codemirror/view",
+            "@codemirror/state",
+            "style-mod",
+            "@codemirror/language",
+            "@lezer/highlight"
+        ]
+    },
+    "@codemirror/state": {
+        "version": "6.7.6",
+        "type": "js",
+        "file": "@codemirror/state.js",
+        "sha256": "af53f9452e2937687071ed975b9011a63aca28574d4b997b896d9077cadbcce5",
+        "license": "@codemirror/state.LICENSE",
+        "dependencies": [
+            "@marijn/find-cluster-break"
+        ]
+    },
+    "@codemirror/streamparser": {
+        "version": "6.0.0",
+        "type": "js",
+        "file": "@codemirror/streamparser.js",
+        "sha256": "fbdcd27f71a5708ac50e12789d3a13b1636d0b7127502dce7a169e323217031d",
+        "license": "@codemirror/streamparser.LICENSE",
+        "dependencies": []
+    },
+    "@codemirror/view": {
+        "version": "6.43.15",
+        "type": "js",
+        "file": "@codemirror/view.js",
+        "sha256": "2c2acf23cbb81cbb0ea15e75e70c321c867193b926201f0fcf57b8f2b8ad5d0a",
+        "license": "@codemirror/view.LICENSE",
+        "dependencies": [
+            "@codemirror/state",
+            "style-mod",
+            "w3c-keyname",
+            "crelt"
+        ]
+    },
+    "@hotwired/stimulus": {
+        "version": "3.2.2",
+        "type": "js",
+        "file": "@hotwired/stimulus.js",
+        "sha256": "73edeb2da02d53524d4cf8557854bfc6276c4aed7f22867d0a5bec872bb64e3a",
+        "license": "@hotwired/stimulus.LICENSE",
+        "dependencies": []
+    },
+    "@hotwired/turbo": {
+        "version": "8.0.23",
+        "type": "js",
+        "file": "@hotwired/turbo.js",
+        "sha256": "60699fbeea3870b7c8af1bc70fd341407a56667999d1298fb1c96d0971c15502",
+        "license": "@hotwired/turbo.LICENSE",
+        "dependencies": []
+    },
+    "@lezer/common": {
+        "version": "1.5.2",
+        "type": "js",
+        "file": "@lezer/common.js",
+        "sha256": "765d3ce545d168a1e18a7a3dde58a1b02f64c94f63d29305a18ba0478514b360",
+        "license": "@lezer/common.LICENSE",
+        "dependencies": []
+    },
+    "@lezer/css": {
+        "version": "1.1.9",
+        "type": "js",
+        "file": "@lezer/css.js",
+        "sha256": "5bd296bb8f1e42d03c69b654fb0b4874a27e363e1d4cbad8adeafbe2fe3f6b0b",
+        "license": "@lezer/css.LICENSE",
+        "dependencies": [
+            "@lezer/lr",
+            "@lezer/highlight"
+        ]
+    },
+    "@lezer/highlight": {
+        "version": "1.2.5",
+        "type": "js",
+        "file": "@lezer/highlight.js",
+        "sha256": "b3296e8e1583e8fc129c53f179fbced01e71d06d144e7cee125fee24852098e7",
+        "license": "@lezer/highlight.LICENSE",
+        "dependencies": [
+            "@lezer/common"
+        ]
+    },
+    "@lezer/html": {
+        "version": "1.3.13",
+        "type": "js",
+        "file": "@lezer/html.js",
+        "sha256": "0db4afec65f1f8b0921ed8cce7009ac32a89d664200e5735c1ced4aa13765a2a",
+        "license": "@lezer/html.LICENSE",
+        "dependencies": [
+            "@lezer/lr",
+            "@lezer/highlight",
+            "@lezer/common"
+        ]
+    },
+    "@lezer/javascript": {
+        "version": "1.5.4",
+        "type": "js",
+        "file": "@lezer/javascript.js",
+        "sha256": "ada4a61ab20677d83bbc5ba52439ec6c3d0a14aad2cd75275c48ae76903c9cf9",
+        "license": "@lezer/javascript.LICENSE",
+        "dependencies": [
+            "@lezer/lr",
+            "@lezer/highlight"
+        ]
+    },
+    "@lezer/lr": {
+        "version": "1.4.5",
+        "type": "js",
+        "file": "@lezer/lr.js",
+        "sha256": "868413bd0e80db647b2d966190208a82907e0cccf1a39b9a3bbffb6c6766e944",
+        "license": "@lezer/lr.LICENSE",
+        "dependencies": [
+            "@lezer/common"
+        ]
+    },
+    "@lezer/markdown": {
+        "version": "1.7.2",
+        "type": "js",
+        "file": "@lezer/markdown.js",
+        "sha256": "402dd5ed927eba5b5159cb82815d3a5b7e1987e7da659e6192a5b7840c499afc",
+        "license": "@lezer/markdown.LICENSE",
+        "dependencies": [
+            "@lezer/common",
+            "@lezer/highlight"
+        ]
+    },
+    "@marijn/find-cluster-break": {
+        "version": "1.0.4",
+        "type": "js",
+        "file": "@marijn/find-cluster-break.js",
+        "sha256": "0bca3140e497c57f459ea4cd528bf5acc56c2c5bf76a99765379fd9c7ba4f113",
+        "license": "@marijn/find-cluster-break.LICENSE",
+        "dependencies": []
+    },
+    "crelt": {
+        "version": "1.0.7",
+        "type": "js",
+        "file": "crelt.js",
+        "sha256": "146bac647705912186ef61ad85d505eb220ccb2940431eb56972b57b2fbf2cbc",
+        "license": "crelt.LICENSE",
+        "dependencies": []
+    },
+    "open-props/borders.min.css": {
+        "version": "1.7.23",
+        "type": "css",
+        "file": "open-props/borders.min.css",
+        "sha256": "4b54a59a0933a803068281e85bfc1f246261fed2d5324e64178209903a2e912d",
+        "license": "open-props.LICENSE",
+        "dependencies": []
+    },
+    "open-props/easings.min.css": {
+        "version": "1.7.23",
+        "type": "css",
+        "file": "open-props/easings.min.css",
+        "sha256": "08b48ad11e600c789d950c83a9f65529fa10ae3cb6d37572983ac624571a6d56",
+        "license": "open-props.LICENSE",
+        "dependencies": []
+    },
+    "open-props/sizes.min.css": {
+        "version": "1.7.23",
+        "type": "css",
+        "file": "open-props/sizes.min.css",
+        "sha256": "496b8f65d37ab4e57126d889c07b99672c7f755d79b7036105081a036055ed27",
+        "license": "open-props.LICENSE",
+        "dependencies": []
+    },
+    "style-mod": {
+        "version": "4.1.4",
+        "type": "js",
+        "file": "style-mod.js",
+        "sha256": "c7bab96f6ad829a140161f71501fafb70a621e6b4ce04798869f07888bdc2117",
+        "license": "style-mod.LICENSE",
+        "dependencies": []
+    },
+    "w3c-keyname": {
+        "version": "2.2.8",
+        "type": "js",
+        "file": "w3c-keyname.js",
+        "sha256": "730dba651eae8beeeeabb6bc7e2674477c868180255dfc63b274092266973e82",
+        "license": "w3c-keyname.LICENSE",
+        "dependencies": []
+    }
+}
