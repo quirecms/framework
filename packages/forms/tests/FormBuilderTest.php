@@ -50,8 +50,10 @@ final class FormBuilderTest extends ExtensionTestCase
     public function testOnlyThoseWhoMayChangeTheSchemaBuildForms(): void
     {
         $this->signIn('editor');
-        $this->client->request('GET', '/admin/forms/build/new');
+        $page = $this->client->request('GET', '/admin/forms/build/new');
         self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('Making and changing forms takes the right to change the schema.', $page->filter('.refused')->text());
+        self::assertStringContainsString('It needs “', $page->filter('.refused')->text(), 'What it takes, by name.');
 
         $this->signIn('admin');
         $this->confirmedAgo(0);

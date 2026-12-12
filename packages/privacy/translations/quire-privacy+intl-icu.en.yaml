@@ -135,3 +135,4 @@ settings.group.quire-privacy: 'Privacy and cookies'
 "consent.saved.statistics-own": "{state, select, on {measurement on} off {measurement off} other {measurement partly on}}"
 "consent.saved.preferences": "{state, select, on {preferences on} off {preferences off} other {preferences partly on}}"
 "consent.saved.marketing": "{state, select, on {marketing on} off {marketing off} other {marketing partly on}}"
+"Managing privacy and cookies takes the right to do so.": "Managing privacy and cookies takes the right to do so."

@@ -32,9 +32,10 @@ final class PrivacyAdminTest extends AdminTestCase
     public function testOnlyThoseAllowedSeeIt(): void
     {
         $this->signIn('editor');
-        $this->client->request('GET', '/admin/privacy');
+        $refused = $this->client->request('GET', '/admin/privacy')->filter('.refused')->text();
 
         self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('Managing privacy and cookies takes the right to do so. It needs “Manage privacy and cookies”. Someone with the role Admin can give it to you.', $refused);
     }
 
     public function testItSaysWhatVisitorsSee(): void

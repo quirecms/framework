@@ -135,3 +135,4 @@ settings.group.quire-privacy: 'Приватност и колачиња'
 "consent.saved.statistics-own": "{state, select, on {мерење вклучено} off {мерење исклучено} other {мерење делумно вклучено}}"
 "consent.saved.preferences": "{state, select, on {поставки вклучени} off {поставки исклучени} other {поставки делумно вклучени}}"
 "consent.saved.marketing": "{state, select, on {маркетинг вклучен} off {маркетинг исклучен} other {маркетинг делумно вклучен}}"
+"Managing privacy and cookies takes the right to do so.": "За управување со приватноста и колачињата е потребно право за тоа."

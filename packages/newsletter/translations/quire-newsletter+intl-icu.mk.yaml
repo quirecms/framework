@@ -94,3 +94,4 @@
 "Your account has no email address to send the test to.": "Вашата сметка нема адреса на е-пошта за пробата."
 "The test was sent to {email}.": "Пробата е испратена на {email}."
 "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}": "{count, plural, one {Изданието се испраќа до # претплатник.} other {Изданието се испраќа до # претплатници.}}"
+"The newsletter takes the right to manage it.": "За билтенот е потребно право за негово управување."

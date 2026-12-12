@@ -10,6 +10,7 @@ use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Forms\FieldPrivacy;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\Submissions;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Schema\Internal\SchemaChangeRefusedException;
 use Quire\Schema\Internal\SchemaRevisions;
 use Quire\Schema\Internal\SchemaSteps;
@@ -220,7 +221,7 @@ final readonly class FormBuilderController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(SchemaController::ABILITY)) {
-            throw new AccessDeniedHttpException($this->translator->trans('Making and changing forms takes the right to change the schema.', [], 'quire-forms'));
+            throw MissingAbilityException::of(SchemaController::ABILITY, $this->translator->trans('Making and changing forms takes the right to change the schema.', [], 'quire-forms'));
         }
     }
 

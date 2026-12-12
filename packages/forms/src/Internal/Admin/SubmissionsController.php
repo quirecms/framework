@@ -16,6 +16,7 @@ use Quire\Forms\Internal\Forms;
 use Quire\Forms\Internal\Retention;
 use Quire\Forms\Internal\SubmissionRows;
 use Quire\Forms\Internal\Submissions;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Schema\Internal\SchemaRevisions;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -203,7 +204,7 @@ final readonly class SubmissionsController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException('Seeing form submissions takes the right to do so.');
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Seeing form submissions takes the right to do so.', [], 'quire-forms'));
         }
     }
 
