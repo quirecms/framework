@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Quire\Extend;
 
 use Quire\Content\Field\FieldDefinition;
+use Quire\Content\Field\FieldStorage;
 use Quire\Content\Field\FieldType;
 use Quire\Content\Field\FieldTypeInstances;
 use Quire\Content\Field\FieldTypeInterface;
 use Quire\Content\Field\HoldsStorageObjectsInterface;
+use Quire\Content\Field\Type\RelationField;
 use Quire\Content\Permalink\ContentUrlsInterface;
 use Quire\Content\Permalink\PermalinkPattern;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Content\Type\Versioning;
 use Quire\Schema\SchemaIds;
 
 /**
@@ -86,6 +89,8 @@ final class ContentType implements ExtenderInterface
     private ?string $source = null;
 
     private ?string $sourceLink = null;
+
+    private ?Versioning $versioning = null;
 
     private bool $pages = true;
 
@@ -304,6 +309,32 @@ final class ContentType implements ExtenderInterface
         return $this;
     }
 
+    /**
+     * Items are versions of one another, e.g. a doc of each release: those whose "of" fields are equal. The
+     * admin's search then shows each thing once, as its newest version, and an item's page links its others.
+     *
+     *     ->field('product', 'relation', options: ['types' => ['product'], 'multiple' => false])
+     *     ->field('path', 'string', filterable: true)
+     *     ->field('version', 'string')
+     *     ->field('latest', 'bool', filterable: true)
+     *     ->versionedBy('version', of: ['product', 'path'], newest: 'latest')
+     *
+     * @experimental Until a second extension uses it
+     *
+     * @param string       $field  The string field with an item's version
+     * @param list<string> $of     What it's a version of: filterable fields, and relations to one item. An
+     *                             item whose relation is missing isn't a version of anything
+     * @param string       $newest A filterable bool field your code keeps on for the newest version: which one
+     *                             that is, is yours to say ("0.10.0" sorts before "0.9.0" as text). Without
+     *                             one that's on, the last published counts
+     */
+    public function versionedBy(string $field, array $of, string $newest): self
+    {
+        $this->versioning = new Versioning($field, $of, $newest);
+
+        return $this;
+    }
+
     public function extend(ExtenderContext $context): void
     {
         $container = $context->container();
@@ -315,6 +346,7 @@ final class ContentType implements ExtenderInterface
 
         if (!$this->existing) {
             $this->validateSort($context, $type);
+            $this->validateVersioning($context, $type);
         }
 
         $all[$this->id] = $type->toArray();
@@ -405,6 +437,7 @@ final class ContentType implements ExtenderInterface
             urls: $this->urls,
             source: $this->source,
             sourceLink: $this->sourceLink,
+            versioning: $this->versioning,
         );
     }
 
@@ -436,6 +469,10 @@ final class ContentType implements ExtenderInterface
             throw $context->error($where, 'Only the extension that registers a type can make it managed.');
         }
 
+        if ($this->versioning instanceof Versioning) {
+            throw $context->error($where, 'Only the extension that registers a type can say how its items are versions of one another.');
+        }
+
         $this->validatePages($context, $where, $type->pages, $capabilities);
 
         if (null !== $type->urls && \in_array(Capability::LISTABLE, $capabilities, true)) {
@@ -462,6 +499,7 @@ final class ContentType implements ExtenderInterface
             urls: $type->urls,
             source: $type->source,
             sourceLink: $type->sourceLink,
+            versioning: $type->versioning,
         );
     }
 
@@ -487,6 +525,39 @@ final class ContentType implements ExtenderInterface
             }
         } elseif (!\in_array($type->sortField, ContentTypeDefinition::SORT_COLUMNS, true)) {
             throw $context->error($where, \sprintf('Listings can\'t be sorted by "%s". Use one of: %s, or a sortable field as "fields.<name>".', $type->sortField, implode(', ', ContentTypeDefinition::SORT_COLUMNS)));
+        }
+    }
+
+    private function validateVersioning(ExtenderContext $context, ContentTypeDefinition $type): void
+    {
+        $versioning = $type->versioning;
+
+        if (!$versioning instanceof Versioning) {
+            return;
+        }
+
+        $newest = $type->field($versioning->newest);
+        $error = match (true) {
+            FieldType::String->value !== $type->field($versioning->field)?->type => \sprintf('"%s" isn\'t a string field of the type: the version is read from one.', $versioning->field),
+            FieldType::Bool->value !== $newest?->type || !$newest->filterable => \sprintf('"%s" isn\'t a bool field of the type declared with "filterable: true": it says which version is the newest.', $versioning->newest),
+            [] === $versioning->of => '"of" names the fields that are equal in versions of the same thing, e.g. ["product", "path"].',
+            \count($versioning->of) !== \count(array_unique($versioning->of)) || [] !== array_intersect($versioning->of, [$versioning->field, $versioning->newest]) => '"of" names each field once, and neither the version nor the newest one\'s.',
+            default => null,
+        };
+
+        foreach (null === $error ? $versioning->of : [] as $name) {
+            $field = $type->field($name);
+            $error ??= match (true) {
+                !$field instanceof FieldDefinition => \sprintf('"%s" in "of" isn\'t a field of the type.', $name),
+                FieldStorage::Relation === $field->storage() => RelationField::isMultiple($field) ? \sprintf('"%s" in "of" links to several items: a version is of one thing. Declare the relation with "multiple" => false.', $name) : null,
+                FieldStorage::TextList === $field->storage() => \sprintf('"%s" in "of" is a list: a version is of one thing.', $name),
+                !$field->isIndexed() => \sprintf('"%s" in "of" needs "filterable: true", so an item\'s other versions are found.', $name),
+                default => null,
+            };
+        }
+
+        if (null !== $error) {
+            throw $context->error(\sprintf('Extend\ContentType("%s")::versionedBy()', $this->id), $error);
         }
     }
 
@@ -546,6 +617,7 @@ final class ContentType implements ExtenderInterface
             urls: $type->urls,
             source: $type->source,
             sourceLink: $type->sourceLink,
+            versioning: $type->versioning,
         );
     }
 

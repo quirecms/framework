@@ -81,6 +81,30 @@ new Extend\ContentType('doc')
 
 `ManagedContent::write()` guards against mistakes, not against code: any code can name an extension. It's `@experimental` until a second extension manages a type.
 
+### Versions of one thing
+
+Some items are versions of one another: the docs of each release of a product. To Quire they're separate items, until their type says how they belong together:
+
+```php
+new Extend\ContentType('doc')
+    ->field('product', 'relation', options: ['types' => ['product'], 'multiple' => false])
+    ->field('path', 'string', filterable: true)
+    ->field('version', 'string')
+    ->field('latest', 'bool', filterable: true)
+    ->versionedBy('version', of: ['product', 'path'], newest: 'latest'),
+```
+
+Items whose `of` fields are equal are versions of the same thing. Your code keeps the `newest` field on for the newest one, since only it knows which that is: as text, "0.10.0" comes before "0.9.0".
+
+- The admin's search (Ctrl K) shows each thing once, as its newest version: "Install · Doc · Acme · v1.2.0". If that one doesn't match the words, the last published version that does is shown. The linked item, here the product, is named to those who may see it in the admin. Results that would still read the same also show the other `of` fields, here the path.
+- The search shows at most six results of a type. It reads the newest versions that match first, and older ones, 50 at a time, only when those give fewer than six things. Which of an older thing's versions is shown is the last published of those read.
+- An item's page in the admin links its other versions: the last 50 published. It says so when there are more.
+- When no version has `newest` on, e.g. a page the newest release dropped, or several have, the last published counts.
+- Fields in `of` are filterable, or relations to one item. No value equals an empty text. An item whose relation is missing stands alone, e.g. when its product was deleted.
+- The admin's list of the type, the site's own search and its pages don't change.
+
+Only the extension that registers a type can say so. It's `@experimental` until a second extension uses it.
+
 ## Writing content
 
 Bodies are written in **Markdown** by default ([CommonMark](https://commonmark.org) with GitHub's tables, task lists, strikethrough and autolinks). Pass `--format text` for plain text, or `--format html` for HTML. Whatever the format, the HTML visitors get is sanitised: scripts, styles, frames, forms, event handlers and `javascript:` links never get through. HTML inside Markdown is shown as text unless a profile allows it.

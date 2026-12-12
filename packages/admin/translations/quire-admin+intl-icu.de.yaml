@@ -1194,3 +1194,6 @@
 "personal_data.verified.operator": "Vom Betreiber in der Kommandozeile"
 "{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# Zeile} other {# Zeilen}}"
 "An extension keeps these up to date, so they can't be changed here.": "Eine Erweiterung hält diese aktuell, daher können sie hier nicht geändert werden."
+"Other versions": "Andere Versionen"
+"This one": "Diese"
+"The last {count} published. The others are in the list.": "Die letzten {count} veröffentlichten. Die übrigen stehen in der Liste."

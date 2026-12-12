@@ -2,7 +2,7 @@
     A managed type's item, read-only: nobody changes it here, so its values show as text, with where it comes
     from and a link there. Only the fields the form shows with core's widgets, and none that's withheld.
 
-    Variables: type, item, fields (by group: field, text), source (where it comes from, translated; null when
+    Variables: type, item, versions (see _other_versions), fields (by group: field, text), source (where it comes from, translated; null when
     the type doesn't say), link (the item's address there; only http(s), else null).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -42,4 +42,6 @@
             <div class="content-view__body">{{ item.body }}</div>
         {% endif %}
     </section>
+
+    {{ include('@quire_admin/content/_other_versions.html.twig') }}
 {% endblock %}

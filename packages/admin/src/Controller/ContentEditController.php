@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Psr\Clock\ClockInterface;
 use Quire\Admin\Content\ContentLists;
 use Quire\Admin\Content\Form\ContentForm;
+use Quire\Admin\Content\ItemVersions;
 use Quire\Admin\Content\PendingChanges;
 use Quire\Admin\Twig\RelativeTime;
 use Quire\Content\Action\ContentAccess;
@@ -88,6 +89,7 @@ final readonly class ContentEditController
         private ContentRepository $content,
         private ContentWriter $writer,
         private ContentLists $lists,
+        private ItemVersions $versions,
         private ContentForm $form,
         private Formatter $formatter,
         private Security $security,
@@ -673,6 +675,7 @@ final readonly class ContentEditController
             'checks' => $this->checks($type, $item, $values),
             'placement' => $this->placement($type, $item, $values),
             'scrubber' => $item instanceof Content ? $this->scrubber($item) : null,
+            'versions' => $item instanceof Content ? $this->versions->of($type, $item) : ['versions' => [], 'more' => false],
             // The live text, which the manuscript shows the changes against.
             'live_body' => $changes && $pending instanceof PendingRevision ? $item->body : null,
             'threads' => $threads,
@@ -795,6 +798,7 @@ final readonly class ContentEditController
             'fields' => $this->form->readOnly($type, $item->fields),
             'source' => null === $type->source ? null : $this->labels->owned($type->source, $type->owner),
             'link' => $link,
+            'versions' => $this->versions->of($type, $item),
         ]));
     }
 

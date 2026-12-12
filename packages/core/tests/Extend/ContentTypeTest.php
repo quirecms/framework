@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Tests\Extend;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Quire\Content\Content;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
@@ -12,6 +13,7 @@ use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Content\Type\Exception\UnknownContentTypeException;
+use Quire\Content\Type\Versioning;
 use Quire\Extend\ContentType;
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\ExtenderException;
@@ -213,6 +215,54 @@ final class ContentTypeTest extends ExtenderTestCase
     {
         $this->assertExtenderFails(new ContentType('doc')->managed(source: 'GitHub', link: 'html_url'), 'The link "html_url" isn\'t a string field of the type');
         $this->assertExtenderFails(new ContentType('guide')->field('stars', 'int')->managed(link: 'stars'), 'The link "stars" isn\'t a string field of the type');
+    }
+
+    public function testATypeSaysHowItsItemsAreVersionsOfOneAnother(): void
+    {
+        $this->apply($this->versioned());
+        $this->apply(ContentType::existing('doc')->addCapabilities('commentable')->field('note', 'string'));
+
+        $doc = $this->registry()->get('doc');
+        self::assertEquals(new Versioning('version', ['product', 'path'], 'latest'), $doc->versioning, 'An extension adding to the type keeps it.');
+        self::assertEquals($doc->versioning, ContentTypeDefinition::fromArray($doc->toArray())->versioning);
+
+        $before = $doc->toArray();
+        unset($before['versioning']);
+        self::assertNull(ContentTypeDefinition::fromArray($before)->versioning, 'A type stored before it existed has none.');
+        $this->assertExtenderFails(ContentType::existing('doc')->versionedBy('version', of: ['path'], newest: 'latest'), 'Only the extension that registers a type can say how its items are versions of one another.');
+    }
+
+    /**
+     * @param list<string> $of
+     */
+    #[TestWith(['gone', ['path'], 'latest', '"gone" isn\'t a string field of the type'])]
+    #[TestWith(['latest', ['path'], 'latest', '"latest" isn\'t a string field of the type'])]
+    #[TestWith(['version', ['path'], 'version', '"version" isn\'t a bool field of the type declared with "filterable: true"'])]
+    #[TestWith(['version', ['path'], 'draft', '"draft" isn\'t a bool field of the type declared with "filterable: true"'])]
+    #[TestWith(['version', [], 'latest', '"of" names the fields that are equal'])]
+    #[TestWith(['version', ['path', 'path'], 'latest', '"of" names each field once'])]
+    #[TestWith(['version', ['path', 'version'], 'latest', '"of" names each field once'])]
+    #[TestWith(['version', ['path', 'gone'], 'latest', '"gone" in "of" isn\'t a field of the type.'])]
+    #[TestWith(['version', ['path', 'products'], 'latest', '"products" in "of" links to several items'])]
+    #[TestWith(['version', ['topics'], 'latest', '"topics" in "of" is a list'])]
+    #[TestWith(['version', ['file'], 'latest', '"file" in "of" needs "filterable: true"'])]
+    public function testVersionsNeedFieldsThatCanTellThemApart(string $field, array $of, string $newest, string $message): void
+    {
+        $this->assertExtenderFails($this->versioned()->versionedBy($field, of: $of, newest: $newest), $message);
+    }
+
+    private function versioned(): ContentType
+    {
+        return new ContentType('doc')
+            ->field('product', 'relation', options: ['types' => ['product'], 'multiple' => false])
+            ->field('products', 'relation', options: ['types' => ['product']])
+            ->field('path', 'string', filterable: true)
+            ->field('file', 'string')
+            ->field('topics', 'list', filterable: true)
+            ->field('version', 'string')
+            ->field('latest', 'bool', filterable: true)
+            ->field('draft', 'bool')
+            ->versionedBy('version', of: ['product', 'path'], newest: 'latest');
     }
 
     public function testATypeWithoutPagesKeepsItAndCantBeListed(): void
