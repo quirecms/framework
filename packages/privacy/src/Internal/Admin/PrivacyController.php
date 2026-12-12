@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Privacy\Internal\Admin;
 
 use Psr\Clock\ClockInterface;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Privacy\ConsentLog;
 use Quire\Privacy\Internal\Theme\Banner;
 use Quire\Privacy\PrivacySettings;
@@ -15,7 +16,7 @@ use Quire\Theme\ThemeAssets;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -40,13 +41,14 @@ final readonly class PrivacyController
         private ContentPreviews $previews,
         private ThemeAssets $assets,
         private ClockInterface $clock,
+        private TranslatorInterface $translator,
     ) {
     }
 
     public function __invoke(Request $request): Response
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException('Managing privacy and cookies takes the right to do so.');
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('Managing privacy and cookies takes the right to do so.', [], 'quire-privacy'));
         }
 
         $locale = $request->getLocale();

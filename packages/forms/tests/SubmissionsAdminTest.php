@@ -90,6 +90,16 @@ final class SubmissionsAdminTest extends ExtensionTestCase
         self::assertAudited(SubmissionsController::AUDIT_EXPORTED, 'contact');
     }
 
+    public function testARefusalNamesTheRightItTakes(): void
+    {
+        $this->signIn('editor');
+        $page = $this->client->request('GET', '/admin/forms');
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('Seeing form submissions takes the right to do so.', $page->filter('.refused')->text());
+        self::assertStringContainsString('It needs “See, export and delete form submissions”. Someone with the role Admin can give it to you.', $page->filter('.refused')->text());
+    }
+
     public function testDeletingIsAfterConfirmingWithTheFormsToken(): void
     {
         $id = $this->submit(['name' => 'Ada']);

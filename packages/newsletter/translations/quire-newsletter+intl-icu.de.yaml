@@ -94,3 +94,4 @@
 "Your account has no email address to send the test to.": "Ihr Konto hat keine E-Mail-Adresse, an die der Test gehen könnte."
 "The test was sent to {email}.": "Der Test wurde an {email} gesendet."
 "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}": "{count, plural, one {Die Ausgabe wird an # Abonnenten gesendet.} other {Die Ausgabe wird an # Abonnenten gesendet.}}"
+"The newsletter takes the right to manage it.": "Der Newsletter erfordert das Recht, ihn zu verwalten."

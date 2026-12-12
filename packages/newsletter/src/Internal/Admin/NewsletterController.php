@@ -16,6 +16,7 @@ use Quire\Mail\Mailer;
 use Quire\Mail\MailNotConfiguredException;
 use Quire\Newsletter\Internal\IssueMail;
 use Quire\Newsletter\Internal\Issues;
+use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Internal\AsVisitor;
 use Quire\User\User;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -264,7 +265,7 @@ final readonly class NewsletterController
     private function assertAllowed(): void
     {
         if (!$this->security->isGranted(self::ABILITY)) {
-            throw new AccessDeniedHttpException('The newsletter takes the right to manage it.');
+            throw MissingAbilityException::of(self::ABILITY, $this->translator->trans('The newsletter takes the right to manage it.', [], 'quire-newsletter'));
         }
     }
 

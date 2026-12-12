@@ -25,8 +25,9 @@ final class AdminTest extends NewsletterTestCase
     public function testEvenAnAdminNeedsTheRight(): void
     {
         $this->signIn('admin');
-        $this->client->request('GET', '/admin/newsletter');
+        $refused = $this->client->request('GET', '/admin/newsletter')->filter('.refused')->text();
         self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('The newsletter takes the right to manage it. It needs “Manage the newsletter: see its subscribers, and write and send issues”. It\'s given on the site\'s command line: ask whoever runs the site.', $refused);
         $this->client->request('GET', '/admin/newsletter/subscribers.csv');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/admin/newsletter/issues/new');
