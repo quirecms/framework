@@ -77,7 +77,7 @@ While a restore runs, which takes seconds for most sites, pages that read from t
 
 ### Which code a backup needs
 
-A backup needs code at least as new as the code that made it. `quire:restore` checks before changing anything, and refuses when:
+A backup needs code at least as new as the code that made it. The extensions your site requires (`extra.quire.requires` in its `composer.json`) run as well as those the backup has enabled, as they do in the site. `quire:restore` checks before changing anything, and refuses when:
 
 - the backup has an extension enabled that isn't installed: install it with Composer first;
 - the backup has migrations that Quire or one of its extensions doesn't have, because it was made with a newer version: update to that version first.
