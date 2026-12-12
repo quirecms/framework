@@ -36,6 +36,7 @@ final readonly class ContentTypeDefinition
      * @param string|null                    $source        Where a managed type's items come from, e.g. "GitHub", in the owner's domain
      * @param string|null                    $sourceLink    A managed type's string field with each item's address there
      * @param ?class-string                  $urls          The {@see \Quire\Content\Permalink\ContentUrlsInterface} that gives its items' URLs, instead of a permalink pattern; $permalink is "" then
+     * @param Versioning|null                $versioning    How its items are versions of one another, for a type that has versions (@experimental)
      */
     public function __construct(
         public string $id,
@@ -53,6 +54,7 @@ final readonly class ContentTypeDefinition
         public ?string $urls = null,
         public ?string $source = null,
         public ?string $sourceLink = null,
+        public ?Versioning $versioning = null,
     ) {
     }
 
@@ -89,6 +91,7 @@ final readonly class ContentTypeDefinition
             'urls' => $this->urls,
             'source' => $this->source,
             'source_link' => $this->sourceLink,
+            'versioning' => $this->versioning?->toArray(),
         ];
     }
 
@@ -99,7 +102,7 @@ final readonly class ContentTypeDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string, source?: ?string, source_link?: ?string} $type */
+        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string, source?: ?string, source_link?: ?string, versioning?: ?array{field: string, of: list<string>, newest: string}} $type */
         $type = $data;
 
         return new self(
@@ -118,6 +121,7 @@ final readonly class ContentTypeDefinition
             urls: $type['urls'] ?? null,
             source: $type['source'] ?? null,
             sourceLink: $type['source_link'] ?? null,
+            versioning: isset($type['versioning']) ? Versioning::fromArray($type['versioning']) : null,
         );
     }
 }
