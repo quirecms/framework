@@ -1,0 +1,16 @@
+{#
+    The versions of what the item is a version of, e.g. a doc of each release, the open one marked. Nothing when
+    it's the only one. Variables: type, item, versions (versions: item and version; more: whether there are others).
+#}
+{% import '@quire_admin/_ui.html.twig' as ui %}
+{% if versions.versions is not empty %}
+    <section class="q-card item-versions" aria-labelledby="item-versions-heading">
+        <h2 id="item-versions-heading" class="item-versions__title">{{ 'Other versions'|trans({}, 'quire-admin') }}</h2>
+        <ul class="item-versions__list">
+            {% for entry in versions.versions %}
+                <li><a href="{{ path('quire_admin_content_edit', {type: type.id, id: entry.item.id}) }}"{% if entry.item.id == item.id %} aria-current="page"{% endif %}>{{ entry.version }}</a>{% if entry.item.id == item.id %} <span class="q-meta">{{ 'This one'|trans({}, 'quire-admin') }}</span>{% endif %}{% if entry.item.status != 'published' %} {{ ui.status(entry.item.status) }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if versions.more %}<p class="q-help">{{ 'The last {count} published. The others are in the list.'|trans({count: versions.versions|length}, 'quire-admin') }}</p>{% endif %}
+    </section>
+{% endif %}

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Quire\Admin\Intent;
 
 use Quire\Admin\Content\ContentLists;
+use Quire\Admin\Content\ItemVersions;
 use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Controller\UsersController;
 use Quire\Admin\Navigation\AdminMenu;
 use Quire\Admin\Site\SettingsForm;
+use Quire\Content\Type\Versioning;
 use Quire\Translation\Labels;
 use Quire\User\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -17,7 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Finds what the words name, among what the person may open: content (by its text), people (by name,
- * username or email), settings (by label or key) and the admin's own pages (by their name).
+ * username or email), settings (by label or key) and the admin's own pages (by their name). A type's
+ * versions of one thing are one result.
  *
  * @internal
  *
@@ -29,6 +32,7 @@ final readonly class Finder
 
     public function __construct(
         private ContentLists $lists,
+        private ItemVersions $versions,
         private UserRepository $users,
         private SettingsForm $settings,
         private AdminMenu $menu,
@@ -62,8 +66,12 @@ final readonly class Finder
         }
 
         foreach ($this->lists->listableTypes() as $type) {
-            foreach ($this->lists->query($type)->search($words, prefix: true)->limit(self::EACH)->get() as $item) {
-                $found['content'][] = ['label' => $item->title, 'detail' => $this->labels->type($type), 'url' => $this->urls->generate('quire_admin_content_edit', ['type' => $type->id, 'id' => $item->id]), 'status' => $item->status];
+            $versioning = $type->versioning;
+            $items = $versioning instanceof Versioning ? $this->versions->search($type, $versioning, $words, self::EACH) : $this->lists->query($type)->search($words, prefix: true)->limit(self::EACH)->get();
+            $details = $versioning instanceof Versioning ? $this->versions->details($type, $versioning, $items) : [];
+
+            foreach ($items as $item) {
+                $found['content'][] = ['label' => $item->title, 'detail' => implode(' · ', [$this->labels->type($type), ...$details[$item->id] ?? []]), 'url' => $this->urls->generate('quire_admin_content_edit', ['type' => $type->id, 'id' => $item->id]), 'status' => $item->status];
             }
         }
 

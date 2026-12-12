@@ -300,6 +300,8 @@
                 {% if type.has('excerpt') %}<a class="q-link-btn" href="#excerpt">{{ 'Edit the summary'|trans({}, 'quire-admin') }}</a>{% endif %}
             </section>
 
+            {{ include('@quire_admin/content/_other_versions.html.twig') }}
+
             <section class="q-card editor-panel" aria-labelledby="details-heading">
                 <h2 id="details-heading" class="editor-panel__title">{{ 'Details'|trans({}, 'quire-admin') }}</h2>
                 <fieldset class="editor-panel__group"{% if readonly %} disabled{% endif %}>

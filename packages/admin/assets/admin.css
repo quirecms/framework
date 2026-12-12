@@ -372,6 +372,12 @@
     .content-view__heading { margin: var(--q-space-5) 0 var(--q-space-2); font-size: 1rem; }
     .content-view__body { max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; font: 0.9375rem / 1.6 var(--q-font-mono, monospace); }
 
+    .item-versions__title { margin: 0 0 var(--q-space-2); font-size: 1rem; }
+    .item-versions__list { display: flex; flex-wrap: wrap; gap: var(--q-space-2) var(--q-space-4); margin: 0; padding: 0; list-style: none; }
+    .item-versions__list a { display: inline-block; padding-block: 0.25rem; }
+    .item-versions__list [aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
+    .content-view + .item-versions { margin-top: var(--q-space-4); }
+
     /* --- A refusal (403) ------------------------------------------------------------- */
     .refused { max-width: 40rem; }
     .refused h1 { margin-top: 0; }
