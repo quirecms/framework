@@ -266,8 +266,10 @@ jobs:
             create-project --no-install --repository='{"type": "path", "url": "/skeleton", "options": {"symlink": false, "versions": {"quire/skeleton": "0.6.x-dev"}}}' \
             quire/skeleton site 0.6.x-dev
           # Instead of Packagist, the site installs the packages from a copy of packages/ inside it, which
-          # its container sees. They're development versions of the next release.
-          cp -r packages "$RUNNER_TEMP/site/quire-packages"
+          # its container sees. They're development versions of the next release, with the files that the
+          # archives Composer installs have ("export-ignore" in .gitattributes), and no others.
+          mkdir "$RUNNER_TEMP/site/quire-packages"
+          git archive HEAD:packages | tar -x -C "$RUNNER_TEMP/site/quire-packages"
           versions=$(jq -n '[inputs.name] | map({(.): "0.6.x-dev"}) | add' packages/*/composer.json)
           jq --indent 4 --argjson versions "$versions" '.repositories = [{"type": "path", "url": "quire-packages/*", "options": {"versions": $versions}}] | ."minimum-stability" = "dev"' \
             "$RUNNER_TEMP/site/composer.json" > composer.json.site && mv composer.json.site "$RUNNER_TEMP/site/composer.json"
@@ -278,9 +280,19 @@ jobs:
         run: |
           docker build --pull --target builder -t ghcr.io/quirecms/runtime:8.5-builder runtime
           docker build --target runtime -t ghcr.io/quirecms/runtime:8.5 runtime
+      # As a host builds it: without a database, so without the admin's services. Its JavaScript comes with
+      # Quire: nothing may ask the CDN for it, which can't be reached here.
+      - name: Build the site's production image without the CDN
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          sed 's#^COPY --link --parents composer#COPY --link quire-packages/ quire-packages/\n&#' Dockerfile > Dockerfile.offline
+          grep -q '^COPY --link quire-packages/' Dockerfile.offline
+          docker build --add-host cdn.jsdelivr.net:127.0.0.1 --target frankenphp_prod -f Dockerfile.offline -t site-offline .
+          docker run --rm --entrypoint sh site-offline -c 'ls public/assets/vendor/@codemirror/view/ public/assets/vendor/@hotwired/turbo/'
       - name: Start the site
         working-directory: ${{ runner.temp }}/site
         run: |
+          rm Dockerfile.offline
           docker compose build
           docker compose up --wait
       - name: Install the site

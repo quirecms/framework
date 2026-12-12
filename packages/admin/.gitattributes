@@ -2,3 +2,6 @@
 /.gitattributes export-ignore
 /.github export-ignore
 /tests export-ignore
+
+# Shipped with their checksums: never changed, not even their line endings
+/importmap/** -text
