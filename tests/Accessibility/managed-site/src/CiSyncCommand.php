@@ -13,7 +13,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * CI only: writes one "synced_doc", as a sync would, and prints its ID.
+ * CI only: writes a "synced_doc" and its older version, as a sync would, and prints the newest one's ID.
  */
 #[AsCommand('ci:sync', 'CI only: writes a synced doc and prints its ID')]
 final readonly class CiSyncCommand
@@ -26,14 +26,15 @@ final readonly class CiSyncCommand
 
     public function __invoke(SymfonyStyle $io): int
     {
-        $doc = $this->managed->write('site', fn (): Content => $this->content->create(new CreateContent(
+        $write = fn (string $version, bool $latest): Content => $this->managed->write('site', fn (): Content => $this->content->create(new CreateContent(
             'synced_doc',
             'Install the server behind a proxy that ends TLS, step by step',
             body: "Run the installer.\n\nThen open the address it prints.",
             excerpt: 'From an empty machine to a site.',
-            fields: ['version' => '1.2.0', 'html_url' => 'https://example.org/docs/install'],
+            fields: ['version' => $version, 'html_url' => 'https://example.org/docs/install', 'path' => 'install', 'latest' => $latest],
         )));
-        $io->writeln($doc->id);
+        $write('1.1.0', false);
+        $io->writeln($write('1.2.0', true)->id);
 
         return Command::SUCCESS;
     }
