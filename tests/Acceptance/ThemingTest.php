@@ -105,6 +105,22 @@ final class ThemingTest extends TestCase
         self::assertStringNotContainsString('which the templates it inherits print', $lint('quire-fixture-default-child'), 'Nor for a child that keeps its parent\'s stylesheet.');
     }
 
+    public function testLintWarnsWhenALookOfItsOwnLeavesTheInheritedCardUnstyled(): void
+    {
+        $lint = function (string $theme): string {
+            $kernel = $this->kernel($theme);
+            $tester = new CommandTester(new Application($kernel)->find('quire:theme:lint'));
+            $tester->execute([]);
+            $kernel->shutdown();
+
+            return preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '';
+        };
+
+        self::assertStringContainsString('its lists and the admin\'s preview show items with the card it inherits from "quire-theme-default"', $lint('quire-fixture-default-own-look-bare'));
+        self::assertStringNotContainsString('with the card it inherits', $lint('quire-fixture-default-own-look'), 'Not when its stylesheet has a rule for the card.');
+        self::assertStringNotContainsString('with the card it inherits', $lint('quire-fixture-default-child'), 'Nor for a child that keeps its parent\'s stylesheet.');
+    }
+
     #[DataProvider('provideThemes')]
     public function testTheThemePassesItsChecks(string $theme): void
     {

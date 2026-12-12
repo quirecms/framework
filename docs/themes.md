@@ -433,7 +433,9 @@ A child theme's stylesheets load after its parent's, so its rules build on the p
 - `.visually-hidden`: text for screen readers only, which would otherwise show;
 - `.skip-link`: the default layout's "Skip to content", which should show only while it has keyboard focus.
 
-`quire:theme:lint` warns when a theme that leaves out its parents' stylesheets has no rule for one of them. It should also replace the layout's `fonts` block, which otherwise preloads its parent's fonts for nothing.
+It also needs a [card](#where-templates-come-from) of its own (`content/_card.html.twig`), or rules for the one it inherits: the site's lists show items with it, and so does the admin's preview of where an item will appear.
+
+`quire:theme:lint` warns when a theme that leaves out its parents' stylesheets has no rule for one of them, or shows its parent's card without styling it. It should also replace the layout's `fonts` block, which otherwise preloads its parent's fonts for nothing.
 
 Add the stylesheets and scripts every page needs in the theme's `extend.php`:
 
