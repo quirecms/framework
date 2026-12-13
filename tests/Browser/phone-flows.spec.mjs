@@ -36,6 +36,7 @@ test('approving changes, the verdict in reach of the thumb', async ({ page }) =>
     await expect(page.locator('.q-notice--success')).toBeVisible();
 });
 
+// A phone's window.innerWidth grows with a page that's too wide, so these compare with the width that was set
 test('a long address breaks, and the page stays as wide as the screen', async ({ page }) => {
     for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
@@ -44,7 +45,19 @@ test('a long address breaks, and the page stays as wide as the screen', async ({
             await page.goto(path, { waitUntil: 'networkidle' });
             // A site's own can be any length: the check's is short
             await page.locator(value).first().evaluate((element) => { element.textContent = 'https://a-rather-long-name-of-a-site.203-0-113-148.example.org/'; });
-            expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}px`).toBeLessThanOrEqual(width);
         }
+    }
+});
+
+test('the file control for settings keeps to the screen, however wide the browser draws it', async ({ page }) => {
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+        const file = page.locator('#settings-file');
+        // Its width comes from the browser's own words and the fonts there are: the check's are narrow
+        await file.evaluate((element) => { element.style.fontSize = '28px'; });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `the page at ${width}px`).toBeLessThanOrEqual(width);
+        expect(await file.evaluate((element) => element.getBoundingClientRect().right - element.closest('section').getBoundingClientRect().right), `the control in its card at ${width}px`).toBeLessThanOrEqual(0);
     }
 });
