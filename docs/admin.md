@@ -8,7 +8,7 @@ bin/console quire:extension:enable quire-admin
 
 ## Who can use it
 
-Users with the ability `quire.admin.access` can open the admin: editors and admins by default. Guests are asked to sign in first, and other users get "403 Forbidden". Give the ability to other roles like any ability:
+Users with the ability `quire.admin.access` can open the admin: editors and admins by default. Guests are asked to sign in first, and other users get "403 Forbidden". Signing in leads those users to the admin, unless a page asked them to sign in: they go back to that one. Everyone else lands on the site's home page. Give the ability to other roles like any ability:
 
 ```bash
 bin/console quire:permissions:grant moderator quire.admin.access
