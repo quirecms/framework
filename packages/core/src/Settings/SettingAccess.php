@@ -40,9 +40,15 @@ final readonly class SettingAccess
             return \sprintf('Changing it takes the right %s, which you don\'t have.', $this->delegation->labels([$ability]));
         }
 
+        $undeclared = Permissions::SETTING === $key ? $this->changedUndeclared($value) : [];
+
+        if ([] !== $undeclared) {
+            return \sprintf('It gives or takes away "%s", which nothing enabled declares. Enable the extension it belongs to first.', implode('", "', $undeclared));
+        }
+
         $touched = match ($key) {
             Permissions::SETTING => $this->changedAbilities($value),
-            Permissions::ROLES_SETTING => $this->abilitiesOfRemovedRoles($value),
+            Permissions::ROLES_SETTING => $this->abilitiesOfChangedRoles($value),
             default => [],
         };
         $missing = [] === $touched ? [] : $this->delegation->missing($actor, $touched);
@@ -73,6 +79,20 @@ final readonly class SettingAccess
     }
 
     /**
+     * The abilities nothing enabled declares that the value changes, against the current one: nobody can
+     * say whether the person holds them.
+     *
+     * @return list<string>
+     */
+    private function changedUndeclared(mixed $value): array
+    {
+        $now = $this->permissions->undeclaredFrom($this->settings->get(Permissions::SETTING));
+        $then = $this->permissions->undeclaredFrom($value);
+
+        return array_values(array_filter(array_keys($now + $then), static fn (string $ability): bool => ($now[$ability] ?? null) !== ($then[$ability] ?? null)));
+    }
+
+    /**
      * The abilities whose roles the value changes, against the current one.
      *
      * @return list<string>
@@ -97,15 +117,17 @@ final readonly class SettingAccess
     }
 
     /**
-     * The abilities of the site's roles the value takes away: their holders lose them.
+     * The abilities of the site's roles the value takes away, whose holders lose them, and of those it
+     * adds: a role removed here earlier kept its grants, so it comes back with them.
      *
      * @return list<string>
      */
-    private function abilitiesOfRemovedRoles(mixed $value): array
+    private function abilitiesOfChangedRoles(mixed $value): array
     {
-        $kept = \is_array($value) ? array_keys($value) : [];
-        $removed = array_diff(array_keys($this->permissions->siteRoles()), $kept);
+        $now = array_keys($this->permissions->siteRoles());
+        $then = \is_array($value) ? array_map(\strval(...), array_keys($value)) : [];
+        $changed = [...array_diff($now, $then), ...array_diff($then, $now)];
 
-        return array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $ability): bool => [] !== $removed && $this->permissions->allows(array_values($removed), $ability)));
+        return array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $ability): bool => [] !== $changed && $this->permissions->allows($changed, $ability)));
     }
 }
