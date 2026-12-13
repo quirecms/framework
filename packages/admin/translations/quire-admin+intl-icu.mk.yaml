@@ -1279,3 +1279,4 @@
 "Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on their page.": "Никој не почнува со улогата „{role}“: таа има заштитени дозволи ({abilities}). Додадете го лицето без неа, па доделете му ја на неговата страница."
 "Who gets it": "Кој ја добива"
 "This gave it to nobody else. {name} signs in again on their next click.": "Со ова не ја доби никој друг. {name} при следниот клик треба повторно да се најави."
+"Check that this is the right person, then enter your password.": "Провери дали е ова вистинската личност, па внеси ја лозинката."

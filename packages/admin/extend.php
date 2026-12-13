@@ -91,6 +91,7 @@ return [
         ->add('/roles/{role}/delete', 'quire_admin_role_delete', [RolesController::class, 'delete'], ['GET', 'HEAD', 'POST'], ['role' => '[a-z][a-z0-9_-]*'])
         ->get('/roles/protected/{ability}', 'quire_admin_protected', ProtectedPermissionsController::class, requirements: ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
         ->add('/roles/protected/{ability}/give', 'quire_admin_protected_give', [ProtectedPermissionsController::class, 'give'], ['GET', 'HEAD', 'POST'], ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
+        ->post('/roles/protected/{ability}/person', 'quire_admin_protected_person', [ProtectedPermissionsController::class, 'person'], requirements: ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
         ->add('/roles/protected/{ability}/take-back', 'quire_admin_protected_take_back', [ProtectedPermissionsController::class, 'takeBack'], ['GET', 'HEAD', 'POST'], ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
         ->add('/users/{id}/roles/{role}/{action}', 'quire_admin_user_role', [ProtectedPermissionsController::class, 'role'], ['GET', 'HEAD', 'POST'], ['id' => Requirement::UUID, 'role' => '[a-z][a-z0-9_-]*', 'action' => 'give|take-back'])
         ->get('/extensions', 'quire_admin_extensions', ExtensionsController::class)

@@ -2,7 +2,7 @@
     Giving a protected permission: to whom, what it allows, and the password. A page of its own; with
     JavaScript, its turbo-frame opens in a dialog. Nobody is chosen beforehand, so a broad choice is never
     the easy one. Variables: facts (see Quire\Admin\Permission\ProtectedPermissions), roles (name → label,
-    users), has_it (whether the person signed in has it on their own), me (their name), values, errors (by
+    users), shown (the person their username or email matched, or null), has_it (whether the person signed in has it on their own), me (their name), values, errors (by
     field, "" for the whole), back (the page that needs it, or null).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -36,9 +36,11 @@
                             <li>
                                 <input type="radio" id="protected-person" name="to" value="person"{% if values.to == 'person' %} checked{% endif %}{% if has_it and (errors is empty or errors.to is defined) %} autofocus{% endif %}>
                                 <label for="protected-person">{{ 'One other person…'|trans({}, 'quire-admin') }}</label>
-                                <div class="q-field protected__more">
+                                <div class="q-field protected__more" data-controller="protected-person" data-protected-person-url-value="{{ path('quire_admin_protected_person', {ability: facts.name}) }}">
                                     <label for="protected-who">{{ 'Their username or email'|trans({}, 'quire-admin') }}</label>
-                                    <input type="text" id="protected-who" name="person" value="{{ values.person }}" autocomplete="off" spellcheck="false"{% if errors.person is defined %} aria-invalid="true" aria-describedby="protected-to-error" autofocus{% endif %}>
+                                    <input type="text" id="protected-who" name="person" value="{{ values.person }}" autocomplete="off" spellcheck="false" aria-describedby="protected-shown{% if errors.person is defined %} protected-to-error{% endif %}" data-protected-person-target="field" data-action="protected-person#changed"{% if errors.person is defined %} aria-invalid="true" autofocus{% endif %}>
+                                    <input type="hidden" name="shown" value="{{ shown.id ?? '' }}" data-protected-person-target="id">
+                                    <p class="protected__shown" id="protected-shown" role="status"><strong data-protected-person-target="name">{{ shown.displayName ?? '' }}</strong> <span data-protected-person-target="username">{{ shown ? '· ' ~ shown.username }}</span></p>
                                 </div>
                             </li>
                             {% if roles is not empty %}

@@ -16,6 +16,7 @@ use Quire\Translation\Labels;
 use Quire\User\CurrentUser;
 use Quire\User\User;
 use Quire\User\UserRepository;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,11 +79,23 @@ final readonly class ProtectedPermissionsController
         ];
         $back = $this->back($request->isMethod('POST') ? $request->request->getString('back') : $request->query->getString('back'));
         $errors = [];
+        $shown = null;
 
         if ($request->isMethod('POST')) {
             $this->assertToken($request);
             $target = $this->target($ability, $values, $errors);
-            $password = $this->password($request, $errors);
+            $password = '';
+
+            if ('person' === $values['to'] && $target instanceof User && !isset($errors['person'])) {
+                $shown = $target;
+            }
+
+            // A slip in the name can match someone else: it's given only to a person they've seen the name of
+            if ($shown instanceof User && $shown->id !== $request->request->getString('shown')) {
+                $errors['password'] = $this->translator->trans('Check that this is the right person, then enter your password.', [], 'quire-admin');
+            } else {
+                $password = $this->password($request, $errors);
+            }
 
             if ([] === $errors && null !== $target) {
                 try {
@@ -109,9 +122,26 @@ final readonly class ProtectedPermissionsController
             'roles' => $this->protected->rolesFor($ability),
             'has_it' => array_any($facts['people'], static fn (array $person): bool => $person['self']),
             'me' => $this->current->get()?->displayName,
+            'shown' => $shown,
             'values' => '' === $values['role'] ? [...$values, 'role' => $request->query->getString('role')] : $values,
             'back' => $back,
         ], $errors);
+    }
+
+    /**
+     * Who a username or email belongs to, to show before it's given: the name and username only, since giving
+     * these out doesn't take the right to see people. By POST, so that no email ends up in a server's logs.
+     */
+    public function person(Request $request, string $ability): JsonResponse
+    {
+        $this->assertMayGive($ability);
+        $this->assertToken($request);
+        $reference = trim($request->request->getString('person'));
+        $person = '' === $reference ? null : $this->users->findByReference($reference);
+
+        return new JsonResponse($person instanceof User && $person->isActive()
+            ? ['id' => $person->id, 'name' => $person->displayName, 'username' => $person->username]
+            : null, headers: ['Cache-Control' => 'no-store']);
     }
 
     public function takeBack(Request $request, string $ability): Response

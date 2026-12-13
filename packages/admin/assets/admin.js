@@ -1172,6 +1172,51 @@ application.register('protected', class extends Controller {
     }
 });
 
+// Who the typed username or email belongs to, shown before it's given. The form carries who was shown, and
+// the server gives it to nobody else; without JavaScript, it shows them first and asks again.
+application.register('protected-person', class extends Controller {
+    static targets = ['field', 'id', 'name', 'username'];
+    static values = { url: String };
+
+    disconnect() {
+        clearTimeout(this.wait);
+        this.request?.abort();
+    }
+
+    changed() {
+        this.disconnect();
+        this.show(null);
+
+        if ('' !== this.fieldTarget.value.trim()) {
+            this.wait = setTimeout(() => this.find(), 300);
+        }
+    }
+
+    async find() {
+        this.request = new AbortController();
+        const typed = this.fieldTarget.value;
+
+        try {
+            const body = new URLSearchParams({ _token: this.fieldTarget.form.elements._token.value, person: typed.trim() });
+            const response = await fetch(this.urlValue, { method: 'POST', body, headers: { Accept: 'application/json' }, signal: this.request.signal });
+            const person = response.ok ? await response.json() : null;
+
+            // An answer for what's no longer typed would show one person for another's name
+            if (typed === this.fieldTarget.value) {
+                this.show(person);
+            }
+        } catch {
+            // Typed on, closed or offline: sending the form shows them
+        }
+    }
+
+    show(person) {
+        this.idTarget.value = person?.id ?? '';
+        this.nameTarget.textContent = person?.name ?? '';
+        this.usernameTarget.textContent = person ? `· ${person.username}` : '';
+    }
+});
+
 // Done, or not theirs to do any more: the answer is a page without the frame, so it's shown as one.
 document.addEventListener('turbo:frame-missing', (event) => {
     if ('protected' === event.target.id) {

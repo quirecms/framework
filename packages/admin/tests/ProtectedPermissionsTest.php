@@ -18,10 +18,12 @@ use Quire\Testing\AdminTestCase;
 use Quire\User\CreateUser;
 use Quire\User\Mail\MailSetup;
 use Quire\User\Mail\UserMailer;
+use Quire\User\UpdateUser;
 use Quire\User\User;
 use Quire\User\UserRepository;
 use Quire\User\UserWriter;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Bundle\SecurityBundle\Security\FirewallConfig;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -110,7 +112,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
         $ana = $this->person('Ana', ['desk']);
         $this->signIn($this->giver('Mira'));
 
-        $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'password' => self::PASSWORD]);
+        $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'shown' => $ana->id, 'password' => self::PASSWORD]);
         $done = $this->client->followRedirect();
         self::assertSame('Done: Ana has “'.self::LABEL.'” now', $done->filter('#protected-done')->text());
         self::assertStringContainsString('This gave it to nobody else. Ana signs in again on their next click.', $done->filter('.protected__done')->text());
@@ -169,6 +171,95 @@ final class ProtectedPermissionsTest extends AdminTestCase
         yield 'a wrong password, right after signing in' => [['to' => 'me', 'password' => 'another horse'], 'password', 'That isn\'t your password, or there were too many tries: wait a few minutes.'];
     }
 
+    public function testItsGivenOnlyToAPersonWhoWasShown(): void
+    {
+        $ana = $this->person('Ana', ['editor']);
+        $other = $this->person('Ana2', ['editor']);
+        $this->signIn($this->giver('Mira')->username);
+        $values = ['to' => 'person', 'person' => 'ana2', 'password' => self::PASSWORD];
+
+        // Nobody shown yet, e.g. without JavaScript, or someone else since the name was changed
+        $page = $this->client->request('GET', self::PAGE.'/give');
+
+        foreach (['', $ana->id] as $shown) {
+            $page = $this->send($page, [...$values, 'shown' => $shown]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame('Ana2 · ana2', $page->filter('#protected-shown')->text());
+            self::assertSame(['Check that this is the right person, then enter your password.'], $page->filter('.q-error')->each(static fn (Crawler $error): string => $error->text()));
+            self::assertSame(['password'], $page->filter('[autofocus]')->each(static fn (Crawler $field): string => (string) $field->attr('name')));
+            self::assertSame([], $this->service(Permissions::class)->rolesWith(self::STRICT));
+            self::assertEmailCount(0);
+        }
+
+        // Sent again as it came back
+        $this->send($page, $values);
+        self::assertResponseStatusCodeSame(303);
+        self::assertTrue($this->service(Permissions::class)->allows($this->reload($other)->roles, self::STRICT));
+        self::assertFalse($this->service(Permissions::class)->allows($this->reload($ana)->roles, self::STRICT));
+    }
+
+    public function testAUsernameThatMovedToSomeoneElseMeanwhileIsShownAgain(): void
+    {
+        $ana = $this->person('Ana', ['editor']);
+        $this->signIn($this->giver('Mira')->username);
+        $values = ['to' => 'person', 'person' => 'ana', 'shown' => $ana->id, 'password' => self::PASSWORD];
+        $this->service(UserWriter::class)->update(new UpdateUser($ana->id)->username('ana-old'));
+        $new = $this->service(UserWriter::class)->create(new CreateUser('Ana Berg', 'berg@example.com', username: 'ana', password: self::PASSWORD, roles: ['member']));
+
+        $page = $this->send($this->client->request('GET', self::PAGE.'/give'), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Ana Berg · ana', $page->filter('#protected-shown')->text());
+        self::assertSame($new->id, $page->filter('input[name=shown]')->attr('value'));
+        self::assertSame([], $this->service(Permissions::class)->rolesWith(self::STRICT));
+    }
+
+    public function testAPasswordSentBeforeThePersonWasShownIsntCounted(): void
+    {
+        $ana = $this->person('Ana', ['editor']);
+        $this->signIn($this->giver('Mira')->username);
+
+        foreach (range(1, 6) as $_) {
+            $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => 'ana', 'password' => 'not it']);
+            self::assertResponseStatusCodeSame(422);
+        }
+
+        $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => 'ana', 'shown' => $ana->id, 'password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(303);
+    }
+
+    public function testWhoAUsernameBelongsToIsShownToThoseWhoGiveItOnly(): void
+    {
+        $ana = $this->person('Ana', ['editor']);
+        $sam = $this->person('Sam', ['editor']);
+        $this->service(UserWriter::class)->suspend($sam->id);
+        $this->signIn($this->giver('Mira')->username);
+        $find = function (string $person): string {
+            $this->client->request('POST', self::PAGE.'/person', ['_token' => $this->csrfToken('quire_admin_protected'), 'person' => $person]);
+
+            return (string) $this->client->getResponse()->getContent();
+        };
+
+        foreach (['ana', ' ana@example.com '] as $person) {
+            self::assertJsonStringEqualsJsonString((string) json_encode(['id' => $ana->id, 'name' => 'Ana', 'username' => 'ana']), $find($person), 'Not the email.');
+        }
+
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+
+        foreach (['', 'an', 'nobody', 'sam'] as $person) {
+            self::assertSame('{}', $find($person), $person);
+        }
+
+        $this->client->request('POST', self::PAGE.'/person', ['person' => 'ana']);
+        self::assertResponseStatusCodeSame(403, 'Without the token.');
+        $this->client->request('GET', self::PAGE.'/person', ['person' => 'ana']);
+        self::assertResponseStatusCodeSame(404, 'An email in an address ends up in logs.');
+
+        $this->signIn($ana);
+        $find('mira');
+        self::assertResponseStatusCodeSame(403, 'Without the right.');
+    }
+
     public function testWithoutASecurityContactItSaysWhoCanSetOne(): void
     {
         $this->service(Settings::class)->restoreDefault(StrictGrants::CONTACT);
@@ -192,18 +283,31 @@ final class ProtectedPermissionsTest extends AdminTestCase
         $this->signIn($this->giver('Mira')->username);
 
         foreach (range(1, 4) as $_) {
-            $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'password' => self::PASSWORD]);
+            $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'shown' => $ana->id, 'password' => self::PASSWORD]);
             self::assertResponseStatusCodeSame(303);
             $this->send($this->client->request('GET', self::PAGE.'/take-back?user='.$ana->id), ['password' => self::PASSWORD]);
             self::assertResponseStatusCodeSame(303);
         }
 
         foreach (['not it', 'not it', 'not it', 'not it', 'not it', self::PASSWORD] as $password) {
-            $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'password' => $password]);
+            $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'shown' => $ana->id, 'password' => $password]);
             self::assertResponseStatusCodeSame(422);
         }
 
         self::assertFalse($this->service(Permissions::class)->allows($this->reload($ana)->roles, self::STRICT));
+    }
+
+    public function testWhoIsSuspendedShowsOnlyToThoseWhoManagePeople(): void
+    {
+        $sam = $this->person('Sam', ['editor']);
+        $this->service(PersonalRoles::class)->give($sam, self::STRICT);
+        $this->service(UserWriter::class)->suspend($sam->id);
+        $holders = fn (): string => $this->client->request('GET', '/admin/personal-data')->filter('.protected__facts dd')->first()->text();
+
+        $this->signIn($this->person('Ana', ['editor']));
+        self::assertSame('Sam', $holders());
+        $this->signIn($this->person('Mia', ['admin']));
+        self::assertSame('Sam suspended', $holders());
     }
 
     public function testNamesWithAnApostropheAreEscapedOnce(): void
@@ -332,7 +436,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
     }
 
     #[DataProvider('signIns')]
-    public function testTheKindOfSignInStays(string $kind, bool $stateless, bool $renewed): void
+    public function testTheKindOfSignInStays(string $kind, string $stateless, bool $renewed): void
     {
         $mira = $this->person('Mira', ['admin']);
         $token = match ($kind) {
@@ -345,13 +449,26 @@ final class ProtectedPermissionsTest extends AdminTestCase
         $tokens = new TokenStorage();
         $tokens->setToken($token);
         $request = Request::create('/admin');
-        $request->attributes->set('_stateless', $stateless);
-        $request->setSession($session = new Session(new MockArraySessionStorage()));
+        $request->attributes->set('_stateless', 'route' === $stateless);
+        $storage = new class extends MockArraySessionStorage {
+            public bool $deleted = false;
+
+            #[\Override]
+            public function regenerate(bool $destroy = false, ?int $lifetime = null): bool
+            {
+                $this->deleted = $destroy;
+
+                return parent::regenerate($destroy, $lifetime);
+            }
+        };
+        $request->setSession($session = new Session($storage));
+        $security = self::createStub(Security::class);
+        $security->method('getFirewallConfig')->willReturn(new FirewallConfig('main', 'checker', stateless: 'firewall' === $stateless));
         $session->start();
         $id = $session->getId();
         $this->service(PersonalRoles::class)->give($mira, self::STRICT);
 
-        new OwnRolesChanged($tokens, $this->service(UserRepository::class), $this->service(Security::class))->staySignedIn($request);
+        new OwnRolesChanged($tokens, $this->service(UserRepository::class), $security)->staySignedIn($request);
 
         $now = $tokens->getToken();
         self::assertNotNull($now);
@@ -359,26 +476,28 @@ final class ProtectedPermissionsTest extends AdminTestCase
         self::assertSame('there', $now->getAttribute('from'));
         self::assertSame($renewed, $now !== $token);
         self::assertSame($renewed, $id !== $session->getId());
+        self::assertSame($renewed, $storage->deleted, 'The old session is deleted.');
         self::assertSame($renewed ? $this->reload($mira)->getRoles() : $mira->getRoles(), $now->getRoleNames());
     }
 
     /**
-     * @return iterable<string, array{class-string, bool, bool}>
+     * @return iterable<string, array{class-string, string, bool}>
      */
     public static function signIns(): iterable
     {
-        yield 'the form' => [UsernamePasswordToken::class, false, true];
-        yield 'a link or single sign-on' => [PostAuthenticationToken::class, false, true];
-        yield 'a remembered device' => [RememberMeToken::class, false, true];
-        yield 'as someone else' => [SwitchUserToken::class, false, false];
-        yield 'without a session' => [UsernamePasswordToken::class, true, false];
+        yield 'the form' => [UsernamePasswordToken::class, '', true];
+        yield 'a link or single sign-on' => [PostAuthenticationToken::class, '', true];
+        yield 'a remembered device' => [RememberMeToken::class, '', true];
+        yield 'as someone else' => [SwitchUserToken::class, '', false];
+        yield 'a stateless route' => [UsernamePasswordToken::class, 'route', false];
+        yield 'a stateless firewall' => [UsernamePasswordToken::class, 'firewall', false];
     }
 
     public function testWhoGivesItOutStillCantManageWhoHasMoreThanThey(): void
     {
         $ana = $this->person('Ana', ['editor']);
         $this->signIn($this->giver('Mira')->username);
-        $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'password' => self::PASSWORD]);
+        $this->send($this->client->request('GET', self::PAGE.'/give'), ['to' => 'person', 'person' => $ana->username, 'shown' => $ana->id, 'password' => self::PASSWORD]);
         self::assertResponseStatusCodeSame(303);
 
         $this->client->request('POST', '/admin/users/'.$ana->id.'/suspend', ['_token' => $this->csrfToken('quire_admin_user')]);

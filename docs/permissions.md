@@ -108,6 +108,7 @@ bin/console quire:settings:set quire.permissions.security_contact security@examp
 ```
 
 - **Giving one** takes the password at that moment, however recently they signed in. The security contact and the others who can give them out get an email. If the email can't be queued or the audit log can't be written, nothing is given.
+- **To one other person:** the name and username of whoever the typed username or email belongs to show first, and only that person gets it. So a typo doesn't give it to someone else.
 - **Taking one back** takes the password too, but works without a contact or emails.
 - A role with protected permissions is given to a person, and taken from them, the same way. It's neither copied nor deleted, and nobody is added or invited with it.
 - Someone without a password, e.g. who signs in with single sign-on, uses the command line.

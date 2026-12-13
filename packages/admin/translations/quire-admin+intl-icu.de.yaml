@@ -1281,3 +1281,4 @@
 'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on their page.': 'Niemand beginnt mit der Rolle „{role}“: Sie hat geschützte Rechte ({abilities}). Füge die Person ohne sie hinzu und gib ihr die Rolle danach auf ihrer Seite.'
 'Who gets it': 'Wer es bekommt'
 'This gave it to nobody else. {name} signs in again on their next click.': 'Sonst hat es dadurch niemand bekommen. {name} meldet sich mit dem nächsten Klick neu an.'
+'Check that this is the right person, then enter your password.': 'Prüfe, ob das die richtige Person ist, und gib dann dein Passwort ein.'

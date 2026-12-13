@@ -1,6 +1,7 @@
 {#
     Why a permission is protected, who has it and who can give it. Variables: facts (see
     Quire\Admin\Permission\ProtectedPermissions), manage (whether to offer taking it back).
+    Who is suspended shows only to those who manage people.
 #}
 <p>{{ 'It\'s a protected permission: even admins need it given to them.'|trans({}, 'quire-admin') }}{% if facts.why %} {{ facts.why }}{% endif %}</p>
 <dl class="protected__facts">
@@ -12,7 +13,7 @@
             <ul>
                 {% for person in facts.people %}
                     <li>
-                        {{ person.self ? 'You'|trans({}, 'quire-admin') : person.name }}{% if not person.active %} <span class="q-tag">{{ 'suspended'|trans({}, 'quire-admin') }}</span>{% endif %}
+                        {{ person.self ? 'You'|trans({}, 'quire-admin') : person.name }}{% if not person.active and is_granted('quire.users.manage') %} <span class="q-tag">{{ 'suspended'|trans({}, 'quire-admin') }}</span>{% endif %}
                         {% if manage ?? false %}<a href="{{ path('quire_admin_protected_take_back', {ability: facts.name, user: person.id}) }}" data-controller="protected" data-action="protected#open">{{ 'Take it back…'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ person.name }})</span></a>{% endif %}
                     </li>
                 {% endfor %}

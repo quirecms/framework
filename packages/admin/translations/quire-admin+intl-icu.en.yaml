@@ -1283,3 +1283,4 @@
 'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on their page.': 'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on their page.'
 'Who gets it': 'Who gets it'
 'This gave it to nobody else. {name} signs in again on their next click.': 'This gave it to nobody else. {name} signs in again on their next click.'
+'Check that this is the right person, then enter your password.': 'Check that this is the right person, then enter your password.'

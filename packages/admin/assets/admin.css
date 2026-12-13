@@ -389,6 +389,7 @@
     .protected__form legend { float: left; width: 100%; margin-bottom: var(--q-space-2); padding: 0; font-weight: 600; }
     .protected__form .q-choices { clear: both; }
     .protected__form .editor__buttons { align-items: center; margin-top: var(--q-space-4); }
+    .protected__shown { margin: var(--q-space-1) 0 0; }
     .protected__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--q-space-2) var(--q-space-5); }
     .protected__facts dt { color: var(--q-muted); }
     .protected__facts dd { margin: 0; }
