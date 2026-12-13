@@ -1,0 +1,22 @@
+{#
+    Sent to the site's security contact, and to the others who can give out protected permissions, when one is
+    given or taken back in the admin. Variables: given (or taken back), actor (who did it), abilities (names),
+    person (who got or lost it, or null when a role did), role (the role that has it, or null when it's the
+    person's own), reaches (how many people have it now), mapped (whether people of the host application may
+    have it too, who aren't counted), at (the time, as the site tells it).
+#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}
+    {% set parameters = {
+        actor: actor.displayName,
+        person: person ? person.displayName : '',
+        role: role is null ? '' : quire_role_label(role),
+        site: site.title,
+        abilities: abilities|map(ability => '“' ~ quire_ability_label(ability) ~ '”')|join(', '),
+    } %}
+    <p>{% if person and role is null %}{{ (given ? '{actor} gave {person} a protected permission on {site}: {abilities}.' : '{actor} took a protected permission from {person} on {site}: {abilities}.')|trans(parameters, 'quire') }}{% elseif person %}{{ (given ? '{actor} gave {person} the role “{role}” on {site}, which has protected permissions: {abilities}.' : '{actor} took the role “{role}” from {person} on {site}, which has protected permissions: {abilities}.')|trans(parameters, 'quire') }}{% else %}{{ (given ? '{actor} gave everyone with the role “{role}” a protected permission on {site}: {abilities}.' : '{actor} took a protected permission from the role “{role}” on {site}: {abilities}.')|trans(parameters, 'quire') }}{% endif %}</p>
+    <p>{{ '{count, plural, =0 {Nobody has it now.} one {One person has it now.} other {# people have it now.}}'|trans({ count: reaches }, 'quire') }}{% if mapped %} {{ 'People whose roles come from another application aren’t counted.'|trans({}, 'quire') }}{% endif %}</p>
+    <p>{{ 'It happened on {date}.'|trans({ date: at }, 'quire') }}</p>
+    <p>{{ 'If you didn’t expect this, someone may be using the account of {actor}: take the permission back, and have them choose a new password.'|trans({ actor: actor.displayName }, 'quire') }}</p>
+{% endblock %}

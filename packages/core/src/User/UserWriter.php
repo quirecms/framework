@@ -9,6 +9,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 use Quire\Clock\Instant;
 use Quire\Content\Internal\Slugs;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Permission\Permissions;
 use Quire\User\Event\IdentityLinking;
 use Quire\User\Event\UserCreated;
@@ -25,7 +26,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * Creates and changes users. Every change of a user goes through here, so the rules hold: emails and
  * usernames are unique, passwords are only stored hashed, roles are known, and the site keeps an active
- * admin: the last one can't lose the role, be suspended or be deleted.
+ * admin: the last one can't lose the role, be suspended or be deleted. Nor can the last one who may give
+ * out protected permissions.
  *
  * @api
  */
@@ -47,6 +49,7 @@ final readonly class UserWriter
         private Permissions $permissions,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
+        private AccessLock $access,
         /** @var array{roles: array<string, list<string>>}|null */
         #[Autowire(param: CurrentUser::HOST_PARAMETER)]
         private ?array $host = null,
@@ -69,7 +72,7 @@ final readonly class UserWriter
             throw new InvalidUserException($violations);
         }
 
-        $user = $this->transactional(function () use ($command, $displayName, $email, $roles, $hash, $username): User {
+        $user = $this->changingAccess(function () use ($command, $displayName, $email, $roles, $hash, $username): User {
             $this->lockUsernames();
 
             if (null === $username) {
@@ -176,23 +179,22 @@ final readonly class UserWriter
      */
     public function setRoles(string $id, array $roles): User
     {
-        $before = $this->get($id);
-        $violations = [];
-        $roles = $this->roles($roles, $violations);
+        return $this->withRoles($id, static fn (): array => $roles);
+    }
 
-        if ([] !== $violations) {
-            throw new InvalidUserException($violations);
-        }
-
-        $this->transactional(function () use ($id, $roles): void {
-            if (!\in_array(Role::ADMIN, $roles, true)) {
-                $this->assertNotLastAdmin($id, 'take the admin role from');
-            }
-
-            $this->connection->executeStatement('UPDATE quire.app_user SET roles = ?::text[], updated_at = ? WHERE id = ?', [$this->array($roles), $this->clock->now()->format(Instant::SQL), $id]);
-        });
-
-        return $this->updated($before, $this->get($id));
+    /**
+     * Gives the user roles and takes roles from them, and leaves their others as they are: unlike
+     * {@see self::setRoles()}, a list made from what was read earlier undoes nothing changed since.
+     *
+     * @param list<string> $add
+     * @param list<string> $remove
+     *
+     * @throws InvalidUserException
+     * @throws UserNotFoundException
+     */
+    public function changeRoles(string $id, array $add, array $remove): User
+    {
+        return $this->withRoles($id, static fn (User $user): array => array_values(array_diff([...$user->roles, ...$add], $remove)));
     }
 
     /**
@@ -205,7 +207,7 @@ final readonly class UserWriter
     {
         $before = $this->get($id);
 
-        return $this->updated($before, $this->transactional(function () use ($id): User {
+        return $this->updated($before, $this->changingAccess(function () use ($id): User {
             $this->assertNotLastAdmin($id, 'suspend');
 
             return $this->setStatus($id, User::SUSPENDED);
@@ -306,7 +308,7 @@ final readonly class UserWriter
      */
     public function delete(string $id, ?string $reassignTo = null): void
     {
-        [$user, $heir] = $this->transactional(function () use ($id, $reassignTo): array {
+        [$user, $heir] = $this->changingAccess(function () use ($id, $reassignTo): array {
             $user = $this->get($id);
             $this->assertNotLastAdmin($id, 'delete');
             $heir = null === $reassignTo ? null : $this->get($reassignTo);
@@ -357,6 +359,32 @@ final readonly class UserWriter
         if ([$id] === $admins) {
             throw InvalidUserException::single('roles', \sprintf('You can\'t %s the last active admin: the site needs one. Make another user an admin first.', $action));
         }
+    }
+
+    /**
+     * @param \Closure(User): list<string> $roles The complete list, from the user as they are now
+     */
+    private function withRoles(string $id, \Closure $roles): User
+    {
+        [$before, $after] = $this->changingAccess(function () use ($id, $roles): array {
+            $before = $this->get($id);
+            $violations = [];
+            $roles = $this->roles($roles($before), $violations);
+
+            if ([] !== $violations) {
+                throw new InvalidUserException($violations);
+            }
+
+            if (!\in_array(Role::ADMIN, $roles, true)) {
+                $this->assertNotLastAdmin($id, 'take the admin role from');
+            }
+
+            $this->connection->executeStatement('UPDATE quire.app_user SET roles = ?::text[], updated_at = ? WHERE id = ?', [$this->array($roles), $this->clock->now()->format(Instant::SQL), $id]);
+
+            return [$before, $this->get($id)];
+        });
+
+        return $this->updated($before, $after);
     }
 
     private function setStatus(string $id, string $status): User
@@ -425,6 +453,24 @@ final readonly class UserWriter
     {
         try {
             return $this->connection->transactional($operation);
+        } catch (UniqueConstraintViolationException $e) {
+            throw $this->duplicate($e);
+        }
+    }
+
+    /**
+     * The same for what changes who may do what, one at a time.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
+     */
+    private function changingAccess(\Closure $operation): mixed
+    {
+        try {
+            return $this->access->during($operation, static fn (string $reason): InvalidUserException => InvalidUserException::single('roles', $reason));
         } catch (UniqueConstraintViolationException $e) {
             throw $this->duplicate($e);
         }

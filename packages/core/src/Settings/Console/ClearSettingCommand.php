@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Settings\Console;
 
+use Quire\Permission\Internal\AccessLock;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
 use Symfony\Component\Console\Attribute\Argument;
@@ -25,6 +26,7 @@ final readonly class ClearSettingCommand
 {
     public function __construct(
         private Settings $settings,
+        private AccessLock $lock,
     ) {
     }
 
@@ -34,8 +36,9 @@ final readonly class ClearSettingCommand
         string $key,
     ): int {
         try {
-            $removed = $this->settings->forget($key);
-        } catch (InvalidSettingValueException $e) {
+            $forget = fn (): bool => $this->settings->forget($key);
+            $removed = AccessLock::guards($key) ? $this->lock->during($forget) : $forget();
+        } catch (InvalidSettingValueException|\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 
             return Command::FAILURE;

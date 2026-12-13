@@ -13,6 +13,7 @@ use Quire\Admin\Security\ConfirmGuard;
 use Quire\Permission\Access;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\MissingAbilityException;
+use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
 use Quire\Routing\AdminAccessListener;
 use Quire\Settings\Settings;
@@ -78,6 +79,7 @@ final readonly class UsersController
         private ViewAs $viewAs,
         private Access $access,
         private Delegation $delegation,
+        private Permissions $permissions,
         private ConfirmGuard $confirm,
         private UserMailer $mailer,
         private Labels $labels,
@@ -168,6 +170,14 @@ final readonly class UsersController
             return $this->redirect('quire_admin_users');
         }
 
+        $protected = $this->protectedRoles($roles);
+
+        if (null !== $protected) {
+            $this->flash($request, 'error', $protected);
+
+            return $this->redirect('quire_admin_users');
+        }
+
         $confirm = $this->confirm->required($request, $this->urls->generate('quire_admin_users'));
 
         if ($confirm instanceof RedirectResponse) {
@@ -249,6 +259,12 @@ final readonly class UsersController
             return $this->form(null, $values, ['roles' => $this->rolesRefusal($beyond)], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $protected = $this->protectedRoles($values['roles']);
+
+        if (null !== $protected) {
+            return $this->form(null, $values, ['roles' => $protected], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         if ('' === trim($values['email']) && 'invite' === $values['password_mode']) {
             return $this->form(null, $values, ['email' => $this->translator->trans('An invitation goes to the user\'s email, so enter one.', [], 'quire-admin')], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -304,9 +320,11 @@ final readonly class UsersController
         $password = $request->request->getString('password');
 
         // Roles the user has but the form doesn't offer, e.g. of a disabled extension, stay; so do those
-        // the person signed in can't give or take away.
-        $changeable = array_diff(array_keys($this->assignableRoles()), array_keys($this->rolesBeyond(array_keys($this->assignableRoles()))));
-        $roles = [...array_diff($user->roles, $changeable), ...array_intersect($values['roles'], $changeable)];
+        // the person signed in can't give or take away, and those with protected permissions.
+        $assignable = array_keys($this->assignableRoles());
+        $changeable = array_diff($assignable, array_keys($this->rolesBeyond($assignable)), array_keys($this->delegation->strictRoles($assignable)));
+        $added = array_values(array_diff(array_intersect($values['roles'], $changeable), $user->roles));
+        $removed = array_values(array_diff(array_intersect($user->roles, $changeable), $values['roles']));
 
         if ('' !== $password && !$self) {
             return $this->form($user, $values, ['password' => $this->translator->trans('Passwords aren\'t set for others: email them a link to choose a new one.', [], 'quire-admin')], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -318,8 +336,8 @@ final readonly class UsersController
                 ->email('' === trim($values['email']) ? null : $values['email'])
                 ->username($values['username']));
 
-            if ($this->sorted($roles) !== $this->sorted($user->roles)) {
-                $this->writer->setRoles($user->id, $roles);
+            if ([] !== $added || [] !== $removed) {
+                $this->actions->run('user.change_roles', ['user' => $user->id, 'add' => $added, 'remove' => $removed]);
             }
 
             if ('' !== $password) {
@@ -327,6 +345,9 @@ final readonly class UsersController
             }
         } catch (InvalidUserException $e) {
             return $this->form($user, $values, $e->violations, Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (ActionDeniedException $e) {
+            // What a role gives, or the person may do, changed since
+            return $this->form($user, $values, ['roles' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $this->flash($request, 'success', $this->translator->trans('Saved.', [], 'quire-admin'));
@@ -473,6 +494,8 @@ final readonly class UsersController
             // Why the person can't manage them, or null; and the roles they can't give or take away
             'locked' => $locked,
             'roles_beyond' => array_keys($this->rolesBeyond(array_keys($this->assignableRoles()))),
+            'roles_undeclared' => array_values(array_filter(array_keys($this->assignableRoles()), fn (string $role): bool => [] !== $this->permissions->undeclaredAbilitiesOf($role))),
+            'roles_protected' => array_keys($this->delegation->strictRoles(array_keys($this->assignableRoles()))),
             'timezone' => $this->settings->getString('site.timezone'),
         ]), $status);
     }
@@ -553,6 +576,24 @@ final readonly class UsersController
     }
 
     /**
+     * Why nobody is added with these roles, or null: protected permissions are given to people already there.
+     *
+     * @param list<string> $roles
+     */
+    private function protectedRoles(array $roles): ?string
+    {
+        $strict = $this->delegation->strictRoles($roles);
+        $role = array_key_first($strict);
+        $undeclared = null === $role ? [] : $this->permissions->undeclaredAbilitiesOf($role);
+
+        if ([] !== $undeclared) {
+            return $this->translator->trans('“{role}” gives something that belongs to an extension that\'s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($undeclared)], 'quire-admin');
+        }
+
+        return null === $role ? null : $this->translator->trans('Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on the site\'s command line.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict[$role])], 'quire-admin');
+    }
+
+    /**
      * The roles users can be given: all but "Everyone".
      *
      * @return array<string, string> Name => label
@@ -560,19 +601,6 @@ final readonly class UsersController
     private function assignableRoles(): array
     {
         return array_diff_key($this->labels->roles(), [Role::GUEST => true]);
-    }
-
-    /**
-     * @param list<string> $roles
-     *
-     * @return list<string>
-     */
-    private function sorted(array $roles): array
-    {
-        $roles = array_values(array_unique($roles));
-        sort($roles);
-
-        return $roles;
     }
 
     private function isSelf(User $user): bool

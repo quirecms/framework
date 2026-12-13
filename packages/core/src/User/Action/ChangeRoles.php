@@ -8,9 +8,12 @@ use Quire\Action\ActionDefinition;
 use Quire\Action\ActionInterface;
 use Quire\Action\Arguments;
 use Quire\Action\CommandLine;
+use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Internal\Access;
 use Quire\Action\Parameter;
 use Quire\Action\ParameterType;
+use Quire\Permission\Internal\AccessLock;
+use Quire\User\Exception\InvalidUserException;
 use Quire\User\Exception\UserNotFoundException;
 use Quire\User\User;
 use Quire\User\UserRepository;
@@ -27,6 +30,7 @@ final readonly class ChangeRoles implements ActionInterface
         private UserRepository $users,
         private UserWriter $writer,
         private Access $access,
+        private AccessLock $lock,
     ) {
     }
 
@@ -52,10 +56,16 @@ final readonly class ChangeRoles implements ActionInterface
 
     public function run(Arguments $arguments): User
     {
-        $user = $this->user($arguments->string('user'));
-        $roles = array_values(array_unique([...array_diff($user->roles, $arguments->strings('remove')), ...$arguments->strings('add')]));
+        return $this->lock->during(function () use ($arguments): User {
+            // A role may give more by now than when it was asked
+            $denied = $this->denied($arguments);
 
-        return $this->writer->setRoles($user->id, $roles);
+            if (null !== $denied) {
+                throw new ActionDeniedException('user.change_roles', $denied);
+            }
+
+            return $this->writer->changeRoles($this->user($arguments->string('user'))->id, $arguments->strings('add'), $arguments->strings('remove'));
+        }, static fn (string $reason): InvalidUserException => InvalidUserException::single('roles', $reason));
     }
 
     public function commandLine(Arguments $arguments): string

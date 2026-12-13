@@ -6,6 +6,8 @@ namespace Quire\Install\Console;
 
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\InstalledExtensions;
+use Quire\Permission\Internal\PersonalRoles;
+use Quire\Permission\StrictGrants;
 use Quire\Routing\ExtensionRouteLoader;
 use Quire\Runtime\PhpBinary;
 use Quire\Settings\Exception\InvalidSettingValueException;
@@ -70,6 +72,7 @@ final readonly class InstallCommand
         private UserWriter $writer,
         private Settings $settings,
         private Invitations $invitations,
+        private PersonalRoles $personal,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
         #[Autowire(param: 'kernel.environment')]
@@ -147,6 +150,8 @@ final readonly class InstallCommand
             }
 
             $admin = $this->writer->create(new CreateUser(displayName: $adminName, email: $adminEmail, password: $password, roles: [Role::ADMIN]));
+            // To the person, not the role: else nobody could be made an admin without the steps it takes
+            $this->personal->give($admin, StrictGrants::ABILITY);
         } catch (InvalidUserException $e) {
             $io->error(array_values($e->violations));
 

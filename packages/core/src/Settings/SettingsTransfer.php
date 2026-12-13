@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Settings;
 
 use Doctrine\DBAL\Connection;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -28,6 +29,7 @@ final readonly class SettingsTransfer
         private Settings $settings,
         private Connection $connection,
         private SettingAccess $access,
+        private AccessLock $lock,
     ) {
     }
 
@@ -147,7 +149,8 @@ final readonly class SettingsTransfer
      * @return int How many changed
      *
      * @throws \LogicException              when the plan has errors
-     * @throws InvalidSettingValueException when a validator of an extension refuses a value
+     * @throws InvalidSettingValueException when a validator of an extension refuses a value, or someone changed
+     *                                      the roles or their abilities since the plan
      */
     public function apply(SettingsImport $import): int
     {
@@ -156,11 +159,17 @@ final readonly class SettingsTransfer
         }
 
         try {
-            $this->connection->transactional(function () use ($import): void {
+            $write = function () use ($import): void {
                 foreach ($import->changes as $key => $change) {
+                    // Who may do what is kept whole in these: what changed since the plan would be undone unseen
+                    if (AccessLock::guards($key) && $this->settings->get($key) !== $change['from']) {
+                        throw new InvalidSettingValueException(\sprintf('The setting "%s" was changed meanwhile. Import the file again to see what it would change now.', $key));
+                    }
+
                     $this->settings->set($key, $change['to']);
                 }
-            });
+            };
+            array_any(array_keys($import->changes), AccessLock::guards(...)) ? $this->lock->during($write, static fn (string $reason): InvalidSettingValueException => new InvalidSettingValueException($reason)) : $this->connection->transactional($write);
         } catch (InvalidSettingValueException $e) {
             $this->settings->reset();
 

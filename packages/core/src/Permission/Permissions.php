@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Permission;
 
 use Quire\Extend\Permissions as PermissionsExtender;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\Settings;
 use Quire\User\Role;
@@ -42,6 +43,7 @@ final class Permissions implements ResetInterface
         private readonly Settings $settings,
         #[Autowire(param: PermissionsExtender::PARAMETER)]
         private readonly array $config,
+        private readonly AccessLock $lock,
     ) {
     }
 
@@ -99,6 +101,37 @@ final class Permissions implements ResetInterface
     }
 
     /**
+     * Whether the ability is protected: no role has it until it's given, admins included.
+     */
+    public function isStrict(string $ability): bool
+    {
+        return $this->config['abilities'][$ability]['strict'] ?? false;
+    }
+
+    /**
+     * The protected abilities the role has.
+     *
+     * @return list<string>
+     */
+    public function strictAbilitiesOf(string $role): array
+    {
+        return array_values(array_filter($this->abilitiesOf($role), $this->isStrict(...)));
+    }
+
+    /**
+     * The abilities given to the role that nothing enabled declares, e.g. those of a disabled extension: it
+     * has them once that's enabled, and until then nobody can say whether they're protected.
+     *
+     * @return list<string>
+     */
+    public function undeclaredAbilitiesOf(string $role): array
+    {
+        $undeclared = $this->undeclaredFrom($this->settings->get(self::SETTING));
+
+        return array_keys(array_filter($undeclared, static fn (array $roles): bool => \in_array($role, $roles['grant'], true) && !\in_array($role, $roles['revoke'], true)));
+    }
+
+    /**
      * The roles that have the ability now, defaults and changes included.
      *
      * @return list<string>
@@ -152,7 +185,7 @@ final class Permissions implements ResetInterface
      */
     public function grant(string $role, array $abilities): void
     {
-        $this->store($this->change($this->changes(), $role, $abilities, 'grant', 'revoke'));
+        $this->lock->during(fn () => $this->store($this->change($this->changes(), $role, $abilities, 'grant', 'revoke')));
     }
 
     /**
@@ -160,7 +193,19 @@ final class Permissions implements ResetInterface
      */
     public function revoke(string $role, array $abilities): void
     {
-        $this->store($this->change($this->changes(), $role, $abilities, 'revoke', 'grant'));
+        $this->lock->during(fn () => $this->store($this->change($this->changes(), $role, $abilities, 'revoke', 'grant')));
+    }
+
+    /**
+     * Grants and revokes at once, and leaves the role's other abilities as they are: unlike
+     * {@see self::setAbilities()}, a list made from what was read earlier undoes nothing changed since.
+     *
+     * @param list<string> $grant
+     * @param list<string> $revoke
+     */
+    public function changeAbilities(string $role, array $grant, array $revoke): void
+    {
+        $this->lock->during(fn () => $this->store($this->change($this->change($this->changes(), $role, $grant, 'grant', 'revoke'), $role, $revoke, 'revoke', 'grant')));
     }
 
     /**
@@ -170,8 +215,10 @@ final class Permissions implements ResetInterface
      */
     public function setAbilities(string $role, array $abilities): void
     {
-        $changes = $this->change($this->changes(), $role, $abilities, 'grant', 'revoke');
-        $this->store($this->change($changes, $role, array_values(array_diff($this->abilitiesOf($role), $abilities)), 'revoke', 'grant'));
+        $this->lock->during(function () use ($role, $abilities): void {
+            $changes = $this->change($this->changes(), $role, $abilities, 'grant', 'revoke');
+            $this->store($this->change($changes, $role, array_values(array_diff($this->abilitiesOf($role), $abilities)), 'revoke', 'grant'));
+        });
     }
 
     /**
@@ -181,15 +228,17 @@ final class Permissions implements ResetInterface
      */
     public function forgetRole(string $role): void
     {
-        $changes = $this->changes();
+        $this->lock->during(function () use ($role): void {
+            $changes = $this->changes();
 
-        foreach (['grant', 'revoke'] as $kind) {
-            foreach ($changes[$kind] as $ability => $roles) {
-                $changes[$kind][$ability] = array_values(array_diff($roles, [$role]));
+            foreach (['grant', 'revoke'] as $kind) {
+                foreach ($changes[$kind] as $ability => $roles) {
+                    $changes[$kind][$ability] = array_values(array_diff($roles, [$role]));
+                }
             }
-        }
 
-        $this->store($changes);
+            $this->store($changes);
+        });
     }
 
     /**
@@ -199,19 +248,21 @@ final class Permissions implements ResetInterface
      */
     public function restoreDefaults(?array $abilities = null): void
     {
-        if (null === $abilities) {
-            $this->settings->restoreDefault(self::SETTING);
+        $this->lock->during(function () use ($abilities): void {
+            if (null === $abilities) {
+                $this->settings->restoreDefault(self::SETTING);
 
-            return;
-        }
+                return;
+            }
 
-        $changes = $this->changes();
+            $changes = $this->changes();
 
-        foreach ($abilities as $ability) {
-            unset($changes['grant'][$ability], $changes['revoke'][$ability]);
-        }
+            foreach ($abilities as $ability) {
+                unset($changes['grant'][$ability], $changes['revoke'][$ability]);
+            }
 
-        $this->store($changes);
+            $this->store($changes);
+        });
     }
 
     /**
@@ -243,6 +294,31 @@ final class Permissions implements ResetInterface
         }
 
         return $grants;
+    }
+
+    /**
+     * The abilities a value of the setting {@see self::SETTING} changes that nothing enabled declares, e.g.
+     * those of a disabled extension: they hold once it's enabled.
+     *
+     * @return array<string, array{grant: list<string>, revoke: list<string>}> Ability => roles
+     *
+     * @internal
+     */
+    public function undeclaredFrom(mixed $value): array
+    {
+        $undeclared = [];
+
+        foreach ($this->changesFrom($value) as $kind => $changes) {
+            foreach ($changes as $ability => $roles) {
+                if (!$this->has($ability) && [] !== $roles) {
+                    sort($roles);
+                    $undeclared[$ability] ??= ['grant' => [], 'revoke' => []];
+                    $undeclared[$ability][$kind] = $roles;
+                }
+            }
+        }
+
+        return $undeclared;
     }
 
     /**

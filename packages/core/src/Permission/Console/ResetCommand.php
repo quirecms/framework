@@ -33,7 +33,14 @@ final readonly class ResetCommand
         #[Argument(description: 'The abilities; all when none are given')]
         array $abilities = [],
     ): int {
-        $this->permissions->restoreDefaults([] === $abilities ? null : $abilities);
+        try {
+            $this->permissions->restoreDefaults([] === $abilities ? null : $abilities);
+        } catch (\InvalidArgumentException $e) {
+            $io->error($e->getMessage());
+
+            return Command::FAILURE;
+        }
+
         $io->success([] === $abilities ? 'Every ability has its default roles again.' : \sprintf('Back to the default roles: %s.', implode(', ', $abilities)));
 
         return Command::SUCCESS;

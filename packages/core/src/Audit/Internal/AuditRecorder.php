@@ -30,6 +30,7 @@ use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Event\ExtensionPurging;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Permission\Permissions;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\SettingDefinition;
@@ -43,6 +44,7 @@ use Quire\User\Event\UserLoggedIn;
 use Quire\User\Event\UserRegistered;
 use Quire\User\Event\UserUpdated;
 use Quire\User\User;
+use Quire\User\UserRepository;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -61,6 +63,8 @@ final readonly class AuditRecorder
         private Permissions $permissions,
         private Actions $actions,
         private ContentTypeRegistry $types,
+        private UserRepository $users,
+        private AccessLock $access,
     ) {
     }
 
@@ -244,6 +248,7 @@ final readonly class AuditRecorder
         ]);
 
         $this->user('user.created', $user, ['roles' => $user->roles], $command);
+        $this->strictRolesChanged($user, $user->roles, []);
     }
 
     #[AsEventListener]
@@ -278,6 +283,8 @@ final readonly class AuditRecorder
 
         $added = array_values(array_diff($user->roles, $before->roles));
         $removed = array_values(array_diff($before->roles, $user->roles));
+
+        [$added, $removed] = $this->strictRolesChanged($user, $added, $removed);
 
         if ([] !== $added || [] !== $removed) {
             $this->user('user.roles_changed', $user, ['added' => $added, 'removed' => $removed], $this->command('user.change_roles', ['user' => $username, 'add' => $added, 'remove' => $removed]));
@@ -381,23 +388,61 @@ final readonly class AuditRecorder
         ], $this->command('setting.set', ['setting' => $event->key, 'value' => $event->newValue]));
     }
 
+    /**
+     * Records the roles with protected permissions on their own, since they're kept and not undone.
+     *
+     * @param list<string> $added
+     * @param list<string> $removed
+     *
+     * @return array{list<string>, list<string>} The others, added and removed
+     */
+    private function strictRolesChanged(User $user, array $added, array $removed): array
+    {
+        $isStrict = fn (string $role): bool => [] !== $this->permissions->strictAbilitiesOf($role);
+        $strict = ['added' => array_values(array_filter($added, $isStrict)), 'removed' => array_values(array_filter($removed, $isStrict))];
+        $roles = [...$strict['added'], ...$strict['removed']];
+
+        if ([] !== $roles) {
+            $abilities = array_values(array_unique(array_merge(...array_map($this->permissions->strictAbilitiesOf(...), $roles))));
+            $this->user('user.strict_roles_changed', $user, [...$strict, 'abilities' => $abilities], $this->command('user.change_roles', ['user' => $user->username, 'add' => $strict['added'], 'remove' => $strict['removed']]));
+        }
+
+        return [array_values(array_diff($added, $roles)), array_values(array_diff($removed, $roles))];
+    }
+
     private function grantsChanged(mixed $old, mixed $new): void
     {
         $before = $this->permissions->grantsFrom($old);
         $after = $this->permissions->grantsFrom($new);
+        $labels = $this->permissions->roles();
         $changes = [];
 
         foreach ($after as $ability => $roles) {
-            foreach (array_diff($roles, $before[$ability] ?? []) as $role) {
+            $granted = array_diff($roles, $before[$ability] ?? []);
+            $revoked = array_diff($before[$ability] ?? [], $roles);
+
+            if ($this->permissions->isStrict($ability)) {
+                // One entry for each, kept and not undone; with how many people have it now, through any role
+                $reach = [] === $granted && [] === $revoked ? [] : ['reaches' => $this->users->countActive($roles), ...$this->access->mappedFromHost($roles) ? ['mapped' => true] : []];
+
+                foreach (['role.strict_granted' => ['role.grant', $granted], 'role.strict_revoked' => ['role.revoke', $revoked]] as $entry => [$action, $of]) {
+                    foreach ($of as $role) {
+                        $this->log->record($entry, 'role', $role, $labels[$role] ?? $role, ['ability' => $ability, ...$reach], $this->command($action, ['role' => $role, 'abilities' => [$ability]]));
+                    }
+                }
+
+                continue;
+            }
+
+            foreach ($granted as $role) {
                 $changes[$role]['granted'][] = $ability;
             }
 
-            foreach (array_diff($before[$ability] ?? [], $roles) as $role) {
+            foreach ($revoked as $role) {
                 $changes[$role]['revoked'][] = $ability;
             }
         }
 
-        $labels = $this->permissions->roles();
         ksort($changes);
 
         foreach ($changes as $role => $change) {

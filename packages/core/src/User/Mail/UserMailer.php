@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\User\Mail;
 
+use Psr\Clock\ClockInterface;
 use Quire\Http\SiteAddress;
 use Quire\Mail\Internal\Postman;
 use Quire\Mail\Mail;
@@ -43,6 +44,7 @@ final readonly class UserMailer
         private SiteAddress $address,
         private Labels $labels,
         private Postman $postman,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -116,6 +118,25 @@ final readonly class UserMailer
     public function sendTest(User $user): void
     {
         $this->send($user, 'mail_test', 'A test e-mail from {site}', ['home_url' => $this->link('quire_home')]);
+    }
+
+    /**
+     * That a protected permission was given or taken back in the admin: to the site's security contact and
+     * the others who can give them out.
+     *
+     * @param list<string> $abilities
+     * @param User|null    $person    Who got or lost the role, or null when the role did
+     * @param string|null  $role      Null when the person got or lost it on their own
+     * @param int          $reaches   How many active users have it now
+     * @param bool         $mapped    Whether users mapped from the host application may too, who aren't counted
+     */
+    public function sendStrictGrant(string $address, User $actor, array $abilities, ?string $role, ?User $person, int $reaches, bool $mapped, bool $given): void
+    {
+        $timezone = new \DateTimeZone($this->settings->getString('site.timezone'));
+        $this->postman->send(Mail::to($address)
+            ->template('email/strict_grant')
+            ->subject($given ? 'A protected permission was given on {site}' : 'A protected permission was taken back on {site}', ['site' => $this->settings->getString('site.title')], 'quire')
+            ->context(['actor' => $actor, 'abilities' => $abilities, 'role' => $role, 'person' => $person, 'reaches' => $reaches, 'mapped' => $mapped, 'given' => $given, 'at' => $this->clock->now()->setTimezone($timezone)->format('Y-m-d H:i').' ('.$timezone->getName().')']));
     }
 
     /**

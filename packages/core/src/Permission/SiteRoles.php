@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Quire\Clock\Instant;
 use Quire\Permission\Exception\InvalidRoleException;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Settings\Settings;
 use Quire\User\Role;
 
@@ -28,6 +29,7 @@ final readonly class SiteRoles
         private Settings $settings,
         private Connection $connection,
         private ClockInterface $clock,
+        private AccessLock $lock,
     ) {
     }
 
@@ -42,25 +44,27 @@ final readonly class SiteRoles
             throw new InvalidRoleException(\sprintf('"%s" can\'t be a role\'s name: use up to 32 lowercase letters, digits, "-" and "_", starting with a letter, e.g. "translator".', $name));
         }
 
-        if ($this->permissions->hasRole($name)) {
-            throw new InvalidRoleException(\sprintf('There\'s a role "%s" already.', $name));
-        }
-
-        if (null !== $from && !$this->permissions->hasRole($from)) {
-            throw new InvalidRoleException(\sprintf('Unknown role "%s". Roles: %s.', $from, implode(', ', array_keys($this->permissions->roles()))));
-        }
-
         $label = $this->label($label);
 
-        $this->connection->transactional(function () use ($name, $label, $from): void {
+        $this->lock->during(function () use ($name, $label, $from): void {
+            if ($this->permissions->hasRole($name)) {
+                throw new InvalidRoleException(\sprintf('There\'s a role "%s" already.', $name));
+            }
+
+            if (null !== $from && !$this->permissions->hasRole($from)) {
+                throw new InvalidRoleException(\sprintf('Unknown role "%s". Roles: %s.', $from, implode(', ', array_keys($this->permissions->roles()))));
+            }
+
+            // An earlier role with this name may have left its grants, and its name with those who had it:
+            // a setting's value can drop a role alone. This one starts afresh, with nobody in it.
+            $this->takeFromUsers($name);
             $this->store([...$this->permissions->siteRoles(), $name => $label]);
-            // A role of an earlier site role with this name has no grants left; this starts it afresh.
             $this->permissions->forgetRole($name);
 
             if (null !== $from) {
                 $this->permissions->setAbilities($name, $this->permissions->abilitiesOf($from));
             }
-        });
+        }, static fn (string $reason): InvalidRoleException => new InvalidRoleException($reason));
     }
 
     /**
@@ -68,8 +72,10 @@ final readonly class SiteRoles
      */
     public function relabel(string $name, string $label): void
     {
-        $this->assertSiteRole($name);
-        $this->store([...$this->permissions->siteRoles(), $name => $this->label($label)]);
+        $this->lock->during(function () use ($name, $label): void {
+            $this->assertSiteRole($name);
+            $this->store([...$this->permissions->siteRoles(), $name => $this->label($label)]);
+        });
     }
 
     /**
@@ -79,13 +85,17 @@ final readonly class SiteRoles
      */
     public function delete(string $name): void
     {
-        $this->assertSiteRole($name);
-
-        $this->connection->transactional(function () use ($name): void {
-            $this->connection->executeStatement('UPDATE quire.app_user SET roles = array_remove(roles, ?), updated_at = ? WHERE ? = ANY(roles)', [$name, $this->clock->now()->format(Instant::SQL), $name]);
+        $this->lock->during(function () use ($name): void {
+            $this->assertSiteRole($name);
+            $this->takeFromUsers($name);
             $this->permissions->forgetRole($name);
             $this->store(array_diff_key($this->permissions->siteRoles(), [$name => true]));
-        });
+        }, static fn (string $reason): InvalidRoleException => new InvalidRoleException($reason));
+    }
+
+    private function takeFromUsers(string $name): void
+    {
+        $this->connection->executeStatement('UPDATE quire.app_user SET roles = array_remove(roles, ?), updated_at = ? WHERE ? = ANY(roles)', [$name, $this->clock->now()->format(Instant::SQL), $name]);
     }
 
     /**

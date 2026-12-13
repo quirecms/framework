@@ -9,6 +9,8 @@ use Quire\Action\Actions;
 use Quire\Permission\Delegation;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
+use Quire\Settings\Exception\InvalidSettingValueException;
+use Quire\Settings\Settings;
 use Quire\Settings\SettingsTransfer;
 use Quire\Theme\Themes;
 use Quire\User\CreateUser;
@@ -113,6 +115,84 @@ final class DelegationTest extends KernelTestCase
         $this->signIn($both);
         self::assertStringStartsWith('It gives or takes away “', (string) $this->actions->denied('setting.set', ['setting' => Permissions::SETTING, 'value' => ['grant' => ['quire.extensions.manage' => ['both']]]]));
         self::assertNull($this->actions->denied('setting.set', ['setting' => Permissions::SETTING, 'value' => ['grant' => ['quire.settings.manage' => ['editor']]]]));
+    }
+
+    public function testAnAbilityNobodyDeclaresIsntStoredForLater(): void
+    {
+        $both = $this->delegate('both', ['quire.settings.manage', 'quire.permissions.manage']);
+        $this->signIn($both);
+        $later = ['grant' => ['acme-disabled.everything' => ['both']]];
+        $refusal = (string) $this->actions->denied('setting.set', ['setting' => Permissions::SETTING, 'value' => $later]);
+
+        self::assertStringContainsString('"acme-disabled.everything"', $refusal, 'It would start with the extension that declares it.');
+        $import = self::getContainer()->get(SettingsTransfer::class)->plan([Permissions::SETTING => $later], by: $both);
+        self::assertStringContainsString('"acme-disabled.everything"', $import->errors[0] ?? '');
+
+        // One stored before, e.g. by an extension that's off now, stays; the rest can change around it
+        self::getContainer()->get(Settings::class)->set(Permissions::SETTING, [...$this->changes(), 'revoke' => ['acme-disabled.everything' => ['editor']]]);
+        self::assertNull($this->actions->denied('setting.set', ['setting' => Permissions::SETTING, 'value' => [...$this->changes(), 'revoke' => ['acme-disabled.everything' => ['editor'], 'quire.settings.manage' => ['editor']]]]));
+        self::assertNotNull($this->actions->denied('setting.set', ['setting' => Permissions::SETTING, 'value' => [...$this->changes(), 'revoke' => []]]), 'Nor is one taken away.');
+    }
+
+    public function testARoleThatComesBackGivesWhatItsGrantsSay(): void
+    {
+        $both = $this->delegate('both', ['quire.settings.manage', 'quire.permissions.manage']);
+        $settings = self::getContainer()->get(Settings::class);
+        $roles = $settings->get(Permissions::ROLES_SETTING);
+        self::assertIsArray($roles);
+
+        // Its grants, left by a removal that didn't go through SiteRoles
+        $settings->set(Permissions::SETTING, ['grant' => [...$this->changes()['grant'], 'quire.extensions.manage' => ['old']]]);
+        $this->signIn($both);
+
+        self::assertStringStartsWith('It gives or takes away “', (string) $this->actions->denied('setting.set', ['setting' => Permissions::ROLES_SETTING, 'value' => [...$roles, 'old' => 'Old']]));
+        self::assertNull($this->actions->denied('setting.set', ['setting' => Permissions::ROLES_SETTING, 'value' => [...$roles, 'new' => 'New']]));
+    }
+
+    public function testAChangeKeepsWhatAnotherRequestChangedMeanwhile(): void
+    {
+        $permissions = self::getContainer()->get(Permissions::class);
+        $permissions->grant('editor', ['quire.extensions.manage']);
+        self::assertContains('editor', $permissions->rolesWith('quire.extensions.manage'), 'Read, and kept for the request.');
+
+        // Another request takes it back, and makes a role
+        $this->connection->executeStatement('UPDATE quire.setting SET value = ? WHERE name = ?', ['{"grant":{"quire.themes.manage":["editor"]}}', Permissions::SETTING]);
+        $this->connection->executeStatement('INSERT INTO quire.setting (name, value, updated_at) VALUES (?, ?, now()) ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value', [Permissions::ROLES_SETTING, '{"theirs":"Theirs"}']);
+
+        $permissions->grant('member', ['quire.settings.manage']);
+        self::getContainer()->get(SiteRoles::class)->create('ours', 'Ours');
+
+        self::assertNotContains('editor', $permissions->rolesWith('quire.extensions.manage'), 'What they took back stays taken back.');
+        self::assertContains('editor', $permissions->rolesWith('quire.themes.manage'));
+        self::assertContains('member', $permissions->rolesWith('quire.settings.manage'));
+        self::assertSame(['ours' => 'Ours', 'theirs' => 'Theirs'], $permissions->siteRoles());
+    }
+
+    public function testAnImportDoesntUndoAGrantMadeSinceItsPlan(): void
+    {
+        $transfer = self::getContainer()->get(SettingsTransfer::class);
+        $permissions = self::getContainer()->get(Permissions::class);
+        $import = $transfer->plan([Permissions::SETTING => ['grant' => ['quire.themes.manage' => ['editor']]], 'site.title' => 'Imported']);
+        $permissions->grant('member', ['quire.settings.manage']);
+
+        try {
+            $transfer->apply($import);
+            self::fail('Applied.');
+        } catch (InvalidSettingValueException $e) {
+            self::assertStringContainsString('was changed meanwhile', $e->getMessage());
+        }
+
+        self::assertContains('member', $permissions->rolesWith('quire.settings.manage'));
+        self::assertNotSame('Imported', self::getContainer()->get(Settings::class)->get('site.title'), 'All or nothing.');
+        self::assertSame(1, $transfer->apply($transfer->plan([Permissions::SETTING => ['grant' => ['quire.themes.manage' => ['editor']]]])));
+    }
+
+    /**
+     * @return array{grant: array<string, list<string>>, revoke: array<string, list<string>>}
+     */
+    private function changes(): array
+    {
+        return self::getContainer()->get(Permissions::class)->changes();
     }
 
     /**

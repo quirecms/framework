@@ -1197,3 +1197,17 @@
 "Other versions": "Andere Versionen"
 "This one": "Diese"
 "The last {count} published. The others are in the list.": "Die letzten {count} veröffentlichten. Die übrigen stehen in der Liste."
+'Protected permissions are given and taken back on the site''s command line: {abilities}.': 'Geschützte Rechte werden auf der Kommandozeile der Website vergeben und entzogen: {abilities}.'
+'“{role}” has protected permissions ({abilities}), so it isn''t copied or deleted. Take them from it first, on the site''s command line.': '„{role}“ hat geschützte Rechte ({abilities}) und wird deshalb weder kopiert noch gelöscht. Entziehe sie ihr zuerst auf der Kommandozeile der Website.'
+'“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.': '„{role}“ enthält Rechte, die zu einer deaktivierten Erweiterung gehören ({abilities}). Aktiviere zuerst die Erweiterung, dann kannst du die Rolle vergeben, entziehen, kopieren oder löschen.'
+'it gives something that belongs to an extension that''s disabled: enable that first': 'sie enthält Rechte, die zu einer deaktivierten Erweiterung gehören: Aktiviere zuerst diese'
+'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on the site''s command line.': 'Niemand beginnt mit der Rolle „{role}“: Sie hat geschützte Rechte ({abilities}). Füge die Person ohne sie hinzu und gib ihr die Rolle danach auf der Kommandozeile der Website.'
+'it has protected permissions, so it''s given and taken away on the site''s command line': 'sie hat geschützte Rechte und wird deshalb auf der Kommandozeile der Website vergeben und entzogen'
+'Protected: it''s given and taken back on the site''s command line.': 'Geschützt: Es wird auf der Kommandozeile der Website vergeben und entzogen.'
+'audit.user.strict_roles_changed': 'Rollen mit geschützten Rechten von {subject} geändert'
+'audit.role.strict_granted': '{subject} ein geschütztes Recht gegeben: {ability}'
+'audit.role.strict_revoked': '{subject} ein geschütztes Recht entzogen: {ability}'
+'audit.detail.ability': 'Recht'
+'audit.detail.abilities': 'Rechte'
+'audit.detail.reaches': 'Personen, die es jetzt haben'
+'audit.detail.mapped': 'Nicht mitgezählt: Personen aus einer anderen Anwendung'

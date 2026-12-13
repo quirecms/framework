@@ -9,7 +9,7 @@ What users may do is decided by **abilities**: named things a role may do, such 
 | `guest` | Everyone, signed in or not. Abilities granted to guests are granted to all. |
 | `member` | Registered users, e.g. who comment |
 | `editor` | Writing and publishing content |
-| `admin` | Running the site: has every ability, except those marked strict |
+| `admin` | Running the site: has every ability, except [protected ones](#protected-permissions) |
 
 Users have one or more roles (see [users](users.md#roles)). Extensions can add roles, e.g. `moderator`, and so can the site:
 
@@ -71,6 +71,32 @@ In the [admin interface](admin.md#users-and-roles), "Roles" has a page per role,
 
 Changes are kept as differences from the defaults, in the setting `quire.permissions.grants`. So an extension enabled later brings its own defaults, and changes made earlier stay. They're part of [backups](backups.md) like every setting.
 
+Only one change to who may do what happens at a time: each waits for the one before it, then starts from what's stored, so two people changing permissions at once don't undo each other's work.
+
+## Protected permissions
+
+Some abilities can do lasting harm, such as exporting or erasing a person's data. They're **protected** (declared `strict`): nobody has them until they're given, admins included, and they're given on the command line:
+
+```bash
+bin/console quire:permissions:give ada quire.personal_data.manage              # to one person
+bin/console quire:permissions:give ada quire.personal_data.manage --take-back
+bin/console quire:permissions:grant editor quire.personal_data.manage          # to everyone with a role
+```
+
+Abilities belong to roles, so giving one to a person makes a role that gives only it, e.g. `quire-personal_data-manage`, and gives them that role. It's deleted when the last person loses it. Change that role yourself, and the command no longer uses it.
+
+`quire.permissions.grant_strict`, "Give out protected permissions", is the right to give out every other one. `quire:install` gives it to the first admin. A site installed before gives it to someone once:
+
+```bash
+bin/console quire:permissions:give ada quire.permissions.grant_strict
+```
+
+- The last active person who has it can't lose it, be suspended or be deleted, on the command line either: give it to someone else first.
+- The admin doesn't give, take away, copy or delete a role with protected permissions, nor add someone with one. So give them to people rather than to the Admin role: otherwise nobody can be made an admin there.
+- A role that was given something by an extension that's disabled now stays as it is in the admin: whether that's protected isn't known until the extension is enabled.
+- Giving and taking them back is recorded in the [audit log](audit.md), whoever or whatever did it. Those entries can't be undone, and they stay when older ones are deleted.
+- Not covered: what extensions' code does, environment variables, a restored backup, and roles mapped from a [host application](users.md), whose users aren't in the entry's count of people who have it.
+
 ## Why someone may or may not
 
 ```bash
@@ -124,7 +150,7 @@ new Extend\Permissions()
 ```
 
 - Ability names start with the extension's ID and a dot, like settings; the site's own start with `custom.`.
-- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one must be granted to admins like to any role, e.g. for things that can't be undone. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), so strict abilities are granted with `bin/console quire:permissions:grant`.
+- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one is [protected](#protected-permissions), e.g. for things that can't be undone. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), and no strict ones.
 - Roles are declared before the abilities that use them. An extension can give its abilities to roles of core or of extensions it requires.
 
 ### Rules
@@ -166,7 +192,7 @@ throw new MissingAbilityException(['content.doc.edit_any', 'content.doc.edit_own
 
 - `Access::require()` refuses the signed-in user unless they may do any of the abilities. It decides as `is_granted()` does, with a subject if you pass one.
 - `MissingAbilityException` is a 403 (`AccessDeniedHttpException`) carrying `abilities()`. Outside the admin it's a 403 like any other.
-- In the admin, a refusal shows the page "You don't have permission for this": your message, the ability's name, and who can give it (`Delegation::giversOf()`: roles that may manage users and hold it themselves). For a strict ability, nobody's role gives it, so the page says it's given on the command line. A refusal without abilities shows its message, and a signed-in user who may not use the admin is told so, with a link to the site. A request for JSON gets `{"status": 403, "abilities": […]}` instead.
+- In the admin, a refusal shows the page "You don't have permission for this": your message, the ability's name, and who can give it (`Delegation::giversOf()`: roles that may manage users and hold it themselves). For a strict ability, it names the roles that may give those out, or the command line when no role may. A refusal without abilities shows its message, and a signed-in user who may not use the admin is told so, with a link to the site. A request for JSON gets `{"status": 403, "abilities": […]}` instead.
 - No refusal says "try again": the theme's error page says so only for server errors (5xx).
 ## In code
 

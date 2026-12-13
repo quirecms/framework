@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Settings\Console;
 
+use Quire\Permission\Internal\AccessLock;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Exception\UnknownSettingException;
 use Quire\Settings\Settings;
@@ -35,6 +36,7 @@ final readonly class SetSettingCommand
     public function __construct(
         private SettingsSchema $schema,
         private Settings $settings,
+        private AccessLock $lock,
     ) {
     }
 
@@ -56,11 +58,10 @@ final readonly class SetSettingCommand
         try {
             $definition = $this->schema->get($key);
 
-            if ($restoreDefault) {
-                $this->settings->restoreDefault($key);
-            } else {
-                $this->settings->set($key, $definition->type->parse((string) $value, $definition->choices));
-            }
+            $write = fn () => $restoreDefault
+                ? $this->settings->restoreDefault($key)
+                : $this->settings->set($key, $definition->type->parse((string) $value, $definition->choices));
+            AccessLock::guards($key) ? $this->lock->during($write) : $write();
         } catch (UnknownSettingException|InvalidSettingValueException|\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 

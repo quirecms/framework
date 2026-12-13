@@ -7,6 +7,7 @@ namespace Quire\Admin\Tests;
 use Quire\Extend\Routes;
 use Quire\Permission\Delegation;
 use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Quire\Routing\ExtensionRouteLoader;
 use Quire\Testing\AdminTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -106,12 +107,15 @@ final class RefusalTest extends AdminTestCase
 
         self::assertSame(['admin'], $delegation->giversOf('quire.settings.manage'));
         self::assertSame(['admin'], $delegation->giversOf('content.post.edit_any'), 'Editors have it but can\'t give roles.');
-        self::assertSame([], $delegation->giversOf('quire.personal_data.manage'), 'Strict: given on the command line.');
+        self::assertSame([], $delegation->giversOf('quire.personal_data.manage'), 'Protected: nobody gives them out yet.');
         self::assertSame([], $delegation->giversOf('acme.unknown'));
 
         $this->service(Permissions::class)->grant('editor', ['quire.users.manage']);
         self::assertSame(['editor', 'admin'], $delegation->giversOf('content.post.edit_any'), 'Editors who may give roles now can.');
         self::assertSame(['admin'], $delegation->giversOf('quire.settings.manage'), 'Not what they don\'t hold themselves.');
+
+        $this->service(Permissions::class)->grant('editor', [StrictGrants::ABILITY]);
+        self::assertSame(['editor'], $delegation->giversOf('quire.personal_data.manage'), 'Without holding it.');
     }
 
     /**

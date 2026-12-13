@@ -227,6 +227,32 @@ final readonly class UserRepository
     }
 
     /**
+     * How many active users have any of the roles.
+     *
+     * @param list<string> $roles
+     */
+    public function countActive(array $roles): int
+    {
+        $count = $this->connection->fetchOne("SELECT count(*) FROM quire.app_user WHERE status = 'active' AND roles && ?::text[]", ['{'.implode(',', $roles).'}']);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * The active users who have any of the roles.
+     *
+     * @param list<string> $roles
+     *
+     * @return array<string, User> By ID
+     */
+    public function activeWith(array $roles): array
+    {
+        $users = array_map($this->hydrate(...), $this->connection->fetchAllAssociative(\sprintf("SELECT %s FROM quire.app_user WHERE status = 'active' AND roles && ?::text[] ORDER BY created_at, id", self::COLUMNS), ['{'.implode(',', $roles).'}']));
+
+        return array_combine(array_map(static fn (User $user): string => $user->id, $users), $users);
+    }
+
+    /**
      * @param list<mixed> $parameters
      */
     private function one(string $condition, array $parameters): ?User

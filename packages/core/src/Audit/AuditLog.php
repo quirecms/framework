@@ -39,6 +39,9 @@ final class AuditLog implements ResetInterface
 
     public const string ABILITY = 'quire.audit.view';
 
+    /** Who gave or took protected permissions: kept however old, and never undone */
+    private const array KEPT = ['role.strict_granted', 'role.strict_revoked', 'user.strict_roles_changed'];
+
     private const string COLUMNS = 'id, occurred_at, last_at, repeats, action, actor_id, actor_name, origin, via, subject_type, subject_id, subject_label, details, command, correlation_id';
 
     /**
@@ -312,7 +315,7 @@ final class AuditLog implements ResetInterface
      */
     public function prune(\DateTimeImmutable $before): int
     {
-        return (int) $this->connection->executeStatement('DELETE FROM quire.audit_entry WHERE last_at < ?', [$before->format(\DATE_ATOM)]);
+        return (int) $this->connection->executeStatement('DELETE FROM quire.audit_entry WHERE last_at < ? AND NOT action = ANY(?::text[])', [$before->format(\DATE_ATOM), '{'.implode(',', self::KEPT).'}']);
     }
 
     public function reset(): void

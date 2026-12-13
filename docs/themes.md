@@ -554,7 +554,7 @@ Both get these variables, which no email's own variables can replace:
 | `email` | The email: `email.subject`, and its recipients and sender (Symfony's `WrappedTemplatedEmail`). |
 | `recipient` | `{address, name}` of who it's for. |
 
-An email's own templates are `email/<name>.html.twig` and `.txt.twig` for core's (`password_reset`, `verify_email`, `account_exists`, `invitation`, `password_change`, `email_changed`, `mail_test`), and `templates/extensions/<namespace>/…` for an extension's, overridden like any of its templates ([changing an extension's templates](#changing-an-extensions-templates)). Each extends its layout and fills `body`. A replacement keeps the links the original prints, e.g. `url` in a password reset.
+An email's own templates are `email/<name>.html.twig` and `.txt.twig` for core's (`password_reset`, `verify_email`, `account_exists`, `invitation`, `password_change`, `email_changed`, `strict_grant`, `mail_test`), and `templates/extensions/<namespace>/…` for an extension's, overridden like any of its templates ([changing an extension's templates](#changing-an-extensions-templates)). Each extends its layout and fills `body`. A replacement keeps the links the original prints, e.g. `url` in a password reset.
 
 ## Error pages
 
