@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Tests\Support\HostAppKernel;
 use App\Tests\Support\HostUserProvider;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
 use Quire\Content\Exception\InvalidContentException;
@@ -35,7 +36,7 @@ final class HostUsersTest extends WebTestCase
 
     protected function setUp(): void
     {
-        HostUserProvider::$roles = ['olga' => ['ROLE_ORGANIZER'], 'boss' => ['ROLE_OWNER'], 'pat' => ['ROLE_PLAYER']];
+        HostUserProvider::$roles = ['olga' => ['ROLE_ORGANIZER'], 'boss' => ['ROLE_OWNER'], 'pat' => ['ROLE_PLAYER'], HostUserProvider::WITH_PASSWORD => ['ROLE_ORGANIZER']];
         $this->client = self::createClient();
         $this->client->disableReboot();
         $this->connection = self::getContainer()->get(Connection::class);
@@ -111,6 +112,32 @@ final class HostUsersTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertResponseStatusCodeSame(401, 'The application\'s firewall asks visitors to sign in.');
         self::assertResponseHeaderSame('WWW-Authenticate', 'Basic realm="Secured Area"');
+    }
+
+    /**
+     * Symfony calls Quire's sign-in listeners for every firewall of the application.
+     */
+    #[TestWith(['/api/tournaments'])]
+    #[TestWith(['/api/stateless/tournaments'])]
+    public function testAnApiWithoutSessionsStaysWithoutThem(string $path): void
+    {
+        $this->client->request('GET', $path, server: ['PHP_AUTH_USER' => HostUserProvider::WITH_PASSWORD, 'PHP_AUTH_PW' => HostUserProvider::PASSWORD]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('scoreboard, not confirmed', $this->client->getResponse()->getContent(), 'Without a session nothing can hold a confirmation: what needs one is refused.');
+        self::assertSame([], $this->client->getResponse()->headers->getCookies());
+
+        $this->client->request('GET', $path, server: ['PHP_AUTH_USER' => HostUserProvider::WITH_PASSWORD, 'PHP_AUTH_PW' => 'wrong']);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame([], $this->client->getResponse()->headers->getCookies());
+    }
+
+    public function testSigningInOnAFirewallWithSessionsConfirms(): void
+    {
+        $this->client->request('GET', '/tournaments', server: ['PHP_AUTH_USER' => HostUserProvider::WITH_PASSWORD, 'PHP_AUTH_PW' => HostUserProvider::PASSWORD]);
+
+        self::assertIsInt($this->client->getRequest()->getSession()->get('quire.confirmed_at'));
     }
 
     public function testOnlyQuiresPagesGetItsContentSecurityPolicy(): void

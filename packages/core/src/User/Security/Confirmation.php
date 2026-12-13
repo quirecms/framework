@@ -7,8 +7,11 @@ namespace Quire\User\Security;
 use Psr\Clock\ClockInterface;
 use Quire\User\CurrentUser;
 use Quire\User\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Http\Authenticator\RememberMeAuthenticator;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
@@ -19,7 +22,9 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * password or, without one (single sign-on), by signing in again. It holds for a few minutes, as GitHub's
  * "sudo mode" does, so a session left open or taken over isn't enough on its own.
  *
- * Signing in counts as confirming. Outside a request (the command line) there's nothing to confirm.
+ * Signing in counts as confirming. Outside a request (the command line) there's nothing to confirm. Without
+ * a session, e.g. in an application's stateless API, nothing can hold a confirmation: it's never fresh there,
+ * so what needs one is refused.
  *
  * @api
  */
@@ -39,6 +44,7 @@ final readonly class Confirmation
         private PasswordHasherFactoryInterface $hashers,
         private FormThrottle $throttle,
         private ClockInterface $clock,
+        private Security $security,
     ) {
     }
 
@@ -49,15 +55,11 @@ final readonly class Confirmation
     {
         $request = $this->requests->getMainRequest();
 
-        if (!$request instanceof \Symfony\Component\HttpFoundation\Request) {
+        if (!$request instanceof Request) {
             return true;
         }
 
-        if (!$request->hasSession()) {
-            return false;
-        }
-
-        $at = $request->getSession()->get(self::SESSION_KEY);
+        $at = $this->session($request)?->get(self::SESSION_KEY);
         $now = $this->clock->now()->getTimestamp();
 
         return \is_int($at) && $at > $now - self::LIFETIME && $at <= $now;
@@ -90,7 +92,9 @@ final readonly class Confirmation
         $request = $this->requests->getMainRequest();
         $user = $this->users->get();
 
-        if (!$request instanceof \Symfony\Component\HttpFoundation\Request || !$user instanceof User || null === $user->passwordHash || !$this->throttle->allows('confirm|'.$user->id, $request)) {
+        $session = $request instanceof Request ? $this->session($request) : null;
+
+        if (!$request instanceof Request || !$session instanceof SessionInterface || !$user instanceof User || null === $user->passwordHash || !$this->throttle->allows('confirm|'.$user->id, $request)) {
             return false;
         }
 
@@ -98,7 +102,7 @@ final readonly class Confirmation
             return false;
         }
 
-        $this->hold();
+        $this->hold($session);
 
         return true;
     }
@@ -110,13 +114,26 @@ final readonly class Confirmation
     #[AsEventListener]
     public function signedIn(LoginSuccessEvent $event): void
     {
-        if (!$event->getAuthenticator() instanceof RememberMeAuthenticator && $event->getRequest()->hasSession()) {
-            $event->getRequest()->getSession()->set(self::SESSION_KEY, $this->clock->now()->getTimestamp());
+        $session = $event->getAuthenticator() instanceof RememberMeAuthenticator ? null : $this->session($event->getRequest());
+
+        if ($session instanceof SessionInterface) {
+            $this->hold($session);
         }
     }
 
-    private function hold(): void
+    private function hold(SessionInterface $session): void
     {
-        $this->requests->getMainRequest()?->getSession()->set(self::SESSION_KEY, $this->clock->now()->getTimestamp());
+        $session->set(self::SESSION_KEY, $this->clock->now()->getTimestamp());
+    }
+
+    /**
+     * Null where the firewall or the route is stateless: Symfony calls signedIn() for every firewall, an
+     * application's own included, and reading a session there is already using it.
+     */
+    private function session(Request $request): ?SessionInterface
+    {
+        $stateless = $request->attributes->getBoolean('_stateless') || true === $this->security->getFirewallConfig($request)?->isStateless();
+
+        return $stateless || !$request->hasSession() ? null : $request->getSession();
     }
 }
