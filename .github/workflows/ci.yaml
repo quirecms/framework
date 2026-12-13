@@ -35,6 +35,8 @@ jobs:
   qa:
     name: Quality checks and tests
     runs-on: ubuntu-26.04
+    env:
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:.github/compose.runner.yaml
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -254,6 +256,9 @@ jobs:
   skeleton:
     name: Starter project
     runs-on: ubuntu-26.04
+    env:
+      # Found from the site's own directory
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:${{ github.workspace }}/.github/compose.runner.yaml
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -336,7 +341,7 @@ jobs:
         run: |
           cp prod.env.dist prod.env
           chmod 600 prod.env
-          sed -i "s/^SERVER_NAME=.*/SERVER_NAME=quire.localhost/; s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" prod.env
+          sed -i "s/^SERVER_NAME=.*/SERVER_NAME=quire.localhost/; s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/; s/^COMPOSE_FILE=.*/&:.github\/compose.runner.yaml/" prod.env
           for name in APP_SECRET POSTGRES_PASSWORD; do echo "::add-mask::$(sed -n "s/^${name}=//p" prod.env)"; done
       - name: Check Compose refuses to start without the secrets
         run: |
