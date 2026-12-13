@@ -139,9 +139,9 @@ final readonly class ProtectedPermissionsController
         $reference = trim($request->request->getString('person'));
         $person = '' === $reference ? null : $this->users->findByReference($reference);
 
-        return new JsonResponse($person instanceof User && $person->isActive()
+        return new JsonResponse(['person' => $person instanceof User && $person->isActive()
             ? ['id' => $person->id, 'name' => $person->displayName, 'username' => $person->username]
-            : null, headers: ['Cache-Control' => 'no-store']);
+            : null], headers: ['Cache-Control' => 'no-store']);
     }
 
     public function takeBack(Request $request, string $ability): Response

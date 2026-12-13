@@ -299,7 +299,11 @@ test('a protected permission is given in a dialog, with the password, and taken 
     const shown = dialog.locator('#protected-shown');
     await dialog.locator('#protected-who').fill('kim');
     await expect(shown).toHaveText('Kim Ono · kim');
+    const nobody = page.waitForResponse((response) => response.url().endsWith('/person') && response.request().postData().includes('person=kimm'));
     await dialog.locator('#protected-who').fill('kimm');
+    await (await nobody).finished();
+    // Time for the page to show it, if it did
+    await page.waitForTimeout(300);
     await expect(shown).toHaveText('');
     await dialog.locator('#protected-who').fill('grace');
     await expect(shown).toHaveText('Grace Hopper · grace');
@@ -310,7 +314,7 @@ test('a protected permission is given in a dialog, with the password, and taken 
     await page.route('**/person', async (route) => {
         if (route.request().postData().includes('person=kim')) {
             asked = true;
-            late = new Promise((resolve) => setTimeout(resolve, 1500)).then(() => route.fulfill({ json: { id: '0', name: 'Kim Ono', username: 'kim' } })).catch(() => {});
+            late = new Promise((resolve) => setTimeout(resolve, 1500)).then(() => route.fulfill({ json: { person: { id: '0', name: 'Kim Ono', username: 'kim' } } })).catch(() => {});
         } else {
             await route.continue();
         }

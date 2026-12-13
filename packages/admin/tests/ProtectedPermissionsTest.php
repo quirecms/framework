@@ -241,13 +241,13 @@ final class ProtectedPermissionsTest extends AdminTestCase
         };
 
         foreach (['ana', ' ana@example.com '] as $person) {
-            self::assertJsonStringEqualsJsonString((string) json_encode(['id' => $ana->id, 'name' => 'Ana', 'username' => 'ana']), $find($person), 'Not the email.');
+            self::assertJsonStringEqualsJsonString((string) json_encode(['person' => ['id' => $ana->id, 'name' => 'Ana', 'username' => 'ana']]), $find($person), 'Not the email.');
         }
 
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
 
         foreach (['', 'an', 'nobody', 'sam'] as $person) {
-            self::assertSame('{}', $find($person), $person);
+            self::assertSame('{"person":null}', $find($person), $person);
         }
 
         $this->client->request('POST', self::PAGE.'/person', ['person' => 'ana']);

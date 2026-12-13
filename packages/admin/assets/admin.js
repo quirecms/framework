@@ -1199,7 +1199,7 @@ application.register('protected-person', class extends Controller {
         try {
             const body = new URLSearchParams({ _token: this.fieldTarget.form.elements._token.value, person: typed.trim() });
             const response = await fetch(this.urlValue, { method: 'POST', body, headers: { Accept: 'application/json' }, signal: this.request.signal });
-            const person = response.ok ? await response.json() : null;
+            const { person } = response.ok ? await response.json() : { person: null };
 
             // An answer for what's no longer typed would show one person for another's name
             if (typed === this.fieldTarget.value) {
