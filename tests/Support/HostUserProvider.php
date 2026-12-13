@@ -17,12 +17,17 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  */
 final class HostUserProvider implements UserProviderInterface
 {
+    /** The only one with a password, for the tests that sign in by one */
+    public const string WITH_PASSWORD = 'scoreboard';
+
+    public const string PASSWORD = 'correct horse';
+
     /** @var array<string, list<string>> Identifier => Symfony roles */
     public static array $roles = [];
 
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
-        return isset(self::$roles[$identifier]) ? new InMemoryUser($identifier, null, self::$roles[$identifier]) : throw new UserNotFoundException();
+        return isset(self::$roles[$identifier]) ? new InMemoryUser($identifier, self::WITH_PASSWORD === $identifier ? self::PASSWORD : null, self::$roles[$identifier]) : throw new UserNotFoundException();
     }
 
     public function refreshUser(UserInterface $user): UserInterface

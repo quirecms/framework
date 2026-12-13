@@ -185,11 +185,13 @@ final class LoginTest extends WebTestCase
         $this->signIn('ada', self::PASSWORD, ['_remember_me' => 'on']);
         $remember = $this->client->getCookieJar()->get('REMEMBERME');
         self::assertInstanceOf(Cookie::class, $remember);
+        self::assertIsInt($this->client->getRequest()->getSession()->get('quire.confirmed_at'), 'Signing in confirms it\'s them…');
 
         // A new visit: the session is gone, the cookie is still there.
         $this->client->getCookieJar()->clear();
         $this->client->getCookieJar()->set($remember);
         self::assertSame('ada', $this->whoAmI());
+        self::assertNull($this->client->getRequest()->getSession()->get('quire.confirmed_at'), '…the cookie, which may be stolen, doesn\'t.');
 
         $this->writer->changePassword($ada->id, 'another password');
         $this->client->getCookieJar()->clear();
