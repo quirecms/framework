@@ -1134,3 +1134,49 @@ application.register('intent', class extends Controller {
         }
     }
 });
+
+// Giving out a protected permission, or taking it back: the link's page, in a dialog. Its form is a
+// turbo-frame, so a wrong password keeps the dialog open. Without JavaScript it's a page.
+application.register('protected', class extends Controller {
+    open(event) {
+        // A new tab or window stays one
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button > 0) {
+            return;
+        }
+
+        event.preventDefault();
+        const dialog = document.createElement('dialog');
+        dialog.className = 'protected-dialog';
+        dialog.setAttribute('aria-labelledby', 'protected-title');
+        const frame = document.createElement('turbo-frame');
+        frame.id = 'protected';
+        dialog.append(frame);
+        // Shown once it's there, so that it opens with its heading and the focus on its first control
+        frame.addEventListener('turbo:frame-load', () => {
+            if (!dialog.open) {
+                dialog.showModal();
+            }
+        });
+        dialog.addEventListener('click', (click) => {
+            if (click.target.closest('[data-protected-cancel]')) {
+                click.preventDefault();
+                dialog.close();
+            }
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            this.element.focus();
+        });
+        document.body.append(dialog);
+        frame.src = this.element.href;
+    }
+});
+
+// Done, or not theirs to do any more: the answer is a page without the frame, so it's shown as one.
+document.addEventListener('turbo:frame-missing', (event) => {
+    if ('protected' === event.target.id) {
+        event.preventDefault();
+        event.detail.visit(event.detail.response);
+    }
+});
+document.addEventListener('turbo:before-cache', () => document.querySelectorAll('.protected-dialog').forEach((dialog) => dialog.remove()));

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Security;
 
+use Quire\Admin\Permission\ProtectedPermissions;
 use Quire\Extend\Routes;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\MissingAbilityException;
+use Quire\Permission\Permissions;
 use Quire\Routing\AdminAccessListener;
 use Quire\Routing\ExtensionRouteLoader;
 use Quire\Translation\Labels;
@@ -36,6 +38,8 @@ final readonly class RefusalListener
         private Delegation $delegation,
         private Labels $labels,
         private Environment $twig,
+        private Permissions $permissions,
+        private ProtectedPermissions $protected,
     ) {
     }
 
@@ -70,6 +74,8 @@ final readonly class RefusalListener
             'abilities' => array_map($this->labels->ability(...), $abilities),
             'givers' => array_values($givers),
             'reason' => $this->reason($refusal),
+            'facts' => !$member && 1 === \count($abilities) && $this->permissions->isStrict($abilities[0]) ? $this->protected->facts($abilities[0]) : null,
+            'back' => $request->isMethod('GET') ? $request->getRequestUri() : null,
         ]), Response::HTTP_FORBIDDEN));
     }
 

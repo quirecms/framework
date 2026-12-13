@@ -75,7 +75,7 @@ Only one change to who may do what happens at a time: each waits for the one bef
 
 ## Protected permissions
 
-Some abilities can do lasting harm, such as exporting or erasing a person's data. They're **protected** (declared `strict`): nobody has them until they're given, admins included, and they're given on the command line:
+Some abilities can do lasting harm, such as exporting or erasing a person's data. They're **protected** (declared `strict`): nobody has them until they're given, admins included. They're given on the command line, or [in the admin](#in-the-admin):
 
 ```bash
 bin/console quire:permissions:give ada quire.personal_data.manage              # to one person
@@ -92,10 +92,25 @@ bin/console quire:permissions:give ada quire.permissions.grant_strict
 ```
 
 - The last active person who has it can't lose it, be suspended or be deleted, on the command line either: give it to someone else first.
-- The admin doesn't give, take away, copy or delete a role with protected permissions, nor add someone with one. So give them to people rather than to the Admin role: otherwise nobody can be made an admin there.
+- Give them to people rather than to the Admin role: otherwise making someone an admin takes the steps below, and nobody can be added or invited as one.
 - A role that was given something by an extension that's disabled now stays as it is in the admin: whether that's protected isn't known until the extension is enabled.
 - Giving and taking them back is recorded in the [audit log](audit.md), whoever or whatever did it. Those entries can't be undone, and they stay when older ones are deleted.
-- Not covered: what extensions' code does, environment variables, a restored backup, and roles mapped from a [host application](users.md), whose users aren't in the entry's count of people who have it.
+- Not covered: what extensions' code does, environment variables, a restored backup, a settings import or `quire:settings:set` on the command line that brings back a role with its protected permissions (whoever still has a role of that name gets them), and roles mapped from a [host application](users.md), whose users aren't in the entry's count of people who have it.
+
+### In the admin
+
+A page that needs a protected permission says why it's protected, who has it and who can give it. Someone who holds `quire.permissions.grant_strict` gets "Give it…" there, on a role's page and on a person's page, and "Take it back…" beside whoever has it.
+
+Set whom to tell first; until then the admin gives none, and says so:
+
+```bash
+bin/console quire:settings:set quire.permissions.security_contact security@example.com
+```
+
+- **Giving one** takes the password at that moment, however recently they signed in. The security contact and the others who can give them out get an email. If the email can't be queued or the audit log can't be written, nothing is given.
+- **Taking one back** takes the password too, but works without a contact or emails.
+- A role with protected permissions is given to a person, and taken from them, the same way. It's neither copied nor deleted, and nobody is added or invited with it.
+- Someone without a password, e.g. who signs in with single sign-on, uses the command line.
 
 ## Why someone may or may not
 
@@ -145,12 +160,12 @@ Extensions declare roles, abilities and rules with `Extend\Permissions`:
 new Extend\Permissions()
     ->role('moderator', 'Moderator')
     ->ability('acme-reviews.moderate', 'Moderate reviews', roles: ['moderator', 'editor'])
-    ->ability('acme-reviews.purge', 'Delete all reviews for good', strict: true)
+    ->ability('acme-reviews.purge', 'Delete all reviews for good', strict: true, why: 'It lets someone delete every review, with no way back.')
     ->rule(Reviews\BannedReviewersRule::class),
 ```
 
 - Ability names start with the extension's ID and a dot, like settings; the site's own start with `custom.`.
-- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one is [protected](#protected-permissions), e.g. for things that can't be undone. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), and no strict ones.
+- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one is [protected](#protected-permissions), e.g. for things that can't be undone: `why` says what it lets someone do, for whoever gives it out. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), and no strict ones.
 - Roles are declared before the abilities that use them. An extension can give its abilities to roles of core or of extensions it requires.
 
 ### Rules

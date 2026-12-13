@@ -1,0 +1,28 @@
+{#
+    Taking a protected permission back from one person or a role. Variables: facts (see
+    Quire\Admin\Permission\ProtectedPermissions), person (or null), self (whether it's the one signed in),
+    role (name, label, users; null for a person), errors (by field, "" for the whole).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Take back “{permission}”'|trans({permission: facts.label}, 'quire-admin') }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: facts.label, current: 'roles'}) }}{% endblock %}
+
+{% block content %}
+    <turbo-frame id="protected" class="protected">
+        <section class="q-card protected__form">
+            <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if errors[''] is defined %}<p class="q-notice q-notice--error" role="alert">{{ errors[''] }}</p>{% endif %}
+            <p>
+                {% if self %}{{ 'You lose it at once.'|trans({}, 'quire-admin') }}
+                {% elseif person %}{{ '{name} loses it at once, and signs in again on their next click.'|trans({name: person.displayName}, 'quire-admin') }}
+                {% else %}{{ '{count, plural, =0 {Nobody has the role {role} today, and anyone given it later won\'\'t have this.} one {# person with the role {role} loses it on their next click.} other {# people with the role {role} lose it on their next click.}}'|trans({role: role.label, count: role.users}, 'quire-admin') }}{% endif %}
+                {{ 'This is recorded in the activity and can\'t be removed from it.'|trans({}, 'quire-admin') }}
+            </p>
+            <form method="post" action="{{ path('quire_admin_protected_take_back', {ability: facts.name, user: person ? person.id : null, role: role ? role.name : null}) }}" novalidate>
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_protected') }}">
+                {% include '@quire_admin/protected/_password.html.twig' with {errors: errors, button: 'Take it back'|trans({}, 'quire-admin'), cancel: path('quire_admin_protected', {ability: facts.name}), focus: true} only %}
+            </form>
+        </section>
+    </turbo-frame>
+{% endblock %}

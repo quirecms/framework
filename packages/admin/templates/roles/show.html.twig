@@ -8,7 +8,7 @@
 
 {% block title %}{{ label }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'roles'}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: label, current: 'roles'}) }}{% endblock %}
 
 {% block content %}
     <p class="q-meta">

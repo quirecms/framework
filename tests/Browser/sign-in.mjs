@@ -1,3 +1,4 @@
+import { test } from '@playwright/test';
 import { mkdir, rmdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,6 +34,8 @@ export async function oneAtATime(signIn) {
 
 /** Signs in as the demo site's admin (see bin/console quire:demo:seed). */
 export async function signIn(page) {
+    // Waiting for a turn, up to a minute, isn't the test being slow
+    test.setTimeout(test.info().timeout + 60_000);
     await page.goto('/login');
     await page.fill('#username', 'ada');
     await page.fill('#password', 'correct-horse-42');

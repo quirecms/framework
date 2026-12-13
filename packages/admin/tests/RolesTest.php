@@ -122,7 +122,7 @@ final class RolesTest extends AdminTestCase
         self::assertSelectorTextContains('.q-notice--warning', 'Admins may do everything, except strict abilities');
         self::assertSame(['quire.permissions.grant_strict', 'quire.personal_data.manage'], $crawler->filter('input[name="abilities[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')), 'Only strict abilities can be granted to admins.');
         self::assertCount(2, $crawler->filter('input[name="abilities[]"][disabled]'), 'Not here.');
-        self::assertStringContainsString('Protected: it\'s given and taken back on the site\'s command line.', $crawler->filter('#ability-quire-personal_data-manage-locked')->text());
+        self::assertStringContainsString('Protected: only someone who gives out protected permissions can change this.', $crawler->filter('#ability-quire-personal_data-manage-locked')->text());
     }
 
     public function testTheSiteAddsRenamesAndDeletesRoles(): void

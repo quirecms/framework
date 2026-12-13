@@ -12,6 +12,7 @@ use Quire\Admin\Controller\ExtensionsController;
 use Quire\Admin\Controller\IntentController;
 use Quire\Admin\Controller\PersonalDataController;
 use Quire\Admin\Controller\PreferencesController;
+use Quire\Admin\Controller\ProtectedPermissionsController;
 use Quire\Admin\Controller\RolesController;
 use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Controller\SettingsController;
@@ -88,6 +89,10 @@ return [
         ->post('/roles/{role}/review', 'quire_admin_role_review', [RolesController::class, 'review'], requirements: ['role' => '[a-z][a-z0-9_-]*'])
         ->post('/roles/{role}/rename', 'quire_admin_role_rename', [RolesController::class, 'rename'], requirements: ['role' => '[a-z][a-z0-9_-]*'])
         ->add('/roles/{role}/delete', 'quire_admin_role_delete', [RolesController::class, 'delete'], ['GET', 'HEAD', 'POST'], ['role' => '[a-z][a-z0-9_-]*'])
+        ->get('/roles/protected/{ability}', 'quire_admin_protected', ProtectedPermissionsController::class, requirements: ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
+        ->add('/roles/protected/{ability}/give', 'quire_admin_protected_give', [ProtectedPermissionsController::class, 'give'], ['GET', 'HEAD', 'POST'], ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
+        ->add('/roles/protected/{ability}/take-back', 'quire_admin_protected_take_back', [ProtectedPermissionsController::class, 'takeBack'], ['GET', 'HEAD', 'POST'], ['ability' => '[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'])
+        ->add('/users/{id}/roles/{role}/{action}', 'quire_admin_user_role', [ProtectedPermissionsController::class, 'role'], ['GET', 'HEAD', 'POST'], ['id' => Requirement::UUID, 'role' => '[a-z][a-z0-9_-]*', 'action' => 'give|take-back'])
         ->get('/extensions', 'quire_admin_extensions', ExtensionsController::class)
         ->get('/extensions/{id}/{action}', 'quire_admin_extension_confirm', [ExtensionsController::class, 'confirm'], requirements: ['id' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'enable|disable|purge'])
         ->post('/extensions/{id}/{action}', 'quire_admin_extension_act', [ExtensionsController::class, 'act'], requirements: ['id' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'enable|disable|purge'])

@@ -60,7 +60,7 @@ return [
 
     // Addresses are personal data, and an issue goes to all of them: even admins need the right
     new Extend\Permissions()
-        ->ability(NewsletterController::ABILITY, 'Manage the newsletter: see its subscribers, and write and send issues', roles: [], group: 'admin', strict: true),
+        ->ability(NewsletterController::ABILITY, 'Manage the newsletter: see its subscribers, and write and send issues', roles: [], group: 'admin', strict: true, why: 'It lets someone see every subscriber, and email all of them in the site\'s name.'),
 
     new Extend\Routes(group: 'admin')
         ->get('/newsletter', NewsletterController::ROUTE, [NewsletterController::class, 'index'])

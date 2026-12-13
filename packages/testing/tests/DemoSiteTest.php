@@ -36,7 +36,7 @@ final class DemoSiteTest extends ExtensionTestCase
         $users = $this->service(UserRepository::class);
         $ada = $users->findByUsername('ada');
         self::assertInstanceOf(User::class, $ada);
-        self::assertSame(['admin'], $ada->roles);
+        self::assertSame(['admin', 'quire-permissions-grant_strict'], $ada->roles);
         self::assertSame(['editor', 'translator'], $users->findByUsername('grace')?->roles);
         self::assertNull($users->findByUsername('lin')?->passwordHash, 'Invited, not joined.');
         $this->signIn($ada);

@@ -27,6 +27,9 @@ final readonly class AsCommandListener
     /** More are summed up in a comment line, which a shell ignores */
     private const int LIMIT = 5;
 
+    /** A request attribute: the one command that does it all, for what's recorded as several steps */
+    public const string ATTRIBUTE = '_quire_admin_command';
+
     public function __construct(
         private AuditLog $log,
         private UnderTheHood $hood,
@@ -45,6 +48,11 @@ final readonly class AsCommandListener
 
         $commands = array_values(array_unique(array_filter(array_map(static fn (AuditEntry $entry): ?string => $entry->command, $this->log->recordedNow()), \is_string(...))));
         $session = $request->getSession();
+        $one = $request->attributes->get(self::ATTRIBUTE);
+
+        if (\is_string($one)) {
+            $commands = [$one];
+        }
 
         if ([] === $commands || !$session instanceof FlashBagAwareSessionInterface || !$this->hood->isOn()) {
             return;

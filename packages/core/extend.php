@@ -134,9 +134,9 @@ return [
         ->ability(AuditLog::ABILITY, 'See the audit log: who did what, and when', roles: [], group: 'admin')
         ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin')
         // Strict: whoever has it can give themselves every other one.
-        ->ability(StrictGrants::ABILITY, 'Give out protected permissions', roles: [], group: 'admin', strict: true)
+        ->ability(StrictGrants::ABILITY, 'Give out protected permissions', roles: [], group: 'admin', strict: true, why: 'It lets someone give any protected permission to anyone, themselves included.')
         // Strict: an erase can't be undone, and an export hands out everything about a person.
-        ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true)
+        ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true, why: 'It lets someone download everything the site keeps about a person, and erase it for good.')
         // Items of managed types are written only by their extension's code
         ->rule(ManagedContentRule::class),
 

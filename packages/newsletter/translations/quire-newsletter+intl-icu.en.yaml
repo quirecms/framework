@@ -95,3 +95,5 @@
 "The test was sent to {email}.": "The test was sent to {email}."
 "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}": "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}"
 "The newsletter takes the right to manage it.": "The newsletter takes the right to manage it."
+"Manage the newsletter: see its subscribers, and write and send issues": "Manage the newsletter: see its subscribers, and write and send issues"
+"It lets someone see every subscriber, and email all of them in the site's name.": "It lets someone see every subscriber, and email all of them in the site's name."

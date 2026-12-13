@@ -40,7 +40,7 @@ final class RefusalTest extends AdminTestCase
         $page = $this->client->request('GET', '/admin/personal-data');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertStringContainsString('It\'s given on the site\'s command line: ask whoever runs the site.', $page->filter('.refused')->text(), 'No role gives it.');
+        self::assertStringContainsString('Nobody in the admin yet: whoever runs the site gives it on the command line.', $page->filter('.refused')->text(), 'No role gives it.');
     }
 
     public function testAMemberIsToldTheAdminIsntForThem(): void

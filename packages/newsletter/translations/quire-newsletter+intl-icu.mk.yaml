@@ -95,3 +95,5 @@
 "The test was sent to {email}.": "Пробата е испратена на {email}."
 "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}": "{count, plural, one {Изданието се испраќа до # претплатник.} other {Изданието се испраќа до # претплатници.}}"
 "The newsletter takes the right to manage it.": "За билтенот е потребно право за негово управување."
+"Manage the newsletter: see its subscribers, and write and send issues": "Управување со билтенот: преглед на претплатниците, пишување и праќање изданија"
+"It lets someone see every subscriber, and email all of them in the site's name.": "Со неа некој може да ги види сите претплатници и на сите да им пише во име на сајтот."

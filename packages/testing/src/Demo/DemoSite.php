@@ -12,8 +12,10 @@ use Quire\Content\ContentWriter;
 use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Revision\PendingRevisionWriter;
 use Quire\Content\Status;
+use Quire\Permission\Internal\PersonalRoles;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
+use Quire\Permission\StrictGrants;
 use Quire\Settings\Settings;
 use Quire\Testing\Factory\ChangesBuilder;
 use Quire\User\CreateUser;
@@ -95,6 +97,7 @@ final class DemoSite
         private readonly Invitations $invitations,
         private readonly SiteRoles $roles,
         private readonly Permissions $permissions,
+        private readonly PersonalRoles $personalRoles,
         private readonly Settings $settings,
         private readonly PasswordHasherFactoryInterface $hashers,
         private readonly ClockInterface $clock,
@@ -151,6 +154,7 @@ final class DemoSite
         $this->settings->set('site.title', 'Tournament News');
         $this->settings->set('site.description', 'News, draws and results of the spring cup');
         $this->settings->set('site.timezone', 'Europe/Skopje');
+        $this->settings->set(StrictGrants::CONTACT, 'security@example.com');
     }
 
     private function addPeople(bool $full): void
@@ -158,6 +162,9 @@ final class DemoSite
         foreach ([['Ada Lovelace', 'ada', ['admin']], ['Noor Haddad', 'noor', ['admin']], ['Grace Hopper', 'grace', ['editor']], ['Kim Ono', 'kim', ['editor']]] as [$name, $username, $roles]) {
             $this->person($name, $username, $roles);
         }
+
+        // As the installer does for a site's first admin
+        $this->personalRoles->give($this->people['ada'], StrictGrants::ABILITY);
 
         $this->roles->create('translator', 'Translator', from: 'editor');
         $this->permissions->revoke('translator', ['content.post.publish', 'content.page.publish']);

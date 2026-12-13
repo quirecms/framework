@@ -1,0 +1,66 @@
+{#
+    Giving a protected permission: to whom, what it allows, and the password. A page of its own; with
+    JavaScript, its turbo-frame opens in a dialog. Nobody is chosen beforehand, so a broad choice is never
+    the easy one. Variables: facts (see Quire\Admin\Permission\ProtectedPermissions), roles (name → label,
+    users), has_it (whether the person signed in has it on their own), me (their name), values, errors (by
+    field, "" for the whole), back (the page that needs it, or null).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Give “{permission}”'|trans({permission: facts.label}, 'quire-admin') }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: facts.label, current: 'roles'}) }}{% endblock %}
+
+{% block content %}
+    <turbo-frame id="protected" class="protected">
+        <section class="q-card protected__form">
+            <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if facts.unavailable %}
+                {% include '@quire_admin/protected/_unavailable.html.twig' with {unavailable: facts.unavailable, ability: facts.name} only %}
+                <p><a href="{{ path('quire_admin_protected', {ability: facts.name}) }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>
+            {% else %}
+                {% set whom = errors.to ?? errors.person ?? errors.role ?? null %}
+                {% if errors[''] is defined %}<p class="q-notice q-notice--error" role="alert">{{ errors[''] }}</p>{% endif %}
+                <form method="post" action="{{ path('quire_admin_protected_give', {ability: facts.name}) }}" novalidate>
+                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_protected') }}">
+                    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+                    <fieldset class="q-field"{% if whom %} aria-invalid="true" aria-describedby="protected-to-error"{% endif %}>
+                        <legend>{{ 'Who gets it'|trans({}, 'quire-admin') }}</legend>
+                        {% if whom %}<p class="q-error" id="protected-to-error">{{ whom }}</p>{% endif %}
+                        <ul class="q-choices protected__to">
+                            {% if not has_it %}
+                                <li>
+                                    <input type="radio" id="protected-me" name="to" value="me"{% if values.to == 'me' %} checked{% endif %}{% if errors is empty or errors.to is defined %} autofocus{% endif %}>
+                                    <label for="protected-me">{{ 'Only me ({name})'|trans({name: me}, 'quire-admin') }}</label>
+                                </li>
+                            {% endif %}
+                            <li>
+                                <input type="radio" id="protected-person" name="to" value="person"{% if values.to == 'person' %} checked{% endif %}{% if has_it and (errors is empty or errors.to is defined) %} autofocus{% endif %}>
+                                <label for="protected-person">{{ 'One other person…'|trans({}, 'quire-admin') }}</label>
+                                <div class="q-field protected__more">
+                                    <label for="protected-who">{{ 'Their username or email'|trans({}, 'quire-admin') }}</label>
+                                    <input type="text" id="protected-who" name="person" value="{{ values.person }}" autocomplete="off" spellcheck="false"{% if errors.person is defined %} aria-invalid="true" aria-describedby="protected-to-error" autofocus{% endif %}>
+                                </div>
+                            </li>
+                            {% if roles is not empty %}
+                                <li>
+                                    <input type="radio" id="protected-role" name="to" value="role"{% if values.to == 'role' %} checked{% endif %}>
+                                    <label for="protected-role">{{ 'Everyone with a role…'|trans({}, 'quire-admin') }}</label>
+                                    <div class="q-field protected__more">
+                                        <label for="protected-which">{{ 'Role'|trans({}, 'quire-admin') }}</label>
+                                        <select id="protected-which" name="role" aria-describedby="protected-which-help{% if errors.role is defined %} protected-to-error{% endif %}"{% if errors.role is defined %} aria-invalid="true" autofocus{% endif %}>
+                                            <option value="">{{ 'Choose'|trans({}, 'quire-admin') }}</option>
+                                            {% for name, role in roles %}<option value="{{ name }}"{% if name == values.role %} selected{% endif %}>{{ '{role}: {count, plural, =0 {nobody today} one {# person today} other {# people today}}'|trans({role: role.label, count: role.users}, 'quire-admin') }}</option>{% endfor %}
+                                        </select>
+                                        <p class="q-help" id="protected-which-help">{{ 'Also anyone given the role later. From then on, giving someone that role takes these steps too.'|trans({}, 'quire-admin') }}</p>
+                                    </div>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </fieldset>
+                    <p>{% if facts.why %}{{ facts.why }} {% endif %}{{ 'This is recorded in the activity and can\'t be removed from it. {contact} gets an email now.'|trans({contact: facts.contact}, 'quire-admin') }}</p>
+                    {% include '@quire_admin/protected/_password.html.twig' with {errors: errors, button: 'Give it'|trans({}, 'quire-admin'), cancel: back ?? path('quire_admin_protected', {ability: facts.name}), focus: errors|keys == ['password']} only %}
+                </form>
+            {% endif %}
+        </section>
+    </turbo-frame>
+{% endblock %}

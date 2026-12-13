@@ -7,7 +7,7 @@
 
 {% block title %}{{ 'Change what “{role}” may do?'|trans({role: label}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'roles'}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: 'Change what “{role}” may do?'|trans({role: label}, 'quire-admin'), current: 'roles'}) }}{% endblock %}
 
 {% block content %}
     <p>

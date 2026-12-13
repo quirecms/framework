@@ -185,6 +185,39 @@ final class StrictGrantsTest extends KernelTestCase
         self::assertFalse($this->fresh($mo)->hasRole('editor'));
     }
 
+    public function testWhoGivesARoleTakesItBackWithoutHoldingWhatItGives(): void
+    {
+        $this->role('secretary', [self::STRICT]);
+        $this->role('archivist', [self::STRICT]);
+        self::assertFalse($this->permissions->allows($this->ada->roles, self::STRICT));
+        $this->grants()->giveRole($this->kim, 'secretary', self::PASSWORD);
+
+        // Someone who has it now is still beyond them for anything else
+        self::assertTrue($this->grants()->mayGiveRole($this->fresh($this->kim), 'secretary'));
+        self::assertFalse($this->grants()->mayGiveRole($this->fresh($this->kim), 'archivist'));
+        $this->grants()->takeRoleBack($this->kim, 'secretary', self::PASSWORD);
+        self::assertFalse($this->fresh($this->kim)->hasRole('secretary'));
+    }
+
+    public function testARoleIsntTakenBackFromSomeoneWhoHasMoreOfTheRest(): void
+    {
+        $this->role('steward', ['quire.users.manage']);
+        $this->role('secretary', [self::STRICT]);
+        $this->role('clerk', ['quire.extensions.manage']);
+        $writer = self::getContainer()->get(UserWriter::class);
+        // Not an admin, who has everything that isn't protected
+        $this->signIn($this->give($this->user('Mia', ['steward']), StrictGrants::ABILITY));
+        $writer->setRoles($this->kim->id, ['member']);
+        $this->grants()->giveRole($this->fresh($this->kim), 'secretary', self::PASSWORD);
+        self::assertTrue($this->grants()->mayGiveRole($this->fresh($this->kim), 'secretary'));
+
+        $writer->setRoles($this->kim->id, ['secretary', 'clerk']);
+        self::assertFalse($this->grants()->mayGiveRole($this->fresh($this->kim), 'secretary'));
+        self::assertFalse($this->grants()->mayGive('quire.settings.manage'), 'Only protected ones.');
+        $this->expectException(StrictGrantException::class);
+        $this->grants()->takeRoleBack($this->fresh($this->kim), 'secretary', self::PASSWORD);
+    }
+
     public function testGivingThemOutStandsInForNothingElseARoleGives(): void
     {
         $this->role('secretary', [self::STRICT, 'quire.extensions.manage']);
@@ -605,6 +638,10 @@ final class StrictGrantsTest extends KernelTestCase
 
         $this->refused(StrictGrantException::TARGET, fn () => $this->grants()->giveRole($this->kim, 'clerk', self::PASSWORD));
         self::assertNull($actions->denied('user.change_roles', ['user' => $had->username, 'add' => ['editor']]));
+        self::assertSame([], $this->permissions->undeclaredAbilitiesOf('editor'), 'Revoked, so not given.');
+        $changes['grant']['acme-desk.other'] = ['editor'];
+        $settings->set(Permissions::SETTING, $changes);
+        self::assertSame([], $this->permissions->undeclaredAbilitiesOf('editor'), 'What\'s revoked wins.');
 
         // Taking it back is the safe way round
         $sam = self::getContainer()->get(UserWriter::class)->changeRoles($had->id, ['clerk'], []);
