@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Action\Internal;
 
 use Quire\Permission\Delegation;
+use Quire\Permission\Permissions;
 use Quire\Settings\SettingAccess;
 use Quire\User\CurrentUser;
 use Quire\User\Security\Confirmation;
@@ -46,6 +47,7 @@ final readonly class Access
         private Confirmation $confirmation,
         private Security $security,
         private SettingAccess $settings,
+        private Permissions $permissions,
     ) {
     }
 
@@ -110,7 +112,25 @@ final readonly class Access
             return \sprintf('You can\'t give the role "%s": it can do things you can\'t (%s).', $role, $this->delegation->labels($missing));
         }
 
+        foreach ($this->delegation->strictRoles($roles) as $role => $strict) {
+            return \sprintf('The role "%s" has protected permissions (%s), so it isn\'t given, taken away, copied or deleted here. Use "bin/console quire:user:role" for a person, and "quire:permissions:revoke" to take them from the role.', $role, $this->delegation->labels($strict));
+        }
+
         return null;
+    }
+
+    /**
+     * Whether the actor may add someone with these roles. Nobody starts with protected permissions.
+     *
+     * @param list<string> $roles
+     */
+    public function mayStartWith(array $roles): ?string
+    {
+        foreach ($this->delegation->strictRoles($roles) as $role => $strict) {
+            return \sprintf('Nobody starts with the role "%s": it has protected permissions (%s). Add them without it, then give them the role.', $role, $this->delegation->labels($strict));
+        }
+
+        return $this->mayGiveRoles($roles);
     }
 
     /**
@@ -123,7 +143,13 @@ final readonly class Access
         $actor = $this->security->getUser();
         $missing = $actor instanceof \Symfony\Component\Security\Core\User\UserInterface ? $this->delegation->missing($actor, $abilities) : $abilities;
 
-        return [] === $missing ? null : \sprintf('You can\'t give or take away %s: you don\'t have it yourself.', $this->delegation->labels($missing));
+        if ([] !== $missing) {
+            return \sprintf('You can\'t give or take away %s: you don\'t have it yourself.', $this->delegation->labels($missing));
+        }
+
+        $strict = array_values(array_filter($abilities, $this->permissions->isStrict(...)));
+
+        return [] === $strict ? null : \sprintf(SettingAccess::STRICT, $this->delegation->labels($strict));
     }
 
     public function denied(string $ability): ?string

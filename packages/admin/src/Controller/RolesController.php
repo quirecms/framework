@@ -119,6 +119,7 @@ final readonly class RolesController
             'problems' => $this->catalog->problems($role, $has),
             // Nobody gives or takes away what they don't have
             'beyond' => $this->beyond(),
+            'protected' => $this->protected(array_keys($this->permissions->abilities())),
         ]));
     }
 
@@ -132,7 +133,7 @@ final readonly class RolesController
         $label = $this->role($role);
         $current = $this->permissions->abilitiesOf($role);
         $target = $request->request->getBoolean('defaults')
-            ? array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $name): bool => \in_array($role, $this->permissions->defaultRolesWith($name), true)))
+            ? [...array_filter(array_keys($this->permissions->abilities()), fn (string $name): bool => !$this->permissions->isStrict($name) && \in_array($role, $this->permissions->defaultRolesWith($name), true)), ...$this->permissions->strictAbilitiesOf($role)]
             : $this->target($role, $request->request->all('abilities'));
         $added = array_values(array_diff($target, $current));
         $removed = array_values(array_diff($current, $target));
@@ -200,7 +201,8 @@ final readonly class RolesController
             return $confirm;
         }
 
-        $this->permissions->setAbilities($role, $target);
+        // What was confirmed, and no more: what else changed since stays
+        $this->permissions->changeAbilities($role, array_values(array_diff($target, $current)), array_values(array_diff($current, $target)));
         $this->flash($request, 'success', $this->translator->trans('Saved what “{role}” may do.', ['role' => $this->labels->role($role)], 'quire-admin'));
 
         return $this->redirect('quire_admin_role', ['role' => $role]);
@@ -217,6 +219,14 @@ final readonly class RolesController
 
         if ([] !== $beyond) {
             $this->flash($request, 'error', $this->translator->trans('You can\'t start a role from “{role}”: it can do things you can\'t ({abilities}).', ['role' => $from, 'abilities' => $this->delegation->labels($beyond[$from])], 'quire-admin'));
+
+            return $this->redirect('quire_admin_roles');
+        }
+
+        $protected = '' === $from ? null : $this->protectedRole($from);
+
+        if (null !== $protected) {
+            $this->flash($request, 'error', $protected);
 
             return $this->redirect('quire_admin_roles');
         }
@@ -258,6 +268,14 @@ final readonly class RolesController
 
         if ([] !== $beyond) {
             $this->flash($request, 'error', $this->translator->trans('You can\'t delete “{role}”: it can do things you can\'t ({abilities}).', ['role' => $label, 'abilities' => $this->delegation->labels($beyond[$role])], 'quire-admin'));
+
+            return $this->redirect('quire_admin_role', ['role' => $role]);
+        }
+
+        $protected = $this->protectedRole($role);
+
+        if (null !== $protected) {
+            $this->flash($request, 'error', $protected);
 
             return $this->redirect('quire_admin_role', ['role' => $role]);
         }
@@ -370,7 +388,8 @@ final readonly class RolesController
     }
 
     /**
-     * The abilities the person signed in doesn't hold, so can't give or take away.
+     * The abilities the person signed in doesn't hold, so can't give or take away, and the protected ones,
+     * which nobody does here.
      *
      * @return list<string>
      */
@@ -378,7 +397,10 @@ final readonly class RolesController
     {
         $actor = $this->security->getUser();
 
-        return $actor instanceof \Symfony\Component\Security\Core\User\UserInterface ? $this->delegation->missing($actor, array_keys($this->permissions->abilities())) : array_keys($this->permissions->abilities());
+        $abilities = array_keys($this->permissions->abilities());
+        $missing = $actor instanceof \Symfony\Component\Security\Core\User\UserInterface ? $this->delegation->missing($actor, $abilities) : $abilities;
+
+        return array_values(array_unique([...$missing, ...$this->protected($abilities)]));
     }
 
     /**
@@ -403,7 +425,33 @@ final readonly class RolesController
         $actor = $this->security->getUser();
         $missing = $actor instanceof \Symfony\Component\Security\Core\User\UserInterface ? $this->delegation->missing($actor, $abilities) : array_values(array_unique($abilities));
 
-        return [] === $missing ? null : $this->translator->trans('You can\'t give or take away {abilities}: you don\'t have it yourself.', ['abilities' => $this->delegation->labels($missing)], 'quire-admin');
+        if ([] !== $missing) {
+            return $this->translator->trans('You can\'t give or take away {abilities}: you don\'t have it yourself.', ['abilities' => $this->delegation->labels($missing)], 'quire-admin');
+        }
+
+        $protected = $this->protected($abilities);
+
+        return [] === $protected ? null : $this->translator->trans('Protected permissions are given and taken back on the site\'s command line: {abilities}.', ['abilities' => $this->delegation->labels($protected)], 'quire-admin');
+    }
+
+    /**
+     * @param array<string> $abilities
+     *
+     * @return list<string>
+     */
+    private function protected(array $abilities): array
+    {
+        return array_values(array_filter($abilities, $this->permissions->isStrict(...)));
+    }
+
+    /**
+     * Why the role is neither copied nor deleted here, or null: it has protected permissions.
+     */
+    private function protectedRole(string $role): ?string
+    {
+        $strict = $this->delegation->strictRoles([$role])[$role] ?? [];
+
+        return [] === $strict ? null : $this->translator->trans('“{role}” has protected permissions ({abilities}), so it isn\'t copied or deleted. Take them from it first, on the site\'s command line.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict)], 'quire-admin');
     }
 
     /**
@@ -414,7 +462,7 @@ final readonly class RolesController
         $names = array_keys($this->permissions->abilities());
 
         return Role::ADMIN === $role
-            ? array_values(array_filter($names, fn (string $name): bool => $this->permissions->abilities()[$name]['strict']))
+            ? $this->protected($names)
             : $names;
     }
 

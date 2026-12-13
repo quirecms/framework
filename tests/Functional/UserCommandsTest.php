@@ -12,6 +12,9 @@ use Quire\Extension\InstalledExtensions;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Extension\State\PinnedExtensionStateStore;
 use Quire\Install\Console\InstallCommand;
+use Quire\Permission\Internal\PersonalRoles;
+use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Quire\Settings\Settings;
 use Quire\User\CreateUser;
 use Quire\User\Invitations;
@@ -240,7 +243,10 @@ final class UserCommandsTest extends KernelTestCase
         $settings = self::getContainer()->get(Settings::class);
         self::assertSame(['Ada\'s notes', 'de'], [$settings->get('site.title'), $settings->get('site.locale')]);
         $this->assertPassword('ada', 'correct horse');
-        self::assertSame(['admin'], self::getContainer()->get(UserRepository::class)->findByEmail('ada@example.com')?->roles);
+        // Giving out protected permissions is theirs, not every admin's
+        $giver = self::getContainer()->get(PersonalRoles::class)->nameFor(StrictGrants::ABILITY);
+        self::assertSame(['admin', $giver], self::getContainer()->get(UserRepository::class)->findByEmail('ada@example.com')?->roles);
+        self::assertSame([$giver], self::getContainer()->get(Permissions::class)->rolesWith(StrictGrants::ABILITY));
 
         $again = $this->installer($migrations);
         self::assertSame(0, $again->execute([], ['interactive' => false]));
@@ -346,6 +352,7 @@ final class UserCommandsTest extends KernelTestCase
             $container->get(UserWriter::class),
             $container->get(Settings::class),
             $container->get(Invitations::class),
+            $container->get(PersonalRoles::class),
             '/app',
             'test',
             '/admin',

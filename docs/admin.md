@@ -130,7 +130,7 @@ Everything the admin does, it does through the same services as the console comm
 Under "People" in the menu, for admins: the list of people takes the ability `quire.users.manage`, "Roles" and "Check access" take `quire.permissions.manage`. No other role has them by default.
 
 Sharing these is safe, because **nobody hands out, or acts beyond, what they hold**:
-- **Roles:** someone who changes roles grants and revokes only abilities they have. The others show greyed out, with why, so strict abilities are granted only on the command line.
+- **Roles:** someone who changes roles grants and revokes only abilities they have. The others show greyed out, with why, and so do [protected permissions](permissions.md#protected-permissions), which are given on the command line.
 - **Users:** someone who manages users gives only roles whose abilities they have, and manages only people who can't do more than they can. An admin still manages admins.
 - **Settings:** settings another page owns, such as the theme and the permissions, take that page's ability too. A settings import that touches one the person may not change is refused as a whole.
 - **Passwords:** nobody sets another person's password, so nobody else knows it. "Email a link to choose a new password" sends one that works for a day, and their password keeps working until they use it. When someone changes another person's email, the old address is told.

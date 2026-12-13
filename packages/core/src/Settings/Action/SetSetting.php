@@ -8,9 +8,12 @@ use Quire\Action\ActionDefinition;
 use Quire\Action\ActionInterface;
 use Quire\Action\Arguments;
 use Quire\Action\CommandLine;
+use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Internal\Access;
 use Quire\Action\Parameter;
 use Quire\Action\ParameterType;
+use Quire\Permission\Internal\AccessLock;
+use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\SettingDefinition;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
@@ -28,6 +31,7 @@ final readonly class SetSetting implements ActionInterface
         private Settings $settings,
         private SettingsSchema $schema,
         private Access $access,
+        private AccessLock $lock,
     ) {
     }
 
@@ -50,10 +54,26 @@ final readonly class SetSetting implements ActionInterface
     public function run(Arguments $arguments): null
     {
         $key = $arguments->string('setting');
-
-        $arguments->bool('default')
+        $write = fn () => $arguments->bool('default')
             ? $this->settings->restoreDefault($key)
             : $this->settings->set($key, $arguments->value('value'));
+
+        if (!AccessLock::guards($key)) {
+            $write();
+
+            return null;
+        }
+
+        $this->lock->during(function () use ($arguments, $write): void {
+            // What it gives or takes away depends on what's stored now, not when it was asked
+            $denied = $this->denied($arguments);
+
+            if (null !== $denied) {
+                throw new ActionDeniedException('setting.set', $denied);
+            }
+
+            $write();
+        }, static fn (string $reason): InvalidSettingValueException => new InvalidSettingValueException($reason));
 
         return null;
     }

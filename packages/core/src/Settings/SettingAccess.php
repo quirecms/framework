@@ -6,6 +6,7 @@ namespace Quire\Settings;
 
 use Quire\Permission\Delegation;
 use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -21,6 +22,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final readonly class SettingAccess
 {
+    /** @internal */
+    public const string STRICT = 'Protected permissions (%s) aren\'t given or taken away here. On the command line, "bin/console quire:permissions:give" does it for one person, and "grant" and "revoke" for a role.';
+
     public function __construct(
         private SettingsSchema $schema,
         private Settings $settings,
@@ -34,6 +38,10 @@ final readonly class SettingAccess
      */
     public function refusal(UserInterface $actor, string $key, mixed $value): ?string
     {
+        if (StrictGrants::CONTACT === $key) {
+            return \sprintf('Whom to tell about protected permissions is set on the command line only: "bin/console quire:settings:set %s".', StrictGrants::CONTACT);
+        }
+
         $ability = $this->schema->has($key) ? $this->schema->get($key)->ability : null;
 
         if (null !== $ability && [] !== $this->delegation->missing($actor, [$ability])) {
@@ -53,7 +61,13 @@ final readonly class SettingAccess
         };
         $missing = [] === $touched ? [] : $this->delegation->missing($actor, $touched);
 
-        return [] === $missing ? null : \sprintf('It gives or takes away %s, which you don\'t have yourself.', $this->delegation->labels($missing));
+        if ([] !== $missing) {
+            return \sprintf('It gives or takes away %s, which you don\'t have yourself.', $this->delegation->labels($missing));
+        }
+
+        $strict = array_values(array_filter($touched, $this->permissions->isStrict(...)));
+
+        return [] === $strict ? null : \sprintf(self::STRICT, $this->delegation->labels($strict));
     }
 
     /**

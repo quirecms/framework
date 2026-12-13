@@ -62,7 +62,7 @@ Undoing takes the ability of the action that undoes it, and it's recorded like t
 
 ## How long it's kept
 
-The setting `quire.audit.retention_days` (365 by default; 0 keeps entries forever). The scheduled job `quire.prune-audit-log` deletes older entries every night, so it needs a [worker](jobs.md).
+The setting `quire.audit.retention_days` (365 by default; 0 keeps entries forever). The scheduled job `quire.prune-audit-log` deletes older entries every night, so it needs a [worker](jobs.md). Entries about [protected permissions](permissions.md#protected-permissions) are never deleted by it.
 
 ## Keeping a copy elsewhere
 

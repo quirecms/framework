@@ -88,7 +88,7 @@ final readonly class SiteRoles
             $this->connection->executeStatement('UPDATE quire.app_user SET roles = array_remove(roles, ?), updated_at = ? WHERE ? = ANY(roles)', [$name, $this->clock->now()->format(Instant::SQL), $name]);
             $this->permissions->forgetRole($name);
             $this->store(array_diff_key($this->permissions->siteRoles(), [$name => true]));
-        });
+        }, static fn (string $reason): InvalidRoleException => new InvalidRoleException($reason));
     }
 
     /**

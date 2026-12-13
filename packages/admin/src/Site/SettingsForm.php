@@ -13,6 +13,7 @@ use Quire\Content\Field\FieldType;
 use Quire\Extension\ExtensionType;
 use Quire\Extension\InstalledExtensions;
 use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\SettingAccess;
 use Quire\Settings\SettingDefinition;
@@ -56,7 +57,7 @@ final readonly class SettingsForm
     ];
 
     /** Settings with pages of their own */
-    private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING];
+    private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING, StrictGrants::CONTACT];
 
     public function __construct(
         private SettingsSchema $schema,

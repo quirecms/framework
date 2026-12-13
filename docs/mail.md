@@ -104,4 +104,4 @@ Values are escaped in the HTML part and printed as they are in the text part. Ma
 
 ## Account emails
 
-Core's own emails are `email/<name>.html.twig` and `.txt.twig`: `password_reset`, `verify_email`, `account_exists`, `invitation`, `password_change`, `email_changed` and `mail_test`. A site or theme replaces one by placing a file at the same path in its `templates/`. They're in the site's language, since users have no language of their own yet.
+Core's own emails are `email/<name>.html.twig` and `.txt.twig`: `password_reset`, `verify_email`, `account_exists`, `invitation`, `password_change`, `email_changed`, `strict_grant` and `mail_test`. A site or theme replaces one by placing a file at the same path in its `templates/`. They're in the site's language, since users have no language of their own yet.

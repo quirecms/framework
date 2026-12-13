@@ -27,6 +27,7 @@ use Quire\Mail\MailSettings;
 use Quire\Permission\Action as PermissionAction;
 use Quire\Permission\Internal\ManagedContentRule;
 use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Quire\Permission\ViewAs;
 use Quire\PersonalData\Internal\PersonalDataDelivery;
 use Quire\PersonalData\Internal\PersonalDataRequests;
@@ -101,6 +102,7 @@ return [
         ->define('site.homepage_route', 'string', null, label: 'Homepage route', help: 'The name of the extension route the homepage shows. It must not need parameters.', group: 'site', nullable: true, phrase: 'The homepage\'s extension page is {value}.')
         ->define(Permissions::SETTING, 'json', [], label: 'Permission changes', help: 'Abilities granted to or revoked from roles, on top of the defaults. Change them with "bin/console quire:permissions:grant" and "revoke".', group: 'users', ability: 'quire.permissions.manage')
         ->define(Permissions::ROLES_SETTING, 'json', [], label: 'Site roles', help: 'Roles the site added, by name, with their labels. Change them with "bin/console quire:permissions:create-role" and "delete-role", or in the admin.', group: 'users', ability: 'quire.permissions.manage')
+        ->define(StrictGrants::CONTACT, 'string', null, label: 'Security contact for protected permissions', help: 'The email address told whenever a protected permission is given in the admin; without one, none can be given there. Set it on the command line only.', group: 'users', nullable: true)
         ->define(AccountSettings::REGISTRATION, 'bool', false, label: 'Registration', help: 'Whether visitors can create an account on the site, as members. Only while "Confirm emails" is on too, so the form never tells who has an account. Emails need a mailer (MAILER_DSN).', group: 'users', phrase: 'Visitors {value}.', valueLabels: ['on' => 'can create accounts', 'off' => 'can\'t create accounts'])
         ->define(AccountSettings::EMAIL_VERIFICATION, 'bool', false, label: 'Confirm emails', help: 'Whether people who register confirm their email, by opening an emailed link, before they can sign in. Registration is open only while it\'s on.', group: 'users', phrase: 'People who register {value}.', valueLabels: ['on' => 'confirm their email first', 'off' => 'don\'t confirm their email'])
         ->define(AccountSettings::PASSWORD_RESET, 'bool', false, label: 'Password reset', help: 'Whether users who forgot their password can choose a new one through an emailed link.', group: 'users', phrase: 'People who forgot their password {value}.', valueLabels: ['on' => 'can choose a new one by email', 'off' => 'ask an admin'])
@@ -131,6 +133,8 @@ return [
         ->ability('quire.schema.manage', 'Make and change content types in the admin, and remove a retired field\'s values', roles: [], group: 'admin')
         ->ability(AuditLog::ABILITY, 'See the audit log: who did what, and when', roles: [], group: 'admin')
         ->ability(ViewAs::ABILITY, 'See the site and the admin as another user, without changing anything', roles: [], group: 'admin')
+        // Strict: whoever has it can give themselves every other one.
+        ->ability(StrictGrants::ABILITY, 'Give out protected permissions', roles: [], group: 'admin', strict: true)
         // Strict: an erase can't be undone, and an export hands out everything about a person.
         ->ability(PersonalDataRequests::ABILITY, 'Answer requests for a person\'s data: export and erase it', roles: [], group: 'admin', strict: true)
         // Items of managed types are written only by their extension's code

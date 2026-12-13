@@ -53,7 +53,7 @@ final readonly class RoleCommand
 
         if ([] !== $add || [] !== $remove) {
             try {
-                $found = $this->writer->setRoles($found->id, array_values(array_diff([...$found->roles, ...$add], $remove)));
+                $found = $this->writer->changeRoles($found->id, $add, $remove);
             } catch (InvalidUserException $e) {
                 $io->error(array_values($e->violations));
 

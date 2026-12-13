@@ -19,7 +19,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Every path that gives out power asks it: granting abilities to a role, giving users roles, changing a
  * user's account, writing the permission settings. The command line doesn't: whoever runs bin/console
- * runs the site, and strict abilities are granted there.
+ * runs the site.
+ *
+ * Holding a strict ability isn't enough to give it, nor a role that has one ({@see self::strictRoles()}):
+ * those go through {@see StrictGrants}, or the command line.
  *
  * A role confers what it really allows: an ability that a rule refuses to everyone
  * ({@see RefusesEveryoneInterface}), e.g. writing a managed type's items, is no part of it, so giving the
@@ -109,14 +112,18 @@ final readonly class Delegation
     }
 
     /**
-     * The roles whose holders can give an ability: those that may manage users and hold it themselves.
-     * A strict ability is given only on the command line, so nobody's role gives it.
+     * The roles whose holders can give an ability: those that may manage users and hold it themselves, and
+     * for a strict ability, those that may give out such abilities.
      *
      * @return list<string> Role names
      */
     public function giversOf(string $ability): array
     {
-        if (!$this->permissions->has($ability) || $this->permissions->abilities()[$ability]['strict']) {
+        if ($this->permissions->isStrict($ability)) {
+            return $this->permissions->rolesWith(StrictGrants::ABILITY);
+        }
+
+        if (!$this->permissions->has($ability)) {
             return [];
         }
 
@@ -131,6 +138,25 @@ final readonly class Delegation
         }
 
         return $givers;
+    }
+
+    /**
+     * The roles of the list that have strict abilities, with those: nobody gives or takes them, or makes
+     * another role from them, like any role.
+     *
+     * @param iterable<string> $roles
+     *
+     * @return array<string, list<string>> Role => its strict abilities
+     */
+    public function strictRoles(iterable $roles): array
+    {
+        $strict = [];
+
+        foreach ($roles as $role) {
+            $strict[$role] = $this->permissions->strictAbilitiesOf($role);
+        }
+
+        return array_filter($strict, static fn (array $abilities): bool => [] !== $abilities);
     }
 
     /**

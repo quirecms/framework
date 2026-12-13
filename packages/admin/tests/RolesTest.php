@@ -29,9 +29,9 @@ final class RolesTest extends AdminTestCase
 
         $rows = $crawler->filter('tbody tr')->each(static fn (Crawler $row): string => trim((string) preg_replace('/\s+/', ' ', $row->text())));
         self::assertSame([
-            'Everyone guest everyone 2 of 26 Quire',
-            'Member member · 1 change from the defaults No users 1 of 26 Quire',
-            'Editor editor 1 user 15 of 26 Quire',
+            'Everyone guest everyone 2 of 27 Quire',
+            'Member member · 1 change from the defaults No users 1 of 27 Quire',
+            'Editor editor 1 user 15 of 27 Quire',
             'Admin admin 1 user everything but strict abilities Quire',
         ], $rows);
     }
@@ -120,7 +120,9 @@ final class RolesTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/roles/admin');
 
         self::assertSelectorTextContains('.q-notice--warning', 'Admins may do everything, except strict abilities');
-        self::assertSame(['quire.personal_data.manage'], $crawler->filter('input[name="abilities[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')), 'Only strict abilities can be granted to admins.');
+        self::assertSame(['quire.permissions.grant_strict', 'quire.personal_data.manage'], $crawler->filter('input[name="abilities[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')), 'Only strict abilities can be granted to admins.');
+        self::assertCount(2, $crawler->filter('input[name="abilities[]"][disabled]'), 'Not here.');
+        self::assertStringContainsString('Protected: it\'s given and taken back on the site\'s command line.', $crawler->filter('#ability-quire-personal_data-manage-locked')->text());
     }
 
     public function testTheSiteAddsRenamesAndDeletesRoles(): void

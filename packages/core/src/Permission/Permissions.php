@@ -101,6 +101,24 @@ final class Permissions implements ResetInterface
     }
 
     /**
+     * Whether the ability is protected: no role has it until it's given, admins included.
+     */
+    public function isStrict(string $ability): bool
+    {
+        return $this->config['abilities'][$ability]['strict'] ?? false;
+    }
+
+    /**
+     * The protected abilities the role has.
+     *
+     * @return list<string>
+     */
+    public function strictAbilitiesOf(string $role): array
+    {
+        return array_values(array_filter($this->abilitiesOf($role), $this->isStrict(...)));
+    }
+
+    /**
      * The roles that have the ability now, defaults and changes included.
      *
      * @return list<string>
@@ -166,6 +184,18 @@ final class Permissions implements ResetInterface
     }
 
     /**
+     * Grants and revokes at once, and leaves the role's other abilities as they are: unlike
+     * {@see self::setAbilities()}, a list made from what was read earlier undoes nothing changed since.
+     *
+     * @param list<string> $grant
+     * @param list<string> $revoke
+     */
+    public function changeAbilities(string $role, array $grant, array $revoke): void
+    {
+        $this->lock->during(fn () => $this->store($this->change($this->change($this->changes(), $role, $grant, 'grant', 'revoke'), $role, $revoke, 'revoke', 'grant')));
+    }
+
+    /**
      * Gives the role exactly these abilities, at once: the others it had are revoked.
      *
      * @param list<string> $abilities
@@ -173,7 +203,6 @@ final class Permissions implements ResetInterface
     public function setAbilities(string $role, array $abilities): void
     {
         $this->lock->during(function () use ($role, $abilities): void {
-            $this->grants = null;
             $changes = $this->change($this->changes(), $role, $abilities, 'grant', 'revoke');
             $this->store($this->change($changes, $role, array_values(array_diff($this->abilitiesOf($role), $abilities)), 'revoke', 'grant'));
         });

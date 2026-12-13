@@ -66,6 +66,56 @@ final class DelegationTest extends AdminTestCase
         self::assertNotContains('perms', $this->service(Permissions::class)->rolesWith('quire.extensions.manage'));
     }
 
+    public function testProtectedPermissionsArentGivenOrTakenOnThesePages(): void
+    {
+        $permissions = $this->service(Permissions::class);
+        $this->service(SiteRoles::class)->create('secretary', 'Secretary');
+        $permissions->grant('secretary', ['quire.personal_data.manage']);
+        $permissions->grant('editor', ['quire.personal_data.manage']);
+        // An admin who holds it themselves
+        $ada = $this->signIn($this->createUser('Ada', ['admin', 'secretary']));
+        $mo = $this->createUser('Mo', ['member', 'editor']);
+        $users = $this->csrfToken('quire_admin_users');
+
+        // A person's roles: those boxes are fixed, and sent anyway, nothing changes
+        $crawler = $this->client->request('GET', '/admin/users/'.$mo->id);
+        self::assertNotNull($crawler->filter('#role-secretary')->attr('disabled'));
+        self::assertStringContainsString('it has protected permissions', $crawler->filter('#role-secretary-fixed')->text());
+        self::assertNull($crawler->filter('#role-admin')->attr('disabled'));
+        $this->client->request('POST', '/admin/users/'.$mo->id, ['_token' => $crawler->filter('form.settings-form input[name=_token]')->attr('value'), 'display_name' => 'Mo', 'email' => (string) $mo->email, 'username' => $mo->username, 'roles' => ['secretary', 'admin']]);
+        self::assertResponseRedirects();
+        self::assertSame(['admin', 'editor'], $this->reload($mo)->roles, 'The role given and taken as usual; those with protected permissions as they were.');
+
+        // Nobody is added with one
+        $this->client->request('POST', '/admin/users/new', ['_token' => $users, 'display_name' => 'Noor', 'email' => 'noor@example.net', 'username' => 'noor', 'roles' => ['secretary']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertAnySelectorTextContains('main', 'Nobody starts with the role “Secretary”');
+        $this->client->request('POST', '/admin/users/invite', ['_token' => $users, 'emails' => 'noor@example.net', 'role' => 'secretary']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.q-notice--error', 'Nobody starts with the role “Secretary”');
+        self::assertNull($this->service(UserRepository::class)->findByEmail('noor@example.net'));
+
+        // A role's page: neither ticked, nor unticked, nor reset
+        $crawler = $this->client->request('GET', '/admin/roles/editor');
+        self::assertNotNull($crawler->filter('#ability-quire-personal_data-manage')->attr('disabled'));
+        $token = $crawler->filter('form[action$="/review"]')->form()->getValues()['_token'];
+        $this->client->request('POST', '/admin/roles/editor/review', ['_token' => $token, 'defaults' => '1']);
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', 'Nothing changed.');
+        self::assertSame(['secretary', 'editor'], $permissions->rolesWith('quire.personal_data.manage'));
+
+        // Nor is a role with one copied or deleted
+        $this->client->request('POST', '/admin/roles', ['_token' => $token, 'label' => 'Twin', 'name' => 'twin', 'from' => 'secretary']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.q-notice--error', '“Secretary” has protected permissions');
+        $this->client->request('POST', '/admin/roles/secretary/delete', ['_token' => $token]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.q-notice--error', '“Secretary” has protected permissions');
+        self::assertFalse($permissions->hasRole('twin'));
+        self::assertTrue($permissions->hasRole('secretary'));
+        self::assertSame(['admin', 'secretary'], $this->reload($ada)->roles);
+    }
+
     public function testASettingsManagerCantImportPermissionsOrATheme(): void
     {
         $this->signIn($this->delegate('settings', ['quire.settings.manage']));

@@ -6,7 +6,6 @@ namespace Quire\Settings;
 
 use Doctrine\DBAL\Connection;
 use Quire\Permission\Internal\AccessLock;
-use Quire\Permission\Permissions;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -25,8 +24,6 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class SettingsTransfer
 {
-    private const array ACCESS = [Permissions::SETTING, Permissions::ROLES_SETTING];
-
     public function __construct(
         private SettingsSchema $schema,
         private Settings $settings,
@@ -165,14 +162,14 @@ final readonly class SettingsTransfer
             $write = function () use ($import): void {
                 foreach ($import->changes as $key => $change) {
                     // Who may do what is kept whole in these: what changed since the plan would be undone unseen
-                    if (\in_array($key, self::ACCESS, true) && $this->settings->get($key) !== $change['from']) {
+                    if (AccessLock::guards($key) && $this->settings->get($key) !== $change['from']) {
                         throw new InvalidSettingValueException(\sprintf('The setting "%s" was changed meanwhile. Import the file again to see what it would change now.', $key));
                     }
 
                     $this->settings->set($key, $change['to']);
                 }
             };
-            [] === array_intersect(self::ACCESS, array_keys($import->changes)) ? $this->connection->transactional($write) : $this->lock->during($write);
+            array_any(array_keys($import->changes), AccessLock::guards(...)) ? $this->lock->during($write, static fn (string $reason): InvalidSettingValueException => new InvalidSettingValueException($reason)) : $this->connection->transactional($write);
         } catch (InvalidSettingValueException $e) {
             $this->settings->reset();
 

@@ -52,7 +52,7 @@ final readonly class InviteUsers implements ActionInterface
         }
 
         return $this->access->denied(Access::USERS)
-            ?? $this->access->mayGiveRoles($arguments->strings('roles'))
+            ?? $this->access->mayStartWith($arguments->strings('roles'))
             ?? $this->access->unconfirmed();
     }
 
