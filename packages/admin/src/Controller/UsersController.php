@@ -13,6 +13,7 @@ use Quire\Admin\Security\ConfirmGuard;
 use Quire\Permission\Access;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\MissingAbilityException;
+use Quire\Permission\Permissions;
 use Quire\Permission\ViewAs;
 use Quire\Routing\AdminAccessListener;
 use Quire\Settings\Settings;
@@ -78,6 +79,7 @@ final readonly class UsersController
         private ViewAs $viewAs,
         private Access $access,
         private Delegation $delegation,
+        private Permissions $permissions,
         private ConfirmGuard $confirm,
         private UserMailer $mailer,
         private Labels $labels,
@@ -492,6 +494,7 @@ final readonly class UsersController
             // Why the person can't manage them, or null; and the roles they can't give or take away
             'locked' => $locked,
             'roles_beyond' => array_keys($this->rolesBeyond(array_keys($this->assignableRoles()))),
+            'roles_undeclared' => array_values(array_filter(array_keys($this->assignableRoles()), fn (string $role): bool => [] !== $this->permissions->undeclaredAbilitiesOf($role))),
             'roles_protected' => array_keys($this->delegation->strictRoles(array_keys($this->assignableRoles()))),
             'timezone' => $this->settings->getString('site.timezone'),
         ]), $status);
@@ -581,6 +584,11 @@ final readonly class UsersController
     {
         $strict = $this->delegation->strictRoles($roles);
         $role = array_key_first($strict);
+        $undeclared = null === $role ? [] : $this->permissions->undeclaredAbilitiesOf($role);
+
+        if ([] !== $undeclared) {
+            return $this->translator->trans('“{role}” gives something that belongs to an extension that\'s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($undeclared)], 'quire-admin');
+        }
 
         return null === $role ? null : $this->translator->trans('Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on the site\'s command line.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict[$role])], 'quire-admin');
     }

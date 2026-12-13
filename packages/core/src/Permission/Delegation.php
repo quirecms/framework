@@ -142,18 +142,19 @@ final readonly class Delegation
 
     /**
      * The roles of the list that have strict abilities, with those: nobody gives or takes them, or makes
-     * another role from them, like any role.
+     * another role from them, like any role. Abilities that nothing enabled declares count, since they may
+     * be strict ({@see Permissions::undeclaredAbilitiesOf()}).
      *
      * @param iterable<string> $roles
      *
-     * @return array<string, list<string>> Role => its strict abilities
+     * @return array<string, list<string>> Role => its strict and undeclared abilities
      */
     public function strictRoles(iterable $roles): array
     {
         $strict = [];
 
         foreach ($roles as $role) {
-            $strict[$role] = $this->permissions->strictAbilitiesOf($role);
+            $strict[$role] = [...$this->permissions->strictAbilitiesOf($role), ...$this->permissions->undeclaredAbilitiesOf($role)];
         }
 
         return array_filter($strict, static fn (array $abilities): bool => [] !== $abilities);

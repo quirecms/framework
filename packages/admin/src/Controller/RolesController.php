@@ -451,6 +451,10 @@ final readonly class RolesController
     {
         $strict = $this->delegation->strictRoles([$role])[$role] ?? [];
 
+        if ([] !== $this->permissions->undeclaredAbilitiesOf($role)) {
+            return $this->translator->trans('“{role}” gives something that belongs to an extension that\'s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($this->permissions->undeclaredAbilitiesOf($role))], 'quire-admin');
+        }
+
         return [] === $strict ? null : $this->translator->trans('“{role}” has protected permissions ({abilities}), so it isn\'t copied or deleted. Take them from it first, on the site\'s command line.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict)], 'quire-admin');
     }
 

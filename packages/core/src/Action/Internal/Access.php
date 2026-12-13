@@ -113,6 +113,12 @@ final readonly class Access
         }
 
         foreach ($this->delegation->strictRoles($roles) as $role => $strict) {
+            $undeclared = $this->permissions->undeclaredAbilitiesOf($role);
+
+            if ([] !== $undeclared) {
+                return \sprintf(SettingAccess::UNDECLARED_ROLE, $role, implode('", "', $undeclared));
+            }
+
             return \sprintf('The role "%s" has protected permissions (%s), so it isn\'t given, taken away, copied or deleted here. Use "bin/console quire:user:role" for a person, and "quire:permissions:revoke" to take them from the role.', $role, $this->delegation->labels($strict));
         }
 
@@ -127,6 +133,12 @@ final readonly class Access
     public function mayStartWith(array $roles): ?string
     {
         foreach ($this->delegation->strictRoles($roles) as $role => $strict) {
+            $undeclared = $this->permissions->undeclaredAbilitiesOf($role);
+
+            if ([] !== $undeclared) {
+                return \sprintf(SettingAccess::UNDECLARED_ROLE, $role, implode('", "', $undeclared));
+            }
+
             return \sprintf('Nobody starts with the role "%s": it has protected permissions (%s). Add them without it, then give them the role.', $role, $this->delegation->labels($strict));
         }
 

@@ -116,6 +116,31 @@ final class DelegationTest extends AdminTestCase
         self::assertSame(['admin', 'secretary'], $this->reload($ada)->roles);
     }
 
+    public function testARoleWithWhatADisabledExtensionDeclaresStaysAsItIs(): void
+    {
+        $settings = $this->service(\Quire\Settings\Settings::class);
+        $this->service(SiteRoles::class)->create('desk', 'Desk');
+        $settings->set(Permissions::SETTING, ['grant' => ['acme-desk.secret' => ['desk']], 'revoke' => []]);
+        $this->signIn($this->createUser('Ada', ['admin']));
+        $mo = $this->createUser('Mo', ['member']);
+
+        $crawler = $this->client->request('GET', '/admin/users/'.$mo->id);
+        self::assertNotNull($crawler->filter('#role-desk')->attr('disabled'));
+        self::assertStringContainsString('an extension that\'s disabled', $crawler->filter('#role-desk-fixed')->text());
+        $this->client->request('POST', '/admin/users/'.$mo->id, ['_token' => $crawler->filter('form.settings-form input[name=_token]')->attr('value'), 'display_name' => 'Mo', 'email' => (string) $mo->email, 'username' => $mo->username, 'roles' => ['desk']]);
+        self::assertNotContains('desk', $this->reload($mo)->roles);
+
+        $this->client->request('POST', '/admin/users/new', ['_token' => $this->csrfToken('quire_admin_users'), 'display_name' => 'Noor', 'email' => 'noor@example.net', 'username' => 'noor', 'roles' => ['desk']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertAnySelectorTextContains('main', 'Enable the extension');
+
+        $token = $this->client->request('GET', '/admin/roles/editor')->filter('form[action$="/review"]')->form()->getValues()['_token'];
+        $this->client->request('POST', '/admin/roles/desk/delete', ['_token' => $token]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.q-notice--error', 'Enable the extension');
+        self::assertTrue($this->service(Permissions::class)->hasRole('desk'));
+    }
+
     public function testASettingsManagerCantImportPermissionsOrATheme(): void
     {
         $this->signIn($this->delegate('settings', ['quire.settings.manage']));

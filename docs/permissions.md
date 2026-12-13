@@ -93,6 +93,7 @@ bin/console quire:permissions:give ada quire.permissions.grant_strict
 
 - The last active person who has it can't lose it, be suspended or be deleted, on the command line either: give it to someone else first.
 - The admin doesn't give, take away, copy or delete a role with protected permissions, nor add someone with one. So give them to people rather than to the Admin role: otherwise nobody can be made an admin there.
+- A role that was given something by an extension that's disabled now stays as it is in the admin: whether that's protected isn't known until the extension is enabled.
 - Giving and taking them back is recorded in the [audit log](audit.md), whoever or whatever did it. Those entries can't be undone, and they stay when older ones are deleted.
 - Not covered: what extensions' code does, environment variables, a restored backup, and roles mapped from a [host application](users.md), whose users aren't in the entry's count of people who have it.
 

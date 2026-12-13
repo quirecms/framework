@@ -25,6 +25,9 @@ final readonly class SettingAccess
     /** @internal */
     public const string STRICT = 'Protected permissions (%s) aren\'t given or taken away here. On the command line, "bin/console quire:permissions:give" does it for one person, and "grant" and "revoke" for a role.';
 
+    /** @internal */
+    public const string UNDECLARED_ROLE = 'The role "%s" also gives "%s", which nothing enabled declares, so it isn\'t given, taken away, copied or deleted here. Enable the extension it belongs to first.';
+
     public function __construct(
         private SettingsSchema $schema,
         private Settings $settings,
@@ -52,6 +55,14 @@ final readonly class SettingAccess
 
         if ([] !== $undeclared) {
             return \sprintf('It gives or takes away "%s", which nothing enabled declares. Enable the extension it belongs to first.', implode('", "', $undeclared));
+        }
+
+        foreach (Permissions::ROLES_SETTING === $key ? $this->changedRoles($value) : [] as $role) {
+            $undeclared = $this->permissions->undeclaredAbilitiesOf($role);
+
+            if ([] !== $undeclared) {
+                return \sprintf(self::UNDECLARED_ROLE, $role, implode('", "', $undeclared));
+            }
         }
 
         $touched = match ($key) {
@@ -138,10 +149,19 @@ final readonly class SettingAccess
      */
     private function abilitiesOfChangedRoles(mixed $value): array
     {
-        $now = array_keys($this->permissions->siteRoles());
-        $then = \is_array($value) ? array_map(\strval(...), array_keys($value)) : [];
-        $changed = [...array_diff($now, $then), ...array_diff($then, $now)];
+        $changed = $this->changedRoles($value);
 
         return array_values(array_filter(array_keys($this->permissions->abilities()), fn (string $ability): bool => [] !== $changed && $this->permissions->allows($changed, $ability)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function changedRoles(mixed $value): array
+    {
+        $now = array_keys($this->permissions->siteRoles());
+        $then = \is_array($value) ? array_map(\strval(...), array_keys($value)) : [];
+
+        return [...array_values(array_diff($now, $then)), ...array_values(array_diff($then, $now))];
     }
 }

@@ -119,6 +119,19 @@ final class Permissions implements ResetInterface
     }
 
     /**
+     * The abilities given to the role that nothing enabled declares, e.g. those of a disabled extension: it
+     * has them once that's enabled, and until then nobody can say whether they're protected.
+     *
+     * @return list<string>
+     */
+    public function undeclaredAbilitiesOf(string $role): array
+    {
+        $undeclared = $this->undeclaredFrom($this->settings->get(self::SETTING));
+
+        return array_keys(array_filter($undeclared, static fn (array $roles): bool => \in_array($role, $roles['grant'], true) && !\in_array($role, $roles['revoke'], true)));
+    }
+
+    /**
      * The roles that have the ability now, defaults and changes included.
      *
      * @return list<string>

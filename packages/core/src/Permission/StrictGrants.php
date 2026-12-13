@@ -11,6 +11,7 @@ use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Permission\Exception\StrictGrantException;
 use Quire\Permission\Internal\AccessLock;
 use Quire\Permission\Internal\PersonalRoles;
+use Quire\Settings\SettingAccess;
 use Quire\Settings\Settings;
 use Quire\User\CurrentUser;
 use Quire\User\Exception\InvalidUserException;
@@ -113,11 +114,11 @@ final readonly class StrictGrants
     public function giveTo(User $person, string $ability, #[\SensitiveParameter] string $password): void
     {
         $role = $this->personal->nameFor($ability);
-        $check = function (User $actor) use ($person, $ability, $role): void {
+        $check = function (User $actor) use ($person, $ability): void {
             $this->assertStrict($ability);
             $this->assertMayGive($actor, $ability);
 
-            if ($this->person($person)->hasRole($role)) {
+            if ($this->personal->has($this->active($person), $ability)) {
                 throw new StrictGrantException(StrictGrantException::TARGET, 'They have it already.');
             }
         };
@@ -135,11 +136,11 @@ final readonly class StrictGrants
     public function takeBackFrom(User $person, string $ability, #[\SensitiveParameter] string $password): void
     {
         $role = $this->personal->nameFor($ability);
-        $check = function (User $actor) use ($person, $ability, $role): void {
+        $check = function (User $actor) use ($person, $ability): void {
             $this->assertStrict($ability);
             $this->assertMayGive($actor, $ability);
 
-            if (!$this->person($person)->hasRole($role)) {
+            if (!$this->personal->has($this->person($person), $ability)) {
                 throw new StrictGrantException(StrictGrantException::TARGET, 'They don\'t have it on their own: a role they have gives it.');
             }
         };
@@ -161,9 +162,15 @@ final readonly class StrictGrants
     public function giveRole(User $person, string $role, #[\SensitiveParameter] string $password): void
     {
         $check = function (User $actor) use ($person, $role): void {
+            $undeclared = $this->permissions->undeclaredAbilitiesOf($role);
+
+            if ([] !== $undeclared) {
+                throw new StrictGrantException(StrictGrantException::TARGET, \sprintf(SettingAccess::UNDECLARED_ROLE, $role, implode('", "', $undeclared)));
+            }
+
             $this->assertMayGiveRole($actor, $person, $role);
 
-            if ($this->person($person)->hasRole($role)) {
+            if ($this->active($person)->hasRole($role)) {
                 throw new StrictGrantException(StrictGrantException::TARGET, 'They have the role already.');
             }
         };
@@ -215,9 +222,7 @@ final readonly class StrictGrants
         $actor = $this->actor();
         $check($actor);
 
-        if (null === $this->contact()) {
-            throw new StrictGrantException(StrictGrantException::NO_CONTACT, \sprintf('Nobody would be told: the site has no security contact. Whoever runs the site sets one with "bin/console quire:settings:set %s <email>".', self::CONTACT));
-        }
+        $this->assertContact();
 
         if (!$this->mail->configured()) {
             throw new StrictGrantException(StrictGrantException::NO_MAIL, 'Nobody would be told: the site sends no emails (MAILER_DSN).');
@@ -226,6 +231,8 @@ final readonly class StrictGrants
         $this->assertPassword($actor, $password);
         $this->locked($actor, $check, function () use ($change, $actor, $abilities, $role, $person): array {
             $expected = $change();
+            // As it's stored now, and as the emails use it
+            $this->assertContact();
 
             try {
                 $this->tell($this->givers(), $actor, $abilities, $role, $person, given: true);
@@ -340,9 +347,17 @@ final readonly class StrictGrants
 
     private function person(User $person): User
     {
-        $now = $this->users->find($person->id);
+        return $this->users->find($person->id) ?? throw new StrictGrantException(StrictGrantException::TARGET, 'They aren\'t a user any more.');
+    }
 
-        return $now instanceof User && $now->isActive() ? $now : throw new StrictGrantException(StrictGrantException::TARGET, 'They\'re suspended, or not a user any more.');
+    /**
+     * Whom it's given to. It's taken back from someone suspended too: they'd have it again once they're active.
+     */
+    private function active(User $person): User
+    {
+        $now = $this->person($person);
+
+        return $now->isActive() ? $now : throw new StrictGrantException(StrictGrantException::TARGET, 'They\'re suspended.');
     }
 
     private function assertStrict(string $ability): void
@@ -393,6 +408,13 @@ final readonly class StrictGrants
 
         if ([] !== $missing || [] !== $this->delegation->missing($actor, ['quire.users.manage']) || ($actor->id !== $person->id && [] !== $this->delegation->beyond($actor, $person))) {
             throw $this->denied();
+        }
+    }
+
+    private function assertContact(): void
+    {
+        if (null === $this->contact()) {
+            throw new StrictGrantException(StrictGrantException::NO_CONTACT, \sprintf('Nobody would be told: the site has no security contact. Whoever runs the site sets one with "bin/console quire:settings:set %s <email>".', self::CONTACT));
         }
     }
 

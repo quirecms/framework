@@ -60,6 +60,17 @@ final readonly class PersonalRoles
     }
 
     /**
+     * Whether the user has the ability's role. The name alone isn't enough: a role removed earlier may have
+     * left it with them.
+     */
+    public function has(User $user, string $ability): bool
+    {
+        $name = $this->nameFor($ability);
+
+        return $user->hasRole($name) && $this->permissions->hasRole($name);
+    }
+
+    /**
      * @return string The role
      *
      * @throws InvalidRoleException when the ability's role gives something else by now

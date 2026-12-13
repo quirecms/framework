@@ -4,7 +4,8 @@
     by name), host_roles (roles mapped from the host application), identities, content_count,
     invitation_problem (why users can't be invited), self (whether it's the signed-in user), locked (why the
     signed-in user can't manage them, or null), roles_beyond (roles they can't give or take away),
-    roles_protected (roles with protected permissions, which nobody gives or takes away here), timezone.
+    roles_protected (roles with protected permissions, which nobody gives or takes away here), roles_undeclared (those
+    of them that give something nothing enabled declares), timezone.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -81,7 +82,7 @@
                             {% set fixed = protected or name in roles_beyond %}
                             <input type="checkbox" id="role-{{ name }}" name="roles[]" value="{{ name }}"{% if name in values.roles %} checked{% endif %}{% if fixed %} disabled aria-describedby="role-{{ name }}-fixed"{% endif %}>
                             <label for="role-{{ name }}">{{ label }}</label>
-                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (protected ? 'it has protected permissions, so it\'s given and taken away on the site\'s command line' : 'it can do things you can\'t, so you can\'t give it or take it away')|trans({}, 'quire-admin') }}</span>{% endif %}
+                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (name in roles_undeclared ? 'it gives something that belongs to an extension that\'s disabled: enable that first' : protected ? 'it has protected permissions, so it\'s given and taken away on the site\'s command line' : 'it can do things you can\'t, so you can\'t give it or take it away')|trans({}, 'quire-admin') }}</span>{% endif %}
                             <a class="q-meta" href="{{ path('quire_admin_role', {role: name}) }}">{{ 'what they may do'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ label }})</span></a>
                         </li>
                     {% endfor %}

@@ -66,7 +66,7 @@ final readonly class GiveCommand
             return Command::FAILURE;
         }
 
-        if ($takeBack !== $found->hasRole($this->personal->nameFor($ability))) {
+        if ($takeBack !== $this->personal->has($found, $ability)) {
             $io->note(\sprintf($takeBack ? '%s doesn\'t have %s on their own.' : '%s has %s already.', $found->displayName, $ability));
 
             return Command::SUCCESS;

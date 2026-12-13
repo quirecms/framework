@@ -528,6 +528,129 @@ final class StrictGrantsTest extends KernelTestCase
         self::assertSame([$own, 'desk'], $this->permissions->rolesWith(self::STRICT));
     }
 
+    /**
+     * @param \Closure(self): void $give
+     */
+    #[DataProvider('waysToGiveOnePerson')]
+    public function testWhoHadARoleOfThatNameBeforeDoesntGetIt(\Closure $give): void
+    {
+        $name = self::getContainer()->get(PersonalRoles::class)->nameFor(self::STRICT);
+        $actions = self::getContainer()->get(Actions::class);
+        $settings = self::getContainer()->get(Settings::class);
+        $roles = $settings->get(Permissions::ROLES_SETTING);
+        $mallory = $this->user('Mallory', ['admin']);
+        $this->signIn($mallory);
+        // Anyone who changes roles can make one with the name, and remove it in a way that leaves it with its users
+        $actions->run('role.create', ['role' => $name, 'label' => 'Innocent']);
+        $actions->run('user.change_roles', ['user' => $mallory->username, 'add' => [$name]]);
+        $actions->run('user.change_roles', ['user' => $this->kim->username, 'add' => [$name]]);
+        $actions->run('setting.set', ['setting' => Permissions::ROLES_SETTING, 'value' => $roles]);
+        self::assertFalse($this->permissions->hasRole($name));
+        self::assertTrue($this->fresh($mallory)->hasRole($name));
+
+        $this->signIn($this->ada);
+        $give($this);
+
+        self::assertTrue($this->permissions->allows($this->fresh($this->kim)->roles, self::STRICT), 'Who had the name, too.');
+        self::assertFalse($this->fresh($mallory)->hasRole($name));
+        self::assertFalse($this->permissions->allows($this->fresh($mallory)->roles, self::STRICT));
+        self::assertSame(0, $this->entry('role.strict_granted', $name)->details['reaches'] ?? null, 'Nobody has it through the old name; the next entry names who gets it.');
+        self::assertSame([$name], $this->entry('user.strict_roles_changed', $this->kim->id)->details['added'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(self): void}>
+     */
+    public static function waysToGiveOnePerson(): iterable
+    {
+        yield 'the flow' => [static function (self $test): void {
+            $test->grants()->giveTo($test->fresh($test->kim), self::STRICT, self::PASSWORD);
+        }];
+        yield 'the command line' => [static function (self $test): void {
+            self::assertSame(0, $test->console('quire:permissions:give', ['user' => $test->kim->username, 'ability' => self::STRICT]));
+        }];
+    }
+
+    public function testARoleWithWhatADisabledExtensionDeclaresIsProtectedToo(): void
+    {
+        $settings = self::getContainer()->get(Settings::class);
+        $this->role('desk', []);
+        $this->role('clerk', []);
+        $this->permissions->grant('clerk', [self::STRICT]);
+        $changes = $this->permissions->changes();
+        $changes['grant']['acme-desk.secret'] = ['desk', 'clerk'];
+        // Taken away from it, so it doesn't have it once the extension is enabled either
+        $changes['revoke']['acme-desk.other'] = ['editor'];
+        $settings->set(Permissions::SETTING, $changes);
+        $roles = $settings->get(Permissions::ROLES_SETTING);
+        self::assertIsArray($roles);
+        $ada = $this->give($this->ada, self::STRICT);
+        $this->signIn($ada);
+        $actions = self::getContainer()->get(Actions::class);
+        $had = $this->user('Sam', ['desk']);
+
+        $refused = [
+            'given' => ['user.change_roles', ['user' => $this->kim->username, 'add' => ['desk']]],
+            'taken away' => ['user.change_roles', ['user' => $had->username, 'remove' => ['desk']]],
+            'started with' => ['user.create', ['name' => 'Mo', 'email' => 'mo@example.net', 'roles' => ['desk']]],
+            'deleted' => ['role.delete', ['role' => 'desk']],
+            'removed by the setting' => ['setting.set', ['setting' => Permissions::ROLES_SETTING, 'value' => array_diff_key($roles, ['desk' => true])]],
+        ];
+
+        foreach ($refused as $way => [$action, $input]) {
+            $refusal = (string) $actions->denied($action, $input);
+            self::assertStringContainsString('acme-desk.secret', $refusal, $way);
+            self::assertStringContainsString('Enable the extension it belongs to first', $refusal, $way);
+        }
+
+        $this->refused(StrictGrantException::TARGET, fn () => $this->grants()->giveRole($this->kim, 'clerk', self::PASSWORD));
+        self::assertNull($actions->denied('user.change_roles', ['user' => $had->username, 'add' => ['editor']]));
+
+        // Taking it back is the safe way round
+        $sam = self::getContainer()->get(UserWriter::class)->changeRoles($had->id, ['clerk'], []);
+        $this->grants()->takeRoleBack($sam, 'clerk', self::PASSWORD);
+        self::assertSame(['desk'], $this->fresh($sam)->roles);
+    }
+
+    public function testItsTakenBackFromSomeoneSuspendedToo(): void
+    {
+        $users = self::getContainer()->get(UserWriter::class);
+        $this->role('secretary', [self::STRICT]);
+        $this->give($this->kim, self::STRICT);
+        $users->changeRoles($this->kim->id, ['secretary'], []);
+        $users->suspend($this->kim->id);
+
+        $this->grants()->takeBackFrom($this->kim, self::STRICT, self::PASSWORD);
+        $this->grants()->takeRoleBack($this->kim, 'secretary', self::PASSWORD);
+        self::assertSame(['editor'], $this->fresh($this->kim)->roles);
+        self::assertCount(2, array_filter($this->entries('user.strict_roles_changed', $this->kim->id), static fn (AuditEntry $entry): bool => [] !== ($entry->details['removed'] ?? [])));
+
+        $this->refused(StrictGrantException::TARGET, fn () => $this->grants()->giveTo($this->kim, self::STRICT, self::PASSWORD));
+        $this->refused(StrictGrantException::TARGET, fn () => $this->grants()->giveRole($this->kim, 'secretary', self::PASSWORD));
+    }
+
+    public function testClearingTheSettingsIsAChangeOfAccess(): void
+    {
+        $role = self::getContainer()->get(PersonalRoles::class)->nameFor(StrictGrants::ABILITY);
+
+        self::assertSame(1, $this->console('quire:settings:clear', ['key' => Permissions::SETTING]));
+        self::getContainer()->get(Settings::class)->reset();
+        $this->permissions->reset();
+        self::assertSame([$role], $this->permissions->rolesWith(StrictGrants::ABILITY));
+        self::assertSame(0, $this->console('quire:settings:clear', ['key' => StrictGrants::CONTACT]));
+    }
+
+    public function testNothingIsGivenWhenTheContactIsGoneByThen(): void
+    {
+        self::getContainer()->get(Settings::class)->get(StrictGrants::CONTACT);
+        // As another request would, after this one read it
+        $this->connection->executeStatement('DELETE FROM quire.setting WHERE name = ?', [StrictGrants::CONTACT]);
+
+        $this->refused(StrictGrantException::NO_CONTACT, fn () => $this->grants()->give(self::STRICT, 'editor', self::PASSWORD));
+        self::assertSame([], $this->permissions->rolesWith(self::STRICT));
+        self::assertSame([], $this->told());
+    }
+
     public function testChangesOfAccessWaitForEachOther(): void
     {
         $this->role('desk', []);
@@ -549,6 +672,7 @@ final class StrictGrantsTest extends KernelTestCase
             'delete a role' => static fn () => self::getContainer()->get(SiteRoles::class)->delete('desk'),
             'import' => static fn () => $transfer->apply($import),
             'set a setting' => static fn () => self::getContainer()->get(Actions::class)->run('setting.set', ['setting' => Permissions::ROLES_SETTING, 'value' => ['desk' => 'Front desk', ...self::getContainer()->get(Permissions::class)->siteRoles()]]),
+            'clear a setting' => fn (): int => $this->console('quire:settings:clear', ['key' => Permissions::ROLES_SETTING]),
             'add a user' => static fn () => $users->create(new CreateUser('Mo', 'mo@example.net')),
             'change roles' => fn () => $users->changeRoles($this->kim->id, ['member'], []),
             'set roles' => fn () => $users->setRoles($this->kim->id, ['member']),

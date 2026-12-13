@@ -1201,6 +1201,8 @@
 "The last {count} published. The others are in the list.": "The last {count} published. The others are in the list."
 'Protected permissions are given and taken back on the site''s command line: {abilities}.': 'Protected permissions are given and taken back on the site''s command line: {abilities}.'
 '“{role}” has protected permissions ({abilities}), so it isn''t copied or deleted. Take them from it first, on the site''s command line.': '“{role}” has protected permissions ({abilities}), so it isn''t copied or deleted. Take them from it first, on the site''s command line.'
+'“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.': '“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.'
+'it gives something that belongs to an extension that''s disabled: enable that first': 'it gives something that belongs to an extension that''s disabled: enable that first'
 'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on the site''s command line.': 'Nobody starts with the role “{role}”: it has protected permissions ({abilities}). Add them without it, then give them the role on the site''s command line.'
 'it has protected permissions, so it''s given and taken away on the site''s command line': 'it has protected permissions, so it''s given and taken away on the site''s command line'
 'Protected: it''s given and taken back on the site''s command line.': 'Protected: it''s given and taken back on the site''s command line.'
