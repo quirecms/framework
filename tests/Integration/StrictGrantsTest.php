@@ -9,6 +9,8 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Quire\Action\Actions;
 use Quire\Action\Exception\ActionDeniedException;
 use Quire\Audit\AuditEntry;
@@ -49,6 +51,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport\NullTransport;
@@ -56,6 +60,7 @@ use Symfony\Component\Messenger\MessageBus;
 use Symfony\Component\Messenger\Middleware\SendMessageMiddleware;
 use Symfony\Component\Messenger\Transport\Sender\SendersLocator;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -83,12 +88,15 @@ final class StrictGrantsTest extends KernelTestCase
 
     private ?MailerInterface $mailer = null;
 
+    private LoggerInterface $logger;
+
     private User $ada;
 
     private User $kim;
 
     protected function setUp(): void
     {
+        $this->logger = new NullLogger();
         $this->connection = self::getContainer()->get(Connection::class);
         $this->connection->beginTransaction();
         self::getContainer()->get('quire.rate_limiter')->clear();
@@ -286,6 +294,51 @@ final class StrictGrantsTest extends KernelTestCase
 
         self::assertSame([], $this->permissions->rolesWith(self::STRICT));
         $this->entry('role.strict_revoked', 'editor');
+    }
+
+    /**
+     * @param class-string<\Throwable> $given
+     */
+    #[DataProvider('mailProblems')]
+    public function testWhenTheEmailsFailNothingIsGivenButItsStillTakenBack(\Throwable $problem, string $given): void
+    {
+        $this->mailer = new readonly class($problem) implements MailerInterface {
+            public function __construct(private \Throwable $problem)
+            {
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): void
+            {
+                throw $this->problem;
+            }
+        };
+
+        try {
+            $this->grants()->give(self::STRICT, 'editor', self::PASSWORD);
+            self::fail('Given.');
+        } catch (\RuntimeException $e) {
+            self::assertInstanceOf($given, $e);
+        }
+
+        self::assertSame([], $this->permissions->rolesWith(self::STRICT));
+        self::assertSame([], $this->entries('role.strict_granted', 'editor'));
+
+        $this->permissions->grant('editor', [self::STRICT]);
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->logger->expects(self::once())->method('error');
+        $this->grants()->takeBack(self::STRICT, 'editor', self::PASSWORD);
+
+        self::assertSame([], $this->permissions->rolesWith(self::STRICT));
+        $this->entry('role.strict_revoked', 'editor');
+    }
+
+    /**
+     * @return iterable<string, array{\Throwable, class-string<\Throwable>}>
+     */
+    public static function mailProblems(): iterable
+    {
+        yield 'the mail server' => [new TransportException('Connection refused'), StrictGrantException::class];
+        yield 'anything else, e.g. a theme\'s template' => [new \RuntimeException('A broken template'), \RuntimeException::class];
     }
 
     public function testTheContactIsToldEvenWhenItsTheirOwnAddressAndSoAreTheOthers(): void
@@ -589,6 +642,7 @@ final class StrictGrantsTest extends KernelTestCase
             new MailSetup($mailer, new Transports([$this->mailerDsn])),
             $mailer,
             $container->get(AuditLog::class),
+            $this->logger,
         );
     }
 
@@ -664,7 +718,7 @@ final class StrictGrantsTest extends KernelTestCase
      */
     private function told(): array
     {
-        return array_values(array_map(static fn (\Symfony\Component\Mime\RawMessage $message): string => $message instanceof Email ? $message->getTo()[0]->getAddress() : '', self::getMailerMessages()));
+        return array_values(array_map(static fn (RawMessage $message): string => $message instanceof Email ? $message->getTo()[0]->getAddress() : '', self::getMailerMessages()));
     }
 
     /**

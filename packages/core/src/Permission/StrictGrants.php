@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Permission;
 
+use Psr\Log\LoggerInterface;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\AuditLog;
 use Quire\Permission\Exception\InvalidRoleException;
@@ -57,6 +58,7 @@ final readonly class StrictGrants
         private MailSetup $mail,
         private UserMailer $mailer,
         private AuditLog $log,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -257,8 +259,9 @@ final readonly class StrictGrants
 
         try {
             $this->tell($givers + $this->givers(), $actor, $abilities, $role, $person, given: false);
-        } catch (TransportExceptionInterface|\LogicException) {
-            // Taking back is the safe way round, so it never waits for the emails; the entry is there
+        } catch (\Throwable $e) {
+            // It's taken back and recorded by now, so whatever the emails' problem is, it doesn't undo or hide that
+            $this->logger->error('Couldn\'t tell that a protected permission was taken back: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
         }
     }
 
