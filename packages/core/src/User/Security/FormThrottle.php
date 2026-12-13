@@ -7,6 +7,7 @@ namespace Quire\User\Security;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
@@ -34,6 +35,19 @@ final readonly class FormThrottle
      */
     public function allows(string $form, Request $request): bool
     {
-        return $this->limits->create($form.'|'.($request->getClientIp() ?? 'unknown'))->consume()->isAccepted();
+        return $this->limiter($form, $request)->consume()->isAccepted();
+    }
+
+    /**
+     * Starts counting again, e.g. after the right password.
+     */
+    public function reset(string $form, Request $request): void
+    {
+        $this->limiter($form, $request)->reset();
+    }
+
+    private function limiter(string $form, Request $request): LimiterInterface
+    {
+        return $this->limits->create($form.'|'.($request->getClientIp() ?? 'unknown'));
     }
 }

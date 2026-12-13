@@ -85,7 +85,7 @@ final readonly class Confirmation
 
     /**
      * Checks the password of the person signed in, and on success holds the confirmation. Counted like
-     * the sign-in form's attempts, so it can't be used to guess.
+     * the sign-in form's attempts, so it can't be used to guess; the right one starts the count again.
      */
     public function confirm(#[\SensitiveParameter] string $password): bool
     {
@@ -102,6 +102,7 @@ final readonly class Confirmation
             return false;
         }
 
+        $this->throttle->reset('confirm|'.$user->id, $request);
         $this->hold($session);
 
         return true;
