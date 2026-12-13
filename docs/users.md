@@ -227,4 +227,6 @@ security:
                 interval: '1 minute'
 ```
 
+With quire/admin, users who may open the admin land there instead of on the home page after signing in, unless a page asked them to. To send everyone somewhere else, set `default_target_path` to that page: only the home page is replaced.
+
 `Quire\User\Security\UserChecker` refuses suspended users, whichever way they sign in. Sessions are kept in PostgreSQL by `framework.session.handler_id: quire.session_handler` in `config/packages/framework.yaml`; the handler uses a database connection of its own and the table `quire.session`. To use an application's own users instead, see [above](#users-of-the-application-quire-is-installed-in).
