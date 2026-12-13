@@ -245,7 +245,11 @@ jobs:
           exit "$status"
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs
+        run: |
+          # "address already in use": what holds the ports on the runner, connections that are closing included
+          sudo ss -tanup '( sport = :80 or sport = :443 )'
+          docker ps --all
+          docker compose logs
 
   skeleton:
     name: Starter project
@@ -311,7 +315,11 @@ jobs:
       - name: Show logs on failure
         if: failure()
         working-directory: ${{ runner.temp }}/site
-        run: docker compose logs
+        run: |
+          # "address already in use": what holds the ports on the runner, connections that are closing included
+          sudo ss -tanup '( sport = :80 or sport = :443 )'
+          docker ps --all
+          docker compose logs
 
   prod:
     name: Production image
@@ -436,4 +444,8 @@ jobs:
           curl --silent --dump-header - --output /dev/null -H 'Host: quire.localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/login | grep -qi '^set-cookie: .*; secure'
       - name: Show logs on failure
         if: failure()
-        run: docker compose --env-file prod.env logs
+        run: |
+          # "address already in use": what holds the ports on the runner, connections that are closing included
+          sudo ss -tanup '( sport = :80 or sport = :443 )'
+          docker ps --all
+          docker compose --env-file prod.env logs
