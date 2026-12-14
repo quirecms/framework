@@ -7,6 +7,7 @@ namespace Quire\Admin\Tests;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\ContentWriter;
+use Quire\Content\Status;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\ExtensionPurgerInterface;
@@ -14,6 +15,7 @@ use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Permission\Permissions;
 use Quire\Testing\AdminTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -48,11 +50,11 @@ final class SiteTest extends AdminTestCase
         $part = fn (string $id): string => $this->readable($crawler->filter('#general section[aria-labelledby=part-'.$id.'], #more section[aria-labelledby=part-'.$id.']')->filter('.settings-doc__text'));
         self::assertSame(['Name', 'Time and homepage', 'Contact', 'Security contacts'], $crawler->filter('#general h3')->each(static fn (Crawler $h): string => $h->text()));
         self::assertSame('This site is called Tournament News. It\'s described as not set. It\'s written in English. When a page without an image of its own is shared, it shows not set.', $part('name'));
-        self::assertSame('It\'s in the UTC time zone. Its homepage shows an edition of the newest content. The homepage\'s list is of post.', $part('time'), 'The homepage\'s page only when it shows one.');
+        self::assertSame('It\'s in the UTC time zone. Its homepage shows an edition of the newest content. The homepage\'s list is of posts.', $part('time'), 'The homepage\'s page only when it shows one.');
         self::assertSame('1 not set', $crawler->filter('details#part-security summary span')->text(), 'Folded, with what\'s in it; the policy only with a contact.');
-        self::assertStringStartsWith('Changes to live content need a reviewer\'s approval before they go live. Checks of content before it\'s published: each at its default level.', $part('content'));
+        self::assertStringStartsWith('Changes to live content need a reviewer\'s approval before they go live. Checks of content before it\'s published: each at its default level.', $part('group-content'));
         self::assertNull($crawler->filter('details#more')->attr('open'), 'Folded.');
-        self::assertSame('as they come', $crawler->filter('details#more details#part-permalinks summary span')->text());
+        self::assertSame('not changed', $crawler->filter('details#more details#part-group-permalinks summary span')->text());
         self::assertSame('Changed from the defaults 2', $crawler->filter('details#changed summary')->text());
         self::assertCount(2, $crawler->filter('.settings-doc__value--changed'), 'What differs from the defaults stands out.');
         self::assertSame(['Site title: Quire → Tournament News', 'Approve changes: off → on'], $crawler->filter('.settings-changed div')->each(fn (Crawler $d): string => $d->filter('dt')->text().': '.$this->readable($d->filter('dd'))));
@@ -91,6 +93,29 @@ final class SiteTest extends AdminTestCase
         self::assertSame(['Quire', false], [$this->settings()->get('site.title'), $this->settings()->get('quire.content.changes_need_approval')]);
     }
 
+    public function testTheHomepagesPageReadsAsItsTitle(): void
+    {
+        $this->signIn('admin');
+        $writer = $this->service(ContentWriter::class);
+        $page = $writer->create(new CreateContent('page', 'Welcome to the cup'));
+        $this->settings()->set('site.homepage', 'page');
+        $this->settings()->set('site.homepage_page', $page->id);
+        $said = fn (): string => $this->readable($this->client->request('GET', '/admin/settings')->filter('#general section[aria-labelledby=part-time] .settings-doc__text'));
+
+        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said(), 'A draft, for who may see drafts.');
+        $this->service(Permissions::class)->grant('member', ['quire.admin.access', 'quire.settings.manage']);
+        $this->signIn('member');
+        self::assertStringContainsString('The homepage\'s page is a page that isn\'t published.', $said());
+        $page = $writer->transition($page->id, $page->version, Status::PUBLISH);
+        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said());
+
+        $this->settings()->set('site.homepage_page', $page->path);
+        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said(), 'Set by its path too.');
+        $this->settings()->set('site.homepage_page', $page->id);
+        $writer->trash($page->id, $page->version);
+        self::assertStringContainsString('The homepage\'s page is a page that no longer exists.', $said());
+    }
+
     public function testTheSecurityPolicyReadsOnceThereIsAContact(): void
     {
         $this->signIn('admin');
@@ -107,6 +132,8 @@ final class SiteTest extends AdminTestCase
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/settings/site');
 
+        self::assertSelectorTextSame('h1', 'Settings as forms');
+        self::assertSame('/admin/settings', $crawler->selectLink('Back to Overview')->attr('href'));
         self::assertSame(['Site', 'Content', 'Addresses', 'Accounts', 'Storage'], $crawler->filter('.q-views a')->each(static fn (Crawler $a): string => $a->text()));
         self::assertSame('page', $crawler->filter('.q-views a')->first()->attr('aria-current'));
         self::assertSame('The language of the site and of new content, as a language tag such as "en", "de" or "pt-BR".', $crawler->filter('#setting-site-locale-help')->text());

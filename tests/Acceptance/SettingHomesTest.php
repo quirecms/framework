@@ -69,7 +69,8 @@ final class SettingHomesTest extends AdminTestCase
     {
         $part = fn (string $owner, ?string $group): string => $this->service(SettingHomes::class)->part(new SettingDefinition('custom.budget', SettingType::Int, 5, $owner, group: $group));
 
-        self::assertSame([SettingHomes::OWN, 'content'], [$part('site', null), $part('site', 'content')], 'In the group it names, or by themselves.');
+        self::assertSame([SettingHomes::OWN, 'group.content'], [$part('site', null), $part('site', 'content')], 'In the group it names, or by themselves.');
+        self::assertSame(['group.security', 'group.own'], [$part('site', 'security'), $part('site', 'own')], 'A group named like a part of General\'s own is still its own.');
         self::assertSame(SettingHomes::OTHERS, $part('quire-fixture-hello', 'content'), 'An extension\'s aren\'t mixed in with the site\'s.');
         self::assertSame('theme.quire-theme-default', $part('quire-theme-default', 'appearance'));
     }

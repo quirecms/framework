@@ -234,7 +234,7 @@ final class LoweringSettingsTest extends AdminTestCase
 
         $sentences = array_column($this->service(SettingsForm::class)->all(), null, 'anchor');
         $sentence = $sentences['value-'.str_replace('.', '-', $key)];
-        self::assertSame($expected, $sentence['before'].'['.$sentence['shown'].']'.$sentence['after']);
+        self::assertSame($expected, $sentence['before'].'['.$sentence['shown'].']'.$sentence['close'].$sentence['after']);
     }
 
     /**

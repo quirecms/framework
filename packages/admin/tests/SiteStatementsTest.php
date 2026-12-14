@@ -93,8 +93,8 @@ final class SiteStatementsTest extends AdminTestCase
     public function testEMailThatDoesntArriveIsSaidOnce(): void
     {
         $this->signIn('admin');
-        self::assertStringContainsString('Needs attention: The site can\'t send e-mail. Invitations, password resets and form messages don\'t reach anyone by e-mail.', $this->now(), 'Tests send with null://.');
-        self::assertStringNotContainsString('E-mails go out as', $this->now());
+        self::assertStringContainsString('Needs attention: The site can\'t send email. Invitations, password resets and form messages don\'t reach anyone by email.', $this->now(), 'Tests send with null://.');
+        self::assertStringNotContainsString('Emails go out as', $this->now());
         self::assertSame('/admin/setup#setup-mail', $this->client->getCrawler()->filter('.site-now__action')->last()->attr('href'));
     }
 
@@ -104,14 +104,14 @@ final class SiteStatementsTest extends AdminTestCase
         $this->client->disableReboot();
         self::getContainer()->set(MailSetup::class, new MailSetup($this->service(UserMailer::class), new Transports(['smtp://smtp.example.com:587'])));
         $this->settings()->set('site.title', 'Tournament News');
-        self::assertStringContainsString('Fine: E-mails go out as Tournament News <noreply@localhost>.', $this->now(), 'As they\'re sent, not as the empty setting says.');
+        self::assertStringContainsString('Fine: Emails go out as Tournament News <noreply@localhost>.', $this->now(), 'As they\'re sent, not as the empty setting says.');
 
         $this->settings()->set('quire.mail.from', 'News <news@example.com>');
         $envelope = new PhpSerializer()->encode(new Envelope(new SendEmailMessage(new Email()->from('a@example.test')->to('ada@example.test')->subject('Reset your password')->text('x'))));
         $this->connection()->executeStatement("INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'failed', now(), now())", [$envelope['body']]);
         $now = $this->now();
-        self::assertStringContainsString('E-mails go out as News <news@example.com>.', $now);
-        self::assertStringContainsString('Needs attention: 1 e-mail couldn\'t be sent, even after retrying.', $now);
+        self::assertStringContainsString('Emails go out as News <news@example.com>.', $now);
+        self::assertStringContainsString('Needs attention: 1 email couldn\'t be sent, even after retrying.', $now);
         self::assertStringNotContainsString('ada@example.test', $now);
     }
 

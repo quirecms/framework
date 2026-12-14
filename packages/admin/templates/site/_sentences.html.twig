@@ -8,11 +8,14 @@
         {% set entry = sentence.entry %}
         {% set id = 'edit-' ~ sentence.control %}
         {{- sentence.before -}}
+        <span class="settings-doc__kept">
         {%- if entry.environment -%}
             <span id="{{ sentence.anchor }}" class="settings-doc__value settings-doc__value--locked" title="{{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }}"><span aria-hidden="true">🔒 </span>{{ sentence.shown }}<span class="q-sr"> ({{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }})</span></span>
         {%- else -%}
             <button type="button" id="{{ sentence.anchor }}" class="settings-doc__value{% if sentence.changed %} settings-doc__value--changed{% endif %}" popovertarget="{{ id }}">{{ sentence.shown }}<span class="q-sr"> — {{ 'change {setting}'|trans({setting: entry.label}, 'quire-admin') }}</span></button>
         {%- endif -%}
+        {{- sentence.close -}}
+        </span>
         {{- sentence.after }} {{ entry.environment ? quire_admin_technical(entry.environment) }}
     {% endfor %}
 </p>

@@ -12,11 +12,10 @@ use Quire\Content\ContentRenderer;
 use Quire\Content\ContentRepository;
 use Quire\Content\Event\ContentViewing;
 use Quire\Content\Internal\AtomFeed;
-use Quire\Content\Permalink\Internal\PermalinkSettings;
+use Quire\Content\Permalink\Internal\Homepage;
 use Quire\Content\Permalink\PermalinkResolver;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Permalink\Resolution;
-use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Http\SiteAddress;
 use Quire\Permission\Internal\ContentAbilities;
@@ -30,9 +29,7 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Twig\Environment;
@@ -61,7 +58,7 @@ final readonly class ContentController
         private Settings $settings,
         private Environment $twig,
         private EventDispatcherInterface $dispatcher,
-        private RouterInterface $router,
+        private Homepage $homepage,
         private HttpKernelInterface $kernel,
         private LoggerInterface $logger,
         private LocaleSwitcher $locales,
@@ -74,11 +71,14 @@ final readonly class ContentController
 
     public function home(Request $request): Response
     {
-        return match ($this->permalinks->homepage()) {
-            'page' => $this->homepagePage($request),
-            'route' => $this->homepageRoute($request),
-            'edition' => $this->homepageEdition($request),
-            default => $this->homepageListing($request),
+        $target = $this->homepage->target();
+
+        return match (true) {
+            null !== $target->problem => $this->welcome($target->reason),
+            $target->page instanceof Content => $this->single($request, $target->page),
+            'route' === $target->kind => $this->kernel->handle($request->duplicate(attributes: $target->route), HttpKernelInterface::SUB_REQUEST),
+            'edition' === $target->kind => $this->homepageEdition($request, $target->type),
+            default => $this->listing($request, $target->type, isHome: true),
         };
     }
 
@@ -254,33 +254,13 @@ final readonly class ContentController
         return $response;
     }
 
-    private function homepageListing(Request $request): Response
-    {
-        $type = $this->settings->getString('site.homepage_listing');
-
-        if (!$this->types->has($type) || !$this->types->get($type)->has(Capability::LISTABLE)) {
-            return $this->welcome(\sprintf('The homepage should list "%s", which isn\'t a content type with a list.', $type));
-        }
-
-        return $this->listing($request, $type, isHome: true);
-    }
-
     /**
      * The homepage as an edition of a type's newest items (a theme lays it out: the default theme leads
      * with the newest post), with the type's whole list at its own address from page 1. Its pages are
      * the list's, so "/?page=2" goes there.
      */
-    private function homepageEdition(Request $request): Response
+    private function homepageEdition(Request $request, string $type): Response
     {
-        $type = $this->settings->getString('site.homepage_listing');
-
-        if (!$this->types->has($type) || !$this->types->get($type)->has(Capability::LISTABLE)) {
-            return $this->welcome(\sprintf('The homepage should be an edition of "%s", which isn\'t a content type with a list.', $type));
-        }
-        if (null === $this->permalinks->configuredListingPath($type)) {
-            return $this->welcome(\sprintf('The homepage should be an edition of "%1$s", whose list has no address of its own: set one with "%2$s%1$s", e.g. /blog.', $type, PermalinkSettings::LISTING_PREFIX));
-        }
-
         $requested = $request->query->get('page');
 
         if (null !== $requested) {
@@ -291,35 +271,6 @@ final readonly class ContentController
         }
 
         return $this->listing($request, $type, isHome: true, edition: true);
-    }
-
-    private function homepagePage(Request $request): Response
-    {
-        $id = $this->permalinks->homepageId();
-        $page = null === $id ? null : $this->content->query('page')->where('id', '=', $id)->first();
-
-        if (!$page instanceof Content) {
-            return $this->welcome('The homepage should show a page that doesn\'t exist or isn\'t published.');
-        }
-
-        return $this->single($request, $page);
-    }
-
-    private function homepageRoute(Request $request): Response
-    {
-        $name = $this->settings->get('site.homepage_route');
-
-        try {
-            $attributes = \is_string($name) ? $this->router->match($this->router->generate($name)) : null;
-        } catch (RoutingException $e) {
-            return $this->welcome(\sprintf('The homepage should show the route "%s": %s', $name, $e->getMessage()));
-        }
-
-        if (null === $attributes || \in_array($attributes['_route'] ?? null, [Permalinks::HOME_ROUTE, Permalinks::CONTENT_ROUTE], true)) {
-            return $this->welcome('The homepage should show a route, but none is set.');
-        }
-
-        return $this->kernel->handle($request->duplicate(attributes: $attributes), HttpKernelInterface::SUB_REQUEST);
     }
 
     /**

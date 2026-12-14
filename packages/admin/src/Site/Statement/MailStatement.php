@@ -34,17 +34,17 @@ final readonly class MailStatement implements SiteStatementsInterface
         $failed = $this->jobs->report()->failedEmails;
 
         if (!$this->mail->configured()) {
-            yield new SiteStatement('quire-admin.mail', SiteStatement::ATTENTION, $this->trans('**The site can\'t send e-mail.**'), $this->trans('Invitations, password resets and form messages don\'t reach anyone by e-mail.'), $this->setup('See the setup'));
+            yield new SiteStatement('quire-admin.mail', SiteStatement::ATTENTION, $this->trans('**The site can\'t send email.**'), $this->trans('Invitations, password resets and form messages don\'t reach anyone by email.'), $this->setup('See the setup'));
         } elseif (null === $this->address->configured()) {
-            yield new SiteStatement('quire-admin.mail', SiteStatement::ATTENTION, $this->trans('**E-mails can\'t link to the site:** its address isn\'t set.'), $this->trans('Invitations and password resets need a link.'), $this->setup('See the setup'));
+            yield new SiteStatement('quire-admin.mail', SiteStatement::ATTENTION, $this->trans('**Emails can\'t link to the site:** its address isn\'t set.'), $this->trans('Invitations and password resets need a link.'), $this->setup('See the setup'));
         } else {
             $sender = $this->mail->sender();
             $shown = '' === $sender->getName() ? $sender->getAddress() : \sprintf('%s <%s>', $sender->getName(), $sender->getAddress());
-            yield new SiteStatement('quire-admin.mail', SiteStatement::OK, $this->trans('E-mails go out as {sender}.', ['sender' => '**'.$shown.'**']), action: $this->setup('Send a test'));
+            yield new SiteStatement('quire-admin.mail', SiteStatement::OK, $this->trans('Emails go out as {sender}.', ['sender' => '**'.$shown.'**']), action: $this->setup('Send a test'));
         }
 
         if ($failed > 0) {
-            yield new SiteStatement('quire-admin.failed-mail', SiteStatement::ATTENTION, $this->trans('{count, plural, one {**# e-mail couldn\'t be sent,** even after retrying.} other {**# e-mails couldn\'t be sent,** even after retrying.}}', ['count' => $failed]), action: $this->setup('See the setup'));
+            yield new SiteStatement('quire-admin.failed-mail', SiteStatement::ATTENTION, $this->trans('{count, plural, one {**# email couldn\'t be sent,** even after retrying.} other {**# emails couldn\'t be sent,** even after retrying.}}', ['count' => $failed]), action: $this->setup('See the setup'));
         }
     }
 

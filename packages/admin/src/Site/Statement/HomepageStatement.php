@@ -7,11 +7,9 @@ namespace Quire\Admin\Site\Statement;
 use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SiteStatement;
 use Quire\Admin\Site\SiteStatementsInterface;
-use Quire\Content\Content;
-use Quire\Content\ContentRepository;
-use Quire\Content\Permalink\Permalinks;
+use Quire\Content\Permalink\Internal\Homepage;
+use Quire\Content\Permalink\Internal\HomepageTarget;
 use Quire\Settings\Settings;
-use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -23,9 +21,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class HomepageStatement implements SiteStatementsInterface
 {
     public function __construct(
+        private Homepage $homepage,
         private Settings $settings,
-        private Permalinks $permalinks,
-        private ContentRepository $content,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
     ) {
@@ -33,31 +30,17 @@ final readonly class HomepageStatement implements SiteStatementsInterface
 
     public function statements(): iterable
     {
-        $shows = $this->settings->getString('site.homepage');
+        $target = $this->homepage->target();
 
-        if ('edition' === $shows && 'edition' !== $this->permalinks->homepage()) {
+        if (null !== $target->problem) {
+            yield $this->attention(match ($target->problem) {
+                HomepageTarget::NO_LIST => '**Visitors don\'t see your homepage:** the kind of content it lists isn\'t there.',
+                HomepageTarget::NO_ADDRESS => '**Visitors don\'t see your homepage:** it\'s an edition, and the whole list has no address.',
+                HomepageTarget::NO_PAGE => '**Visitors don\'t see your homepage:** the page it shows isn\'t published.',
+                HomepageTarget::NO_ROUTE => '**Visitors don\'t see your homepage:** the extension\'s page it shows isn\'t there.',
+            }, null);
+        } elseif ('edition' === $this->settings->getString('site.homepage') && 'edition' !== $target->kind) {
             yield $this->attention('**The homepage is a plain list:** the theme in use draws no edition.', 'It\'s set to be an edition of the newest content.');
-        } elseif ('page' === $shows) {
-            $id = $this->permalinks->homepageId();
-            // As the homepage looks for it: published, and not in the trash
-            $page = null === $id ? null : $this->content->query('page')->where('id', '=', $id)->first();
-
-            if (!$page instanceof Content) {
-                yield $this->attention('**Visitors don\'t see your homepage:** the page it shows isn\'t published.', null);
-            }
-        } elseif ('route' === $shows && !$this->routeExists()) {
-            yield $this->attention('**Visitors don\'t see your homepage:** the extension\'s page it shows isn\'t there.', null);
-        }
-    }
-
-    private function routeExists(): bool
-    {
-        $route = $this->settings->get('site.homepage_route');
-
-        try {
-            return \is_string($route) && '' !== $this->urls->generate($route);
-        } catch (RoutingException) {
-            return false;
         }
     }
 

@@ -53,7 +53,7 @@ final class SiteOverviewTest extends AdminTestCase
         $this->signIn('admin');
         $this->connection()->executeStatement('UPDATE quire.app_user SET email = NULL');
         $this->withMailServer();
-        self::assertStringContainsString('Needs attention: “Get the PDF (no replies)” keeps its messages, but there\'s no address to e-mail them to.', $this->now(), 'The other forms have addresses of their own.');
+        self::assertStringContainsString('Needs attention: “Get the PDF (no replies)” keeps its messages, but there\'s no address to email them to.', $this->now(), 'The other forms have addresses of their own.');
         self::assertSame('/admin/forms', $this->client->getCrawler()->filter('.site-now__item:contains("Get the PDF") a')->attr('href'));
 
         // Were it the only form
@@ -76,7 +76,7 @@ final class SiteOverviewTest extends AdminTestCase
         $this->connection()->executeStatement('UPDATE quire.app_user SET email = NULL');
         $now = $this->now();
 
-        self::assertStringContainsString('The site can\'t send e-mail.', $now);
+        self::assertStringContainsString('The site can\'t send email.', $now);
         self::assertStringNotContainsString('keeps its messages', $now);
     }
 
@@ -92,7 +92,7 @@ final class SiteOverviewTest extends AdminTestCase
     public function testNobodyManagesTheNewsletterUntilSomeoneCan(): void
     {
         $this->signIn('admin');
-        self::assertStringContainsString('Protected: Nobody can manage the newsletter yet.', $this->now());
+        self::assertStringContainsString('Nobody can manage the newsletter yet. locked', $this->now());
         $this->client->request('GET', (string) $this->client->getCrawler()->filter('.site-now__item--locked a')->attr('href'));
         self::assertStringContainsString('It\'s a protected permission', $this->client->getCrawler()->filter('.refused')->text(), 'It leads to how to get it.');
 

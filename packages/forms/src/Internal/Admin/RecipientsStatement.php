@@ -40,8 +40,8 @@ final readonly class RecipientsStatement implements SiteStatementsInterface
         }
 
         [$text, $detail] = match (true) {
-            \count($silent) === \count($forms) => ['**Form messages aren\'t sent to anyone.**', 'They\'re kept on the Forms page, but there\'s no address to e-mail them to.'],
-            default => ['{count, plural, one {**“{form}” keeps its messages,** but there\'s no address to e-mail them to.} other {**# forms keep their messages,** but there\'s no address to e-mail them to.}}', null],
+            \count($silent) === \count($forms) => ['**Form messages aren\'t sent to anyone.**', 'They\'re kept on the Forms page, but there\'s no address to email them to.'],
+            default => ['{count, plural, one {**“{form}” keeps its messages,** but there\'s no address to email them to.} other {**# forms keep their messages,** but there\'s no address to email them to.}}', null],
         };
 
         yield new SiteStatement('quire-forms.recipients', SiteStatement::ATTENTION, $this->trans($text, ['count' => \count($silent), 'form' => $silent[0]->label]), null === $detail ? null : $this->trans($detail), [

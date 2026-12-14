@@ -260,7 +260,6 @@
 'Save settings': 'Save settings'
 'Set by whoever runs the site, so it can''t be changed here.': 'Set by whoever runs the site, so it can''t be changed here.'
 'The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.': 'The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.'
-'Settings': 'Settings'
 'The setting is back to its default.': 'The setting is back to its default.'
 'The site is rebuilt, which takes a few seconds.': 'The site is rebuilt, which takes a few seconds.'
 'The site uses Quire''s built-in templates now.': 'The site uses Quire''s built-in templates now.'
@@ -1308,7 +1307,6 @@
 "Worked out from your settings, extensions and server": "Worked out from your settings, extensions and server"
 "Nothing needs your attention.": "Nothing needs your attention."
 "statement.attention": "Needs attention"
-"statement.locked": "Protected"
 "statement.ok": "Fine"
 "Choose a value to change it": "Choose a value to change it"
 "all as forms": "all as forms"
@@ -1318,20 +1316,26 @@
 "Time and homepage": "Time and homepage"
 "Contact": "Contact"
 "Security contacts": "Security contacts"
-"{count, plural, =0 {as they come} one {# changed} other {# changed}}": "{count, plural, =0 {as they come} one {# changed} other {# changed}}"
+"Settings as forms": "Settings as forms"
+"Back to Overview": "Back to Overview"
+"a page that no longer exists": "a page that no longer exists"
+"a page that isn't published": "a page that isn't published"
+"{count, plural, =0 {not changed} one {# changed} other {# changed}}": "{count, plural, =0 {not changed} one {# changed} other {# changed}}"
 "{unset, plural, =0 {{set, plural, one {# set} other {# set}}} other {{set, plural, =0 {{unset, number} not set} other {{set, number} set, {unset, number} not set}}}}": "{unset, plural, =0 {{set, plural, one {# set} other {# set}}} other {{set, plural, =0 {{unset, number} not set} other {{set, number} set, {unset, number} not set}}}}"
 "Part of the site couldn't be checked.": "Part of the site couldn't be checked."
 "{name} couldn't be checked.": "{name} couldn't be checked."
 "Whoever runs the site finds the reason in its log.": "Whoever runs the site finds the reason in its log."
-"**The site can't send e-mail.**": "**The site can't send e-mail.**"
-"Invitations, password resets and form messages don't reach anyone by e-mail.": "Invitations, password resets and form messages don't reach anyone by e-mail."
-"**E-mails can't link to the site:** its address isn't set.": "**E-mails can't link to the site:** its address isn't set."
+"**The site can't send email.**": "**The site can't send email.**"
+"Invitations, password resets and form messages don't reach anyone by email.": "Invitations, password resets and form messages don't reach anyone by email."
+"**Emails can't link to the site:** its address isn't set.": "**Emails can't link to the site:** its address isn't set."
 "Invitations and password resets need a link.": "Invitations and password resets need a link."
-"E-mails go out as {sender}.": "E-mails go out as {sender}."
-"{count, plural, one {**# e-mail couldn't be sent,** even after retrying.} other {**# e-mails couldn't be sent,** even after retrying.}}": "{count, plural, one {**# e-mail couldn't be sent,** even after retrying.} other {**# e-mails couldn't be sent,** even after retrying.}}"
+"Emails go out as {sender}.": "Emails go out as {sender}."
+"{count, plural, one {**# email couldn't be sent,** even after retrying.} other {**# emails couldn't be sent,** even after retrying.}}": "{count, plural, one {**# email couldn't be sent,** even after retrying.} other {**# emails couldn't be sent,** even after retrying.}}"
 "Send a test": "Send a test"
 "**The homepage is a plain list:** the theme in use draws no edition.": "**The homepage is a plain list:** the theme in use draws no edition."
 "It's set to be an edition of the newest content.": "It's set to be an edition of the newest content."
+"**Visitors don't see your homepage:** the kind of content it lists isn't there.": "**Visitors don't see your homepage:** the kind of content it lists isn't there."
+"**Visitors don't see your homepage:** it's an edition, and the whole list has no address.": "**Visitors don't see your homepage:** it's an edition, and the whole list has no address."
 "**Visitors don't see your homepage:** the page it shows isn't published.": "**Visitors don't see your homepage:** the page it shows isn't published."
 "**Visitors don't see your homepage:** the extension's page it shows isn't there.": "**Visitors don't see your homepage:** the extension's page it shows isn't there."
 "Change it": "Change it"

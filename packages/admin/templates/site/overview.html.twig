@@ -31,6 +31,7 @@
 
 {% block content %}
 {% import _self as overview %}
+{% import '@quire_admin/_ui.html.twig' as ui %}
 <div class="site-overview">
     <section class="q-card" aria-labelledby="now-heading">
         <div class="home-card__head">
@@ -42,9 +43,9 @@
             <ul class="site-now">
                 {% for statement in statements %}
                     <li class="site-now__item site-now__item--{{ statement.tone }}">
-                        <span class="site-now__icon" aria-hidden="true">{{ {attention: '!', locked: 'i', ok: '✓'}[statement.tone] }}</span>
+                        <span class="site-now__icon" aria-hidden="true">{% if statement.tone == 'locked' %}{{ ui.icon('lock') }}{% else %}{{ statement.tone == 'ok' ? '✓' : '!' }}{% endif %}</span>
                         <div>
-                            <p class="site-now__text"><span class="q-sr">{{ ('statement.' ~ statement.tone)|trans({}, domain) }}: </span>{{ statement.text|quire_admin_marked }}</p>
+                            <p class="site-now__text">{% if statement.tone != 'locked' %}<span class="q-sr">{{ ('statement.' ~ statement.tone)|trans({}, domain) }}: </span>{% endif %}{{ statement.text|quire_admin_marked }}{% if statement.tone == 'locked' %} <span class="q-tag q-tag--warn">{{ 'locked'|trans({}, domain) }}</span>{% endif %}</p>
                             {% if statement.detail %}<p class="q-meta">{{ statement.detail|quire_admin_marked }}</p>{% endif %}
                         </div>
                         {% if statement.action %}<a class="q-btn q-btn--ghost q-btn--sm site-now__action" href="{{ statement.action.url }}">{{ statement.action.label }}</a>{% endif %}

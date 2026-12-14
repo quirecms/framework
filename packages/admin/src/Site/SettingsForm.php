@@ -10,8 +10,12 @@ use Quire\Admin\Content\Form\InvalidInputException;
 use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Navigation\MenuItem;
 use Quire\Content\Check\ContentChecker;
+use Quire\Content\Content;
+use Quire\Content\ContentRepository;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
+use Quire\Content\Permalink\Permalinks;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extension\InstalledExtensions;
 use Quire\Mail\MailSettings;
 use Quire\Permission\Permissions;
@@ -40,7 +44,7 @@ use Twig\Markup;
  * @internal
  *
  * @phpstan-type Entry array{definition: SettingDefinition, label: string, help: ?string, warning: ?string, html: Markup, source: string, environment: ?string, sensitive: bool, error: ?string, fieldset: bool}
- * @phpstan-type Sentence array{entry: Entry, group: string, control: string, anchor: string, before: string, after: string, shown: string, changed: bool, default: string}
+ * @phpstan-type Sentence array{entry: Entry, group: string, control: string, anchor: string, before: string, close: string, after: string, shown: string, changed: bool, default: string}
  * @phpstan-type Part array{id: string, label: string, folded: bool, summary: ?string, sections: list<array{label: ?string, sentences: list<Sentence>}>}
  */
 final readonly class SettingsForm
@@ -62,7 +66,7 @@ final readonly class SettingsForm
     ];
 
     /** The groups of what content and accounts do, in this order */
-    private const array MORE = ['content', 'permalinks', 'users', 'storage'];
+    private const array MORE = [SettingHomes::GROUP.'content', SettingHomes::GROUP.'permalinks', SettingHomes::GROUP.'users', SettingHomes::GROUP.'storage'];
 
     /** Settings with pages of their own */
     private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING, StrictGrants::CONTACT];
@@ -79,6 +83,9 @@ final readonly class SettingsForm
         private Themes $themes,
         private Labels $labels,
         private SettingHomes $homes,
+        private ContentRepository $content,
+        private ContentTypeRegistry $types,
+        private Permalinks $permalinks,
     ) {
     }
 
@@ -235,9 +242,9 @@ final readonly class SettingsForm
                 'time' === $id => [$this->translator->trans('Time and homepage', [], 'quire-admin'), 1],
                 'contact' === $id => [$this->translator->trans('Contact', [], 'quire-admin'), 2],
                 'security' === $id => [$this->translator->trans('Security contacts', [], 'quire-admin'), 3],
-                false !== $more => [$this->groupLabel($id), $more],
+                false !== $more => [$this->groupLabel(substr($id, \strlen(SettingHomes::GROUP))), $more],
                 // A group the site made
-                default => [$this->groupLabel($id), 4],
+                default => [$this->groupLabel(substr($id, \strlen(SettingHomes::GROUP))), 4],
             };
             $byOwner = [];
 
@@ -259,7 +266,7 @@ final readonly class SettingsForm
 
             if ([] !== $sections) {
                 $place = false === $more ? 'general' : 'more';
-                $folded = false === $more ? $position > 2 : 'permalinks' === $id;
+                $folded = false === $more ? $position > 2 : SettingHomes::GROUP.'permalinks' === $id;
                 $document[$place][] = ['id' => str_replace('.', '-', $id), 'label' => $label, 'folded' => $folded, 'summary' => $folded ? $this->summary(array_merge(...array_column($sections, 'sentences')), false !== $more) : null, 'sections' => $sections];
                 $positions[$place][] = [$position, $label];
             }
@@ -279,7 +286,7 @@ final readonly class SettingsForm
     private function summary(array $sentences, bool $changed): string
     {
         if ($changed) {
-            return $this->translator->trans('{count, plural, =0 {as they come} one {# changed} other {# changed}}', ['count' => \count(array_filter($sentences, static fn (array $sentence): bool => $sentence['changed']))], 'quire-admin');
+            return $this->translator->trans('{count, plural, =0 {not changed} one {# changed} other {# changed}}', ['count' => \count(array_filter($sentences, static fn (array $sentence): bool => $sentence['changed']))], 'quire-admin');
         }
 
         $set = \count(array_filter($sentences, fn (array $sentence): bool => !\in_array($this->settings->get($sentence['entry']['definition']->key), [null, '', []], true)));
@@ -333,13 +340,16 @@ final readonly class SettingsForm
             $entry = $this->entry($definition);
             $value = $this->settings->get($definition->key);
             [$before, $shown, $after] = $this->sentence($definition, $value, $said[$definition->key] ?? null);
+            // Punctuation stays on the value's line
+            $close = 1 === preg_match('/^\p{P}+/u', $after, $mark) ? $mark[0] : '';
             $sentences[] = [
                 'entry' => $entry,
                 'group' => $this->group($definition),
                 'control' => $this->id($definition->key),
                 'anchor' => SettingHomes::anchor($definition->key),
                 'before' => $before,
-                'after' => $after,
+                'close' => $close,
+                'after' => substr($after, \strlen($close)),
                 'shown' => $shown,
                 'changed' => 'database' === $entry['source'] && $value !== $definition->default,
                 'default' => $this->shown($definition, $definition->default),
@@ -417,6 +427,8 @@ final readonly class SettingsForm
             $definition->sensitive => $this->translator->trans(null === $value || '' === $value ? 'not set' : 'set · hidden', [], 'quire-admin'),
             ContentChecker::LEVELS_SETTING === $definition->key && \is_array($value) => $this->levelsShown($value),
             null === $value, '' === $value, [] === $value => $this->translator->trans('not set', [], 'quire-admin'),
+            'site.homepage_page' === $definition->key && \is_string($value) => $this->pageShown($value),
+            'site.homepage_listing' === $definition->key && \is_string($value) && $this->types->has($value) => $this->typeShown($value),
             'site.locale' === $definition->key && \is_string($value) => '' !== (string) \Locale::getDisplayName($value, $this->translator->getLocale()) ? (string) \Locale::getDisplayName($value, $this->translator->getLocale()) : $value,
             \is_bool($value) => $this->translator->trans($value ? 'on' : 'off', [], 'quire-admin'),
             \is_array($value) => $this->listShown($value),
@@ -424,6 +436,34 @@ final readonly class SettingsForm
             SettingType::String === $definition->type && 'textarea' === $definition->widget && \is_string($value) => '“'.$value.'”',
             default => \is_scalar($value) ? (string) $value : '',
         };
+    }
+
+    /**
+     * A page by its title, never by its ID. The title of one that isn't published is only for who may see drafts.
+     */
+    private function pageShown(string $value): string
+    {
+        $isHomepage = 'page' === $this->settings->get('site.homepage') && $value === $this->settings->get('site.homepage_page');
+        $id = $isHomepage ? $this->permalinks->homepageId() : $value;
+        $page = null === $id ? null : $this->content->find($id);
+
+        return match (true) {
+            // Another path, or a page of another site, e.g. in a file brought in
+            !$page instanceof Content && !$isHomepage => $value,
+            !$page instanceof Content, 'page' !== $page->type, $page->deletedAt instanceof \DateTimeImmutable => $this->translator->trans('a page that no longer exists', [], 'quire-admin'),
+            $this->security->isGranted('content.page.view_drafts'), $this->content->query('page')->where('id', '=', $page->id)->first() instanceof Content => '“'.$page->title.'”',
+            default => $this->translator->trans('a page that isn\'t published', [], 'quire-admin'),
+        };
+    }
+
+    /**
+     * A type inside a sentence: "posts". German writes nouns with a capital there too.
+     */
+    private function typeShown(string $type): string
+    {
+        $name = $this->labels->type($this->types->get($type), plural: true);
+
+        return 'de' === \Locale::getPrimaryLanguage($this->translator->getLocale()) ? $name : mb_strtolower($name);
     }
 
     /**

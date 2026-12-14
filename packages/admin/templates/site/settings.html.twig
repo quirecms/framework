@@ -5,12 +5,13 @@
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
-{% block title %}{{ 'Settings'|trans({}, 'quire-admin') }}{% endblock %}
+{% block title %}{{ 'Settings as forms'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
     {% if groups[group] is not defined %}
         <p>{{ 'Settings for {name}'|trans({name: label}, 'quire-admin') }}</p>
     {% else %}
+    <p><a href="{{ path('quire_admin_settings') }}">{{ 'Back to Overview'|trans({}, 'quire-admin') }}</a></p>
     <nav class="q-views" aria-label="{{ 'Groups of settings'|trans({}, 'quire-admin') }}">
         <ul>
             {% for id, label in groups %}
