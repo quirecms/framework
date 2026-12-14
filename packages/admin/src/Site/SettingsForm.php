@@ -47,15 +47,6 @@ final readonly class SettingsForm
         'quire.auth.password_login', 'quire.auth.registration', 'quire.auth.email_verification', 'quire.auth.password_reset', 'quire.mail.from', 'quire.audit.retention_days', 'quire.jobs.failed_retention_days',
     ];
 
-    /**
-     * Settings that only say something when another has one of these values, e.g. the homepage's page when
-     * it shows one; null for any value at all.
-     */
-    private const array ONLY_WHEN = [
-        'site.homepage_listing' => ['site.homepage', ['listing', 'edition']], 'site.homepage_page' => ['site.homepage', ['page']], 'site.homepage_route' => ['site.homepage', ['route']],
-        'site.security_policy' => ['site.security_contacts', null], 'site.security_reviewed_at' => ['site.security_contacts', null],
-    ];
-
     /** Settings with pages of their own */
     private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING, StrictGrants::CONTACT];
 
@@ -198,10 +189,8 @@ final readonly class SettingsForm
 
             foreach ($entries as $entry) {
                 $definition = $entry['definition'];
-                [$on, $when] = self::ONLY_WHEN[$definition->key] ?? [null, []];
-                $other = null === $on ? null : $this->settings->get($on);
 
-                if (null !== $on && (null === $when ? \in_array($other, [null, '', []], true) : !\in_array($other, $when, true))) {
+                if (!$this->settings->applies($definition->key)) {
                     continue;
                 }
 
@@ -417,7 +406,7 @@ final readonly class SettingsForm
             SettingType::Json => FieldType::Json,
         };
 
-        return new FieldDefinition($definition->key, $type, $definition->owner, choices: $definition->choices, widget: $definition->widget);
+        return new FieldDefinition($definition->key, $type, $definition->owner, choices: $definition->choices, min: $definition->min, max: $definition->max, widget: $definition->widget);
     }
 
     private function widget(SettingDefinition $definition): string

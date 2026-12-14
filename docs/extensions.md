@@ -390,7 +390,7 @@ Declares settings that site admins can change at runtime (see [Settings](setting
 new Extend\Settings()
     ->define('acme-reviews.require_approval', 'bool', true, label: 'Require approval', help: 'New reviews stay hidden until a moderator approves them.',
         phrase: 'New reviews {value}.', valueLabels: ['on' => 'wait for a moderator', 'off' => 'show right away'])
-    ->define('acme-reviews.per_page', 'int', 20, label: 'Reviews per page')
+    ->define('acme-reviews.per_page', 'int', 20, label: 'Reviews per page', min: 1, max: 100)
     ->define('acme-reviews.sort', 'enum', 'newest', choices: ['newest', 'oldest'])
     ->define('acme-reviews.api_key', 'string', null, nullable: true, sensitive: true),
 ```
@@ -407,6 +407,11 @@ new Extend\Settings()
 | `sensitive` | Hides the value in listings, e.g. for API keys |
 | `exposed` | Lets templates read it with `quire_setting()`, e.g. a footer text. Sensitive settings can't be exposed. |
 | `phrase`, `valueLabels` | The setting as a sentence, for admin interfaces that show settings as a document: `phrase` says where the value goes with `{value}`, e.g. `'Quantities are shown in {value} units.'`, and `valueLabels` how values read in it, by choice for `enum` settings and `on`/`off` for `bool` ones. Both are translated in your extension's domain. Without them, the setting reads as its label and value. |
+| `min`, `max` | The lowest and highest value an `int` or `float` setting can be set to |
+| `format` | What the text of a `string` setting has to be: `email` (`news@example.com`), `sender` (an address, with or without a name: `News <news@example.com>`) or `url` (`https://` or `http://`). Empty is allowed where it's the default. |
+| `onlyWhen` | Other settings of yours, declared before it, that it depends on, with the values it says something with, e.g. `['acme-reviews.sort' => ['newest']]`, or `null` for any value but an empty one. Otherwise the admin doesn't show it. Its value is kept, and `get()` still returns it. |
+
+Ranges and formats are checked whenever a value is set: in the admin, by an import and on the command line. They're for new values only. When an update of yours declares one, a site keeps the value it had, even outside the range, so treat a stored value as you did before. A check that needs more than this, e.g. of two settings together, is a service implementing `Quire\Settings\SettingValidatorInterface`.
 
 Read settings by injecting `Quire\Settings\Settings`:
 
@@ -423,7 +428,7 @@ final readonly class ListReviews
 }
 ```
 
-`get()` returns any type. The typed getters `getString()`, `getBool()`, `getInt()`, `getFloat()` and `getList()` save you from checking the type yourself. When a setting changes, Quire dispatches `Quire\Settings\Event\SettingChanged`.
+`get()` returns any type. The typed getters `getString()`, `getBool()`, `getInt()`, `getFloat()` and `getList()` save you from checking the type yourself. `problem($key, $value)` says why `set()` would refuse a value, without setting it, and `lockedBy($key)` whether the server's environment sets it. When a setting changes, Quire dispatches `Quire\Settings\Event\SettingChanged`.
 
 The site's own `extend.php` declares settings under `custom.`, e.g. `custom.footer_text`.
 

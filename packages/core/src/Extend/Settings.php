@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Extend;
 
 use Quire\Settings\SettingDefinition;
+use Quire\Settings\SettingFormat;
 use Quire\Settings\SettingsSchema;
 use Quire\Settings\SettingType;
 
@@ -26,18 +27,22 @@ final class Settings implements ExtenderInterface
 {
     private const string KEY_PATTERN = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)+$/';
 
-    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string}> */
+    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string, min: int|float|null, max: int|float|null, format: SettingFormat|string|null, only_when: array<string, list<string|int|bool>|null>}> */
     private array $definitions = [];
 
     /**
-     * @param SettingType|string    $type        "string", "bool", "int", "float", "enum", "list" or "json"
-     * @param list<string|int>      $choices     Allowed values, for the "enum" type
-     * @param string|null           $widget      Hint for admin interfaces, e.g. "textarea" or "color"
-     * @param bool                  $sensitive   Hide the value in listings, e.g. for API keys
-     * @param bool                  $exposed     Let templates read it with quire_setting(), e.g. a footer text
-     * @param string|null           $phrase      The setting in a sentence of the settings document, with {value}, e.g. "Quantities are shown in {value} units."
-     * @param array<string, string> $valueLabels How values read in that sentence: by choice for "enum", "on" and "off" for "bool", e.g. ["on" => "need a reviewer's approval", "off" => "go live when published"]
-     * @param string|null           $ability     An ability changing it takes, besides managing settings: for a setting another part of the admin owns, so managing settings isn't a way around it, e.g. "acme-shop.prices.manage"
+     * @param SettingType|string                        $type        "string", "bool", "int", "float", "enum", "list" or "json"
+     * @param list<string|int>                          $choices     Allowed values, for the "enum" type
+     * @param string|null                               $widget      Hint for admin interfaces, e.g. "textarea" or "color"
+     * @param bool                                      $sensitive   Hide the value in listings, e.g. for API keys
+     * @param bool                                      $exposed     Let templates read it with quire_setting(), e.g. a footer text
+     * @param string|null                               $phrase      The setting in a sentence of the settings document, with {value}, e.g. "Quantities are shown in {value} units."
+     * @param array<string, string>                     $valueLabels How values read in that sentence: by choice for "enum", "on" and "off" for "bool", e.g. ["on" => "need a reviewer's approval", "off" => "go live when published"]
+     * @param string|null                               $ability     An ability changing it takes, besides managing settings: for a setting another part of the admin owns, so managing settings isn't a way around it, e.g. "acme-shop.prices.manage"
+     * @param int|float|null                            $min         The lowest value it can be set to, for "int" and "float". A lower one stored before stays in force
+     * @param int|float|null                            $max         The highest, likewise
+     * @param SettingFormat|string|null                 $format      What the text has to be, for "string": "email", "sender" or "url"
+     * @param array<string, list<string|int|bool>|null> $onlyWhen    Other settings of yours, declared before it, and the values of each it says something with, e.g. ["acme-reviews.sort" => ["newest"]]; null for any value at all. Otherwise the admin doesn't show it
      */
     public function define(
         string $key,
@@ -54,6 +59,10 @@ final class Settings implements ExtenderInterface
         ?string $phrase = null,
         array $valueLabels = [],
         ?string $ability = null,
+        int|float|null $min = null,
+        int|float|null $max = null,
+        SettingFormat|string|null $format = null,
+        array $onlyWhen = [],
     ): self {
         $this->definitions[] = [
             'key' => $key,
@@ -70,6 +79,10 @@ final class Settings implements ExtenderInterface
             'phrase' => $phrase,
             'value_labels' => $valueLabels,
             'ability' => $ability,
+            'min' => $min,
+            'max' => $max,
+            'format' => $format,
+            'only_when' => $onlyWhen,
         ];
 
         return $this;
@@ -136,6 +149,43 @@ final class Settings implements ExtenderInterface
                 throw $context->error($where, 'Choices only apply to settings of type "enum".');
             }
 
+            if ((null !== $definition['min'] || null !== $definition['max']) && !\in_array($type, [SettingType::Int, SettingType::Float], true)) {
+                throw $context->error($where, 'Only "int" and "float" settings have a lowest and a highest value.');
+            }
+
+            if (null !== $definition['min'] && null !== $definition['max'] && $definition['min'] > $definition['max']) {
+                throw $context->error($where, \sprintf('The lowest value, %s, is above the highest, %s.', $definition['min'], $definition['max']));
+            }
+
+            $format = \is_string($definition['format']) ? SettingFormat::tryFrom($definition['format']) : $definition['format'];
+
+            if (\is_string($definition['format']) && null === $format) {
+                throw $context->error($where, \sprintf('Unknown format "%s". Use one of: %s.', $definition['format'], implode(', ', array_map(static fn (SettingFormat $f): string => $f->value, SettingFormat::cases()))));
+            }
+
+            if (null !== $format && SettingType::String !== $type) {
+                throw $context->error($where, 'Only "string" settings have a format.');
+            }
+
+            foreach ($definition['only_when'] as $other => $values) {
+                $declared = $all[$other] ?? null;
+
+                if (!\is_array($declared) || $context->id !== ($declared['owner'] ?? null)) {
+                    throw $context->error($where, \sprintf('It depends on "%s", which isn\'t a setting of yours declared before it.', $other));
+                }
+
+                /** @var array<string, mixed> $declared */
+                $otherSetting = SettingDefinition::fromArray($declared);
+
+                foreach ($values ?? [] as $value) {
+                    $error = $otherSetting->validate($value);
+
+                    if (null !== $error) {
+                        throw $context->error($where, \sprintf('It depends on "%s" being %s, which it can\'t be: %s.', $other, json_encode($value, \JSON_THROW_ON_ERROR), $error));
+                    }
+                }
+            }
+
             $setting = new SettingDefinition(
                 key: $definition['key'],
                 type: $type,
@@ -153,12 +203,22 @@ final class Settings implements ExtenderInterface
                 phrase: $definition['phrase'],
                 valueLabels: $definition['value_labels'],
                 ability: $definition['ability'],
+                min: $definition['min'],
+                max: $definition['max'],
+                format: $format,
+                onlyWhen: $definition['only_when'],
             );
 
             $error = $setting->validate($definition['default']);
 
             if (null !== $error) {
                 throw $context->error($where, \sprintf('The default value doesn\'t fit the setting: %s.', $error));
+            }
+
+            $error = null === $definition['default'] ? null : $setting->refusal($definition['default']);
+
+            if (null !== $error) {
+                throw $context->error($where, \sprintf('The default value doesn\'t fit the setting: %s', $error));
             }
 
             $existing = $all[$definition['key']] ?? null;

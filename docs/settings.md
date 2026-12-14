@@ -81,7 +81,7 @@ bin/console quire:settings:import settings.yaml
 
 In code, `Quire\Settings\SettingsTransfer` does the same: `export()`, `toYaml()` or `toJson()`, `parse()` a file, `plan()` the import to look at what would change, and `apply()` it.
 
-An import checks every value before it changes any: when one doesn't fit, or a key isn't declared by an enabled extension (unless `--skip-unknown`), nothing changes. Settings the file doesn't list keep their value.
+An import checks every value that differs from the site's before it changes any: when one doesn't fit, or a key isn't declared by an enabled extension (unless `--skip-unknown`), nothing changes. Settings the file doesn't list keep their value.
 
 ## Setting values with environment variables
 

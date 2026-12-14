@@ -45,6 +45,58 @@ final class SettingsTest extends ExtenderTestCase
         self::assertNull($this->schema()->get('acme-reviews.units')->valueLabel(12));
     }
 
+    public function testSettingsSayWhatTheyCanBeSetTo(): void
+    {
+        $this->apply(new Settings()
+            ->define('acme-reviews.per_page', 'int', 20, min: 1, max: 100)
+            ->define('acme-reviews.keep', 'int', 30, min: 0)
+            ->define('acme-reviews.weight', 'float', 0.5, max: 1.5)
+            ->define('acme-reviews.from', 'string', '', format: 'sender')
+            ->define('acme-reviews.to', 'string', null, nullable: true, format: 'email')
+            ->define('acme-reviews.terms', 'string', 'https://example.com', format: 'url')
+            ->define('acme-reviews.sort', 'enum', 'newest', choices: ['newest', 'oldest'])
+            ->define('acme-reviews.since', 'int', 7, onlyWhen: ['acme-reviews.sort' => ['newest'], 'acme-reviews.to' => null]));
+
+        $refusal = fn (string $key, mixed $value): ?string => $this->schema()->get('acme-reviews.'.$key)->refusal($value);
+        self::assertSame([null, null, 'expected a number from 1 to 100, got 0.', 'expected a number from 1 to 100, got 101.'], array_map(static fn (int $value): ?string => $refusal('per_page', $value), [1, 100, 0, 101]));
+        self::assertSame([null, 'expected 0 or more, got -1.'], [$refusal('keep', 0), $refusal('keep', -1)]);
+        self::assertSame([null, 'expected 1.5 or less, got 1.6.'], [$refusal('weight', 1), $refusal('weight', 1.6)]);
+        self::assertSame('expected an integer, got string.', $refusal('per_page', '20'), 'Its type first.');
+        self::assertNull($this->schema()->get('acme-reviews.per_page')->validate(500), 'One stored before stays in force.');
+
+        self::assertSame([null, null, null], [$refusal('from', 'News <news@example.com>'), $refusal('from', 'news@example.com'), $refusal('from', '')]);
+        self::assertStringStartsWith('Use an email address', (string) $refusal('from', 'News'));
+        self::assertSame([null, null], [$refusal('to', 'news@example.com'), $refusal('to', null)]);
+        self::assertStringStartsWith('Use an email address', (string) $refusal('to', 'News <news@example.com>'));
+        self::assertStringStartsWith('Use an email address', (string) $refusal('to', ''), 'Not set is null there.');
+        self::assertNull($refusal('terms', 'http://example.com/terms?a=1'));
+
+        foreach (['/terms', 'javascript:alert(1)', 'ftp://example.com', 'javascript://example.com/%0Aalert(1)', ''] as $address) {
+            self::assertStringStartsWith('Use a web address', (string) $refusal('terms', $address), $address);
+        }
+
+        self::assertSame(['acme-reviews.sort' => ['newest'], 'acme-reviews.to' => null], $this->schema()->get('acme-reviews.since')->onlyWhen);
+    }
+
+    public function testRangesFormatsAndDependenciesThatCantBe(): void
+    {
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.sort', 'string', 'a', min: 1), 'Only "int" and "float" settings have a lowest and a highest value.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.per_page', 'int', 5, min: 10, max: 1), 'The lowest value, 10, is above the highest, 1.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.per_page', 'int', 0, min: 1), 'The default value doesn\'t fit the setting: expected 1 or more, got 0.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.to', 'string', 'nobody', format: 'email'), 'The default value doesn\'t fit the setting: Use an email address');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.to', 'string', '', format: 'phone'), 'Unknown format "phone". Use one of: email, sender, url.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.to', 'list', [], format: 'email'), 'Only "string" settings have a format.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.since', 'int', 7, onlyWhen: ['acme-reviews.sort' => ['newest']]), 'It depends on "acme-reviews.sort", which isn\'t a setting of yours declared before it.');
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.sort', 'enum', 'newest', choices: ['newest'])->define('acme-reviews.since', 'int', 7, onlyWhen: ['acme-reviews.sort' => ['best']]), 'It depends on "acme-reviews.sort" being "best", which it can\'t be: expected one of "newest".');
+    }
+
+    public function testASettingDependsOnlyOnItsOwnersSettings(): void
+    {
+        new Settings()->define('site.tagline', 'string', '')->extend(new ExtenderContext(ExtenderContext::CORE, __DIR__, $this->container, []));
+
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.since', 'int', 7, onlyWhen: ['site.tagline' => null]), 'It depends on "site.tagline", which isn\'t a setting of yours');
+    }
+
     public function testCoreAndSitePrefixes(): void
     {
         new Settings()->define('site.tagline', 'string', '')

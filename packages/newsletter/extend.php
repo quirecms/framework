@@ -53,7 +53,7 @@ return [
         ->profile(IssueMail::PROFILE, ['markdown'], images: false),
 
     new Extend\Settings()
-        ->define(NewsletterSettings::PER_MINUTE, 'int', 50, label: 'Issues sent a minute', help: 'Subscribers an issue is sent to each minute. Your mail provider may limit how fast you send.'),
+        ->define(NewsletterSettings::PER_MINUTE, 'int', 50, label: 'Issues sent a minute', help: 'Subscribers an issue is sent to each minute. Your mail provider may limit how fast you send.', min: 1, max: 1000),
 
     new Extend\Jobs()
         ->schedule('quire-newsletter.prune', '55 3 * * *', PruneSubscribers::class),

@@ -330,7 +330,7 @@ final class JobsTest extends KernelTestCase
             $settings->set(PruneFailedJobs::RETENTION_SETTING, 0);
             self::fail('Failed jobs are kept for at least a day.');
         } catch (InvalidSettingValueException $e) {
-            self::assertStringContainsString('at least 1 day', $e->getMessage());
+            self::assertStringContainsString('expected 1 or more, got 0', $e->getMessage());
         } finally {
             $settings->restoreDefault(PruneFailedJobs::RETENTION_SETTING);
         }
