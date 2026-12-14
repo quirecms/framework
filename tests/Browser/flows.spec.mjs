@@ -329,7 +329,7 @@ test('a setting that keeps less asks first, in a dialog that says what is delete
         await value.click();
         await small.locator('input[type=number]').fill('30');
         await small.locator('input[type=number]').press('Enter');
-        await expect(dialog.getByRole('heading', { name: 'Keep less from now on?' })).toBeVisible();
+        await expect(dialog.getByRole('heading', { name: 'Keep less, and delete the rest?' })).toBeVisible();
         await expect(dialog).toContainText('Entries older than 30 days are deleted at the next daily clean-up');
         await expect(dialog.locator('a', { hasText: 'Cancel' })).toBeFocused();
         await expect(small).toBeHidden();
@@ -345,7 +345,7 @@ test('a setting that keeps less asks first, in a dialog that says what is delete
     await page.locator('.intent-dialog button', { hasText: 'Do it' }).click();
     await expect(dialog).toContainText('for 30 days');
     await expect(page.locator('.intent-dialog')).toBeHidden();
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByRole('button', { name: 'Save and delete' }).click();
     await expect(page.locator('.q-notice--success')).toBeVisible();
 
     // More again: nothing to ask
@@ -355,6 +355,21 @@ test('a setting that keeps less asks first, in a dialog that says what is delete
     await small.locator('button', { hasText: 'Back to the default (for 365 days)' }).click();
     await expect(page.locator('.q-notice--success')).toHaveText('The setting is back to its default.');
     await expect(value).toHaveText(/^for 365 days/);
+});
+
+test('a setting in a fold is in view when the box at the top leads to it', async ({ page }) => {
+    const value = page.locator('#value-theme-quire-theme-default-accent');
+
+    // From another page, and from the page itself
+    for (const from of ['/admin/users', '/admin/settings']) {
+        await page.goto(from, { waitUntil: 'networkidle' });
+        await page.keyboard.press('Control+k');
+        await page.locator('#intent-dialog-q').fill('accent color');
+        await page.locator('.intent-dialog a', { hasText: 'Accent color' }).click();
+        await page.waitForURL(/\/admin\/settings#value-theme-quire-theme-default-accent$/);
+        await expect(value).toBeInViewport();
+        await expect(page.locator('.intent-dialog')).toBeHidden();
+    }
 });
 
 test('a protected permission is given in a dialog, with the password, and taken back', async ({ page }) => {

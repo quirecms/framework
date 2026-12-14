@@ -116,6 +116,27 @@ const placeMenus = () => document.querySelectorAll('details.q-menu[open]').forEa
 window.addEventListener('scroll', placeMenus, { capture: true, passive: true });
 window.addEventListener('resize', placeMenus);
 
+// A link can lead into a fold, e.g. to a theme's setting. The browser opens it when it loads the page, but not
+// when Turbo does.
+const openFold = () => {
+    let target = null;
+
+    try {
+        target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    } catch {
+        // Not an address of ours
+    }
+
+    const fold = target?.closest('details:not([open])');
+
+    if (fold) {
+        fold.open = true;
+        target.scrollIntoView({ block: 'center' });
+    }
+};
+document.addEventListener('turbo:load', openFold);
+window.addEventListener('hashchange', openFold);
+
 // Content lists. Without JavaScript, the selection bar is a menu of actions and an "Apply" button.
 // With it, the bar shows when something is selected, says how many items each action applies to, and
 // offers every item that matches; keys select (x, ⇧x for a range), move (j, k) and edit (e).

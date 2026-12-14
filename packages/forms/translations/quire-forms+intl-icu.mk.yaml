@@ -7,6 +7,7 @@
 "This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].": "Овој сајт не може да праќа е-пошта, па новите пораки се чуваат само тука. Штом ќе може, ќе одат до [{recipients}]."
 "{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}": "{count, plural, one {# формулар користи свои адреси.} other {# формулари користат свои адреси.}}"
 "no one": "никого"
+"They're still kept here, under Forms.": "Сепак се чуваат тука, под „Формулари“."
 "Tick this box to send the form.": "Штиклирајте го ова поле за да го испратите формуларот."
 "Fill in this field.": "Пополнете го ова поле."
 "Enter an email address, e.g. name@example.com.": "Внесете е-адреса, на пр. name@example.com."

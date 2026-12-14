@@ -6,7 +6,7 @@
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
-{% block title %}{{ 'Keep less from now on?'|trans({}, 'quire-admin') }}{% endblock %}
+{% block title %}{{ 'Keep less, and delete the rest?'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
     <section class="q-card protected__form" data-dialog>
@@ -21,7 +21,7 @@
         <form method="post" action="{{ action }}">
             {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
             <div class="editor__buttons">
-                <button type="submit" class="q-btn">{{ 'Save'|trans({}, 'quire-admin') }}</button>
+                <button type="submit" class="q-btn">{{ 'Save and delete'|trans({}, 'quire-admin') }}</button>
                 <a href="{{ cancel }}" data-protected-cancel autofocus>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>

@@ -34,14 +34,14 @@ final class LoweringSettingsTest extends AdminTestCase
         $question = $this->submit(self::KEPT, '30');
         self::assertResponseStatusCodeSame(422);
         self::assertResponseHeaderSame('Quire-Dialog', 'lowering');
-        self::assertSelectorTextSame('#protected-title', 'Keep less from now on?');
+        self::assertSelectorTextSame('#protected-title', 'Keep less, and delete the rest?');
         self::assertSelectorTextContains('#protected-text', 'Now: for 365 days');
         self::assertSelectorTextContains('#protected-text', 'Then: for 30 days');
         self::assertSelectorTextSame('#protected-text .q-notice', 'Entries older than 30 days are deleted at the next daily clean-up and can\'t be brought back. Entries about giving or taking away protected permissions are always kept.');
         self::assertSame('/admin/settings', $question->selectLink('Cancel')->attr('href'));
         self::assertSame(365, $this->settings()->get(self::KEPT), 'Not yet.');
 
-        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save')->form());
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
         self::assertResponseRedirects('/admin/settings', 303);
         self::assertSame(30, $this->settings()->get(self::KEPT));
 
@@ -62,7 +62,7 @@ final class LoweringSettingsTest extends AdminTestCase
     {
         $this->signIn('admin');
         $question = $this->submit(self::KEPT, '30');
-        $form = $question->filter('[data-dialog]')->selectButton('Save')->form();
+        $form = $question->filter('[data-dialog]')->selectButton('Save and delete')->form();
 
         // Someone else changed it meanwhile
         $this->settings()->set(self::KEPT, 700);
@@ -71,7 +71,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertSelectorTextContains('#protected-text', 'Now: for 700 days');
 
         // Confirmed for 30, sent with 20
-        $values = $this->client->getCrawler()->filter('[data-dialog]')->selectButton('Save')->form()->getPhpValues();
+        $values = $this->client->getCrawler()->filter('[data-dialog]')->selectButton('Save and delete')->form()->getPhpValues();
         $values['settings'] = [self::KEPT => '20'];
         $this->client->request('POST', '/admin/settings/users', $values);
         self::assertResponseStatusCodeSame(422);
@@ -89,8 +89,35 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertSelectorTextContains('#protected-text', 'Then: only its latest version');
         self::assertSame([12, 50], [$this->settings()->get('quire.content.per_page'), $this->settings()->get(self::VERSIONS)]);
 
-        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save')->form());
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
         self::assertSame(1, $this->settings()->get(self::VERSIONS));
+    }
+
+    public function testItRepeatsOnlyWhatItAsksAbout(): void
+    {
+        $this->signIn('admin');
+        $page = $this->client->request('GET', '/admin/settings/content');
+        $question = $this->client->submit($page->selectButton('Save settings')->form(['settings[quire.content.per_page]' => '12', 'settings['.self::VERSIONS.']' => '5']));
+
+        // Someone else changes another setting of the form while the question is open
+        $this->settings()->set('quire.content.per_page', 33);
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
+        self::assertResponseRedirects('/admin/settings/content', 303);
+        self::assertSame([33, 5], [$this->settings()->get('quire.content.per_page'), $this->settings()->get(self::VERSIONS)]);
+    }
+
+    public function testItNeverRepeatsASecretOfTheSameForm(): void
+    {
+        $this->settings()->set(self::VERSIONS, 0);
+        $this->signIn('admin');
+        $token = $this->client->request('GET', '/admin/settings/content')->filter('form[action="/admin/settings/content"] input[name=_token]')->attr('value');
+
+        foreach ([[], ['default' => self::VERSIONS]] as $button) {
+            $this->client->request('POST', '/admin/settings/content', ['_token' => $token, 'settings' => [self::VERSIONS => '50', 'acme.api_key' => 'sk-typed-just-now'], ...$button]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertResponseHeaderSame('Quire-Dialog', 'lowering');
+            self::assertStringNotContainsString('sk-typed-just-now', (string) $this->client->getResponse()->getContent());
+        }
     }
 
     public function testBackToTheDefaultAsks(): void
@@ -107,7 +134,7 @@ final class LoweringSettingsTest extends AdminTestCase
         $question = $this->client->submit($page->selectButton('Back to the defaults…')->form());
         self::assertResponseStatusCodeSame(422);
         self::assertSame([0, 'Tournament News'], [$this->settings()->get(self::VERSIONS), $this->settings()->get('site.title')]);
-        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save')->form());
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
         self::assertResponseRedirects('/admin/settings', 303);
         self::assertSame([50, 'Quire'], [$this->settings()->get(self::VERSIONS), $this->settings()->get('site.title')]);
     }
@@ -121,7 +148,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame(365, $this->settings()->get(self::KEPT));
 
-        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save')->form());
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertSame(10, $this->settings()->get(self::KEPT));
     }
@@ -138,7 +165,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertSelectorTextContains('#protected-text', 'Then: for 365 days');
         self::assertSame(500, $this->settings()->get(self::KEPT));
 
-        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save')->form());
+        $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
         self::assertResponseRedirects('/admin/audit', 303);
         self::assertSame(365, $this->settings()->get(self::KEPT));
 
@@ -178,6 +205,7 @@ final class LoweringSettingsTest extends AdminTestCase
         $said = fn (): string => $this->client->request('GET', '/admin/forms')->filter('.settings-card .settings-doc__text')->text();
         self::assertStringStartsWith('New messages are e-mailed to the site\'s admins', $said());
         self::assertStringNotContainsString('not set', $said());
+        self::assertStringNotContainsString('still kept', $said());
 
         $this->settings()->set(FormsSettings::NOTIFY_TO, "office@example.com\ncup@example.com");
         self::assertStringContainsString('office@example.com, cup@example.com', $said());
@@ -186,6 +214,7 @@ final class LoweringSettingsTest extends AdminTestCase
         $this->settings()->set(FormsSettings::NOTIFY_TO, '');
         $this->service(Connection::class)->executeStatement('UPDATE quire.app_user SET email = NULL');
         self::assertStringContainsString('e-mailed to no one', $said());
+        self::assertStringEndsWith('. They\'re still kept here, under Forms.', $said());
     }
 
     public function testTheFormsPageSaysWhenTheSiteSendsNoEmail(): void

@@ -113,6 +113,10 @@ final readonly class SubmissionsController
             default => $this->translator->trans('the site\'s admins', [], 'quire-forms'),
         };
         $sentence = $this->translator->trans($nobody || $this->mail->configured() ? 'New messages are e-mailed to [{recipients}].' : 'This site can\'t send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].', ['recipients' => $recipients], 'quire-forms');
+        if ($nobody) {
+            $sentence .= ' '.$this->translator->trans('They\'re still kept here, under Forms.', [], 'quire-forms');
+        }
+
         $own = \count(array_filter($this->forms->all(), static fn (FormDefinition $form): bool => [] !== $form->notify));
 
         return 0 === $own ? $sentence : $sentence.' '.$this->translator->trans('{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}', ['count' => $own], 'quire-forms');

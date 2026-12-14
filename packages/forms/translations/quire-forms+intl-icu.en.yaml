@@ -7,6 +7,7 @@
 "This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].": "This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}]."
 "{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}": "{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}"
 "no one": "no one"
+"They're still kept here, under Forms.": "They're still kept here, under Forms."
 "Tick this box to send the form.": "Tick this box to send the form."
 "Fill in this field.": "Fill in this field."
 "Enter an email address, e.g. name@example.com.": "Enter an email address, e.g. name@example.com."

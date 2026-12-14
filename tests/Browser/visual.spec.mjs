@@ -55,7 +55,7 @@ const screens = {
         await page.locator('#value-quire-audit-retention_days').click();
         await page.locator('#edit-setting-quire-audit-retention_days input[type=number]').fill('30');
         await page.locator('#edit-setting-quire-audit-retention_days button', { hasText: 'Save' }).click();
-        await page.locator('.protected-dialog', { hasText: 'Keep less from now on?' }).waitFor();
+        await page.locator('.protected-dialog', { hasText: 'Keep less, and delete the rest?' }).waitFor();
     },
     preferences: '/admin/preferences',
     extensions: '/admin/extensions',

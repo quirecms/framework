@@ -63,8 +63,16 @@ final readonly class LoweringQuestion
             return null;
         }
 
+        $sent = $request->request->all();
+
+        // Of a form of settings, only those asked about: the others are saved already and may have changed by then,
+        // and what was typed into a sensitive one is never shown.
+        if (isset($sent['settings'])) {
+            $sent['settings'] = array_intersect_key($request->request->all('settings'), $changes);
+        }
+
         // What was confirmed already stays so
-        $fields = [...$request->request->all(), self::FIELD => [...$request->request->all(self::FIELD), ...array_map(static fn (array $change): string => $change['token'], $changes)]];
+        $fields = [...$sent, self::FIELD => [...$request->request->all(self::FIELD), ...array_map(static fn (array $change): string => $change['token'], $changes)]];
 
         return new Response($this->twig->render('@quire_admin/site/settings_lowering.html.twig', [
             'changes' => $changes,

@@ -7,6 +7,7 @@
 "This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].": "Diese Website kann keine E-Mails senden, deshalb werden neue Nachrichten nur hier aufbewahrt. Sobald sie es kann, gehen sie an [{recipients}]."
 "{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}": "{count, plural, one {# Formular nutzt eigene Adressen.} other {# Formulare nutzen eigene Adressen.}}"
 "no one": "niemanden"
+"They're still kept here, under Forms.": "Sie werden trotzdem hier unter „Formulare“ aufbewahrt."
 "Tick this box to send the form.": "Kreuzen Sie dieses Feld an, um das Formular zu senden."
 "Fill in this field.": "Füllen Sie dieses Feld aus."
 "Enter an email address, e.g. name@example.com.": "Geben Sie eine E-Mail-Adresse ein, z. B. name@example.com."
