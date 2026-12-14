@@ -263,7 +263,6 @@
 'The site is rebuilt, which takes a few seconds.': 'Die Website wird neu aufgebaut; das dauert einige Sekunden.'
 'The site uses Quire''s built-in templates now.': 'Die Website verwendet jetzt Quires eingebaute Vorlagen.'
 'The site uses “{theme}” now.': 'Die Website verwendet jetzt „{theme}“.'
-'Themes': 'Themes'
 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).': 'Das löscht die Daten der hier aufgeführten Erweiterungen endgültig: ihre Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest (bin/console quire:backup).'
 'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".': 'Das schaltet die Verwaltung aus, diese Seite eingeschlossen. Aktiviere sie wieder mit "bin/console quire:extension:enable quire-admin".'
 'Type the extension''s ID to confirm that its data is deleted.': 'Gib die ID der Erweiterung ein, um das Löschen ihrer Daten zu bestätigen.'
@@ -527,6 +526,9 @@
 'audit.extension.purged': '{subject} deaktiviert und seine Daten gelöscht'
 'section.general': 'Start'
 'section.activity': 'Aktivität'
+"site.group.features": "Funktionen"
+"site.group.operator": "Für den Betrieb der Website"
+"locked": "geschützt"
 'Home': 'Start'
 'Create': 'Erstellen'
 'view site': 'Website ansehen'
@@ -1018,7 +1020,7 @@
 "{count, plural, one {The theme has a problem:} other {The theme has # problems:}}": "{count, plural, one {Das Theme hat ein Problem:} other {Das Theme hat # Probleme:}}"
 "{count, plural, one {# warning about the theme} other {# warnings about the theme}}": "{count, plural, one {# Warnung zum Theme} other {# Warnungen zum Theme}}"
 # The site's setup
-"Setup": "Einrichtung"
+"Server setup": "Servereinrichtung"
 "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up.": "Wer die Website betreibt, legt dies bei der Bereitstellung fest; es wird hier angezeigt, damit Sie wissen, wie die Website eingerichtet ist."
 "The site's address": "Die Adresse der Website"
 "Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment.": "Nicht festgelegt: E-Mails können nicht auf die Website verlinken. Es ist DEFAULT_URI in der Umgebung der Website."

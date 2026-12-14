@@ -84,6 +84,17 @@ final readonly class AdminExtension
     }
 
     /**
+     * The list of the Site section's pages, by group (see {@see AdminMenu::site()}).
+     *
+     * @return array<string, list<MenuItem>>
+     */
+    #[AsTwigFunction(name: 'quire_admin_site_menu')]
+    public function siteMenu(): array
+    {
+        return $this->menu->site();
+    }
+
+    /**
      * What the current user may create, for the "New" menu.
      *
      * @return list<array{label: string, url: string}>

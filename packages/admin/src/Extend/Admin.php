@@ -42,7 +42,7 @@ final class Admin implements ExtenderInterface
     /** The admin extension */
     public const string EXTENSION = 'quire-admin';
 
-    /** @internal Parameter: list<{id, label, route, parameters, ability, section, order, owner}> */
+    /** @internal Parameter: list<{id, label, route, parameters, ability, section, order, group, owner}> */
     public const string MENU_PARAMETER = 'quire_admin.menu';
 
     /** @internal Parameter: list<{class, ability, order, owner}> */
@@ -82,7 +82,10 @@ final class Admin implements ExtenderInterface
     /** Where menu entries go, in this order */
     public const array SECTIONS = ['general', 'content', 'users', 'activity', 'site', 'extensions'];
 
-    /** @var list<array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int}> */
+    /** Where entries of the section "site" go, below the site's own: what a feature is set up with, and what whoever runs the site needs */
+    public const array SITE_GROUPS = ['features', 'operator'];
+
+    /** @var list<array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int, group: ?string}> */
     private array $menu = [];
 
     /** @var list<array{class: string, ability: ?string, order: int}> */
@@ -98,17 +101,18 @@ final class Admin implements ExtenderInterface
     private array $fieldWidgets = [];
 
     /**
-     * @param string                   $id         Unique in the menu; start it with your extension's ID
-     * @param string                   $label      E.g. "Reviews", translated in your extension's domain
-     * @param string                   $route      The page's route, in the group "admin"
-     * @param array<string, string>    $parameters The route's parameters
-     * @param string|null              $ability    Shown only to users with it (everyone in the admin has "quire.admin.access")
-     * @param value-of<self::SECTIONS> $section    The menu section, a part of the rail: "general" (Home), "content", "users" (People), "activity", "site" or "extensions" (More)
-     * @param int                      $order      Position in the section, lowest first
+     * @param string                           $id         Unique in the menu; start it with your extension's ID
+     * @param string                           $label      E.g. "Reviews", translated in your extension's domain
+     * @param string                           $route      The page's route, in the group "admin"
+     * @param array<string, string>            $parameters The route's parameters
+     * @param string|null                      $ability    Shown only to users with it (everyone in the admin has "quire.admin.access")
+     * @param value-of<self::SECTIONS>         $section    The menu section, a part of the rail: "general" (Home), "content", "users" (People), "activity", "site" or "extensions" (More)
+     * @param int                              $order      Position in the section, or in its group, lowest first
+     * @param value-of<self::SITE_GROUPS>|null $group      In the section "site" only: "features" (an extension's own place, and the default) or "operator" ("For whoever runs the site")
      */
-    public function menu(string $id, string $label, string $route, array $parameters = [], ?string $ability = null, string $section = 'extensions', int $order = 100): self
+    public function menu(string $id, string $label, string $route, array $parameters = [], ?string $ability = null, string $section = 'extensions', int $order = 100, ?string $group = null): self
     {
-        $this->menu[] = ['id' => $id, 'label' => $label, 'route' => $route, 'parameters' => $parameters, 'ability' => $ability, 'section' => $section, 'order' => $order];
+        $this->menu[] = ['id' => $id, 'label' => $label, 'route' => $route, 'parameters' => $parameters, 'ability' => $ability, 'section' => $section, 'order' => $order, 'group' => $group];
 
         return $this;
     }
@@ -226,6 +230,19 @@ final class Admin implements ExtenderInterface
 
             if (!\in_array($entry['section'], self::SECTIONS, true)) {
                 throw $context->error($where, \sprintf('Unknown section "%s". Use one of: %s.', $entry['section'], implode(', ', self::SECTIONS)));
+            }
+
+            if (null !== $entry['group'] && 'site' !== $entry['section']) {
+                throw $context->error($where, \sprintf('Only the section "site" has groups, and the entry is in "%s".', $entry['section']));
+            }
+
+            if (null !== $entry['group'] && !\in_array($entry['group'], self::SITE_GROUPS, true)) {
+                throw $context->error($where, \sprintf('Unknown group "%s". Use one of: %s.', $entry['group'], implode(', ', self::SITE_GROUPS)));
+            }
+
+            if ('site' === $entry['section'] && self::EXTENSION !== $context->id) {
+                // The places above the groups are the admin's own.
+                $entry['group'] ??= 'features';
             }
 
             if (isset($taken[$entry['id']])) {

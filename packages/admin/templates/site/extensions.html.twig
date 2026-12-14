@@ -7,8 +7,6 @@
 
 {% block title %}{{ 'Extensions'|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Extensions'|trans({}, 'quire-admin'), current: 'extensions'}) }}{% endblock %}
-
 {% block content %}
     {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
     {% for id in missing %}

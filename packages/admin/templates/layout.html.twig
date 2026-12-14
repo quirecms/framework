@@ -3,7 +3,7 @@
     above the heading, "actions" next to it.
 
     The menu's sections are the rail (at the bottom on phones); a section's entries are tabs above its
-    pages. Everything works without JavaScript: the "New" and account menus are <details>.
+    pages, except the site's, which are a list beside them: the same on each, whoever added the page. Everything works without JavaScript: the "New" and account menus are <details>.
 
     A page that sets "bare" has neither the rail nor the top bar: e.g. for someone who doesn't use the admin.
 #}
@@ -15,6 +15,12 @@
 {% for section, items in menu %}
     {% for item in items %}{% if item.current %}{% set current_section = section %}{% endif %}{% endfor %}
 {% endfor %}
+{% set site_menu = bare|default(false) ? {} : quire_admin_site_menu() %}
+{# A locked entry's page isn't in the menu, as they can't open it, and is in the list. #}
+{% for items in site_menu %}
+    {% for item in items %}{% if item.current %}{% set current_section = 'site' %}{% endif %}{% endfor %}
+{% endfor %}
+{% set on_site = current_section == 'site' and site_menu is not empty %}
 <!doctype html>
 {% set preferences = quire_admin_preferences() %}
 <html lang="{{ app.request.locale }}"{% if hood %} data-hood="on"{% endif %}{% for name, value in preferences.attributes %} {{ name }}="{{ value }}"{% endfor %}>
@@ -141,6 +147,21 @@
                     {% endif %}
                 {% endfor %}
 
+                {% if on_site %}
+                <div class="q-site">
+                <nav class="q-site__nav" aria-label="{{ 'section.site'|trans({}, 'quire-admin') }}">
+                    {% for group, items in site_menu %}
+                        {% if group %}<p class="q-site__group" id="site-{{ group }}">{{ ('site.group.' ~ group)|trans({}, 'quire-admin') }}</p>{% endif %}
+                        <ul{% if group %} aria-labelledby="site-{{ group }}"{% endif %}>
+                            {% for item in items %}
+                                <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}{% if item.locked %} <span class="q-tag q-tag--warn">{{ 'locked'|trans({}, 'quire-admin') }}</span>{% endif %}</a></li>
+                            {% endfor %}
+                        </ul>
+                    {% endfor %}
+                </nav>
+                <div class="q-site__page">
+                {% endif %}
+
                 {% block page_head %}
                 <div class="q-page-head">
                     <div>
@@ -151,7 +172,7 @@
                     {% block actions %}{% endblock %}
                 </div>
 
-                {% if current_section and menu[current_section]|length > 1 %}
+                {% if current_section and not on_site and menu[current_section]|length > 1 %}
                     <nav class="q-tabs" aria-label="{{ ('section.' ~ current_section)|trans({}, 'quire-admin') }}">
                         <ul>
                             {% for item in menu[current_section] %}
@@ -164,6 +185,7 @@
                 {% endblock %}
 
                 {% block content %}{% endblock %}
+                {% if on_site %}</div></div>{% endif %}
             </main>
         </div>
     </div>

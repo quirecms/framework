@@ -6,8 +6,6 @@
 
 {% block title %}{{ 'Bring in settings'|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Bring in settings'|trans({}, 'quire-admin'), current: 'settings'}) }}{% endblock %}
-
 {% block content %}
     <section class="q-card home-card settings-import">
         {% if import.errors is not empty %}

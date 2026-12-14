@@ -10,9 +10,7 @@
 {% extends '@quire_admin/layout.html.twig' %}
 {% set domain = 'quire-admin' %}
 
-{% block title %}{{ 'Setup'|trans({}, domain) }}{% endblock %}
-
-{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Setup'|trans({}, domain), current: 'setup'}) }}{% endblock %}
+{% block title %}{{ 'Server setup'|trans({}, domain) }}{% endblock %}
 
 {% block content %}
 <div class="q-stack">

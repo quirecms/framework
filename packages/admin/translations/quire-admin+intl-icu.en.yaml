@@ -265,7 +265,6 @@
 'The site is rebuilt, which takes a few seconds.': 'The site is rebuilt, which takes a few seconds.'
 'The site uses Quire''s built-in templates now.': 'The site uses Quire''s built-in templates now.'
 'The site uses “{theme}” now.': 'The site uses “{theme}” now.'
-'Themes': 'Themes'
 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).': 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).'
 'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".': 'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".'
 'Type the extension''s ID to confirm that its data is deleted.': 'Type the extension''s ID to confirm that its data is deleted.'
@@ -529,6 +528,9 @@
 'audit.extension.purged': 'Disabled {subject} and deleted its data'
 'section.general': 'Home'
 'section.activity': 'Activity'
+"site.group.features": "Features"
+"site.group.operator": "For whoever runs the site"
+"locked": "locked"
 'Home': 'Home'
 'Create': 'Create'
 'view site': 'view site'
@@ -1020,7 +1022,7 @@
 "{count, plural, one {The theme has a problem:} other {The theme has # problems:}}": "{count, plural, one {The theme has a problem:} other {The theme has # problems:}}"
 "{count, plural, one {# warning about the theme} other {# warnings about the theme}}": "{count, plural, one {# warning about the theme} other {# warnings about the theme}}"
 # The site's setup
-"Setup": "Setup"
+"Server setup": "Server setup"
 "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up.": "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up."
 "The site's address": "The site's address"
 "Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment.": "Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment."

@@ -28,6 +28,8 @@ final class AdminTest extends NewsletterTestCase
         $refused = $this->client->request('GET', '/admin/newsletter')->filter('.refused')->text();
         self::assertResponseStatusCodeSame(403);
         self::assertStringContainsString('You don\'t have “Manage the newsletter: see its subscribers, and write and send issues” yet It\'s a protected permission: even admins need it given to them. It lets someone see every subscriber, and email all of them in the site\'s name.', $refused);
+        self::assertSame('Newsletter locked', $this->client->request('GET', '/admin/newsletter')->filter('.q-site__nav [aria-current=page]')->text(), 'In the list of the site\'s pages, as on the others.');
+        self::assertCount(1, $this->client->request('GET', '/admin/settings')->filter('.q-site__nav a[href="/admin/newsletter"] .q-tag'));
         $this->client->request('GET', '/admin/newsletter/subscribers.csv');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/admin/newsletter/issues/new');
