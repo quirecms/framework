@@ -22,7 +22,7 @@
     </p>
 
     {% if role == 'admin' %}
-        <p class="q-notice q-notice--warning">{{ 'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.'|trans({}, 'quire-admin') }}</p>
+        <p class="q-notice q-notice--warning">{{ 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.'|trans({}, 'quire-admin') }}</p>
     {% endif %}
     {% for problem in problems %}<p class="q-notice q-notice--warning">{{ problem }}</p>{% endfor %}
 
@@ -79,14 +79,13 @@
                             <li data-ability-filter-target="item" data-text="{{ entry.label|lower }} {{ entry.name }}">
                                 {% include '@quire_admin/roles/_checkbox.html.twig' with {name: entry.name, label: entry.label} %}
                                 {{ quire_admin_technical(entry.name) }}
-                                {% if entry.strict %}<span class="q-tag">{{ 'strict'|trans({}, 'quire-admin') }}</span>{% endif %}
                             </li>
                         {% endfor %}
                     </ul>
                 {% endfor %}
             </section>
         {% else %}
-            {% if role == 'admin' %}<p>{{ 'No ability is strict: admins may do everything.'|trans({}, 'quire-admin') }}</p>{% endif %}
+            {% if role == 'admin' %}<p>{{ 'No permission is protected: admins may do everything.'|trans({}, 'quire-admin') }}</p>{% endif %}
         {% endfor %}
 
         <div class="editor__buttons role-form__buttons">

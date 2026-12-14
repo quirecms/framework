@@ -12,6 +12,8 @@
         'n': 'New post'|trans({}, 'quire-admin'),
         'j k': 'Next / previous item'|trans({}, 'quire-admin'),
         'x': 'Select item'|trans({}, 'quire-admin'),
+        'Shift x': 'Select a range'|trans({}, 'quire-admin'),
+        'e': 'Edit the item'|trans({}, 'quire-admin'),
         '?': 'Show this anytime'|trans({}, 'quire-admin'),
     } : {}) %}
         <div><dt>{% for key in keys|split(keys starts with 'Ctrl' ? '+' : ' ') %}<kbd>{{ key }}</kbd>{% endfor %}</dt><dd>{{ what }}</dd></div>

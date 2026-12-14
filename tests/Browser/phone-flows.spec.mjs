@@ -61,3 +61,24 @@ test('the file control for settings keeps to the screen, however wide the browse
         expect(await file.evaluate((element) => element.getBoundingClientRect().right - element.closest('section').getBoundingClientRect().right), `the control in its card at ${width}px`).toBeLessThanOrEqual(0);
     }
 });
+
+test('the site\'s pages are folded above the page, and open with the keyboard too', async ({ page }) => {
+    await page.goto('/admin/settings/site', { waitUntil: 'networkidle' });
+    const pages = page.getByRole('navigation', { name: 'Site', exact: true });
+    const look = pages.getByRole('link', { name: 'Look' });
+    await expect(look).toBeHidden();
+
+    await pages.getByText('All site pages').focus();
+    await page.keyboard.press('Enter');
+    await look.click();
+    await expect(page).toHaveURL(/\/admin\/themes$/);
+    await expect(look).toBeHidden();
+});
+
+test('nothing on a touch screen asks for keys', async ({ page }) => {
+    await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
+    await expect(page.locator('main').getByRole('switch', { name: 'Single-key shortcuts' })).toBeVisible();
+    await expect(page.locator('main .prefs__keys')).toBeHidden();
+    await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
+    await expect(page.locator('.content-list__keys')).toBeHidden();
+});

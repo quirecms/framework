@@ -6,6 +6,7 @@
     pages, except the site's, which are a list beside them: the same on each, whoever added the page. Everything works without JavaScript: the "New" and account menus are <details>.
 
     A page that sets "bare" has neither the rail nor the top bar: e.g. for someone who doesn't use the admin.
+    One that sets "outside_menu" belongs to no section, so none is marked: e.g. one's own preferences.
 #}
 {% import '@quire_admin/_ui.html.twig' as ui %}
 {% set menu = quire_admin_menu() %}
@@ -13,7 +14,7 @@
 {% set icons = {general: 'home', content: 'content', users: 'people', activity: 'activity', site: 'site', extensions: 'more'} %}
 {% set current_section = null %}
 {% for section, items in menu %}
-    {% for item in items %}{% if item.current %}{% set current_section = section %}{% endif %}{% endfor %}
+    {% for item in items %}{% if item.current and not outside_menu|default(false) %}{% set current_section = section %}{% endif %}{% endfor %}
 {% endfor %}
 {% set site_menu = bare|default(false) ? {} : quire_admin_site_menu() %}
 {# A locked entry's page isn't in the menu, as they can't open it, and is in the list. #}
@@ -104,7 +105,7 @@
                     </dialog>
                 </div>
                 <div class="q-topbar__end">
-                    <form method="post" action="{{ path('quire_admin_hood') }}">
+                    <form method="post" action="{{ path('quire_admin_hood') }}" class="q-topbar__hood">
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
                         <input type="hidden" name="back" value="{{ app.request.requestUri }}">
                         <button class="q-switch" aria-pressed="{{ hood ? 'true' : 'false' }}" title="{{ 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin') }}">
@@ -151,6 +152,9 @@
                 {% if on_site %}
                 <div class="q-site">
                 <nav class="q-site__nav" aria-label="{{ 'section.site'|trans({}, 'quire-admin') }}">
+                    {# Only on small screens, where it folds the list after it (see admin.css). #}
+                    <details class="q-site__fold"><summary>{{ 'All site pages'|trans({}, 'quire-admin') }}</summary></details>
+                    <div class="q-site__list">
                     {% for group, items in site_menu %}
                         {% if group %}<p class="q-site__group" id="site-{{ group }}">{{ ('site.group.' ~ group)|trans({}, 'quire-admin') }}</p>{% endif %}
                         <ul{% if group %} aria-labelledby="site-{{ group }}"{% endif %}>
@@ -159,6 +163,7 @@
                             {% endfor %}
                         </ul>
                     {% endfor %}
+                    </div>
                 </nav>
                 <div class="q-site__page">
                 {% endif %}

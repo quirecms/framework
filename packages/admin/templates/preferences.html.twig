@@ -1,11 +1,12 @@
 {# The preferences as a page of its own, e.g. without JavaScript; with it, they open in a dialog. #}
 {% extends '@quire_admin/layout.html.twig' %}
+{% set outside_menu = true %}
 
 {% block title %}{{ 'Your preferences'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
+    <p class="q-meta prefs-page__note">{{ 'Only for you, on every device'|trans({}, 'quire-admin') }}</p>
     <section class="q-card prefs-page" data-controller="preferences">
-        <p class="q-meta">{{ 'Only for you, on every device'|trans({}, 'quire-admin') }}</p>
         {{ include('@quire_admin/_preferences.html.twig') }}
     </section>
 {% endblock %}

@@ -306,7 +306,7 @@
 'Added the role. Choose what it may do, then give it to users.': 'Added the role. Choose what it may do, then give it to users.'
 'Added {date}': 'Added {date}'
 'Added {name}.': 'Added {name}.'
-'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.': 'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.'
+'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.': 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.'
 'All roles': 'All roles'
 'An invitation goes to the user''s email, so enter one.': 'An invitation goes to the user''s email, so enter one.'
 'Back to the defaults': 'Back to the defaults'
@@ -346,7 +346,7 @@
 'Name': 'Name'
 'New password': 'New password'
 'No': 'No'
-'No ability is strict: admins may do everything.': 'No ability is strict: admins may do everything.'
+'No permission is protected: admins may do everything.': 'No permission is protected: admins may do everything.'
 'No one': 'No one'
 'No role has it.': 'No role has it.'
 'No user with the username or email “{user}”.': 'No user with the username or email “{user}”.'
@@ -388,13 +388,12 @@
 'e.g. Translator': 'e.g. Translator'
 'email not confirmed': 'email not confirmed'
 'everyone': 'everyone'
-'everything but strict abilities': 'everything but strict abilities'
+'everything except protected permissions': 'everything except protected permissions'
 'from Quire': 'from Quire'
 'from {extension}': 'from {extension}'
 'last signed in {date}': 'last signed in {date}'
 'never': 'never'
 'never signed in': 'never signed in'
-'strict': 'strict'
 'this site': 'this site'
 'username or email': 'username or email'
 'what they may do': 'what they may do'
@@ -427,7 +426,7 @@
 'abilities.action.review': 'Review'
 'abilities.action.delete': 'Delete'
 'abilities.group.admin': 'Administration'
-'strict: destroys data or is for few people': 'strict: destroys data or is for few people'
+'protected: can destroy data or is for few people': 'protected: can destroy data or is for few people'
 'for everyone': 'for everyone'
 'runs the site': 'runs the site'
 'everyone may': 'everyone may'
@@ -831,6 +830,9 @@
 "Only for you, on every device": "Only for you, on every device"
 "Reduce": "Reduce"
 "Select item": "Select item"
+"Select a range": "Select a range"
+"Edit the item": "Edit the item"
+"All site pages": "All site pages"
 "Show this anytime": "Show this anytime"
 "Standard": "Standard"
 "Text size": "Text size"

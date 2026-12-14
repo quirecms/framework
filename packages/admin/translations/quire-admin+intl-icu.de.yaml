@@ -304,7 +304,7 @@
 'Added the role. Choose what it may do, then give it to users.': 'Rolle hinzugefügt. Wähle, was sie darf, und gib sie dann Benutzern.'
 'Added {date}': 'Hinzugefügt am {date}'
 'Added {name}.': '{name} hinzugefügt.'
-'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.': 'Admins dürfen alles außer strikten Fähigkeiten: solchen, die Daten zerstören oder nur für wenige gedacht sind. Nur diese lassen sich Admins hier geben.'
+'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.': 'Admins dürfen alles, außer geschützte Rechte nutzen: solche, die Daten zerstören können oder nur für wenige gedacht sind. Nur diese lassen sich Admins hier geben.'
 'All roles': 'Alle Rollen'
 'An invitation goes to the user''s email, so enter one.': 'Die Einladung geht an die E-Mail-Adresse des Benutzers; gib also eine ein.'
 'Back to the defaults': 'Auf die Standards zurücksetzen'
@@ -344,7 +344,7 @@
 'Name': 'Name'
 'New password': 'Neues Passwort'
 'No': 'Nein'
-'No ability is strict: admins may do everything.': 'Keine Fähigkeit ist strikt: Admins dürfen alles.'
+'No permission is protected: admins may do everything.': 'Kein Recht ist geschützt: Admins dürfen alles.'
 'No one': 'Niemand'
 'No role has it.': 'Keine Rolle hat sie.'
 'No user with the username or email “{user}”.': 'Kein Benutzer mit dem Benutzernamen oder der E-Mail „{user}“.'
@@ -386,13 +386,12 @@
 'e.g. Translator': 'z. B. Übersetzer'
 'email not confirmed': 'E-Mail nicht bestätigt'
 'everyone': 'alle'
-'everything but strict abilities': 'alles außer strikten Fähigkeiten'
+'everything except protected permissions': 'alles außer geschützten Rechten'
 'from Quire': 'von Quire'
 'from {extension}': 'von {extension}'
 'last signed in {date}': 'zuletzt angemeldet {date}'
 'never': 'nie'
 'never signed in': 'nie angemeldet'
-'strict': 'strikt'
 'this site': 'diese Website'
 'username or email': 'Benutzername oder E-Mail'
 'what they may do': 'was sie dürfen'
@@ -425,7 +424,7 @@
 'abilities.action.review': 'Prüfen'
 'abilities.action.delete': 'Löschen'
 'abilities.group.admin': 'Verwaltung'
-'strict: destroys data or is for few people': 'strikt: zerstört Daten oder ist für wenige'
+'protected: can destroy data or is for few people': 'geschützt: kann Daten zerstören oder ist für wenige'
 'for everyone': 'für alle'
 'runs the site': 'steuert die Website'
 'everyone may': 'alle dürfen'
@@ -829,6 +828,9 @@
 "Only for you, on every device": "Nur für dich, auf jedem Gerät"
 "Reduce": "Reduzieren"
 "Select item": "Eintrag auswählen"
+"Select a range": "Bereich auswählen"
+"Edit the item": "Eintrag bearbeiten"
+"All site pages": "Alle Seiten zur Website"
 "Show this anytime": "Das jederzeit zeigen"
 "Standard": "Standard"
 "Text size": "Textgröße"

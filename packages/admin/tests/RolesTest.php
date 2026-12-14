@@ -32,7 +32,7 @@ final class RolesTest extends AdminTestCase
             'Everyone everyone 2 of 27 Quire',
             'Member 1 change from the defaults No users 1 of 27 Quire',
             'Editor 1 user 15 of 27 Quire',
-            'Admin 1 user everything but strict abilities Quire',
+            'Admin 1 user everything except protected permissions Quire',
         ], $rows);
     }
 
@@ -119,7 +119,7 @@ final class RolesTest extends AdminTestCase
         $this->signIn();
         $crawler = $this->client->request('GET', '/admin/roles/admin');
 
-        self::assertSelectorTextContains('.q-notice--warning', 'Admins may do everything, except strict abilities');
+        self::assertSelectorTextContains('.q-notice--warning', 'Admins may do everything, except use protected permissions');
         self::assertSame(['quire.permissions.grant_strict', 'quire.personal_data.manage'], $crawler->filter('input[name="abilities[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')), 'Only strict abilities can be granted to admins.');
         self::assertCount(2, $crawler->filter('input[name="abilities[]"][disabled]'), 'Not here.');
         self::assertStringContainsString('Protected: only someone who gives out protected permissions can change this.', $crawler->filter('#ability-quire-personal_data-manage-locked')->text());

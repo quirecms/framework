@@ -73,14 +73,23 @@ final class PreferencesTest extends AdminTestCase
         self::assertNotNull($this->client->followRedirect()->filter('.prefs__more')->attr('open'), 'What\'s chosen in it is found again.');
     }
 
+    public function testThePageOfThePreferencesBelongsToNoSection(): void
+    {
+        $this->signIn('editor');
+        self::assertCount(0, $this->client->request('GET', '/admin/preferences')->filter('.q-rail [aria-current]'));
+        self::assertSame('Home', trim($this->client->request('GET', '/admin')->filter('.q-rail [aria-current]')->text()));
+    }
+
     public function testSingleKeyShortcutsCanBeSwitchedOff(): void
     {
-        $editor = $this->showDeveloperDetails($this->signIn('editor'));
+        $editor = $this->signIn('editor');
         $this->content('post', 'Chart')->by($editor)->create();
-        self::assertCount(1, $this->client->request('GET', '/admin/content/post')->filter('.content-list__keys'));
+        self::assertCount(1, $this->client->request('GET', '/admin/content/post')->filter('.content-list__keys'), 'Help for editors, not a developer detail.');
         $page = $this->client->request('GET', '/admin/preferences');
         self::assertSame('true', $page->filter('body')->attr('data-shortcuts-single-value'));
         self::assertStringContainsString('Select item', $page->filter('#shortcuts')->text());
+        self::assertStringContainsString('Select a range', $page->filter('#shortcuts')->text());
+        self::assertStringContainsString('Edit the item', $page->filter('#shortcuts')->text());
         self::assertStringContainsString('press ? anywhere', $page->filter('.prefs__keys')->text());
 
         $form = $page->filter('form.prefs')->form();

@@ -193,6 +193,7 @@ test('the admin\'s language waits until it is asked for', async ({ page }) => {
 test('single keys show the shortcuts, until they are switched off', async ({ page }) => {
     await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
     const shortcuts = page.locator('#shortcuts');
+    await expect(page.locator('main .prefs__keys')).toBeVisible();
     await page.keyboard.press('?');
     await expect(shortcuts).toBeVisible();
     await page.keyboard.press('Escape');
