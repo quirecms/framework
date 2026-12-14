@@ -19,8 +19,9 @@
         {% if shown and not privacy_page %}
             <p class="q-notice q-notice--warning">{{ 'The site has services of other companies but no privacy notice linked: visitors must be able to read what happens with their data. Write one (a page, with [[privacy_services]] listing the services) and set it in the settings.'|trans({}, domain) }}</p>
         {% endif %}
-        <p><a class="q-btn q-btn--ghost" href="{{ path('quire_admin_settings', {group: 'quire-privacy'}) }}">{{ 'Settings'|trans({}, domain) }}</a></p>
     </section>
+
+    {{ quire_admin_settings_card('quire-privacy') }}
 
     {% if necessary is not empty %}
         <section class="q-panel" aria-labelledby="privacy-necessary">

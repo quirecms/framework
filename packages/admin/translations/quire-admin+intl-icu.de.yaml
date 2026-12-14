@@ -928,9 +928,6 @@
 "adds.checks": "{count, plural, one {# Prüfung} other {# Prüfungen}}"
 "adds.actions": "{count, plural, one {# Aktion} other {# Aktionen}}"
 "adds.scheduled_tasks": "{count, plural, one {# geplante Aufgabe} other {# geplante Aufgaben}}"
-"from {owner}": "von {owner}"
-"the theme {name}": "dem Theme {name}"
-"the extension {name}": "der Erweiterung {name}"
 "Change something": "Etwas ändern"
 "Do it": "Ausführen"
 "Done: {what}": "Erledigt: {what}"
@@ -1291,3 +1288,8 @@
 'Who gets it': 'Wer es bekommt'
 'This gave it to nobody else. {name} signs in again on their next click.': 'Sonst hat es dadurch niemand bekommen. {name} meldet sich mit dem nächsten Klick neu an.'
 'Check that this is the right person, then enter your password.': 'Prüfe, ob das die richtige Person ist, und gib dann dein Passwort ein.'
+"Other extensions": "Andere Erweiterungen"
+"This site's own settings": "Eigene Einstellungen dieser Website"
+"From the {name} theme": "Vom Theme {name}"
+"Settings for {name}": "Einstellungen für {name}"
+"Settings of a feature, e.g. forms or privacy, are on that feature's page.": "Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf ihrer eigenen Seite."

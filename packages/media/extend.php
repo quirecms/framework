@@ -64,5 +64,6 @@ return [
         ->define(MediaSettings::MAX_UPLOAD_MB, 'int', 20, label: 'Largest upload', help: 'In megabytes (MB), for every file field. Each field can allow less. The server\'s own limit applies too.', phrase: 'Uploads can be up to {value} MB.', min: 1),
 
     new Admin()
-        ->fieldWidget(FileField::NAME, FileWidget::class),
+        ->fieldWidget(FileField::NAME, FileWidget::class)
+        ->settingsPage('Media', order: 40),
 ];

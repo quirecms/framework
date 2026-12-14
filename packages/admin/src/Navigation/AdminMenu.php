@@ -98,6 +98,18 @@ final readonly class AdminMenu
     }
 
     /**
+     * One entry, by its ID; null when there's none or the user may not open it.
+     *
+     * @internal
+     */
+    public function entry(string $id): ?MenuItem
+    {
+        $entry = array_find($this->entries, static fn (array $entry): bool => $id === $entry['id']);
+
+        return null !== $entry && $this->mayOpen($entry) ? $this->items([$entry])[0][1] : null;
+    }
+
+    /**
      * @param Entry $entry
      */
     private function mayOpen(array $entry): bool

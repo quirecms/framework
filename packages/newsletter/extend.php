@@ -71,5 +71,6 @@ return [
         ->add('/newsletter/issues/{id}/send', NewsletterController::ROUTE.'_send', [NewsletterController::class, 'send'], ['GET', 'HEAD', 'POST'], requirements: ['id' => '[0-9a-f-]{36}']),
 
     new Admin()
-        ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35),
+        ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35)
+        ->settingsOn(NewsletterController::ROUTE),
 ];

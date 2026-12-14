@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Quire\Admin\Extend\Admin;
+use Quire\Admin\Navigation\MenuItem;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Permissions;
@@ -51,6 +54,7 @@ final readonly class SettingsController
         private ConfirmGuard $confirm,
         private Permissions $permissions,
         private Labels $labels,
+        private SettingHomes $homes,
     ) {
     }
 
@@ -66,12 +70,10 @@ final readonly class SettingsController
         $this->group(null);
         $changed = [];
 
-        foreach ($this->form->document() as $part) {
-            foreach ($part['sentences'] as $sentence) {
-                if ($sentence['changed']) {
-                    $definition = $sentence['entry']['definition'];
-                    $changed[] = ['label' => $sentence['entry']['label'], 'from' => $this->form->shown($definition, $definition->default, short: true), 'to' => $this->form->shown($definition, $this->settings->get($definition->key), short: true), 'key' => $definition->key];
-                }
+        foreach ($this->form->all() as $sentence) {
+            if ($sentence['changed']) {
+                $definition = $sentence['entry']['definition'];
+                $changed[] = ['label' => $sentence['entry']['label'], 'from' => $this->form->shown($definition, $definition->default, short: true), 'to' => $this->form->shown($definition, $this->settings->get($definition->key), short: true), 'key' => $definition->key];
             }
         }
 
@@ -81,6 +83,22 @@ final readonly class SettingsController
             'exported' => $this->transfer->toYaml($this->transfer->export()),
             'back' => $request->getRequestUri(),
         ]));
+    }
+
+    /**
+     * The settings of an extension without a screen of its own (see {@see Admin::settingsPage()}).
+     */
+    public function extension(string $extension): Response
+    {
+        $this->group(null);
+        $page = $this->homes->page($extension);
+
+        // Only the page the admin makes: an extension's own screen has its own address
+        if (!$page instanceof MenuItem || $page->url !== $this->urls->generate(Admin::SETTINGS_ROUTE, ['extension' => $extension])) {
+            throw new NotFoundHttpException(\sprintf('"%s" has no page of settings.', $extension));
+        }
+
+        return new Response($this->twig->render('@quire_admin/site/extension_settings.html.twig', ['extension' => $extension, 'title' => $page->label]));
     }
 
     /**
@@ -165,14 +183,12 @@ final readonly class SettingsController
         $this->assertToken($request);
         $count = 0;
 
-        foreach ($this->form->document() as $part) {
-            foreach ($part['sentences'] as $sentence) {
-                $key = $sentence['entry']['definition']->key;
+        foreach ($this->form->all() as $sentence) {
+            $key = $sentence['entry']['definition']->key;
 
-                if ($sentence['changed'] && null === $this->form->refusal($key, $sentence['entry']['definition']->default)) {
-                    $this->settings->restoreDefault($key);
-                    ++$count;
-                }
+            if ($sentence['changed'] && null === $this->form->refusal($key, $sentence['entry']['definition']->default)) {
+                $this->settings->restoreDefault($key);
+                ++$count;
             }
         }
 
@@ -212,7 +228,7 @@ final readonly class SettingsController
         $result = $this->form->save($group, $submitted);
 
         if ([] !== $result['errors']) {
-            return $this->page($group, $result['errors'], $result['values'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->page($group, $result['errors'], $result['values'], $request->request->getString('back'), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $session->getFlashBag()->add('success', [] === $result['changed']
@@ -226,11 +242,13 @@ final readonly class SettingsController
      * @param array<string, string> $errors
      * @param array<string, mixed>  $values
      */
-    private function page(string $group, array $errors = [], array $values = [], int $status = Response::HTTP_OK): Response
+    private function page(string $group, array $errors = [], array $values = [], string $back = '', int $status = Response::HTTP_OK): Response
     {
         return new Response($this->twig->render('@quire_admin/site/settings.html.twig', [
-            'groups' => $this->form->groups(),
+            'groups' => $this->form->groups(general: true),
             'group' => $group,
+            'label' => $this->form->groups()[$group],
+            'back' => $back,
             'entries' => $this->form->entries($group, $errors, $values),
             'errors' => $errors,
             'ids' => array_combine(array_keys($errors), array_map($this->form->id(...), array_keys($errors))),

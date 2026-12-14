@@ -941,6 +941,13 @@
     .settings-doc__label { font-weight: 600; }
     .settings-doc__actions { display: flex; flex-wrap: wrap; gap: var(--q-space-2); margin: 0; }
     .settings-doc__actions form { margin: 0; }
+    .settings-doc__fold > summary { cursor: pointer; }
+    .settings-doc__fold > summary .settings-doc__title { display: inline; }
+    .settings-doc__fold[open] > summary { margin-bottom: var(--q-space-2); }
+    .settings-doc__owner { margin: var(--q-space-3) 0 0; font-size: 1rem; }
+    .settings-doc__value[id] { scroll-margin-top: 8rem; }
+    .settings-doc__value:target { outline: 2px solid var(--q-accent); outline-offset: 2px; }
+    .settings-card { gap: var(--q-space-2); margin-block: var(--q-space-5); }
     .settings-doc__note { margin: 0; color: var(--q-muted); font: italic var(--q-text-sm) var(--q-font-serif); }
     .settings-doc__aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
     .settings-changed { display: grid; margin: 0; }

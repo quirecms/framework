@@ -81,6 +81,7 @@ return [
         new Extend\Assets()
             ->stylesheet('quire-privacy/admin.css', group: 'admin'),
         new Admin()
-            ->menu('quire-privacy.privacy', 'Privacy and cookies', PrivacyController::ROUTE, ability: PrivacyController::ABILITY, section: 'site', order: 25),
+            ->menu('quire-privacy.privacy', 'Privacy and cookies', PrivacyController::ROUTE, ability: PrivacyController::ABILITY, section: 'site', order: 25)
+            ->settingsOn(PrivacyController::ROUTE),
     ]),
 ];

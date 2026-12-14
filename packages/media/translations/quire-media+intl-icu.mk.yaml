@@ -23,3 +23,4 @@
 "In megabytes (MB), for every file field. Each field can allow less. The server's own limit applies too.": "Во мегабајти (MB), за секое поле за датотека. Секое поле може да дозволи помалку. Важи и ограничувањето на серверот."
 "Uploads can be up to {value} MB.": "Прикачените датотеки може да бидат до {value} MB."
 settings.group.quire-media: 'Медиуми'
+"Media": "Медиуми"

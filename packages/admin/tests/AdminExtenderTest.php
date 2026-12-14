@@ -48,6 +48,25 @@ final class AdminExtenderTest extends TestCase
         $this->assertFails(new Admin()->menu('acme-reviews.other', 'Reviews', 'acme_reviews_admin', section: 'site', group: 'top'), 'Unknown group "top". Use one of: features, operator.'); // @phpstan-ignore argument.type (testing the runtime check)
     }
 
+    public function testAnExtensionsSettingsAreOnOnePage(): void
+    {
+        $this->apply(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin', section: 'site')->settingsOn('acme_reviews_admin'));
+        self::assertSame(['acme-reviews' => 'acme-reviews.list'], $this->container->getParameterBag()->all()[Admin::SETTINGS_PARAMETER] ?? null);
+        $this->assertFails(new Admin()->settingsPage('Reviews'), 'An extension\'s settings are on one page');
+
+        $this->container = new ContainerBuilder();
+        $this->apply(new Admin()->settingsPage('Reviews', order: 7));
+        self::assertSame(['acme-reviews' => 'acme-reviews.settings'], $this->container->getParameterBag()->all()[Admin::SETTINGS_PARAMETER] ?? null);
+        self::assertSame([[
+            'id' => 'acme-reviews.settings', 'label' => 'Reviews', 'route' => Admin::SETTINGS_ROUTE, 'parameters' => ['extension' => 'acme-reviews'],
+            'ability' => 'quire.settings.manage', 'section' => 'site', 'order' => 7, 'group' => 'features', 'owner' => 'acme-reviews',
+        ]], $this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? null);
+
+        $this->container = new ContainerBuilder();
+        $this->assertFails(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin')->settingsOn('acme_reviews_admin'), 'Declare the page in the same Admin(), with menu() in the section "site".');
+        $this->assertFails(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin', section: 'site')->settingsOn('acme_reviews_admin')->settingsPage('Reviews'), 'use settingsOn() or settingsPage(), once.');
+    }
+
     public function testAddsToWhatNeedsTheUser(): void
     {
         $this->apply(new Admin()->inbox(NoticesInbox::class, ability: 'acme-reviews.moderate'));

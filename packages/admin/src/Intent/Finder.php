@@ -9,6 +9,7 @@ use Quire\Admin\Content\ItemVersions;
 use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Controller\UsersController;
 use Quire\Admin\Navigation\AdminMenu;
+use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Content\Type\Versioning;
 use Quire\Translation\Labels;
@@ -40,6 +41,7 @@ final readonly class Finder
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private Labels $labels,
+        private SettingHomes $homes,
     ) {
     }
 
@@ -82,13 +84,11 @@ final readonly class Finder
         }
 
         if ($this->security->isGranted(SettingsController::ABILITY)) {
-            foreach ($this->settings->document() as $part) {
-                foreach ($part['sentences'] as $sentence) {
-                    $definition = $sentence['entry']['definition'];
+            foreach ($this->settings->all() as $sentence) {
+                $definition = $sentence['entry']['definition'];
 
-                    if (str_contains(mb_strtolower($sentence['entry']['label']), $lower) || str_contains($definition->key, $lower)) {
-                        $found['settings'][] = ['label' => $sentence['entry']['label'], 'detail' => $sentence['shown'], 'url' => $this->urls->generate('quire_admin_settings', ['group' => $part['group']]).'#'.$sentence['control']];
-                    }
+                if (str_contains(mb_strtolower($sentence['entry']['label']), $lower) || str_contains($definition->key, $lower)) {
+                    $found['settings'][] = ['label' => $sentence['entry']['label'], 'detail' => $sentence['shown'], 'url' => $this->homes->url($definition)];
                 }
             }
         }

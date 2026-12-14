@@ -7,10 +7,11 @@ namespace Quire\Admin\Site;
 use Quire\Admin\Content\Form\CoreWidgets;
 use Quire\Admin\Content\Form\FieldControl;
 use Quire\Admin\Content\Form\InvalidInputException;
+use Quire\Admin\Controller\SettingsController;
+use Quire\Admin\Navigation\MenuItem;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
-use Quire\Extension\ExtensionType;
 use Quire\Extension\InstalledExtensions;
 use Quire\Permission\Permissions;
 use Quire\Permission\StrictGrants;
@@ -36,6 +37,8 @@ use Twig\Markup;
  * @internal
  *
  * @phpstan-type Entry array{definition: SettingDefinition, label: string, help: ?string, warning: ?string, html: Markup, source: string, environment: ?string, sensitive: bool, error: ?string, fieldset: bool}
+ * @phpstan-type Sentence array{entry: Entry, group: string, control: string, anchor: string, before: string, after: string, shown: string, changed: bool, default: string}
+ * @phpstan-type Part array{id: string, label: string, folded: bool, sections: list<array{label: ?string, sentences: list<Sentence>}>}
  */
 final readonly class SettingsForm
 {
@@ -61,6 +64,7 @@ final readonly class SettingsForm
         private Security $security,
         private Themes $themes,
         private Labels $labels,
+        private SettingHomes $homes,
     ) {
     }
 
@@ -88,13 +92,19 @@ final readonly class SettingsForm
     /**
      * The groups of settings: the group a setting declares, or the extension that declares it.
      *
+     * @param bool $general Only those with settings in General, not on a page of their own
+     *
      * @return array<string, string> Labels, by group
      */
-    public function groups(): array
+    public function groups(bool $general = false): array
     {
         $groups = [];
 
         foreach ($this->definitions() as $definition) {
+            if ($general && $this->homes->page($definition->owner) instanceof MenuItem) {
+                continue;
+            }
+
             $group = $this->group($definition);
             $groups[$group] ??= $this->groupLabel($group);
         }
@@ -118,42 +128,54 @@ final readonly class SettingsForm
     {
         $entries = [];
 
-        foreach ($this->definitions() as $key => $definition) {
+        foreach ($this->definitions() as $definition) {
             if ($group !== $this->group($definition)) {
                 continue;
             }
 
-            $source = $this->settings->source($key);
-            $value = \array_key_exists($key, $values) ? $values[$key] : $this->settings->get($key);
-            $warning = $this->warning($key, $value);
-            $describedBy = array_filter([null !== $definition->help ? $this->id($key).'-help' : null, null !== $warning ? $this->id($key).'-warning' : null, isset($errors[$key]) ? $this->id($key).'-error' : null]);
-            $control = new FieldControl(
-                name: 'settings['.$key.']',
-                id: $this->id($key),
-                invalid: isset($errors[$key]),
-                describedBy: [] === $describedBy ? null : implode(' ', $describedBy),
-            );
-
-            $entries[] = [
-                'definition' => $definition,
-                'label' => $this->labels->setting($definition),
-                'help' => $this->labels->settingHelp($definition),
-                'warning' => $warning,
-                'html' => match (true) {
-                    ContentChecker::LEVELS_SETTING === $key => $this->checkLevels($value, $control),
-                    $definition->sensitive => new Markup(\sprintf('<input type="password" %s value="" autocomplete="new-password">', $control->attributes()), 'UTF-8'),
-                    default => $this->widgets->render($this->widget($definition), $this->field($definition), $value, $control),
-                },
-                'source' => $source,
-                'environment' => 'environment' === $source ? $definition->environmentVariable() : null,
-                'sensitive' => $definition->sensitive,
-                'error' => $errors[$key] ?? null,
-                // Several controls: a fieldset with a legend instead of a label.
-                'fieldset' => ContentChecker::LEVELS_SETTING === $key,
-            ];
+            $entries[] = $this->entry($definition, $errors, $values);
         }
 
         return $entries;
+    }
+
+    /**
+     * @param array<string, string> $errors By key
+     * @param array<string, mixed>  $values What was entered, by key, to show again
+     *
+     * @return Entry
+     */
+    private function entry(SettingDefinition $definition, array $errors = [], array $values = []): array
+    {
+        $key = $definition->key;
+        $source = $this->settings->source($key);
+        $value = \array_key_exists($key, $values) ? $values[$key] : $this->settings->get($key);
+        $warning = $this->warning($key, $value);
+        $describedBy = array_filter([null !== $definition->help ? $this->id($key).'-help' : null, null !== $warning ? $this->id($key).'-warning' : null, isset($errors[$key]) ? $this->id($key).'-error' : null]);
+        $control = new FieldControl(
+            name: 'settings['.$key.']',
+            id: $this->id($key),
+            invalid: isset($errors[$key]),
+            describedBy: [] === $describedBy ? null : implode(' ', $describedBy),
+        );
+
+        return [
+            'definition' => $definition,
+            'label' => $this->labels->setting($definition),
+            'help' => $this->labels->settingHelp($definition),
+            'warning' => $warning,
+            'html' => match (true) {
+                ContentChecker::LEVELS_SETTING === $key => $this->checkLevels($value, $control),
+                $definition->sensitive => new Markup(\sprintf('<input type="password" %s value="" autocomplete="new-password">', $control->attributes()), 'UTF-8'),
+                default => $this->widgets->render($this->widget($definition), $this->field($definition), $value, $control),
+            },
+            'source' => $source,
+            'environment' => 'environment' === $source ? $definition->environmentVariable() : null,
+            'sensitive' => $definition->sensitive,
+            'error' => $errors[$key] ?? null,
+            // Several controls: a fieldset with a legend instead of a label.
+            'fieldset' => ContentChecker::LEVELS_SETTING === $key,
+        ];
     }
 
     /**
@@ -170,61 +192,139 @@ final readonly class SettingsForm
     }
 
     /**
-     * The settings as a document: each group a paragraph of sentences, each setting in its own (its phrase,
-     * or its label), with its value as it reads and what it is by default.
+     * General: the settings as a document, each group a paragraph of sentences; then, folded, the ones of the
+     * theme and of extensions without a page for them (see {@see SettingHomes}).
      *
-     * @return list<array{group: string, label: string, owner: ?string, sentences: list<array{entry: Entry, control: string, before: string, after: string, shown: string, changed: bool, default: string}>}>
+     * @return list<Part>
      */
     public function document(): array
     {
-        $document = [];
+        $parts = [];
 
-        foreach ($this->groups() as $group => $label) {
-            $sentences = [];
-            $owner = null;
+        foreach ($this->inReadingOrder() as $definition) {
+            if (!$this->homes->page($definition->owner) instanceof MenuItem) {
+                $parts[$this->homes->part($definition)][] = $definition;
+            }
+        }
 
-            $entries = $this->entries($group);
-            $position = static fn (SettingDefinition $definition): int|false => array_search($definition->key, self::READING_ORDER, true);
-            usort($entries, static fn (array $a, array $b): int => [false === $position($a['definition']), $position($a['definition']), $a['definition']->key] <=> [false === $position($b['definition']), $position($b['definition']), $b['definition']->key]);
+        [$document, $positions] = [[], []];
 
-            foreach ($entries as $entry) {
-                $definition = $entry['definition'];
+        foreach ($parts as $id => $definitions) {
+            $owner = $definitions[0]->owner;
+            [$label, $position] = match (true) {
+                SettingHomes::OTHERS === $id => [$this->translator->trans('Other extensions', [], 'quire-admin'), 3],
+                SettingHomes::OWN === $id => [$this->translator->trans('This site\'s own settings', [], 'quire-admin'), 1],
+                str_starts_with($id, 'theme.') => [$this->translator->trans('From the {name} theme', ['name' => $this->ownerTitle($owner)], 'quire-admin'), 2],
+                default => [$this->groupLabel($id), 0],
+            };
+            $order = array_search($id, self::ORDER, true);
+            $byOwner = [];
 
-                if (!$this->settings->applies($definition->key)) {
-                    continue;
-                }
-
-                $owner ??= \in_array($definition->owner, ['core', 'site'], true) ? null : $this->ownerLabel($definition->owner);
-                $phrase = null === $definition->phrase
-                    ? $this->translator->trans('{label}: {value}.', ['label' => $entry['label']], 'quire-admin')
-                    : $this->translator->trans($definition->phrase, [], Labels::domainOf($definition->owner));
-                [$before, $after] = array_pad(explode('{value}', $phrase, 2), 2, '');
-                $value = $this->settings->get($definition->key);
-                $sentences[] = [
-                    'entry' => $entry,
-                    'control' => $this->id($definition->key),
-                    'before' => $before,
-                    'after' => $after,
-                    'shown' => $this->shown($definition, $value),
-                    'changed' => 'database' === $entry['source'] && $value !== $definition->default,
-                    'default' => $this->shown($definition, $definition->default),
-                ];
+            foreach ($definitions as $definition) {
+                $byOwner[SettingHomes::OTHERS === $id ? $definition->owner : ''][] = $definition;
             }
 
-            $document[] = ['group' => $group, 'label' => $label, 'owner' => $owner, 'sentences' => $sentences];
+            $sections = [];
+
+            foreach ($byOwner as $extension => $its) {
+                $sentences = $this->sentences($its);
+
+                if ([] !== $sentences) {
+                    $sections[] = ['label' => '' === $extension ? null : $this->ownerTitle($extension), 'sentences' => $sentences];
+                }
+            }
+
+            usort($sections, static fn (array $a, array $b): int => $a['label'] <=> $b['label']);
+
+            if ([] !== $sections) {
+                $document[] = ['id' => str_replace('.', '-', $id), 'label' => $label, 'folded' => $position > 1, 'sections' => $sections];
+                $positions[] = [$position, false === $order ? \count(self::ORDER) : $order, $label];
+            }
         }
+
+        array_multisort($positions, $document);
 
         return $document;
     }
 
     /**
-     * "the theme Default", "the extension Recipes": who declares a group's settings.
+     * An extension's settings, for the page they're on; empty for who may not change settings.
+     *
+     * @return list<Sentence>
      */
-    private function ownerLabel(string $id): string
+    public function of(string $owner): array
     {
-        $manifest = $this->installed->extensionsAndThemes()[$id] ?? null;
+        return $this->security->isGranted(SettingsController::ABILITY) && $this->homes->page($owner) instanceof MenuItem
+            ? $this->sentences(array_filter($this->inReadingOrder(), static fn (SettingDefinition $definition): bool => $owner === $definition->owner))
+            : [];
+    }
 
-        return null === $manifest ? $id : $this->translator->trans(ExtensionType::Theme === $manifest->type ? 'the theme {name}' : 'the extension {name}', ['name' => $manifest->title], 'quire-admin');
+    /**
+     * Every setting as a sentence, wherever it is.
+     *
+     * @return list<Sentence>
+     */
+    public function all(): array
+    {
+        return $this->sentences($this->inReadingOrder());
+    }
+
+    /**
+     * Each setting in its own sentence (its phrase, or its label), with its value as it reads and what it is by
+     * default. Those that say nothing now, e.g. which page is the homepage while the list is, are left out.
+     *
+     * @param array<SettingDefinition> $definitions
+     *
+     * @return list<Sentence>
+     */
+    private function sentences(array $definitions): array
+    {
+        $sentences = [];
+
+        foreach ($definitions as $definition) {
+            if (!$this->settings->applies($definition->key)) {
+                continue;
+            }
+
+            $entry = $this->entry($definition);
+            $phrase = null === $definition->phrase
+                ? $this->translator->trans('{label}: {value}.', ['label' => $entry['label']], 'quire-admin')
+                : $this->translator->trans($definition->phrase, [], Labels::domainOf($definition->owner));
+            [$before, $after] = array_pad(explode('{value}', $phrase, 2), 2, '');
+            $value = $this->settings->get($definition->key);
+            $sentences[] = [
+                'entry' => $entry,
+                'group' => $this->group($definition),
+                'control' => $this->id($definition->key),
+                'anchor' => SettingHomes::anchor($definition->key),
+                'before' => $before,
+                'after' => $after,
+                'shown' => $this->shown($definition, $value),
+                'changed' => 'database' === $entry['source'] && $value !== $definition->default,
+                'default' => $this->shown($definition, $definition->default),
+            ];
+        }
+
+        return $sentences;
+    }
+
+    /**
+     * Core's as they read best, others by key.
+     *
+     * @return list<SettingDefinition>
+     */
+    private function inReadingOrder(): array
+    {
+        $definitions = array_values($this->definitions());
+        $position = static fn (SettingDefinition $definition): int => false === ($index = array_search($definition->key, self::READING_ORDER, true)) ? \count(self::READING_ORDER) : $index;
+        usort($definitions, static fn (SettingDefinition $a, SettingDefinition $b): int => [$position($a), $a->key] <=> [$position($b), $b->key]);
+
+        return $definitions;
+    }
+
+    private function ownerTitle(string $id): string
+    {
+        return ($this->installed->extensionsAndThemes()[$id] ?? null)->title ?? $id;
     }
 
     /**

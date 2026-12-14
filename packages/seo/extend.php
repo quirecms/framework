@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Quire\Admin\Extend\Admin;
 use Quire\Extend;
 use Quire\Seo\Internal\Http\RobotsController;
 use Quire\Seo\Internal\Http\SitemapController;
@@ -24,4 +25,9 @@ return [
 
     new Extend\Settings()
         ->define(SeoSettings::ROBOTS_RULES, 'string', '', label: 'Rules for search engines (robots.txt)', help: 'Empty: every search engine may see every page. Otherwise groups of "User-agent:" lines with "Allow:" and "Disallow:" rules, e.g. "User-agent: *" then "Disallow: /drafts/". The sitemap\'s line is added for you.', widget: 'textarea'),
+
+    new Extend\Conditional()->whenExtensionEnabled('quire-admin', static fn (): array => [
+        new Admin()
+            ->settingsPage('Search engines and sharing', order: 15),
+    ]),
 ];

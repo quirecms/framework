@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Quire\Admin\Extend\Admin;
 use Quire\Analytics\AnalyticsSettings;
 use Quire\Analytics\Internal\NotCounted;
 use Quire\Extend;
@@ -59,4 +60,9 @@ return [
     // Previews, a theme being tried and error pages aren't counted.
     new Extend\Views()
         ->slot('head', NotCounted::class),
+
+    new Extend\Conditional()->whenExtensionEnabled('quire-admin', static fn (): array => [
+        new Admin()
+            ->settingsPage('Analytics', order: 20),
+    ]),
 ];

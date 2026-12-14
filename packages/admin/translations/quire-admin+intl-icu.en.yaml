@@ -930,9 +930,6 @@
 "adds.checks": "{count, plural, one {# check} other {# checks}}"
 "adds.actions": "{count, plural, one {# action} other {# actions}}"
 "adds.scheduled_tasks": "{count, plural, one {# scheduled task} other {# scheduled tasks}}"
-"from {owner}": "from {owner}"
-"the theme {name}": "the theme {name}"
-"the extension {name}": "the extension {name}"
 "Change something": "Change something"
 "Do it": "Do it"
 "Done: {what}": "Done: {what}"
@@ -1293,3 +1290,8 @@
 'Who gets it': 'Who gets it'
 'This gave it to nobody else. {name} signs in again on their next click.': 'This gave it to nobody else. {name} signs in again on their next click.'
 'Check that this is the right person, then enter your password.': 'Check that this is the right person, then enter your password.'
+"Other extensions": "Other extensions"
+"This site's own settings": "This site's own settings"
+"From the {name} theme": "From the {name} theme"
+"Settings for {name}": "Settings for {name}"
+"Settings of a feature, e.g. forms or privacy, are on that feature's page.": "Settings of a feature, e.g. forms or privacy, are on that feature's page."

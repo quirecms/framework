@@ -90,5 +90,6 @@ return [
         ->stylesheet('quire-forms/admin.css', group: 'admin'),
 
     new Admin()
-        ->menu('quire-forms.submissions', 'Forms', SubmissionsController::ROUTE, ability: SubmissionsController::ABILITY, section: 'site', order: 30),
+        ->menu('quire-forms.submissions', 'Forms', SubmissionsController::ROUTE, ability: SubmissionsController::ABILITY, section: 'site', order: 30)
+        ->settingsOn(SubmissionsController::ROUTE),
 ];

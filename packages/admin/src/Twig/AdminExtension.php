@@ -12,14 +12,17 @@ use Quire\Admin\Navigation\MenuItem;
 use Quire\Admin\Preferences\AdminPreferences;
 use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Schema\SchemaProblems;
+use Quire\Admin\Site\SettingsForm;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Extension\InstalledExtensions;
 use Quire\Translation\Labels;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
+use Twig\Environment;
 use Twig\Markup;
 
 /**
@@ -42,6 +45,8 @@ final readonly class AdminExtension
         private Labels $labels,
         private SchemaProblems $schemaProblems,
         private InstalledExtensions $installed,
+        private SettingsForm $settings,
+        private RequestStack $requests,
     ) {
     }
 
@@ -108,6 +113,23 @@ final readonly class AdminExtension
             fn (ContentTypeDefinition $type): array => ['label' => $this->labels->type($type), 'url' => $this->urls->generate('quire_admin_content_new', ['type' => $type->id])],
             array_filter($this->contentLists->listableTypes(), fn (ContentTypeDefinition $type): bool => $this->security->isGranted('content.'.$type->id.'.create')),
         ));
+    }
+
+    /**
+     * The card with an extension's settings, for the page it named with {@see \Quire\Admin\Extend\Admin::settingsOn()}.
+     * Nothing for who may not change settings.
+     */
+    #[AsTwigFunction(name: 'quire_admin_settings_card', needsEnvironment: true)]
+    public function settingsCard(Environment $twig, string $extension): Markup
+    {
+        $sentences = $this->settings->of($extension);
+
+        return new Markup([] === $sentences ? '' : $twig->render('@quire_admin/site/settings_card.html.twig', [
+            'id' => $extension,
+            'name' => $this->owner($extension),
+            'sentences' => $sentences,
+            'back' => $this->requests->getMainRequest()?->getRequestUri() ?? '',
+        ]), 'UTF-8');
     }
 
     #[AsTwigFunction(name: 'quire_admin_hood')]

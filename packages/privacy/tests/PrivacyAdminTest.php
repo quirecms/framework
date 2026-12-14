@@ -113,12 +113,13 @@ final class PrivacyAdminTest extends AdminTestCase
         $page = $this->page();
 
         self::assertCount(1, $page->filter('a[href="/admin/privacy"][aria-current]'));
-        self::assertSame('/admin/settings/quire-privacy', $page->filter('a.q-btn:contains("Settings")')->attr('href'));
+        self::assertStringStartsWith('Settings for Privacy and cookies', $page->filter('.settings-card h2')->text());
+        self::assertCount(1, $page->filter('.settings-card input[name*="log_months"]'));
 
         $this->client->request('GET', '/admin/settings/quire-privacy');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name*="log_months"]');
-        self::assertSelectorTextSame('nav.q-views a[aria-current=page]', 'Privacy and cookies', 'The group\'s title, from the extension\'s own texts.');
+        self::assertSelectorTextContains('main', 'Settings for Privacy and cookies', 'The group\'s title, from the extension\'s own texts.');
     }
 
     private function page(string $query = ''): Crawler

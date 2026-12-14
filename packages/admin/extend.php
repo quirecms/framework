@@ -68,6 +68,7 @@ return [
         ->post('/settings/import', 'quire_admin_settings_import', [SettingsController::class, 'import'])
         ->post('/settings/defaults', 'quire_admin_settings_defaults', [SettingsController::class, 'restoreDefaults'])
         ->get('/settings/{group}', 'quire_admin_settings', SettingsController::class, requirements: ['group' => '[a-z0-9_.-]+'], defaults: ['group' => null])
+        ->get('/site/{extension}', Admin::SETTINGS_ROUTE, [SettingsController::class, 'extension'], requirements: ['extension' => '[a-z0-9-]+'])
         ->post('/settings/{group}', 'quire_admin_settings_save', [SettingsController::class, 'save'], requirements: ['group' => '[a-z0-9_.-]+'])
         ->get('/setup', SetupController::ROUTE, SetupController::class)
         ->post('/setup/test-mail', 'quire_admin_setup_test_mail', [SetupController::class, 'testMail'])
