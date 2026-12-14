@@ -16,8 +16,9 @@ final readonly class SettingDefinition
      * @param list<string|int>                          $choices     Allowed values for {@see SettingType::Enum}
      * @param bool                                      $sensitive   Hidden in listings, e.g. API keys
      * @param bool                                      $exposed     Readable by templates with quire_setting()
-     * @param string|null                               $phrase      The setting in a sentence, with {value}, e.g. "This site is called {value}."
-     * @param array<string, string>                     $valueLabels How values read in the sentence: by choice for "enum", "on" and "off" for "bool"
+     * @param string|null                               $phrase      The setting in a sentence, with {value}, e.g. "This site is called {value}."; for a number also an
+     *                                                               ICU plural, with the part that says the value in square brackets in each form
+     * @param array<string, string>                     $valueLabels How values read in the sentence: by choice for "enum", "on" and "off" for "bool", "" for an empty "string"
      * @param string|null                               $ability     The ability changing it takes besides managing settings, for a setting another
      *                                                               part of the admin owns, e.g. the active theme ("quire.themes.manage")
      * @param string|null                               $contentType For core's settings of one content type: the type, whose name people read
@@ -28,6 +29,8 @@ final readonly class SettingDefinition
      * @param int|float|null                            $max         The highest, likewise
      * @param SettingFormat|null                        $format      What its text has to be, likewise
      * @param array<string, list<string|int|bool>|null> $onlyWhen    The settings it depends on, and the values of each it says something with; null for any value at all
+     * @param string|null                               $lowering    What lowering a number deletes for good, with {value} for the new one: the admin asks first
+     * @param string|null                               $unlimited   The sentence when the number is 0 and that means no limit, its value in square brackets, e.g. "Entries are kept [forever]."
      */
     public function __construct(
         public string $key,
@@ -51,6 +54,8 @@ final readonly class SettingDefinition
         public int|float|null $max = null,
         public ?SettingFormat $format = null,
         public array $onlyWhen = [],
+        public ?string $lowering = null,
+        public ?string $unlimited = null,
     ) {
     }
 
@@ -62,10 +67,26 @@ final readonly class SettingDefinition
         $key = match (true) {
             \is_bool($value) => $value ? 'on' : 'off',
             \is_string($value), \is_int($value) => (string) $value,
+            null === $value => '',
             default => null,
         };
 
         return null === $key ? null : ($this->valueLabels[$key] ?? null);
+    }
+
+    /**
+     * Whether going from one value to the other deletes something for good, as {@see $lowering} says: it's a lower
+     * one. 0 is the highest of all where it means no limit (see {@see $unlimited}), otherwise the lowest.
+     */
+    public function lowers(mixed $from, mixed $to): bool
+    {
+        if (null === $this->lowering || !\is_int($from) || !\is_int($to)) {
+            return false;
+        }
+
+        $kept = fn (int $value): int => 0 === $value && null !== $this->unlimited ? \PHP_INT_MAX : $value;
+
+        return $kept($to) < $kept($from);
     }
 
     /**
@@ -143,6 +164,8 @@ final readonly class SettingDefinition
             'max' => $this->max,
             'format' => $this->format?->value,
             'only_when' => $this->onlyWhen,
+            'lowering' => $this->lowering,
+            'unlimited' => $this->unlimited,
         ];
     }
 
@@ -153,7 +176,7 @@ final readonly class SettingDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{key: string, type: string, default: mixed, owner: string, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed?: bool, phrase?: ?string, value_labels?: array<string, string>, ability?: ?string, content_type?: ?string, type_label?: ?string, min?: int|float|null, max?: int|float|null, format?: ?string, only_when?: array<string, list<string|int|bool>|null>} $definition */
+        /** @var array{key: string, type: string, default: mixed, owner: string, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed?: bool, phrase?: ?string, value_labels?: array<string, string>, ability?: ?string, content_type?: ?string, type_label?: ?string, min?: int|float|null, max?: int|float|null, format?: ?string, only_when?: array<string, list<string|int|bool>|null>, lowering?: ?string, unlimited?: ?string} $definition */
         $definition = $data;
 
         return new self(
@@ -178,6 +201,8 @@ final readonly class SettingDefinition
             max: $definition['max'] ?? null,
             format: SettingFormat::tryFrom($definition['format'] ?? ''),
             onlyWhen: $definition['only_when'] ?? [],
+            lowering: $definition['lowering'] ?? null,
+            unlimited: $definition['unlimited'] ?? null,
         );
     }
 }

@@ -18,6 +18,7 @@ use Quire\Permission\StrictGrants;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\SettingAccess;
 use Quire\Settings\SettingDefinition;
+use Quire\Settings\SettingFormat;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
 use Quire\Settings\SettingType;
@@ -250,12 +251,14 @@ final readonly class SettingsForm
     /**
      * An extension's settings, for the page they're on; empty for who may not change settings.
      *
+     * @param array<string, string> $said Sentences to use instead of the settings' own, by key (see {@see sentences()})
+     *
      * @return list<Sentence>
      */
-    public function of(string $owner): array
+    public function of(string $owner, array $said = []): array
     {
         return $this->security->isGranted(SettingsController::ABILITY) && $this->homes->page($owner) instanceof MenuItem
-            ? $this->sentences(array_filter($this->inReadingOrder(), static fn (SettingDefinition $definition): bool => $owner === $definition->owner))
+            ? $this->sentences(array_filter($this->inReadingOrder(), static fn (SettingDefinition $definition): bool => $owner === $definition->owner), $said)
             : [];
     }
 
@@ -274,10 +277,12 @@ final readonly class SettingsForm
      * default. Those that say nothing now, e.g. which page is the homepage while the list is, are left out.
      *
      * @param array<SettingDefinition> $definitions
+     * @param array<string, string>    $said        Sentences to use instead, by key, e.g. one that says what an empty value does
+     *                                              now: translated, the part that says the value in square brackets
      *
      * @return list<Sentence>
      */
-    private function sentences(array $definitions): array
+    private function sentences(array $definitions, array $said = []): array
     {
         $sentences = [];
 
@@ -287,11 +292,8 @@ final readonly class SettingsForm
             }
 
             $entry = $this->entry($definition);
-            $phrase = null === $definition->phrase
-                ? $this->translator->trans('{label}: {value}.', ['label' => $entry['label']], 'quire-admin')
-                : $this->translator->trans($definition->phrase, [], Labels::domainOf($definition->owner));
-            [$before, $after] = array_pad(explode('{value}', $phrase, 2), 2, '');
             $value = $this->settings->get($definition->key);
+            [$before, $shown, $after] = $this->sentence($definition, $value, $said[$definition->key] ?? null);
             $sentences[] = [
                 'entry' => $entry,
                 'group' => $this->group($definition),
@@ -299,7 +301,7 @@ final readonly class SettingsForm
                 'anchor' => SettingHomes::anchor($definition->key),
                 'before' => $before,
                 'after' => $after,
-                'shown' => $this->shown($definition, $value),
+                'shown' => $shown,
                 'changed' => 'database' === $entry['source'] && $value !== $definition->default,
                 'default' => $this->shown($definition, $definition->default),
             ];
@@ -309,7 +311,39 @@ final readonly class SettingsForm
     }
 
     /**
-     * Core's as they read best, others by key.
+     * The setting's sentence for a value: what's before the value, the value as it reads, and what's after it.
+     *
+     * @return array{string, string, string}
+     */
+    private function sentence(SettingDefinition $definition, mixed $value, ?string $said = null): array
+    {
+        $said ??= $this->inWholeSentence($definition, $value);
+
+        // A whole sentence, the value in square brackets: "Who did what is kept [for 1 day]."
+        if (null !== $said && 1 === preg_match('/^([^\[]*)\[(.+?)\](.*)$/su', $said, $parts)) {
+            return [$parts[1], $parts[2], $parts[3]];
+        }
+
+        $phrase = null === $definition->phrase || !str_contains($definition->phrase, '{value}')
+            ? $this->translator->trans('{label}: {value}.', ['label' => $this->labels->setting($definition)], 'quire-admin')
+            : $this->translator->trans($definition->phrase, [], Labels::domainOf($definition->owner));
+        [$before, $after] = array_pad(explode('{value}', $phrase, 2), 2, '');
+
+        return [$before, $this->shown($definition, $value), $after];
+    }
+
+    /**
+     * A number's sentence, worded for that number, or null for settings that declare none.
+     */
+    private function inWholeSentence(SettingDefinition $definition, mixed $value): ?string
+    {
+        $sentence = 0 === $value && null !== $definition->unlimited ? $definition->unlimited : $definition->phrase;
+
+        return \is_int($value) && null !== $sentence && str_contains($sentence, '[') ? $this->translator->trans($sentence, ['value' => $value], Labels::domainOf($definition->owner)) : null;
+    }
+
+    /**
+     * Core's as they read best, others in the order they're declared.
      *
      * @return list<SettingDefinition>
      */
@@ -317,7 +351,7 @@ final readonly class SettingsForm
     {
         $definitions = array_values($this->definitions());
         $position = static fn (SettingDefinition $definition): int => false === ($index = array_search($definition->key, self::READING_ORDER, true)) ? \count(self::READING_ORDER) : $index;
-        usort($definitions, static fn (SettingDefinition $a, SettingDefinition $b): int => [$position($a), $a->key] <=> [$position($b), $b->key]);
+        usort($definitions, fn (SettingDefinition $a, SettingDefinition $b): int => [$position($a), $this->schema->position($a->key)] <=> [$position($b), $this->schema->position($b->key)]);
 
         return $definitions;
     }
@@ -334,6 +368,10 @@ final readonly class SettingsForm
     {
         // Short, e.g. in a list of changes: "on" instead of "need a reviewer's approval".
         $label = $short && \is_bool($value) ? null : $definition->valueLabel($value);
+
+        if (!$definition->sensitive && 1 === preg_match('/\[(.+?)\]/su', (string) $this->inWholeSentence($definition, $value), $said)) {
+            return $said[1];
+        }
 
         return match (true) {
             null !== $label => $this->translator->trans($label, [], Labels::domainOf($definition->owner)),
@@ -389,13 +427,15 @@ final readonly class SettingsForm
     /**
      * Saves the group's settings that changed.
      *
-     * @param array<mixed> $submitted By key, as the form sent them
+     * @param array<mixed>                  $submitted By key, as the form sent them
+     * @param \Closure(string, mixed): bool $confirmed Whether the person confirmed giving the setting the value, for one that
+     *                                                 keeps less than now; those they didn't aren't changed, and are in "lowered"
      *
-     * @return array{changed: list<string>, errors: array<string, string>, values: array<string, mixed>}
+     * @return array{changed: list<string>, errors: array<string, string>, values: array<string, mixed>, lowered: array<string, mixed>}
      */
-    public function save(string $group, array $submitted): array
+    public function save(string $group, array $submitted, \Closure $confirmed): array
     {
-        [$changed, $errors, $values] = [[], [], []];
+        [$changed, $errors, $values, $lowered] = [[], [], [], []];
 
         foreach ($this->definitions() as $key => $definition) {
             // Only what the form sent: a form can be one setting's, e.g. in the settings document.
@@ -423,11 +463,17 @@ final readonly class SettingsForm
                 continue;
             }
 
-            $refusal = $this->refusal($key, $value);
+            $refusal = $this->refusal($key, $value) ?? $this->rangeInWords($definition, $value);
 
             if (null !== $refusal) {
                 $errors[$key] = $refusal;
                 $values[$key] = $value;
+
+                continue;
+            }
+
+            if ($definition->lowers($this->settings->get($key), $value) && !$confirmed($key, $value)) {
+                $lowered[$key] = $value;
 
                 continue;
             }
@@ -441,7 +487,30 @@ final readonly class SettingsForm
             }
         }
 
-        return ['changed' => $changed, 'errors' => $errors, 'values' => $values];
+        return ['changed' => $changed, 'errors' => $errors, 'values' => [...$values, ...$lowered], 'lowered' => $lowered];
+    }
+
+    /**
+     * Why a number or a text can't be the setting's, in the admin's language, or null when its range and format
+     * allow it (the rest {@see Settings::set()} checks).
+     */
+    private function rangeInWords(SettingDefinition $definition, mixed $value): ?string
+    {
+        if (null !== $definition->validate($value) || null === $definition->refusal($value)) {
+            return null;
+        }
+
+        [$message, $parameters] = match (true) {
+            SettingFormat::Email === $definition->format => ['Enter an e-mail address, e.g. name@example.com.', []],
+            SettingFormat::Sender === $definition->format => ['Enter an e-mail address, with a name if you like: News <news@example.com>.', []],
+            SettingFormat::Url === $definition->format => ['Enter a web address that starts with https:// or http://.', []],
+            null !== $definition->unlimited && null === $definition->max => ['Must be a whole number, {min} or more. 0 keeps everything.', ['min' => $definition->min ?? 0]],
+            null === $definition->max => ['Must be {min} or more.', ['min' => $definition->min]],
+            null === $definition->min => ['Must be {max} or less.', ['max' => $definition->max]],
+            default => ['Must be from {min} to {max}.', ['min' => $definition->min, 'max' => $definition->max]],
+        };
+
+        return $this->translator->trans($message, $parameters, 'quire-admin');
     }
 
     /**

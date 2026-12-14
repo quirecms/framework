@@ -317,6 +317,46 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await expect(page.locator('#display_name, [name=display_name]').first()).toHaveValue('Farah Novak');
 });
 
+test('a setting that keeps less asks first, in a dialog that says what is deleted', async ({ page }) => {
+    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    const value = page.locator('#value-quire-audit-retention_days');
+    const small = page.locator('#edit-setting-quire-audit-retention_days');
+    const dialog = page.locator('dialog.protected-dialog');
+    await expect(value).toHaveText(/^for 365 days/);
+
+    // Esc and Cancel change nothing, and the focus goes back to the value
+    for (const close of [() => page.keyboard.press('Escape'), () => dialog.locator('a', { hasText: 'Cancel' }).click()]) {
+        await value.click();
+        await small.locator('input[type=number]').fill('30');
+        await small.locator('input[type=number]').press('Enter');
+        await expect(dialog.getByRole('heading', { name: 'Keep less from now on?' })).toBeVisible();
+        await expect(dialog).toContainText('Entries older than 30 days are deleted at the next daily clean-up');
+        await expect(dialog.locator('a', { hasText: 'Cancel' })).toBeFocused();
+        await expect(small).toBeHidden();
+        await close();
+        await expect(dialog).toHaveCount(0);
+        await expect(value).toBeFocused();
+        await expect(value).toHaveText(/^for 365 days/);
+    }
+
+    // From the box at the top too: its dialog makes way
+    await page.keyboard.press('Control+k');
+    await page.locator('.intent-dialog input').first().fill('set keep the audit log to 30');
+    await page.locator('.intent-dialog button', { hasText: 'Do it' }).click();
+    await expect(dialog).toContainText('for 30 days');
+    await expect(page.locator('.intent-dialog')).toBeHidden();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.q-notice--success')).toBeVisible();
+
+    // More again: nothing to ask
+    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    await expect(value).toHaveText(/^for 30 days/);
+    await value.click();
+    await small.locator('button', { hasText: 'Back to the default (for 365 days)' }).click();
+    await expect(page.locator('.q-notice--success')).toHaveText('The setting is back to its default.');
+    await expect(value).toHaveText(/^for 365 days/);
+});
+
 test('a protected permission is given in a dialog, with the password, and taken back', async ({ page }) => {
     await page.goto('/admin/personal-data', { waitUntil: 'networkidle' });
     const give = page.locator('a', { hasText: 'Give it…' });

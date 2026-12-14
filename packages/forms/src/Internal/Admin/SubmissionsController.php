@@ -9,15 +9,18 @@ use Quire\Admin\Controller\SchemaController;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Audit\AuditLog;
 use Quire\Clock\Instant;
+use Quire\Forms\FormsSettings;
 use Quire\Forms\Internal\Delivery\Links;
 use Quire\Forms\Internal\FormDefinition;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\Forms;
+use Quire\Forms\Internal\Recipients;
 use Quire\Forms\Internal\Retention;
 use Quire\Forms\Internal\SubmissionRows;
 use Quire\Forms\Internal\Submissions;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Schema\Internal\SchemaRevisions;
+use Quire\User\Mail\MailSetup;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,6 +70,8 @@ final readonly class SubmissionsController
         private TranslatorInterface $translator,
         private AuditLog $audit,
         private ClockInterface $clock,
+        private Recipients $recipients,
+        private MailSetup $mail,
     ) {
     }
 
@@ -92,7 +97,25 @@ final readonly class SubmissionsController
             $rows[$name] ??= ['name' => $name, 'label' => $count['label'], 'count' => $count['count'], 'built' => false, 'made_here' => false];
         }
 
-        return $this->render('index', ['forms' => array_values($rows), 'may_build' => $this->security->isGranted(SchemaController::ABILITY)]);
+        return $this->render('index', ['forms' => array_values($rows), 'may_build' => $this->security->isGranted(SchemaController::ABILITY), 'sentences' => [FormsSettings::NOTIFY_TO => $this->whoGetsThem()]]);
+    }
+
+    /**
+     * Who new messages really go to, for the setting's sentence: without an address it's the site's admins.
+     */
+    private function whoGetsThem(): string
+    {
+        $listed = $this->recipients->listed();
+        $nobody = [] === $this->recipients->of([]);
+        $recipients = match (true) {
+            [] !== $listed => implode(', ', $listed),
+            $nobody => $this->translator->trans('no one', [], 'quire-forms'),
+            default => $this->translator->trans('the site\'s admins', [], 'quire-forms'),
+        };
+        $sentence = $this->translator->trans($nobody || $this->mail->configured() ? 'New messages are e-mailed to [{recipients}].' : 'This site can\'t send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].', ['recipients' => $recipients], 'quire-forms');
+        $own = \count(array_filter($this->forms->all(), static fn (FormDefinition $form): bool => [] !== $form->notify));
+
+        return 0 === $own ? $sentence : $sentence.' '.$this->translator->trans('{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}', ['count' => $own], 'quire-forms');
     }
 
     public function form(Request $request, string $name): Response

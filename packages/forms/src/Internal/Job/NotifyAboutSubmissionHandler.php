@@ -7,17 +7,13 @@ namespace Quire\Forms\Internal\Job;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Quire\Forms\FormsSettings;
+use Quire\Forms\Internal\Recipients;
 use Quire\Forms\Internal\SubmissionRows;
 use Quire\Forms\Internal\Submissions;
 use Quire\Forms\Job\NotifyAboutSubmission;
 use Quire\Mail\Mail;
 use Quire\Mail\Mailer;
 use Quire\Mail\MailNotConfiguredException;
-use Quire\Settings\Settings;
-use Quire\User\Role;
-use Quire\User\User;
-use Quire\User\UserRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -39,8 +35,7 @@ final readonly class NotifyAboutSubmissionHandler
     public function __construct(
         private Submissions $submissions,
         private Mailer $mailer,
-        private Settings $settings,
-        private UserRepository $users,
+        private Recipients $recipients,
         private LoggerInterface $logger,
         #[Autowire(service: 'cache.app')]
         private CacheItemPoolInterface $sent,
@@ -72,7 +67,7 @@ final readonly class NotifyAboutSubmissionHandler
         $label = \is_string($form['label'] ?? null) ? $form['label'] : $submission['form'];
         $replyTo = $submission['subject_email'];
 
-        foreach ($this->recipients($form) as $address) {
+        foreach ($this->recipients->of(\is_array($form['notify'] ?? null) ? $form['notify'] : []) as $address) {
             $mail = Mail::to($address)
                 ->template('@quire_forms/email/submission')
                 ->subject('New submission of "{form}"', ['form' => $label], 'quire-forms')
@@ -91,32 +86,6 @@ final readonly class NotifyAboutSubmissionHandler
                 ->subject('We received your message', [], 'quire-forms')
                 ->context(['confirmation' => \is_string($form['confirmation'] ?? null) ? $form['confirmation'] : null]));
         }
-    }
-
-    /**
-     * The form's own addresses, else the setting's, else the site's admins'.
-     *
-     * @param array<string, mixed> $form
-     *
-     * @return list<string>
-     */
-    private function recipients(array $form): array
-    {
-        $own = \is_array($form['notify'] ?? null) ? array_values(array_filter($form['notify'], \is_string(...))) : [];
-
-        if ([] !== $own) {
-            return $own;
-        }
-
-        $setting = $this->settings->getString(FormsSettings::NOTIFY_TO);
-        $parts = preg_split('/[\s,;]+/', $setting, flags: \PREG_SPLIT_NO_EMPTY);
-        $listed = array_values(array_filter(false === $parts ? [] : $parts, static fn (string $address): bool => false !== filter_var($address, \FILTER_VALIDATE_EMAIL)));
-
-        if ([] !== $listed) {
-            return $listed;
-        }
-
-        return array_values(array_filter(array_map(static fn (User $user): ?string => $user->email, $this->users->all(Role::ADMIN)), \is_string(...)));
     }
 
     /**

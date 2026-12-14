@@ -118,11 +118,14 @@ final readonly class AdminExtension
     /**
      * The card with an extension's settings, for the page it named with {@see \Quire\Admin\Extend\Admin::settingsOn()}.
      * Nothing for who may not change settings.
+     *
+     * @param array<string, string> $said Sentences to use instead of the settings' own, by key: translated, the part that
+     *                                    says the value in square brackets
      */
     #[AsTwigFunction(name: 'quire_admin_settings_card', needsEnvironment: true)]
-    public function settingsCard(Environment $twig, string $extension): Markup
+    public function settingsCard(Environment $twig, string $extension, array $said = []): Markup
     {
-        $sentences = $this->settings->of($extension);
+        $sentences = $this->settings->of($extension, $said);
 
         return new Markup([] === $sentences ? '' : $twig->render('@quire_admin/site/settings_card.html.twig', [
             'id' => $extension,

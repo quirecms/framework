@@ -58,8 +58,22 @@ Close: Schließen
 '{label} is off.': '{label} ist aus.'
 Banner: Banner
 'Where visitors see it: a bar at the bottom, or a box in a corner.': 'Wo Besucher ihn sehen: als Leiste unten oder als Kasten in einer Ecke.'
-A bar at the bottom: Eine Leiste unten
-A box in a corner: Ein Kasten in einer Ecke
+"a bar at the bottom": "eine Leiste unten"
+"a box in a corner": "ein Kasten in einer Ecke"
+"The banner is {value}.": "Das Banner ist {value}."
+"The button that rejects says {value}.": "Die Schaltfläche zum Ablehnen heißt {value}."
+"{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}": "{value, plural, one {Die Auswahl eines Besuchers wird [# Monat] behalten.} other {Die Auswahl eines Besuchers wird [# Monate] behalten.}}"
+"{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}": "{value, plural, one {Besucher, die abgelehnt haben, werden [nach # Monat] erneut gefragt.} other {Besucher, die abgelehnt haben, werden [nach # Monaten] erneut gefragt.}}"
+"{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}": "{value, plural, one {Der Nachweis der Einwilligung wird [# Monat] aufbewahrt.} other {Der Nachweis der Einwilligung wird [# Monate] aufbewahrt.}}"
+"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Nachweise, die älter als # Monat sind, werden beim nächsten täglichen Aufräumen gelöscht und lassen sich nicht zurückholen.} other {Nachweise, die älter als # Monate sind, werden beim nächsten täglichen Aufräumen gelöscht und lassen sich nicht zurückholen.}} Der Nachweis einer Auswahl, die noch gelten kann, bleibt, bis sie abläuft."
+"Browsers that send “do not track” signals {value}.": "Browser, die „Nicht verfolgen“-Signale senden, {value}."
+"count as rejecting": "zählen als Ablehnung"
+"see the banner like others": "sehen das Banner wie andere"
+"Outside production and on other domains, {value}.": "Außerhalb der Produktion und auf anderen Domains {value}."
+"data is sent to the services too": "werden ebenfalls Daten an die Dienste gesendet"
+"nothing is sent to the services": "wird nichts an die Dienste gesendet"
+"The cookie settings link to {value}.": "Die Cookie-Einstellungen verlinken {value}."
+"no privacy notice": "keinen Datenschutzhinweis"
 The button that rejects: Die Schaltfläche zum Ablehnen
 'They all mean the same: only what the site needs to work.': 'Alle bedeuten dasselbe: nur, was die Website zum Funktionieren braucht.'
 '"Reject …"': „Ablehnen …“

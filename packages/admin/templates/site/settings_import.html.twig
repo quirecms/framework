@@ -1,6 +1,7 @@
 {#
     What bringing in a file of settings would change, before anything changes. Variables: import
-    (SettingsImport), changes (by key: label, from, to), content (the file, to send again).
+    (SettingsImport), changes (by key: label, from, to, deletes: what
+    keeping less deletes, or null), content (the file, to send again).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -26,7 +27,7 @@
                 <thead><tr><th scope="col">{{ 'Setting'|trans({}, 'quire-admin') }}</th><th scope="col">{{ 'Now'|trans({}, 'quire-admin') }}</th><th scope="col">{{ 'Then'|trans({}, 'quire-admin') }}</th></tr></thead>
                 <tbody>
                     {% for key, change in changes %}
-                        <tr><th scope="row">{{ change.label }} {{ quire_admin_technical(key) }}</th><td class="diff-old"><del>{{ change.from }}</del></td><td class="diff-new"><ins>{{ change.to }}</ins></td></tr>
+                        <tr><th scope="row">{{ change.label }} {{ quire_admin_technical(key) }}</th><td class="diff-old"><del>{{ change.from }}</del></td><td class="diff-new"><ins>{{ change.to }}</ins>{% if change.deletes %}<p class="q-notice q-notice--warning">{{ change.deletes }}</p>{% endif %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

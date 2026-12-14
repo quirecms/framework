@@ -1195,6 +1195,44 @@ application.register('protected', class extends Controller {
     }
 });
 
+// Asked before a setting keeps less than now: the answer to the form is a page that says what's deleted, shown in a
+// dialog over this one, whichever form it was. Without JavaScript it's a page.
+let submitter = null;
+document.addEventListener('turbo:submit-start', (event) => { submitter = event.detail.formSubmission.submitter; });
+document.addEventListener('turbo:before-fetch-response', async (event) => {
+    const answer = event.detail.fetchResponse;
+
+    if ('lowering' !== answer.response.headers.get('Quire-Dialog')) {
+        return;
+    }
+
+    event.preventDefault();
+    const form = event.target;
+    const popover = form.closest('[popover]');
+    const opener = popover ? document.querySelector(`button[popovertarget="${CSS.escape(popover.id)}"]`) : submitter;
+    const question = new DOMParser().parseFromString(await answer.responseHTML, 'text/html').querySelector('[data-dialog]');
+    // The dialog it was asked from, e.g. the intent bar's, or an earlier question's
+    form.closest('dialog')?.close();
+    popover?.hidePopover();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'protected-dialog';
+    dialog.setAttribute('aria-labelledby', 'protected-title');
+    dialog.setAttribute('aria-describedby', 'protected-text');
+    dialog.append(question);
+    dialog.addEventListener('click', (click) => {
+        if (click.target.closest('[data-protected-cancel]')) {
+            click.preventDefault();
+            dialog.close();
+        }
+    });
+    dialog.addEventListener('close', () => {
+        dialog.remove();
+        opener?.focus();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+});
+
 // Who the typed username or email belongs to, shown before it's given. The form carries who was shown, and
 // the server gives it to nobody else; without JavaScript, it shows them first and asks again.
 application.register('protected-person', class extends Controller {

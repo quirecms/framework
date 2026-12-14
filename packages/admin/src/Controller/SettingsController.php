@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Quire\Admin\Extend\Admin;
 use Quire\Admin\Navigation\MenuItem;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Admin\Site\LoweringQuestion;
 use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Permission\Exception\MissingAbilityException;
@@ -55,6 +56,7 @@ final readonly class SettingsController
         private Permissions $permissions,
         private Labels $labels,
         private SettingHomes $homes,
+        private LoweringQuestion $lowering,
     ) {
     }
 
@@ -158,7 +160,7 @@ final readonly class SettingsController
 
         foreach (array_keys($import->changes) as $key) {
             $definition = $this->schema->get($key);
-            $labels[$key] = ['label' => $this->labels->setting($definition), 'from' => $this->form->shown($definition, $import->changes[$key]['from']), 'to' => $this->form->shown($definition, $import->changes[$key]['to'])];
+            $labels[$key] = ['label' => $this->labels->setting($definition), 'from' => $this->form->shown($definition, $import->changes[$key]['from']), 'to' => $this->form->shown($definition, $import->changes[$key]['to']), 'deletes' => $this->lowering->deletes($key, $import->changes[$key]['to'])];
 
             // What changes who may do what says so in words, not as data
             if (Permissions::SETTING === $key) {
@@ -177,22 +179,31 @@ final readonly class SettingsController
     /**
      * Every setting the site changed back to its default, but the theme and permissions, which have pages of their own.
      */
-    public function restoreDefaults(Request $request): RedirectResponse
+    public function restoreDefaults(Request $request): Response
     {
         $this->group(null);
         $this->assertToken($request);
-        $count = 0;
+        $defaults = [];
 
         foreach ($this->form->all() as $sentence) {
-            $key = $sentence['entry']['definition']->key;
+            $definition = $sentence['entry']['definition'];
 
-            if ($sentence['changed'] && null === $this->form->refusal($key, $sentence['entry']['definition']->default)) {
-                $this->settings->restoreDefault($key);
-                ++$count;
+            if ($sentence['changed'] && null === $this->form->refusal($definition->key, $definition->default)) {
+                $defaults[$definition->key] = $definition->default;
             }
         }
 
-        return $this->flashed($request, 'success', $this->translator->trans('{count, plural, =0 {Nothing changed.} one {# setting is back to its default.} other {# settings are back to their defaults.}}', ['count' => $count], 'quire-admin'));
+        $question = $this->lowering->ask($request, $defaults, $this->urls->generate('quire_admin_settings'));
+
+        if ($question instanceof Response) {
+            return $question;
+        }
+
+        foreach (array_keys($defaults) as $key) {
+            $this->settings->restoreDefault($key);
+        }
+
+        return $this->flashed($request, 'success', $this->translator->trans('{count, plural, =0 {Nothing changed.} one {# setting is back to its default.} other {# settings are back to their defaults.}}', ['count' => \count($defaults)], 'quire-admin'));
     }
 
     public function save(Request $request, string $group): Response
@@ -214,6 +225,12 @@ final readonly class SettingsController
                 return $this->back($group, $request);
             }
 
+            $question = $this->lowering->ask($request, [$default => $this->schema->get($default)->default], $this->back($group, $request)->getTargetUrl());
+
+            if ($question instanceof Response) {
+                return $question;
+            }
+
             try {
                 $this->settings->restoreDefault($this->schema->get($default)->key);
                 $session->getFlashBag()->add('success', $this->translator->trans('The setting is back to its default.', [], 'quire-admin'));
@@ -225,10 +242,17 @@ final readonly class SettingsController
         }
 
         $submitted = $request->request->all('settings');
-        $result = $this->form->save($group, $submitted);
+        $result = $this->form->save($group, $submitted, fn (string $key, mixed $value): bool => $this->lowering->isConfirmed($request, $key, $value));
 
         if ([] !== $result['errors']) {
             return $this->page($group, $result['errors'], $result['values'], $request->request->getString('back'), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // The others are saved; those that keep less are asked about
+        $question = $this->lowering->ask($request, $result['lowered'], $this->back($group, $request)->getTargetUrl(), \count($result['changed']));
+
+        if ($question instanceof Response) {
+            return $question;
         }
 
         $session->getFlashBag()->add('success', [] === $result['changed']

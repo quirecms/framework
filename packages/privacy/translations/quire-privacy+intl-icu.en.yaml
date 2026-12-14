@@ -58,8 +58,22 @@ Close: Close
 '{label} is off.': '{label} is off.'
 Banner: Banner
 'Where visitors see it: a bar at the bottom, or a box in a corner.': 'Where visitors see it: a bar at the bottom, or a box in a corner.'
-A bar at the bottom: A bar at the bottom
-A box in a corner: A box in a corner
+"a bar at the bottom": "a bar at the bottom"
+"a box in a corner": "a box in a corner"
+"The banner is {value}.": "The banner is {value}."
+"The button that rejects says {value}.": "The button that rejects says {value}."
+"{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}": "{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}"
+"{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}": "{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}"
+"{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}": "{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}"
+"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires."
+"Browsers that send “do not track” signals {value}.": "Browsers that send “do not track” signals {value}."
+"count as rejecting": "count as rejecting"
+"see the banner like others": "see the banner like others"
+"Outside production and on other domains, {value}.": "Outside production and on other domains, {value}."
+"data is sent to the services too": "data is sent to the services too"
+"nothing is sent to the services": "nothing is sent to the services"
+"The cookie settings link to {value}.": "The cookie settings link to {value}."
+"no privacy notice": "no privacy notice"
 The button that rejects: The button that rejects
 'They all mean the same: only what the site needs to work.': 'They all mean the same: only what the site needs to work.'
 '"Reject …"': '"Reject …"'

@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Exception\InvalidArgumentsException;
 use Quire\Admin\Audit\AuditEntries;
+use Quire\Admin\Site\LoweringQuestion;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
@@ -65,6 +66,7 @@ final readonly class AuditController
         private AuditLog $log,
         private AuditEntries $entries,
         private AuditUndo $undo,
+        private LoweringQuestion $lowering,
         private UserRepository $users,
         private CurrentUser $currentUser,
         private Settings $settings,
@@ -166,7 +168,7 @@ final readonly class AuditController
     /**
      * Undoes entries, e.g. those done together, the newest first; then back to the page.
      */
-    public function undo(Request $request): RedirectResponse
+    public function undo(Request $request): Response
     {
         $this->assertAllowed();
 
@@ -176,6 +178,23 @@ final readonly class AuditController
 
         $entries = array_filter(array_map($this->log->get(...), array_values(array_filter($request->request->all('entries'), \is_string(...)))));
         usort($entries, static fn (AuditEntry $a, AuditEntry $b): int => [$b->lastAt, $b->id] <=> [$a->lastAt, $a->id]);
+        // Undoing that a setting keeps more is keeping less again
+        $values = [];
+
+        foreach ($entries as $entry) {
+            $plan = $this->undo->plan($entry);
+
+            if ('setting.set' === $plan?->action && \is_string($key = $plan->arguments['setting'] ?? null)) {
+                $values[$key] = $plan->arguments['value'] ?? null;
+            }
+        }
+
+        $question = $this->lowering->ask($request, $values, $this->urls->generate('quire_admin_audit'));
+
+        if ($question instanceof Response) {
+            return $question;
+        }
+
         [$undone, $problems] = [0, []];
 
         foreach ($entries as $entry) {

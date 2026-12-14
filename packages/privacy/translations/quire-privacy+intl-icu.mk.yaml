@@ -58,8 +58,22 @@ Close: Затвори
 '{label} is off.': '{label} е исклучено.'
 Banner: Банер
 'Where visitors see it: a bar at the bottom, or a box in a corner.': 'Каде го гледаат посетителите: лента на дното или кутија во агол.'
-A bar at the bottom: Лента на дното
-A box in a corner: Кутија во агол
+"a bar at the bottom": "лента на дното"
+"a box in a corner": "кутија во агол"
+"The banner is {value}.": "Банерот е {value}."
+"The button that rejects says {value}.": "На копчето за одбивање пишува {value}."
+"{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}": "{value, plural, one {Изборот на посетителот се чува [# месец].} other {Изборот на посетителот се чува [# месеци].}}"
+"{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}": "{value, plural, one {Посетителите што одбиле повторно се прашуваат [по # месец].} other {Посетителите што одбиле повторно се прашуваат [по # месеци].}}"
+"{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}": "{value, plural, one {Доказот за согласноста се чува [# месец].} other {Доказот за согласноста се чува [# месеци].}}"
+"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Доказите постари од # месец се бришат при следното дневно чистење и не можат да се вратат.} other {Доказите постари од # месеци се бришат при следното дневно чистење и не можат да се вратат.}} Доказот за избор што можеби сè уште важи се чува додека изборот не истече."
+"Browsers that send “do not track” signals {value}.": "Прелистувачите што испраќаат сигнали „не следи“ {value}."
+"count as rejecting": "се сметаат за одбивање"
+"see the banner like others": "го гледаат банерот како и другите"
+"Outside production and on other domains, {value}.": "Надвор од продукција и на други домени, {value}."
+"data is sent to the services too": "податоци се праќаат и до услугите"
+"nothing is sent to the services": "ништо не се праќа до услугите"
+"The cookie settings link to {value}.": "Поставките за колачиња водат до {value}."
+"no privacy notice": "ниедно известување за приватност"
 The button that rejects: Копчето за одбивање
 'They all mean the same: only what the site needs to work.': 'Сите значат исто: само она што ѝ треба на страницата за да работи.'
 '"Reject …"': „Одбиј …“

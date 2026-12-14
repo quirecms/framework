@@ -66,7 +66,7 @@ return [
         ->post('/forms/{name}', SubmitController::ROUTE, SubmitController::class, requirements: ['name' => '[a-z][a-z0-9_]{0,63}'], defaults: [Csp::ATTRIBUTE => PolicyKind::Private->value]),
 
     new Extend\Settings()
-        ->define(FormsSettings::NOTIFY_TO, 'string', '', label: 'Send submissions to', help: 'Email addresses, one per line, that get each form\'s submissions. Empty: the site\'s admins. A form can name its own.', widget: 'textarea'),
+        ->define(FormsSettings::NOTIFY_TO, 'string', '', label: 'Send submissions to', help: 'One address per line. Leave it empty to send them to the site\'s admins. A form can name its own.', widget: 'textarea', phrase: 'New messages are e-mailed to {value}.', valueLabels: ['' => 'the site\'s admins']),
 
     new Extend\Jobs()
         ->schedule('quire-forms.prune', '50 3 * * *', PruneSubmissions::class),

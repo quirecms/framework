@@ -27,7 +27,7 @@ final class Settings implements ExtenderInterface
 {
     private const string KEY_PATTERN = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)+$/';
 
-    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string, min: int|float|null, max: int|float|null, format: SettingFormat|string|null, only_when: array<string, list<string|int|bool>|null>}> */
+    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string, min: int|float|null, max: int|float|null, format: SettingFormat|string|null, only_when: array<string, list<string|int|bool>|null>, lowering: ?string, unlimited: ?string}> */
     private array $definitions = [];
 
     /**
@@ -36,13 +36,15 @@ final class Settings implements ExtenderInterface
      * @param string|null                               $widget      Hint for admin interfaces, e.g. "textarea" or "color"
      * @param bool                                      $sensitive   Hide the value in listings, e.g. for API keys
      * @param bool                                      $exposed     Let templates read it with quire_setting(), e.g. a footer text
-     * @param string|null                               $phrase      The setting in a sentence of the settings document, with {value}, e.g. "Quantities are shown in {value} units."
-     * @param array<string, string>                     $valueLabels How values read in that sentence: by choice for "enum", "on" and "off" for "bool", e.g. ["on" => "need a reviewer's approval", "off" => "go live when published"]
+     * @param string|null                               $phrase      The setting in a sentence of the settings document, with {value}, e.g. "Quantities are shown in {value} units."; for "int" also an ICU plural, with the part that says the value in square brackets in each form, e.g. "Reviews are kept {value, plural, one {[for # day]} other {[for # days]}}."
+     * @param array<string, string>                     $valueLabels How values read in that sentence: by choice for "enum", "" for an empty "string", "on" and "off" for "bool", e.g. ["on" => "need a reviewer's approval", "off" => "go live when published"]
      * @param string|null                               $ability     An ability changing it takes, besides managing settings: for a setting another part of the admin owns, so managing settings isn't a way around it, e.g. "acme-shop.prices.manage"
      * @param int|float|null                            $min         The lowest value it can be set to, for "int" and "float". A lower one stored before stays in force
      * @param int|float|null                            $max         The highest, likewise
      * @param SettingFormat|string|null                 $format      What the text has to be, for "string": "email", "sender" or "url"
      * @param array<string, list<string|int|bool>|null> $onlyWhen    Other settings of yours, declared before it, and the values of each it says something with, e.g. ["acme-reviews.sort" => ["newest"]]; null for any value at all. Otherwise the admin doesn't show it
+     * @param string|null                               $lowering    For "int": what lowering it deletes for good, and when, e.g. "Reviews older than {value, plural, one {# day} other {# days}} are deleted tonight.", with {value} for the new value. The admin shows it and asks first
+     * @param string|null                               $unlimited   For "int", when 0 means no limit: the sentence then, with the part that says the value in square brackets, e.g. "Reviews are kept [forever]."
      */
     public function define(
         string $key,
@@ -63,6 +65,8 @@ final class Settings implements ExtenderInterface
         int|float|null $max = null,
         SettingFormat|string|null $format = null,
         array $onlyWhen = [],
+        ?string $lowering = null,
+        ?string $unlimited = null,
     ): self {
         $this->definitions[] = [
             'key' => $key,
@@ -83,6 +87,8 @@ final class Settings implements ExtenderInterface
             'max' => $max,
             'format' => $format,
             'only_when' => $onlyWhen,
+            'lowering' => $lowering,
+            'unlimited' => $unlimited,
         ];
 
         return $this;
@@ -131,18 +137,21 @@ final class Settings implements ExtenderInterface
                 throw $context->error($where, 'Settings of type "enum" need a list of choices.');
             }
 
-            if (null !== $definition['phrase'] && !str_contains($definition['phrase'], '{value}')) {
+            $marked = static fn (string $sentence): bool => 1 === preg_match('/\[[^\[\]]+\]/', $sentence);
+
+            if (null !== $definition['phrase'] && !str_contains($definition['phrase'], '{value}') && !(SettingType::Int === $type && str_contains($definition['phrase'], '{value, plural,') && $marked($definition['phrase']))) {
                 throw $context->error($where, 'The phrase says where the value goes with {value}, e.g. "Quantities are shown in {value} units."');
             }
 
             $labelled = match ($type) {
                 SettingType::Bool => ['on', 'off'],
                 SettingType::Enum => array_map(strval(...), $definition['choices']),
+                SettingType::String => [''],
                 default => [],
             };
 
             if ([] !== array_diff(array_map(strval(...), array_keys($definition['value_labels'])), $labelled)) {
-                throw $context->error($where, [] === $labelled ? 'Only "enum" and "bool" settings have labels for their values.' : \sprintf('Labels are for the values %s.', implode(', ', $labelled)));
+                throw $context->error($where, [] === $labelled || [''] === $labelled ? 'Only "enum" and "bool" settings have labels for their values, and "string" ones for "", when they\'re empty.' : \sprintf('Labels are for the values %s.', implode(', ', $labelled)));
             }
 
             if (SettingType::Enum !== $type && [] !== $definition['choices']) {
@@ -155,6 +164,18 @@ final class Settings implements ExtenderInterface
 
             if (null !== $definition['min'] && null !== $definition['max'] && $definition['min'] > $definition['max']) {
                 throw $context->error($where, \sprintf('The lowest value, %s, is above the highest, %s.', $definition['min'], $definition['max']));
+            }
+
+            if ((null !== $definition['lowering'] || null !== $definition['unlimited']) && (SettingType::Int !== $type || $definition['sensitive'])) {
+                throw $context->error($where, 'Only "int" settings that aren\'t sensitive say what lowering them deletes, or that 0 means no limit.');
+            }
+
+            if (null !== $definition['unlimited'] && !$marked($definition['unlimited'])) {
+                throw $context->error($where, 'The sentence for no limit marks the part that says the value with square brackets, e.g. "Reviews are kept [forever]."');
+            }
+
+            if (null !== $definition['unlimited'] && (($definition['min'] ?? 0) > 0 || ($definition['max'] ?? 0) < 0)) {
+                throw $context->error($where, 'It says what 0 means, but can\'t be 0.');
             }
 
             $format = \is_string($definition['format']) ? SettingFormat::tryFrom($definition['format']) : $definition['format'];
@@ -207,6 +228,8 @@ final class Settings implements ExtenderInterface
                 max: $definition['max'],
                 format: $format,
                 onlyWhen: $definition['only_when'],
+                lowering: $definition['lowering'],
+                unlimited: $definition['unlimited'],
             );
 
             $error = $setting->validate($definition['default']);

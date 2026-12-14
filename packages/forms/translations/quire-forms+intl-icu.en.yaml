@@ -1,6 +1,12 @@
 # quire/forms
 "Send submissions to": "Send submissions to"
-"Email addresses, one per line, that get each form's submissions. Empty: the site's admins. A form can name its own.": "Email addresses, one per line, that get each form's submissions. Empty: the site's admins. A form can name its own."
+"One address per line. Leave it empty to send them to the site's admins. A form can name its own.": "One address per line. Leave it empty to send them to the site's admins. A form can name its own."
+"New messages are e-mailed to {value}.": "New messages are e-mailed to {value}."
+"the site's admins": "the site's admins"
+"New messages are e-mailed to [{recipients}].": "New messages are e-mailed to [{recipients}]."
+"This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].": "This site can't send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}]."
+"{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}": "{count, plural, one {# form uses its own addresses.} other {# forms use their own addresses.}}"
+"no one": "no one"
 "Tick this box to send the form.": "Tick this box to send the form."
 "Fill in this field.": "Fill in this field."
 "Enter an email address, e.g. name@example.com.": "Enter an email address, e.g. name@example.com."
