@@ -48,11 +48,21 @@ const screens = {
         await page.locator('.protected__shown', { hasText: 'Grace Hopper · grace' }).waitFor();
     },
     settings: '/admin/settings/site',
+    'settings-document': '/admin/settings',
+    // Keeping less than now asks first: the dialog
+    'settings-lowering': async (page) => {
+        await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+        await page.locator('#value-quire-audit-retention_days').click();
+        await page.locator('#edit-setting-quire-audit-retention_days input[type=number]').fill('30');
+        await page.locator('#edit-setting-quire-audit-retention_days button', { hasText: 'Save' }).click();
+        await page.locator('.protected-dialog', { hasText: 'Keep less from now on?' }).waitFor();
+    },
+    preferences: '/admin/preferences',
     extensions: '/admin/extensions',
     components: '/admin/ui',
 };
 
-const dialogs = ['intent', 'protected-give'];
+const dialogs = ['intent', 'protected-give', 'settings-lowering'];
 
 test.beforeEach(async ({ page }) => signIn(page));
 
