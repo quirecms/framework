@@ -38,7 +38,7 @@
 {# Keyboard shortcuts, and opening the preferences (see admin.js). #}
 {% set creatable = quire_admin_new() %}
 {% set content_url = (menu.content ?? [])|first.url ?? null %}
-<body class="q-admin {% block body_class %}{% endblock %}" data-controller="shortcuts" data-action="keydown@window->shortcuts#key"
+<body class="q-admin {% block body_class %}{% endblock %}" data-controller="shortcuts" data-action="keydown@window->shortcuts#key" data-shortcuts-single-value="{{ preferences.single_keys ? 'true' : 'false' }}"
       data-shortcuts-urls-value="{{ {home: path('quire_admin_dashboard'), content: content_url, people: is_granted('quire.users.manage') ? path('quire_admin_users') : null, new: (creatable|first).url ?? null}|json_encode }}">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="q-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
@@ -119,6 +119,7 @@
                             <ul class="q-menu__panel q-menu__panel--end">
                                 <li class="q-menu__label">{{ app.user.displayName ?? app.user.userIdentifier }}</li>
                                 <li><a href="{{ path('quire_admin_preferences') }}" data-action="shortcuts#preferences">{{ 'Your preferences'|trans({}, 'quire-admin') }}</a></li>
+                                {% if app.user.id is defined and is_granted('quire.users.manage') %}<li><a href="{{ path('quire_admin_user', {id: app.user.id}) }}">{{ 'Your profile and password'|trans({}, 'quire-admin') }}</a></li>{% endif %}
                                 {% if hood %}<li><a href="{{ path('quire_admin_ui') }}">{{ 'Components'|trans({}, 'quire-admin') }}</a></li>{% endif %}
                                 <li><a href="{{ logout_path() }}" data-turbo="false">{{ 'Sign out'|trans({}, 'quire-admin') }}</a></li>
                             </ul>
@@ -198,6 +199,15 @@
                 <form method="dialog"><button class="q-btn q-btn--ghost q-btn--sm" aria-label="{{ 'Close'|trans({}, 'quire-admin') }}">✕</button></form>
             </header>
             {{ include('@quire_admin/_preferences.html.twig') }}
+        </dialog>
+    {% endif %}
+    {% if app.user and not bare|default(false) %}
+        <dialog class="prefs-dialog prefs-keys" id="shortcuts" aria-labelledby="shortcuts-title" data-shortcuts-target="keys">
+            <header class="prefs-dialog__head">
+                <h2 id="shortcuts-title">{{ 'Keyboard shortcuts'|trans({}, 'quire-admin') }}</h2>
+                <form method="dialog"><button class="q-btn q-btn--ghost q-btn--sm" aria-label="{{ 'Close'|trans({}, 'quire-admin') }}">✕</button></form>
+            </header>
+            {{ include('@quire_admin/_shortcuts.html.twig') }}
         </dialog>
     {% endif %}
 </body>

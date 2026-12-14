@@ -143,9 +143,13 @@ test('the keyboard alone: going places and selecting', async ({ page }) => {
 
 test('preferences change as they are chosen, and stay', async ({ page }) => {
     await page.goto('/admin', { waitUntil: 'networkidle' });
-    await page.keyboard.press('?');
     const dialog = page.locator('#preferences');
-    await expect(dialog).toBeVisible();
+    const open = async () => {
+        await page.locator('.q-account summary').click();
+        await page.getByRole('link', { name: 'Your preferences' }).click();
+        await expect(dialog).toBeVisible();
+    };
+    await open();
 
     await dialog.getByText('Dark', { exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -153,9 +157,56 @@ test('preferences change as they are chosen, and stay', async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     // Back as it was, for the flows after this one.
-    await page.keyboard.press('?');
+    await open();
     await dialog.getByText('Like my system').first().click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+});
+
+test('the admin\'s language waits until it is asked for', async ({ page }) => {
+    await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
+    const form = page.locator('main .prefs');
+    const apply = form.getByRole('button', { name: 'Use this language' });
+    await expect(apply).toBeHidden();
+
+    // Each arrow key changes a select: nothing is saved, not with another preference either.
+    await form.locator('select[name="language"]').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(apply).toBeVisible();
+    const saved = page.waitForResponse((response) => response.request().method() === 'POST');
+    await form.getByText('Light', { exact: true }).click();
+    await saved;
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await form.locator('select[name="language"]').selectOption('de');
+    await apply.click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+
+    // Back as it was, for the flows after this one.
+    await form.locator('select[name="language"]').selectOption('');
+    await form.getByRole('button', { name: 'Diese Sprache verwenden' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await form.getByText('Like my system').first().click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+});
+
+test('single keys show the shortcuts, until they are switched off', async ({ page }) => {
+    await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
+    const shortcuts = page.locator('#shortcuts');
+    await page.keyboard.press('?');
+    await expect(shortcuts).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(shortcuts).toBeHidden();
+
+    const keys = page.locator('main').getByRole('switch', { name: 'Single-key shortcuts' });
+    await keys.click();
+    await expect(page.locator('body')).toHaveAttribute('data-shortcuts-single-value', 'false');
+    await page.keyboard.press('?');
+    await expect(shortcuts).toBeHidden();
+
+    // Back as it was, for the flows after this one.
+    await keys.click();
+    await expect(page.locator('body')).toHaveAttribute('data-shortcuts-single-value', 'true');
 });
 
 test('menus and the intent bar close as they are expected to, and stay closed', async ({ page }) => {

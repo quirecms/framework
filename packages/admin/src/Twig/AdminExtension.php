@@ -142,7 +142,7 @@ final readonly class AdminExtension
     /**
      * The person's preferences of the admin: the attributes of <html>, each choice, and the languages.
      *
-     * @return array{attributes: array<string, string>, values: array<string, string>, languages: array<string, string>, language: ?string}
+     * @return array{attributes: array<string, string>, values: array<string, string>, languages: array<string, string>, language: ?string, site_language: string, single_keys: bool}
      */
     #[AsTwigFunction(name: 'quire_admin_preferences')]
     public function preferences(): array
@@ -153,6 +153,8 @@ final readonly class AdminExtension
             'values' => array_map($this->preferences->get(...), array_filter(AdminPreferences::FIELDS, static fn (string $name): bool => isset(AdminPreferences::CHOICES[$name]))),
             'languages' => $this->preferences->languages(),
             'language' => $this->preferences->language(),
+            'site_language' => $this->preferences->siteLanguage(),
+            'single_keys' => $this->preferences->singleKeys(),
         ];
     }
 

@@ -122,7 +122,8 @@ return [
         ->define(AdminPreferences::TEXT, 'enum', 'md', choices: AdminPreferences::CHOICES[AdminPreferences::TEXT])
         ->define(AdminPreferences::DENSITY, 'enum', 'comfortable', choices: AdminPreferences::CHOICES[AdminPreferences::DENSITY])
         ->define(AdminPreferences::MOTION, 'enum', 'system', choices: AdminPreferences::CHOICES[AdminPreferences::MOTION])
-        ->define(AdminPreferences::HOOD, 'bool', false),
+        ->define(AdminPreferences::HOOD, 'bool', false)
+        ->define(AdminPreferences::SINGLE_KEYS, 'bool', true),
 
     new Extend\Views()
         ->namespace('quire_admin', __DIR__.'/templates'),

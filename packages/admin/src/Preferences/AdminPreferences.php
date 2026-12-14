@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Preferences;
 
+use Quire\Settings\Settings;
 use Quire\User\Preference\UserPreferences;
 
 /**
@@ -40,8 +41,15 @@ final readonly class AdminPreferences
     /** "Developer details" (see {@see UnderTheHood}) */
     public const string HOOD = 'quire-admin.hood';
 
+    /** Whether single keys, e.g. "?" or "j", do something: speech input can press them by accident (WCAG 2.1.4) */
+    public const string SINGLE_KEYS = 'quire-admin.single_keys';
+
+    /** What's on or off, by the form's field */
+    public const array SWITCHES = ['hood' => self::HOOD, 'single_keys' => self::SINGLE_KEYS];
+
     public function __construct(
         private UserPreferences $preferences,
+        private Settings $settings,
     ) {
     }
 
@@ -81,13 +89,25 @@ final readonly class AdminPreferences
 
         foreach (false === $files ? [] : $files as $file) {
             $code = substr(basename($file, '.yaml'), \strlen('quire-admin+intl-icu.'));
-            $name = \Locale::getDisplayLanguage($code, $code);
-            $languages[$code] = mb_convert_case(false === $name ? $code : $name, \MB_CASE_TITLE);
+            $languages[$code] = $this->languageName($code);
         }
 
         ksort($languages);
 
         return $languages;
+    }
+
+    public function singleKeys(): bool
+    {
+        return false !== $this->preferences->mine(self::SINGLE_KEYS);
+    }
+
+    /**
+     * The site's language, in itself, e.g. "English": the admin's for those who chose none.
+     */
+    public function siteLanguage(): string
+    {
+        return $this->languageName($this->settings->getString('site.locale'));
     }
 
     /**
@@ -118,5 +138,19 @@ final readonly class AdminPreferences
                 $this->preferences->set($userId, $name, $value);
             }
         }
+
+        foreach (self::SWITCHES as $field => $name) {
+            // A checkbox says nothing when it's off: the form says it was there.
+            if (\array_key_exists($field.'_shown', $chosen)) {
+                $this->preferences->set($userId, $name, \array_key_exists($field, $chosen));
+            }
+        }
+    }
+
+    private function languageName(string $code): string
+    {
+        $name = \Locale::getDisplayLanguage($code, $code);
+
+        return mb_convert_case(false === $name ? $code : $name, \MB_CASE_TITLE);
     }
 }

@@ -45,13 +45,7 @@ final readonly class PreferencesController
             return new Response($this->twig->render('@quire_admin/preferences.html.twig'));
         }
 
-        $user = $this->userId($request);
-        $this->preferences->save($user, $request->request->all());
-
-        // A checkbox says nothing when it's off: the form says it was there.
-        if ($request->request->has('hood_shown')) {
-            $this->userPreferences->set($user, AdminPreferences::HOOD, $request->request->has('hood'));
-        }
+        $this->preferences->save($this->userId($request), $request->request->all());
 
         return 'fetch' === $request->headers->get('X-Quire-Request') ? new Response(null, Response::HTTP_NO_CONTENT) : $this->back($request);
     }

@@ -4,7 +4,7 @@
 {% block title %}{{ 'Your preferences'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
-    <section class="q-card prefs-page">
+    <section class="q-card prefs-page" data-controller="preferences">
         <p class="q-meta">{{ 'Only for you, on every device'|trans({}, 'quire-admin') }}</p>
         {{ include('@quire_admin/_preferences.html.twig') }}
     </section>
