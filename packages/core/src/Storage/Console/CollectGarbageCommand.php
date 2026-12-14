@@ -15,15 +15,16 @@ use Symfony\Component\Console\Style\SymfonyStyle;
     name: 'quire:storage:gc',
     description: 'Delete stored files that nothing uses any more',
     help: <<<'HELP'
-        Deletes stored objects that no table references any more, and files on the disks that no object
-        records (e.g. from uploads whose transaction was rolled back). Both must be older than the grace
-        period, so uploads in progress are safe:
+        Deletes stored objects that no table has referenced for the grace period, and files on the disks
+        that no object records (e.g. from uploads whose transaction was rolled back) and that are older
+        than it:
 
-          <info>%command.full_name% --dry-run</info>   (list what would be deleted)
+          <info>%command.full_name% --dry-run</info>   (list what would be deleted, and change nothing)
           <info>%command.full_name% --grace="7 days"</info>
 
-        Run it regularly, e.g. daily from cron. Keep the grace period longer than the time between a
-        database backup and its oldest restore you'd still want to work, or restore the files too.
+        An object's grace period counts from the first run that finds it unused, so that run keeps it.
+        Run it regularly, e.g. daily from cron. Make the grace period at least as long as you keep
+        backups that don't contain the files.
         HELP,
 )]
 final readonly class CollectGarbageCommand
@@ -66,6 +67,10 @@ final readonly class CollectGarbageCommand
             $done['files'],
             $before->format('Y-m-d H:i'),
         ));
+
+        if ($done['kept'] > 0) {
+            $io->note(\sprintf('%d more unused object(s) are kept for now: the grace period counts from the first run that finds an object unused, and starts over when it\'s used again.', $done['kept']));
+        }
 
         return Command::SUCCESS;
     }

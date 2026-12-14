@@ -20,8 +20,8 @@ use Quire\Content\Internal\Row;
  * - **Content-addressed:** the key is the content's SHA-256, so the same file is stored once per disk,
  *   a stored file never changes, and its URL can be cached for good.
  * - **Referenced, then collected:** reference objects from your tables with a foreign key to
- *   quire.storage_object(id). `quire:storage:gc` deletes objects nothing references (after a grace
- *   period), and files no object records, e.g. from a transaction that was rolled back.
+ *   quire.storage_object(id). `quire:storage:gc` deletes objects nothing has referenced for a grace
+ *   period, and files no object records, e.g. from a transaction that was rolled back.
  * - **Transactional:** the row is written on the current connection, so it commits or rolls back with
  *   your own rows. The file is written first; if the transaction fails, it's collected later.
  *
@@ -66,7 +66,7 @@ final readonly class ObjectStore
                 }
 
                 $this->connection->executeStatement(
-                    'INSERT INTO quire.storage_object (disk, key, size, sha256, mime_type, created_at, stored_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (disk, key) DO UPDATE SET stored_at = EXCLUDED.stored_at',
+                    'INSERT INTO quire.storage_object (disk, key, size, sha256, mime_type, created_at, stored_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (disk, key) DO UPDATE SET stored_at = EXCLUDED.stored_at, unused_since = NULL',
                     [$disk, $key, $size, $sha256, $type, ...array_fill(0, 2, $this->clock->now()->format(Instant::SQL))],
                 );
 

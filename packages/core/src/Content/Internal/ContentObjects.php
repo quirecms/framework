@@ -54,6 +54,13 @@ final readonly class ContentObjects
                       ON CONFLICT DO NOTHING', $owner),
             [$id, $this->array(array_column($rows, 0)), $this->array(array_column($rows, 1))],
         );
+
+        // In use again: the collector's next run may come only after they're released, and would find them
+        // unused since the first time.
+        $this->connection->executeStatement(
+            'UPDATE quire.storage_object SET unused_since = NULL WHERE id = ANY(CAST(? AS uuid[])) AND unused_since IS NOT NULL',
+            [$this->array(array_column($rows, 1))],
+        );
     }
 
     /**

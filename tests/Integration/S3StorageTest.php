@@ -108,8 +108,8 @@ final class S3StorageTest extends KernelTestCase
         $this->disks->get('photos')->files->write('notes/readme.txt', 'Not an object: left alone.');
 
         // S3 dates files when they're written, so collect everything up to a minute from now.
-        $collector = new GarbageCollector($this->connection, $this->disks);
-        self::assertSame(['objects' => 1, 'files' => 1], $collector->collect(new \DateTimeImmutable('+1 minute')));
+        $collector = new GarbageCollector($this->connection, $this->disks, new NativeClock());
+        self::assertSame(['objects' => 1, 'files' => 1, 'kept' => 0], $collector->collect(new \DateTimeImmutable('+1 minute')));
 
         self::assertFalse($this->disks->get('photos')->files->fileExists($unused->key));
         self::assertFalse($this->disks->get('photos')->files->fileExists('aa/aa/'.str_repeat('a', 64).'.txt'));

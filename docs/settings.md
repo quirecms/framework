@@ -119,7 +119,7 @@ Values use the same format as `quire:settings:set`. A setting fixed by an enviro
 | `quire.permissions.security_contact` | string | (empty) | The email address told whenever a [protected permission](permissions.md#protected-permissions) is given in the admin. It can only be set on the command line. |
 | `theme.active` | string | `quire-theme-default` | The site's theme. Change it with `quire:theme:use` (see [themes](themes.md)). |
 | `quire.content.revisions_keep` | int | `50` | How many revisions to keep per content item. Older ones are deleted when a new one is saved. `0` keeps all. |
-| `quire.storage.gc_grace_days` | int | `1` | For how many days the daily clean-up keeps stored files nothing uses (see [storage](storage.md#cleaning-up)) |
+| `quire.storage.gc_grace_days` | int | `1` | For at least how many days the daily clean-up keeps stored files nothing uses any more, counted from when it finds them unused (see [storage](storage.md#cleaning-up)) |
 | `quire.audit.retention_days` | int | `365` | For how many days the [audit log](audit.md) keeps entries; `0` keeps them forever |
 | `quire.jobs.failed_retention_days` | int | `7` | For how many days [jobs](jobs.md) that failed after their retries, e.g. emails that couldn't be sent, are kept; at least `1` |
 | `quire.feeds.full_text` | bool | `false` | Whether lists' [Atom feeds](content.md#feeds) carry each item's whole text, without its shortcodes, rather than its summary alone |

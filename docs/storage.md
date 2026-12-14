@@ -101,18 +101,22 @@ Files are never deleted directly. Delete the rows that refer to an object, and t
 
 ```bash
 bin/console quire:storage:gc --dry-run         # lists what would be deleted
-bin/console quire:storage:gc                   # deletes what has been unused for a day
+bin/console quire:storage:gc                   # deletes what it found unused a day ago or longer
 bin/console quire:storage:gc --grace="7 days"
 ```
 
-It deletes two kinds of garbage, both only after the grace period:
+It deletes two kinds of garbage, each after the grace period:
 
-- **Objects that nothing refers to.** It finds out what refers to objects from PostgreSQL itself: every foreign key to `quire.storage_object`, in core's tables and every extension's, counts. Content refers to its files through `quire.content_object`, which Quire keeps in step with the fields of items, kept revisions and pending changes whose type implements `HoldsStorageObjectsInterface`, so a file stays while any of them uses it.
-- **Files on a disk that no object records**, e.g. from an upload whose transaction was rolled back.
+- **Objects that nothing refers to.** It finds out what refers to objects from PostgreSQL itself: every foreign key to `quire.storage_object`, in core's tables and every extension's, counts. Content refers to its files through `quire.content_object`, which Quire keeps in step with the fields of items, kept revisions and pending changes whose type implements `HoldsStorageObjectsInterface`, so a file stays while any of them uses it. The grace period counts from the first run that finds the object unused, however long ago the file was stored, and starts over when the file is used or stored again.
+- **Files on a disk that no object records**, e.g. from an upload whose transaction was rolled back. Their grace period counts from when the file was written.
+
+So a file people removed stays for the whole grace period, and a day or two longer when the collector runs daily. That includes files with personal data. Only a [takedown](media.md#taking-a-file-down) and the clean-up of a [personal data export](personal-data.md) delete a file at once. `--dry-run` changes nothing, and lists the unused objects that aren't counted yet; the first run by hand may delete nothing, and says why.
+
+Content that uses a file again starts its count over at once. For an extension's own table, the next run does, so a file it uses and releases again between two runs keeps its earlier count.
 
 Only disks in use are cleaned up: the objects and files of a disabled extension, or of one removed with Composer, are kept as they are, for when it's back.
 
-Storing the same content again restarts an object's grace period. The [scheduled task](jobs.md#scheduled-tasks) `quire.collect-garbage` runs the collector daily, with a grace period of `quire.storage.gc_grace_days` days (default `1`). Choose a grace period at least as long as the time you might want to restore an older database backup, because the files it refers to must still be there.
+The [scheduled task](jobs.md#scheduled-tasks) `quire.collect-garbage` runs the collector daily, with a grace period of `quire.storage.gc_grace_days` days (default `1`). Make it at least as long as you keep backups that don't contain the files, because the files an older database refers to must still be there. A longer period protects only what's released from then on: files deleted before stay deleted.
 
 ## Backups
 
