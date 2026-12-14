@@ -75,7 +75,9 @@ final class PreferencesTest extends AdminTestCase
 
     public function testSingleKeyShortcutsCanBeSwitchedOff(): void
     {
-        $editor = $this->signIn('editor');
+        $editor = $this->showDeveloperDetails($this->signIn('editor'));
+        $this->content('post', 'Chart')->by($editor)->create();
+        self::assertCount(1, $this->client->request('GET', '/admin/content/post')->filter('.content-list__keys'));
         $page = $this->client->request('GET', '/admin/preferences');
         self::assertSame('true', $page->filter('body')->attr('data-shortcuts-single-value'));
         self::assertStringContainsString('Select item', $page->filter('#shortcuts')->text());
@@ -93,6 +95,7 @@ final class PreferencesTest extends AdminTestCase
         self::assertStringNotContainsString('Select item', $page->filter('#shortcuts')->text(), 'Only what still works.');
         self::assertStringContainsString('Ctrl', $page->filter('#shortcuts')->text());
         self::assertStringNotContainsString('press ?', $page->filter('.prefs__keys')->text());
+        self::assertCount(0, $this->client->request('GET', '/admin/content/post')->filter('.content-list__keys'), 'The list doesn\'t name keys that do nothing.');
 
         $this->client->request('POST', '/admin/preferences', ['_token' => (string) $page->filter('form.prefs input[name=_token]')->attr('value'), 'theme' => 'dark']);
         self::assertFalse($this->service(UserPreferences::class)->get($editor, AdminPreferences::SINGLE_KEYS), 'A form without the switch leaves it.');
