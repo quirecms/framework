@@ -1,4 +1,5 @@
 # quire/newsletter
+settings.group.quire-newsletter: 'Newsletter'
 "Press the button to get the newsletter at {masked}.": "Press the button to get the newsletter at {masked}."
 "Yes, send me the newsletter": "Yes, send me the newsletter"
 "Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month.": "Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month."
