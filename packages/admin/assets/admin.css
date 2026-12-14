@@ -382,6 +382,31 @@
     .refused { max-width: 40rem; }
     .refused h1 { margin-top: 0; }
 
+    /* Protected permissions: who has one, giving it, and the dialog that does */
+    turbo-frame.protected { display: block; }
+    .protected__form, .protected__card, .protected__done { max-width: 40rem; }
+    .protected__form h2, .protected__done h2 { margin: 0 0 var(--q-space-4); }
+    .protected__form legend { float: left; width: 100%; margin-bottom: var(--q-space-2); padding: 0; font-weight: 600; }
+    .protected__form .q-choices { clear: both; }
+    .protected__form .editor__buttons { align-items: center; margin-top: var(--q-space-4); }
+    .protected__shown { margin: var(--q-space-1) 0 0; }
+    .protected__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--q-space-2) var(--q-space-5); }
+    .protected__facts dt { color: var(--q-muted); }
+    .protected__facts dd { margin: 0; }
+    .protected__facts ul { margin: 0; padding: 0; list-style: none; }
+    .protected__more { flex-basis: 100%; margin-inline-start: 1.6rem; }
+    .protected__to li:not(:has(> input:checked)) .protected__more { display: none; }
+    .protected-dialog { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--q-space-5) var(--q-space-6); border: 1px solid var(--q-line); border-radius: var(--q-radius-lg, 1rem); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow); }
+    .protected-dialog::backdrop { background: rgb(20 18 28 / 0.45); }
+    .protected-dialog .q-card { max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+
+    @media (max-width: 37.5rem) {
+        .protected__facts { grid-template-columns: minmax(0, 1fr); }
+        .protected__facts dd { margin-bottom: var(--q-space-2); }
+        .protected-dialog { width: 100vw; max-width: none; max-height: 100dvh; margin: auto 0 0; padding: var(--q-space-4); border-radius: var(--q-radius-lg, 1rem) var(--q-radius-lg, 1rem) 0 0; }
+        .protected-dialog .editor__buttons { flex-direction: column; align-items: stretch; text-align: center; }
+    }
+
     /* --- Changes, reviews, history ------------------------------------------------- */
     /* Colors mark changes along with signs (+, −) and hidden words, never alone. */
     .diff-properties td { vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -700,12 +725,13 @@
     .people__pages { padding: 0 var(--q-space-4) var(--q-space-4); }
     .people-table th[scope="row"] { font-weight: 400; }
     .people-table td, .people-table th { vertical-align: middle; }
-    .people-person { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-3); align-items: center; }
+    .people-person { min-width: 10rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-3); align-items: center; }
     .people-person__avatar { background: var(--q-accent); }
     .people-person__name { display: block; color: var(--q-ink); font-weight: 600; text-decoration: none; }
     .people-person__name:hover { text-decoration: underline; }
     .people-person__email { color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
     .people-roles { display: flex; flex-wrap: wrap; gap: var(--q-space-1); }
+    .people-roles .q-tag { white-space: normal; }
     .people-status { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
     .people-status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--q-live); }
     .people-status--invited::before { background: var(--q-scheduled); }

@@ -264,3 +264,96 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await page.waitForURL(/\/admin\/users\/[0-9a-f-]{36}$/);
     await expect(page.locator('#display_name, [name=display_name]').first()).toHaveValue('Farah Novak');
 });
+
+test('a protected permission is given in a dialog, with the password, and taken back', async ({ page }) => {
+    await page.goto('/admin/personal-data', { waitUntil: 'networkidle' });
+    const give = page.locator('a', { hasText: 'Give it…' });
+    const dialog = page.locator('.protected-dialog');
+
+    // Esc and Cancel close it, and the focus goes back to the link
+    for (const close of [() => page.keyboard.press('Escape'), () => dialog.locator('a', { hasText: 'Cancel' }).click()]) {
+        await give.click();
+        await expect(dialog.getByRole('heading', { name: /^Give “/ })).toBeVisible();
+        await expect(dialog.locator('#protected-me')).toBeFocused();
+        await expect(dialog.locator('input[name=to]:checked')).toHaveCount(0);
+        await close();
+        await expect(dialog).toHaveCount(0);
+        await expect(give).toBeFocused();
+    }
+
+    // A mistake keeps it open, with the focus on the first problem
+    await give.click();
+    await dialog.getByRole('button', { name: 'Give it' }).click();
+    await expect(dialog.locator('.q-error').first()).toHaveText('Choose who gets it.');
+    await expect(dialog.locator('#protected-me')).toBeFocused();
+    await dialog.locator('#protected-me').check();
+    await dialog.locator('#protected-password').fill('not it');
+    await dialog.getByRole('button', { name: 'Give it' }).click();
+    await expect(dialog.locator('#protected-password-error')).toHaveText(/^That isn't your password/);
+    await expect(dialog.locator('.q-error')).toHaveCount(1);
+    await expect(dialog.locator('#protected-password')).toBeFocused();
+    await expect(dialog.locator('#protected-me')).toBeChecked();
+
+    // Who a username belongs to is shown while typing, and nobody before there's a match
+    await dialog.locator('#protected-person').check();
+    const shown = dialog.locator('#protected-shown');
+    await dialog.locator('#protected-who').fill('kim');
+    await expect(shown).toHaveText('Kim Ono · kim');
+    const nobody = page.waitForResponse((response) => response.url().endsWith('/person') && response.request().postData().includes('person=kimm'));
+    await dialog.locator('#protected-who').fill('kimm');
+    await (await nobody).finished();
+    // Time for the page to show it, if it did
+    await page.waitForTimeout(300);
+    await expect(shown).toHaveText('');
+    await dialog.locator('#protected-who').fill('grace');
+    await expect(shown).toHaveText('Grace Hopper · grace');
+
+    // A late answer, for what's no longer typed, shows nobody
+    let late;
+    let asked = false;
+    await page.route('**/person', async (route) => {
+        if (route.request().postData().includes('person=kim')) {
+            asked = true;
+            late = new Promise((resolve) => setTimeout(resolve, 1500)).then(() => route.fulfill({ json: { person: { id: '0', name: 'Kim Ono', username: 'kim' } } })).catch(() => {});
+        } else {
+            await route.continue();
+        }
+    });
+    await dialog.locator('#protected-who').fill('kim');
+    await expect.poll(() => asked).toBe(true);
+    await dialog.locator('#protected-who').fill('grace');
+    await expect(shown).toHaveText('Grace Hopper · grace');
+    await late;
+    // Time for the page to show it, if it did
+    await page.waitForTimeout(300);
+    await expect(shown).toHaveText('Grace Hopper · grace');
+    await page.unroute('**/person');
+
+    // Sent before they were shown: it's not given, and asks to check
+    await dialog.locator('#protected-password').fill('correct-horse-42');
+    await dialog.locator('#protected-who').fill('kim');
+    await dialog.locator('#protected-who').press('Enter');
+    await expect(dialog.locator('#protected-password-error')).toHaveText('Check that this is the right person, then enter your password.');
+    await expect(shown).toHaveText('Kim Ono · kim');
+    await expect(dialog.locator('#protected-password')).toBeFocused();
+    await expect(dialog.locator('#protected-password')).toHaveValue('');
+    await dialog.locator('#protected-me').check();
+
+    // Given: still signed in, with the result announced, and back to the page that needed it
+    await dialog.locator('#protected-password').fill('correct-horse-42');
+    await dialog.getByRole('button', { name: 'Give it' }).click();
+    await expect(page.locator('#protected-done')).toHaveText(/^Done: you have “.+” now$/);
+    await expect(page.locator('#protected-done')).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+    const result = page.url();
+    await page.locator('a', { hasText: 'Go back to the page' }).click();
+    await expect(page.locator('h1')).toHaveText('Personal data requests');
+
+    await page.goto(result, { waitUntil: 'networkidle' });
+    await page.locator('a', { hasText: 'Take it back…' }).click();
+    await expect(dialog.locator('#protected-password')).toBeFocused();
+    await dialog.locator('#protected-password').fill('correct-horse-42');
+    await dialog.getByRole('button', { name: 'Take it back' }).click();
+    await expect(page.locator('#protected-done')).toHaveText(/^Done: you don't have “.+” any more$/);
+    expect((await page.goto('/admin/personal-data')).status()).toBe(403);
+});

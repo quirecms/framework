@@ -1,0 +1,19 @@
+{#
+    Why protected permissions can't be given here yet, and who can change that. Variables: unavailable (one of
+    Quire\Permission\Exception\StrictGrantException's reasons), ability (or null).
+#}
+<div class="q-notice q-notice--warning">
+    {% if unavailable == 'no_password' %}
+        <p><strong>{{ 'You can\'t give protected permissions here.'|trans({}, 'quire-admin') }}</strong> {{ 'Giving one takes your password at that moment, and you sign in without one. Whoever runs the site can give it on the command line.'|trans({}, 'quire-admin') }}</p>
+    {% elseif unavailable == 'no_mail' %}
+        <p><strong>{{ 'Protected permissions can\'t be given here yet.'|trans({}, 'quire-admin') }}</strong> {{ 'Each time one is given, an email goes to a security contact, so nobody can give themselves access in silence. The site sends no emails.'|trans({}, 'quire-admin') }}</p>
+        <p>{{ 'Whoever runs the site sets up its emails, or gives the permission on the command line.'|trans({}, 'quire-admin') }}</p>
+    {% else %}
+        <p><strong>{{ 'Protected permissions can\'t be given here yet.'|trans({}, 'quire-admin') }}</strong> {{ 'Each time one is given, an email goes to a security contact, so nobody can give themselves access in silence. None is set.'|trans({}, 'quire-admin') }}</p>
+        <p>{{ 'Whoever runs the site sets the contact on the command line, or gives the permission there.'|trans({}, 'quire-admin') }}</p>
+    {% endif %}
+    {% if quire_admin_hood() %}
+        {% set give = ability ?? null ? ['bin/console quire:permissions:give ' ~ app.user.username ~ ' ' ~ ability] : [] %}
+        {% include '@quire_admin/_command.html.twig' with {commands: unavailable == 'no_contact' ? ['bin/console quire:settings:set quire.permissions.security_contact security@example.com']|merge(give) : give, label: false} only %}
+    {% endif %}
+</div>

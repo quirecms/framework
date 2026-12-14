@@ -1,0 +1,42 @@
+{#
+    Why a permission is protected, who has it and who can give it. Variables: facts (see
+    Quire\Admin\Permission\ProtectedPermissions), manage (whether to offer taking it back).
+    Who is suspended shows only to those who manage people.
+#}
+<p>{{ 'It\'s a protected permission: even admins need it given to them.'|trans({}, 'quire-admin') }}{% if facts.why %} {{ facts.why }}{% endif %}</p>
+<dl class="protected__facts">
+    <dt>{{ 'Who has it now'|trans({}, 'quire-admin') }}</dt>
+    <dd>
+        {% if facts.people is empty and facts.roles is empty %}
+            {{ 'No one'|trans({}, 'quire-admin') }}
+        {% else %}
+            <ul>
+                {% for person in facts.people %}
+                    <li>
+                        {{ person.self ? 'You'|trans({}, 'quire-admin') : person.name }}{% if not person.active and is_granted('quire.users.manage') %} <span class="q-tag">{{ 'suspended'|trans({}, 'quire-admin') }}</span>{% endif %}
+                        {% if manage ?? false %}<a href="{{ path('quire_admin_protected_take_back', {ability: facts.name, user: person.id}) }}" data-controller="protected" data-action="protected#open">{{ 'Take it back…'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ person.name }})</span></a>{% endif %}
+                    </li>
+                {% endfor %}
+                {% for role in facts.roles %}
+                    <li>
+                        {{ 'Everyone with the role {role}: {count, plural, =0 {nobody today} one {# person today} other {# people today}}'|trans({role: role.label, count: role.users}, 'quire-admin') }}
+                        {% if manage ?? false %}<a href="{{ path('quire_admin_protected_take_back', {ability: facts.name, role: role.name}) }}" data-controller="protected" data-action="protected#open">{{ 'Take it back…'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ role.label }})</span></a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if facts.mapped %}<p class="q-meta">{{ 'People whose roles come from another application have it too, and aren\'t counted here.'|trans({}, 'quire-admin') }}</p>{% endif %}
+    </dd>
+    <dt>{{ 'Who can give it'|trans({}, 'quire-admin') }}</dt>
+    <dd>
+        {% set others = facts.givers|slice(0, 5)|join(', ') %}
+        {% if facts.givers|length > 5 %}{% set others = '{names} and {count} more'|trans({names: others, count: facts.givers|length - 5}, 'quire-admin') %}{% endif %}
+        {% if facts.may_give %}
+            {{ 'You'|trans({}, 'quire-admin') }}{% if others %}, {{ others }}{% endif %}
+        {% elseif others %}
+            {{ others }}
+        {% else %}
+            {{ 'Nobody in the admin yet: whoever runs the site gives it on the command line.'|trans({}, 'quire-admin') }}
+        {% endif %}
+    </dd>
+</dl>

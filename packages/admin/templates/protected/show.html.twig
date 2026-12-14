@@ -1,0 +1,39 @@
+{#
+    One protected permission: what was just done, why it's protected, who has it and who can give it.
+    Variables: facts (see Quire\Admin\Permission\ProtectedPermissions), done (given, name, self, role, users,
+    user_id; or null), back (the page that needs it, or null).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ facts.label }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: facts.label, current: 'roles'}) }}{% endblock %}
+
+{% block content %}
+<div class="q-stack">
+    {% if done %}
+        <section class="q-card protected__done" aria-labelledby="protected-done">
+            <h2 id="protected-done" tabindex="-1" data-controller="focus">
+                {%- if done.given -%}
+                    {{ (done.role ? 'Done: everyone with the role {name} has “{permission}” now' : done.self ? 'Done: you have “{permission}” now' : 'Done: {name} has “{permission}” now')|trans({name: done.name, permission: facts.label}, 'quire-admin') }}
+                {%- else -%}
+                    {{ (done.role ? 'Done: the role {name} doesn\'t give “{permission}” any more' : done.self ? 'Done: you don\'t have “{permission}” any more' : 'Done: {name} doesn\'t have “{permission}” any more')|trans({name: done.name, permission: facts.label}, 'quire-admin') }}
+                {%- endif -%}
+            </h2>
+            <p>
+                {% if done.given %}
+                    {{ done.role ? '{count, plural, =0 {It reaches nobody today, and anyone given the role later.} one {It reaches # person today, and anyone given the role later.} other {It reaches # people today, and anyone given the role later.}}'|trans({count: done.users}, 'quire-admin') : (done.self ? 'This gave it to nobody else.' : 'This gave it to nobody else. {name} signs in again on their next click.')|trans({name: done.name}, 'quire-admin') }}
+                    {% if facts.contact %}{{ 'An email about it went to {contact}.'|trans({contact: facts.contact}, 'quire-admin') }}{% endif %}
+                {% endif %}
+                {% if is_granted('quire.audit.view') %}<a href="{{ path('quire_admin_audit') }}">{{ 'It\'s in the activity'|trans({}, 'quire-admin') }}</a>{% endif %}
+            </p>
+            {% if back and done.given and done.self %}<p><a class="q-btn" href="{{ back }}">{{ 'Go back to the page'|trans({}, 'quire-admin') }}</a></p>{% endif %}
+        </section>
+    {% endif %}
+
+    <section class="q-card protected__card">
+        <h2 class="q-card__title">{{ 'Who may'|trans({}, 'quire-admin') }}</h2>
+        {% include '@quire_admin/protected/_facts.html.twig' with {facts: facts, manage: true} only %}
+        {% include '@quire_admin/protected/_give.html.twig' with {facts: facts, back: back} only %}
+    </section>
+</div>
+{% endblock %}

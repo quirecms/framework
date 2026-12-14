@@ -1,0 +1,9 @@
+{#
+    "Give it…", or why it can't be given here yet. Variables: facts (see
+    Quire\Admin\Permission\ProtectedPermissions), back (the page that needs it, or null).
+#}
+{% if facts.unavailable %}
+    {% include '@quire_admin/protected/_unavailable.html.twig' with {unavailable: facts.unavailable, ability: facts.name} only %}
+{% else %}
+    <p><a class="q-btn" href="{{ path('quire_admin_protected_give', {ability: facts.name, back: back ?? null}) }}" data-controller="protected" data-action="protected#open">{{ 'Give it…'|trans({}, 'quire-admin') }}</a></p>
+{% endif %}

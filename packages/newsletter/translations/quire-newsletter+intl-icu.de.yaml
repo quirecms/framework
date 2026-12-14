@@ -95,3 +95,5 @@
 "The test was sent to {email}.": "Der Test wurde an {email} gesendet."
 "{count, plural, one {The issue is being sent to # subscriber.} other {The issue is being sent to # subscribers.}}": "{count, plural, one {Die Ausgabe wird an # Abonnenten gesendet.} other {Die Ausgabe wird an # Abonnenten gesendet.}}"
 "The newsletter takes the right to manage it.": "Der Newsletter erfordert das Recht, ihn zu verwalten."
+"Manage the newsletter: see its subscribers, and write and send issues": "Den Newsletter verwalten: Abonnierende sehen, Ausgaben schreiben und senden"
+"It lets someone see every subscriber, and email all of them in the site's name.": "Damit kann jemand alle Abonnierenden sehen und ihnen allen im Namen der Website schreiben."

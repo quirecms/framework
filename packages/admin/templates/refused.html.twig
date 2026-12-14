@@ -2,14 +2,15 @@
     A refusal (403): what it takes and who can give it. Never "try again": trying again can't help.
     Variables: member (the account doesn't use the admin), abilities (labels; any one would do, none when the
     refusal didn't say), givers (role labels whose holders can give them), reason (the refusal's own
-    sentence, when it has one for people).
+    sentence, when it has one for people), facts (when what it takes is one protected permission: see
+    Quire\Admin\Permission\ProtectedPermissions; else null), back (the page refused, to come back to).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
 {# Someone who doesn't use the admin gets none of its ways around #}
 {% set bare = member %}
 
-{% set heading = member ? 'Your account doesn\'t use the admin'|trans({}, 'quire-admin') : (abilities is empty ? 'You don\'t have permission to open this page'|trans({}, 'quire-admin') : 'You don\'t have permission for this'|trans({}, 'quire-admin')) %}
+{% set heading = facts ? 'You don\'t have “{permission}” yet'|trans({permission: facts.label}, 'quire-admin') : member ? 'Your account doesn\'t use the admin'|trans({}, 'quire-admin') : (abilities is empty ? 'You don\'t have permission to open this page'|trans({}, 'quire-admin') : 'You don\'t have permission for this'|trans({}, 'quire-admin')) %}
 
 {% block title %}{{ heading }}{% endblock %}
 {% block page_head %}{% endblock %}
@@ -20,6 +21,10 @@
         {% if member %}
             <p>{{ 'The admin is for the people who run the site. Your account is for the site itself.'|trans({}, 'quire-admin') }}</p>
             <p><a class="q-btn" href="{{ quire_home_url() }}">{{ 'Go to the site'|trans({}, 'quire-admin') }}</a></p>
+        {% elseif facts %}
+            {% include '@quire_admin/protected/_facts.html.twig' with {facts: facts} only %}
+            {% if facts.may_give %}{% include '@quire_admin/protected/_give.html.twig' with {facts: facts, back: back} only %}{% endif %}
+            <p><a{% if not facts.may_give or facts.unavailable %} class="q-btn"{% endif %} href="{{ path('quire_admin_dashboard') }}">{{ 'Go to the admin home'|trans({}, 'quire-admin') }}</a></p>
         {% else %}
             {% if reason %}<p>{{ reason }}</p>{% endif %}
             {% if abilities is empty %}

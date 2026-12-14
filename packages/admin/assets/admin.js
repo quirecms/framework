@@ -1134,3 +1134,94 @@ application.register('intent', class extends Controller {
         }
     }
 });
+
+// Giving out a protected permission, or taking it back: the link's page, in a dialog. Its form is a
+// turbo-frame, so a wrong password keeps the dialog open. Without JavaScript it's a page.
+application.register('protected', class extends Controller {
+    open(event) {
+        // A new tab or window stays one
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button > 0) {
+            return;
+        }
+
+        event.preventDefault();
+        const dialog = document.createElement('dialog');
+        dialog.className = 'protected-dialog';
+        dialog.setAttribute('aria-labelledby', 'protected-title');
+        const frame = document.createElement('turbo-frame');
+        frame.id = 'protected';
+        dialog.append(frame);
+        // Shown once it's there, so that it opens with its heading and the focus on its first control
+        frame.addEventListener('turbo:frame-load', () => {
+            if (!dialog.open) {
+                dialog.showModal();
+            }
+        });
+        dialog.addEventListener('click', (click) => {
+            if (click.target.closest('[data-protected-cancel]')) {
+                click.preventDefault();
+                dialog.close();
+            }
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            this.element.focus();
+        });
+        document.body.append(dialog);
+        frame.src = this.element.href;
+    }
+});
+
+// Who the typed username or email belongs to, shown before it's given. The form carries who was shown, and
+// the server gives it to nobody else; without JavaScript, it shows them first and asks again.
+application.register('protected-person', class extends Controller {
+    static targets = ['field', 'id', 'name', 'username'];
+    static values = { url: String };
+
+    disconnect() {
+        clearTimeout(this.wait);
+        this.request?.abort();
+    }
+
+    changed() {
+        this.disconnect();
+        this.show(null);
+
+        if ('' !== this.fieldTarget.value.trim()) {
+            this.wait = setTimeout(() => this.find(), 300);
+        }
+    }
+
+    async find() {
+        this.request = new AbortController();
+        const typed = this.fieldTarget.value;
+
+        try {
+            const body = new URLSearchParams({ _token: this.fieldTarget.form.elements._token.value, person: typed.trim() });
+            const response = await fetch(this.urlValue, { method: 'POST', body, headers: { Accept: 'application/json' }, signal: this.request.signal });
+            const { person } = response.ok ? await response.json() : { person: null };
+
+            // An answer for what's no longer typed would show one person for another's name
+            if (typed === this.fieldTarget.value) {
+                this.show(person);
+            }
+        } catch {
+            // Typed on, closed or offline: sending the form shows them
+        }
+    }
+
+    show(person) {
+        this.idTarget.value = person?.id ?? '';
+        this.nameTarget.textContent = person?.name ?? '';
+        this.usernameTarget.textContent = person ? `· ${person.username}` : '';
+    }
+});
+
+// Done, or not theirs to do any more: the answer is a page without the frame, so it's shown as one.
+document.addEventListener('turbo:frame-missing', (event) => {
+    if ('protected' === event.target.id) {
+        event.preventDefault();
+        event.detail.visit(event.detail.response);
+    }
+});
+document.addEventListener('turbo:before-cache', () => document.querySelectorAll('.protected-dialog').forEach((dialog) => dialog.remove()));

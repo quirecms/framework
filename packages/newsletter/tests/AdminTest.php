@@ -27,7 +27,7 @@ final class AdminTest extends NewsletterTestCase
         $this->signIn('admin');
         $refused = $this->client->request('GET', '/admin/newsletter')->filter('.refused')->text();
         self::assertResponseStatusCodeSame(403);
-        self::assertStringContainsString('The newsletter takes the right to manage it. It needs “Manage the newsletter: see its subscribers, and write and send issues”. It\'s given on the site\'s command line: ask whoever runs the site.', $refused);
+        self::assertStringContainsString('You don\'t have “Manage the newsletter: see its subscribers, and write and send issues” yet It\'s a protected permission: even admins need it given to them. It lets someone see every subscriber, and email all of them in the site\'s name.', $refused);
         $this->client->request('GET', '/admin/newsletter/subscribers.csv');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/admin/newsletter/issues/new');

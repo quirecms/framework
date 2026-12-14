@@ -37,12 +37,22 @@ const screens = {
     },
     people: '/admin/users',
     'role-editor': '/admin/roles/editor',
+    // A page that needs a protected permission, for someone who can give it
+    'protected-refused': '/admin/personal-data',
+    // Giving it: the dialog, with one other person chosen
+    'protected-give': async (page) => {
+        await page.goto('/admin/personal-data', { waitUntil: 'networkidle' });
+        await page.locator('a', { hasText: 'Give it…' }).click();
+        await page.locator('.protected-dialog #protected-person').check();
+        await page.locator('.protected-dialog #protected-who').fill('grace');
+        await page.locator('.protected__shown', { hasText: 'Grace Hopper · grace' }).waitFor();
+    },
     settings: '/admin/settings/site',
     extensions: '/admin/extensions',
     components: '/admin/ui',
 };
 
-const dialogs = ['intent'];
+const dialogs = ['intent', 'protected-give'];
 
 test.beforeEach(async ({ page }) => signIn(page));
 

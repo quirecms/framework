@@ -1,0 +1,30 @@
+{#
+    Giving someone a role that has protected permissions, or taking it from them. Variables: person, self
+    (whether it's the one signed in), role (name, label), give, abilities (label, why), unavailable (a reason
+    none can be given, or null), contact, errors (by field, "" for the whole).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ (give ? 'Give {name} the role “{role}”' : 'Take the role “{role}” from {name}')|trans({name: person.displayName, role: role.label}, 'quire-admin') }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: person.displayName, current: 'users'}) }}{% endblock %}
+
+{% block content %}
+    <turbo-frame id="protected" class="protected">
+        <section class="q-card protected__form">
+            <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if errors[''] is defined %}<p class="q-notice q-notice--error" role="alert">{{ errors[''] }}</p>{% endif %}
+            {% if give and unavailable or unavailable == 'no_password' %}
+                {% include '@quire_admin/protected/_unavailable.html.twig' with {unavailable: unavailable} only %}
+                <p><a href="{{ path('quire_admin_user', {id: person.id}) }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>
+            {% else %}
+                <p>{{ 'Besides all else the role gives, it has protected permissions:'|trans({}, 'quire-admin') }}</p>
+                <ul>{% for ability in abilities %}<li><strong>{{ ability.label }}</strong>{% if ability.why %}<br>{{ ability.why }}{% endif %}</li>{% endfor %}</ul>
+                <p>{{ give ? 'This is recorded in the activity and can\'t be removed from it. {contact} gets an email now.'|trans({contact: contact}, 'quire-admin') : 'This is recorded in the activity and can\'t be removed from it.'|trans({}, 'quire-admin') }}</p>
+                <form method="post" action="{{ path('quire_admin_user_role', {id: person.id, role: role.name, action: give ? 'give' : 'take-back'}) }}" novalidate>
+                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_protected') }}">
+                    {% include '@quire_admin/protected/_password.html.twig' with {errors: errors, button: (give ? 'Give it' : 'Take it back')|trans({}, 'quire-admin'), cancel: path('quire_admin_user', {id: person.id}), focus: true} only %}
+                </form>
+            {% endif %}
+        </section>
+    </turbo-frame>
+{% endblock %}

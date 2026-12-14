@@ -161,6 +161,14 @@ final readonly class StrictGrants
      */
     public function giveRole(User $person, string $role, #[\SensitiveParameter] string $password): void
     {
+        $ability = $this->personalTo($role);
+
+        if (null !== $ability) {
+            $this->giveTo($person, $ability, $password);
+
+            return;
+        }
+
         $check = function (User $actor) use ($person, $role): void {
             $undeclared = $this->permissions->undeclaredAbilitiesOf($role);
 
@@ -186,6 +194,14 @@ final readonly class StrictGrants
      */
     public function takeRoleBack(User $person, string $role, #[\SensitiveParameter] string $password): void
     {
+        $ability = $this->personalTo($role);
+
+        if (null !== $ability) {
+            $this->takeBackFrom($person, $ability, $password);
+
+            return;
+        }
+
         $check = function (User $actor) use ($person, $role): void {
             $this->assertMayGiveRole($actor, $person, $role);
 
@@ -198,6 +214,103 @@ final readonly class StrictGrants
 
             return [$this->personEntry($person, $role, 'removed')];
         }, [], $role, $person);
+    }
+
+    /**
+     * Whether the person signed in may give the ability out, and take it back.
+     */
+    public function mayGive(string $ability): bool
+    {
+        $actor = $this->current->get();
+
+        return $actor instanceof User && $this->permissions->isStrict($ability) && $this->givesOut($actor, $ability);
+    }
+
+    /**
+     * Whether the person signed in may give someone a role that has protected permissions, and take it back.
+     */
+    public function mayGiveRole(User $person, string $role): bool
+    {
+        $ability = $this->personalTo($role);
+
+        if (null !== $ability) {
+            return $this->mayGive($ability);
+        }
+
+        $actor = $this->current->get();
+
+        if (!$actor instanceof User) {
+            return false;
+        }
+
+        try {
+            $this->assertMayGiveRole($actor, $person, $role);
+        } catch (StrictGrantException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Why none can be given here now, whoever asks: one of {@see StrictGrantException}'s reasons, or null.
+     */
+    public function unavailable(): ?string
+    {
+        return match (true) {
+            null === $this->contact() => StrictGrantException::NO_CONTACT,
+            !$this->mail->configured() => StrictGrantException::NO_MAIL,
+            null === $this->current->get()?->passwordHash => StrictGrantException::NO_PASSWORD,
+            default => null,
+        };
+    }
+
+    /**
+     * Who has the ability: people who got it on their own, suspended ones included, and roles.
+     *
+     * @return array{people: list<User>, roles: list<string>}
+     */
+    public function holders(string $ability): array
+    {
+        $own = $this->personal->givesOnly($ability) ? $this->personal->nameFor($ability) : null;
+
+        return [
+            'people' => null === $own ? [] : $this->users->all($own, \PHP_INT_MAX),
+            'roles' => array_values(array_filter($this->permissions->rolesWith($ability), fn (string $role): bool => $role !== $own && $this->permissions->hasRole($role))),
+        ];
+    }
+
+    /**
+     * How many active people have the ability, through any role; people mapped from the host application
+     * aren't known here.
+     *
+     * @return array{people: int, mapped: bool}
+     */
+    public function reach(string $ability): array
+    {
+        $roles = $this->permissions->rolesWith($ability);
+
+        return ['people' => $this->users->countActive($roles), 'mapped' => $this->lock->mappedFromHost($roles)];
+    }
+
+    /**
+     * The roles that can be given the ability: not those that have it, anyone has, or are made for one.
+     *
+     * @return list<string>
+     */
+    public function rolesFor(string $ability): array
+    {
+        $has = $this->permissions->rolesWith($ability);
+
+        return array_values(array_filter(array_keys($this->permissions->roles()), fn (string $role): bool => !\in_array($role, [Role::GUEST, Role::MEMBER, ...$has], true) && null === $this->personalTo($role)));
+    }
+
+    /**
+     * The ability a role was made for, so that one person could get it, or null.
+     */
+    public function personalTo(string $role): ?string
+    {
+        return array_find(array_keys($this->permissions->abilities()), fn (string $ability): bool => $this->permissions->isStrict($ability) && $role === $this->personal->nameFor($ability) && $this->personal->givesOnly($ability));
     }
 
     /**
@@ -335,7 +448,7 @@ final readonly class StrictGrants
     /**
      * @return array<string, User> The active users who can give out protected permissions, by ID
      */
-    private function givers(): array
+    public function givers(): array
     {
         return $this->users->activeWith($this->permissions->rolesWith(self::ABILITY));
     }
@@ -382,9 +495,14 @@ final readonly class StrictGrants
      */
     private function assertMayGive(User $actor, string $ability): void
     {
-        if ([] !== $this->delegation->missing($actor, [self::ABILITY]) && [] !== $this->delegation->missing($actor, [$ability, 'quire.permissions.manage', 'quire.users.manage'])) {
+        if (!$this->givesOut($actor, $ability)) {
             throw $this->denied();
         }
+    }
+
+    private function givesOut(User $actor, string $ability): bool
+    {
+        return [] === $this->delegation->missing($actor, [self::ABILITY]) || [] === $this->delegation->missing($actor, [$ability, 'quire.permissions.manage', 'quire.users.manage']);
     }
 
     /**
@@ -401,12 +519,15 @@ final readonly class StrictGrants
         }
 
         $missing = $this->delegation->rolesBeyond($actor, [$role])[$role] ?? [];
+        $beyond = $actor->id === $person->id ? [] : $this->delegation->beyond($actor, $person);
 
         if ([] === $this->delegation->missing($actor, [self::ABILITY])) {
             $missing = array_diff($missing, $strict);
+            // What the role gives them mustn't keep it from being taken back
+            $beyond = $this->person($person)->hasRole($role) ? array_diff($beyond, $strict) : $beyond;
         }
 
-        if ([] !== $missing || [] !== $this->delegation->missing($actor, ['quire.users.manage']) || ($actor->id !== $person->id && [] !== $this->delegation->beyond($actor, $person))) {
+        if ([] !== $missing || [] !== $this->delegation->missing($actor, ['quire.users.manage']) || [] !== $beyond) {
             throw $this->denied();
         }
     }

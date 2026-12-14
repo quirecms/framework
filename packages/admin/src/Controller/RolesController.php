@@ -13,6 +13,7 @@ use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
+use Quire\Permission\StrictGrants;
 use Quire\Translation\Labels;
 use Quire\User\CurrentUser;
 use Quire\User\Role;
@@ -59,6 +60,7 @@ final readonly class RolesController
         private ConfirmGuard $confirm,
         private Labels $labels,
         private ContentRepository $content,
+        private StrictGrants $grants,
     ) {
     }
 
@@ -120,6 +122,7 @@ final readonly class RolesController
             // Nobody gives or takes away what they don't have
             'beyond' => $this->beyond(),
             'protected' => $this->protected(array_keys($this->permissions->abilities())),
+            'givable' => \in_array($role, [Role::GUEST, Role::MEMBER], true) || null !== $this->grants->personalTo($role) ? [] : array_values(array_filter($this->protected(array_keys($this->permissions->abilities())), $this->grants->mayGive(...))),
         ]));
     }
 
@@ -431,7 +434,7 @@ final readonly class RolesController
 
         $protected = $this->protected($abilities);
 
-        return [] === $protected ? null : $this->translator->trans('Protected permissions are given and taken back on the site\'s command line: {abilities}.', ['abilities' => $this->delegation->labels($protected)], 'quire-admin');
+        return [] === $protected ? null : $this->translator->trans('Protected permissions aren\'t changed with the others: {abilities}. Use “Give it…” or “Take it back…” beside them.', ['abilities' => $this->delegation->labels($protected)], 'quire-admin');
     }
 
     /**
@@ -455,7 +458,7 @@ final readonly class RolesController
             return $this->translator->trans('“{role}” gives something that belongs to an extension that\'s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($this->permissions->undeclaredAbilitiesOf($role))], 'quire-admin');
         }
 
-        return [] === $strict ? null : $this->translator->trans('“{role}” has protected permissions ({abilities}), so it isn\'t copied or deleted. Take them from it first, on the site\'s command line.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict)], 'quire-admin');
+        return [] === $strict ? null : $this->translator->trans('“{role}” has protected permissions ({abilities}), so it isn\'t copied or deleted. Take them from it first.', ['role' => $this->labels->role($role), 'abilities' => $this->delegation->labels($strict)], 'quire-admin');
     }
 
     /**

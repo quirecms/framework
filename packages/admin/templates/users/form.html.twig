@@ -5,7 +5,8 @@
     invitation_problem (why users can't be invited), self (whether it's the signed-in user), locked (why the
     signed-in user can't manage them, or null), roles_beyond (roles they can't give or take away),
     roles_protected (roles with protected permissions, which nobody gives or takes away here), roles_undeclared (those
-    of them that give something nothing enabled declares), timezone.
+    of them that give something nothing enabled declares), roles_givable (those the signed-in user may give
+    them with their password), timezone.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -36,7 +37,7 @@
         {% endif %}
     {% endif %}
     {% endset %}
-    {% embed '@quire_admin/users/_head.html.twig' with {title: block('title'), current: 'users'} %}
+    {% embed '@quire_admin/users/_head.html.twig' with {title: user ? user.displayName : 'Add a user'|trans({}, 'quire-admin'), current: 'users'} %}
         {% block actions %}{{ user_actions }}{% endblock %}
     {% endembed %}
 {% endblock %}
@@ -82,7 +83,8 @@
                             {% set fixed = protected or name in roles_beyond %}
                             <input type="checkbox" id="role-{{ name }}" name="roles[]" value="{{ name }}"{% if name in values.roles %} checked{% endif %}{% if fixed %} disabled aria-describedby="role-{{ name }}-fixed"{% endif %}>
                             <label for="role-{{ name }}">{{ label }}</label>
-                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (name in roles_undeclared ? 'it gives something that belongs to an extension that\'s disabled: enable that first' : protected ? 'it has protected permissions, so it\'s given and taken away on the site\'s command line' : 'it can do things you can\'t, so you can\'t give it or take it away')|trans({}, 'quire-admin') }}</span>{% endif %}
+                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (name in roles_undeclared ? 'it gives something that belongs to an extension that\'s disabled: enable that first' : protected ? (name in roles_givable ? 'it has protected permissions, so giving it and taking it away takes your password' : 'it has protected permissions, so only someone who gives those out can change it') : 'it can do things you can\'t, so you can\'t give it or take it away')|trans({}, 'quire-admin') }}</span>{% endif %}
+                            {% if name in roles_givable and name not in roles_undeclared %}<a href="{{ path('quire_admin_user_role', {id: user.id, role: name, action: name in user.roles ? 'take-back' : 'give'}) }}" data-controller="protected" data-action="protected#open">{{ (name in user.roles ? 'Take it back…' : 'Give it…')|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ label }})</span></a>{% endif %}
                             <a class="q-meta" href="{{ path('quire_admin_role', {role: name}) }}">{{ 'what they may do'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ label }})</span></a>
                         </li>
                     {% endfor %}

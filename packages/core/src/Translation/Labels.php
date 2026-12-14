@@ -193,6 +193,16 @@ final readonly class Labels implements RuntimeExtensionInterface
         return $this->owned($declared['label'], $declared['owner']);
     }
 
+    /**
+     * Why an ability is protected: a sentence on what it lets someone do, when its owner wrote one.
+     */
+    public function abilityWhy(string $ability): ?string
+    {
+        $declared = $this->permissions->abilities()[$ability] ?? null;
+
+        return isset($declared['why']) ? $this->owned($declared['why'], $declared['owner']) : null;
+    }
+
     public function setting(SettingDefinition $setting): string
     {
         if (null !== $setting->contentType && null !== $setting->typeLabel && $this->types->has($setting->contentType)) {
