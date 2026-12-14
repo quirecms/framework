@@ -51,7 +51,7 @@ const screens = {
     'settings-document': '/admin/settings',
     // Keeping less than now asks first: the dialog
     'settings-lowering': async (page) => {
-        await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+        await page.goto('/admin/settings#value-quire-audit-retention_days', { waitUntil: 'networkidle' });
         await page.locator('#value-quire-audit-retention_days').click();
         await page.locator('#edit-setting-quire-audit-retention_days input[type=number]').fill('30');
         await page.locator('#edit-setting-quire-audit-retention_days button', { hasText: 'Save' }).click();

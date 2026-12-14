@@ -13,8 +13,10 @@ use Quire\Content\Check\ContentChecker;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldType;
 use Quire\Extension\InstalledExtensions;
+use Quire\Mail\MailSettings;
 use Quire\Permission\Permissions;
 use Quire\Permission\StrictGrants;
+use Quire\SecurityTxt\SecurityTxt;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\SettingAccess;
 use Quire\Settings\SettingDefinition;
@@ -39,7 +41,7 @@ use Twig\Markup;
  *
  * @phpstan-type Entry array{definition: SettingDefinition, label: string, help: ?string, warning: ?string, html: Markup, source: string, environment: ?string, sensitive: bool, error: ?string, fieldset: bool}
  * @phpstan-type Sentence array{entry: Entry, group: string, control: string, anchor: string, before: string, after: string, shown: string, changed: bool, default: string}
- * @phpstan-type Part array{id: string, label: string, folded: bool, sections: list<array{label: ?string, sentences: list<Sentence>}>}
+ * @phpstan-type Part array{id: string, label: string, folded: bool, summary: ?string, sections: list<array{label: ?string, sentences: list<Sentence>}>}
  */
 final readonly class SettingsForm
 {
@@ -50,6 +52,17 @@ final readonly class SettingsForm
         'quire.content.changes_need_approval', 'quire.content.check_levels', 'quire.content.revisions_keep', 'quire.content.per_page',
         'quire.auth.password_login', 'quire.auth.registration', 'quire.auth.email_verification', 'quire.auth.password_reset', 'quire.mail.from', 'quire.audit.retention_days', 'quire.jobs.failed_retention_days',
     ];
+
+    /** Core's settings about the site itself, in smaller groups than they're declared in: General starts with them */
+    private const array ABOUT = [
+        'site.title' => 'name', 'site.description' => 'name', 'site.locale' => 'name', 'site.share_image' => 'name',
+        'site.timezone' => 'time', 'site.homepage' => 'time', 'site.homepage_listing' => 'time', 'site.homepage_page' => 'time', 'site.homepage_route' => 'time',
+        MailSettings::FROM => 'contact',
+        SecurityTxt::CONTACTS => 'security', SecurityTxt::POLICY => 'security', SecurityTxt::REVIEWED_AT => 'security',
+    ];
+
+    /** The groups of what content and accounts do, in this order */
+    private const array MORE = ['content', 'permalinks', 'users', 'storage'];
 
     /** Settings with pages of their own */
     private const array ELSEWHERE = [Themes::SETTING, Permissions::SETTING, Permissions::ROLES_SETTING, StrictGrants::CONTACT];
@@ -193,10 +206,11 @@ final readonly class SettingsForm
     }
 
     /**
-     * General: the settings as a document, each group a paragraph of sentences; then, folded, the ones of the
-     * theme and of extensions without a page for them (see {@see SettingHomes}).
+     * General: the settings as a document. First small groups of sentences about the site, then, folded, what's set once
+     * and the settings of the theme and of extensions without a page for them (see {@see SettingHomes}). What content and
+     * accounts do is apart, "more".
      *
-     * @return list<Part>
+     * @return array{general: list<Part>, more: list<Part>}
      */
     public function document(): array
     {
@@ -204,21 +218,27 @@ final readonly class SettingsForm
 
         foreach ($this->inReadingOrder() as $definition) {
             if (!$this->homes->page($definition->owner) instanceof MenuItem) {
-                $parts[$this->homes->part($definition)][] = $definition;
+                $parts[self::ABOUT[$definition->key] ?? $this->homes->part($definition)][] = $definition;
             }
         }
 
-        [$document, $positions] = [[], []];
+        $document = ['general' => [], 'more' => []];
+        $positions = ['general' => [], 'more' => []];
 
         foreach ($parts as $id => $definitions) {
-            $owner = $definitions[0]->owner;
+            $more = array_search($id, self::MORE, true);
             [$label, $position] = match (true) {
-                SettingHomes::OTHERS === $id => [$this->translator->trans('Other extensions', [], 'quire-admin'), 3],
-                SettingHomes::OWN === $id => [$this->translator->trans('This site\'s own settings', [], 'quire-admin'), 1],
-                str_starts_with($id, 'theme.') => [$this->translator->trans('From the {name} theme', ['name' => $this->ownerTitle($owner)], 'quire-admin'), 2],
-                default => [$this->groupLabel($id), 0],
+                SettingHomes::OTHERS === $id => [$this->translator->trans('Other extensions', [], 'quire-admin'), 6],
+                SettingHomes::OWN === $id => [$this->translator->trans('This site\'s own settings', [], 'quire-admin'), 4],
+                str_starts_with($id, 'theme.') => [$this->translator->trans('From the {name} theme', ['name' => $this->ownerTitle($definitions[0]->owner)], 'quire-admin'), 5],
+                'name' === $id => [$this->translator->trans('Name', [], 'quire-admin'), 0],
+                'time' === $id => [$this->translator->trans('Time and homepage', [], 'quire-admin'), 1],
+                'contact' === $id => [$this->translator->trans('Contact', [], 'quire-admin'), 2],
+                'security' === $id => [$this->translator->trans('Security contacts', [], 'quire-admin'), 3],
+                false !== $more => [$this->groupLabel($id), $more],
+                // A group the site made
+                default => [$this->groupLabel($id), 4],
             };
-            $order = array_search($id, self::ORDER, true);
             $byOwner = [];
 
             foreach ($definitions as $definition) {
@@ -238,14 +258,33 @@ final readonly class SettingsForm
             usort($sections, static fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
             if ([] !== $sections) {
-                $document[] = ['id' => str_replace('.', '-', $id), 'label' => $label, 'folded' => $position > 1, 'sections' => $sections];
-                $positions[] = [$position, false === $order ? \count(self::ORDER) : $order, $label];
+                $place = false === $more ? 'general' : 'more';
+                $folded = false === $more ? $position > 2 : 'permalinks' === $id;
+                $document[$place][] = ['id' => str_replace('.', '-', $id), 'label' => $label, 'folded' => $folded, 'summary' => $folded ? $this->summary(array_merge(...array_column($sections, 'sentences')), false !== $more) : null, 'sections' => $sections];
+                $positions[$place][] = [$position, $label];
             }
         }
 
-        array_multisort($positions, $document);
+        array_multisort($positions['general'], $document['general']);
+        array_multisort($positions['more'], $document['more']);
 
         return $document;
+    }
+
+    /**
+     * What a fold has, before it's opened: how many are changed, or how many are set.
+     *
+     * @param list<Sentence> $sentences
+     */
+    private function summary(array $sentences, bool $changed): string
+    {
+        if ($changed) {
+            return $this->translator->trans('{count, plural, =0 {as they come} one {# changed} other {# changed}}', ['count' => \count(array_filter($sentences, static fn (array $sentence): bool => $sentence['changed']))], 'quire-admin');
+        }
+
+        $set = \count(array_filter($sentences, fn (array $sentence): bool => !\in_array($this->settings->get($sentence['entry']['definition']->key), [null, '', []], true)));
+
+        return $this->translator->trans('{unset, plural, =0 {{set, plural, one {# set} other {# set}}} other {{set, plural, =0 {{unset, number} not set} other {{set, number} set, {unset, number} not set}}}}', ['set' => $set, 'unset' => \count($sentences) - $set], 'quire-admin');
     }
 
     /**

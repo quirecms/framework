@@ -9,6 +9,7 @@ use Quire\Extend;
 use Quire\Forms\EmailField;
 use Quire\Forms\FormsSettings;
 use Quire\Forms\Internal\Admin\FormBuilderController;
+use Quire\Forms\Internal\Admin\RecipientsStatement;
 use Quire\Forms\Internal\Admin\SubmissionsController;
 use Quire\Forms\Internal\FormKind;
 use Quire\Forms\Internal\FormShortcode;
@@ -91,5 +92,6 @@ return [
 
     new Admin()
         ->menu('quire-forms.submissions', 'Forms', SubmissionsController::ROUTE, ability: SubmissionsController::ABILITY, section: 'site', order: 30)
-        ->settingsOn(SubmissionsController::ROUTE),
+        ->settingsOn(SubmissionsController::ROUTE)
+        ->statements(RecipientsStatement::class, ability: SubmissionsController::ABILITY),
 ];

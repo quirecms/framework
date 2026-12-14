@@ -13,6 +13,7 @@ use Quire\Admin\Content\NextStepInterface;
 use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Dashboard\InboxProviderInterface;
 use Quire\Admin\Dashboard\WidgetInterface;
+use Quire\Admin\Site\SiteStatementsInterface;
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\ExtenderInterface;
 
@@ -57,6 +58,12 @@ final class Admin implements ExtenderInterface
 
     /** @internal The page of settings the admin makes for an extension without a screen of its own */
     public const string SETTINGS_ROUTE = 'quire_admin_extension_settings';
+
+    /** @internal Parameter: list<{class, ability, owner}> */
+    public const string STATEMENTS_PARAMETER = 'quire_admin.statements';
+
+    /** @internal Tag of what says how the site is */
+    public const string STATEMENTS_TAG = 'quire_admin.statements';
 
     /** @internal Tag of inbox providers */
     public const string INBOX_TAG = 'quire_admin.inbox';
@@ -103,6 +110,9 @@ final class Admin implements ExtenderInterface
 
     /** @var list<array{class: string, ability: ?string}> */
     private array $inbox = [];
+
+    /** @var list<array{class: class-string<SiteStatementsInterface>, ability: ?string}> */
+    private array $statements = [];
 
     /** The route of the page that shows the extension's settings */
     private ?string $settingsOn = null;
@@ -183,6 +193,22 @@ final class Admin implements ExtenderInterface
     public function inbox(string $class, ?string $ability = null): self
     {
         $this->inbox[] = ['class' => $class, 'ability' => $ability];
+
+        return $this;
+    }
+
+    /**
+     * Adds lines to "Your site right now", on the Site section's first page: what's the case, and the one thing to
+     * do about it.
+     *
+     * @internal Until something outside Quire's own packages needs it
+     *
+     * @param class-string<SiteStatementsInterface> $class   A service
+     * @param string|null                           $ability Who sees them, besides changing settings
+     */
+    public function statements(string $class, ?string $ability = null): self
+    {
+        $this->statements[] = ['class' => $class, 'ability' => $ability];
 
         return $this;
     }
@@ -311,8 +337,8 @@ final class Admin implements ExtenderInterface
 
         $parameters = $context->container()->getParameterBag();
 
-        // There for the home page, even when nothing adds to them.
-        foreach ([self::WIDGETS_PARAMETER, self::INBOX_PARAMETER] as $parameter) {
+        // There for the home page and the site's, even when nothing adds to them.
+        foreach ([self::WIDGETS_PARAMETER, self::INBOX_PARAMETER, self::STATEMENTS_PARAMETER] as $parameter) {
             $value = $parameters->all()[$parameter] ?? [];
             $context->container()->setParameter($parameter, \is_array($value) ? $value : []);
         }
@@ -326,6 +352,15 @@ final class Admin implements ExtenderInterface
 
             $context->service($provider['class'])->addTag(self::INBOX_TAG);
             $context->appendToParameter(self::INBOX_PARAMETER, [...$provider, 'owner' => $context->id]);
+        }
+
+        foreach ($this->statements as $provider) {
+            if (!class_exists($provider['class']) || !is_a($provider['class'], SiteStatementsInterface::class, true)) {
+                throw $context->error(\sprintf('Admin::statements("%s")', $provider['class']), \sprintf('What says how the site is are classes implementing %s.', SiteStatementsInterface::class));
+            }
+
+            $context->service($provider['class'])->addTag(self::STATEMENTS_TAG);
+            $context->appendToParameter(self::STATEMENTS_PARAMETER, [...$provider, 'owner' => $context->id]);
         }
 
         /** @var list<array{id: string, kind: string, owner: string}> $added */

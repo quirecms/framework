@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Quire\Seo\Internal\Http;
 
 use Quire\Http\SiteAddress;
-use Quire\Seo\Internal\RobotsRules;
-use Quire\Seo\SeoSettings;
-use Quire\Settings\Settings;
+use Quire\Seo\Internal\Robots;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,16 +26,16 @@ final readonly class RobotsController
 
     public function __construct(
         private SiteAddress $address,
-        private Settings $settings,
+        private Robots $robots,
     ) {
     }
 
     public function __invoke(Request $request): Response
     {
         $text = match (true) {
-            null === $this->address->configured() => "User-agent: *\nDisallow:\n",
+            null === $this->address->configured() => $this->robots->rules(),
             !$this->address->isConfiguredHost($request) => "User-agent: *\nDisallow: /\n",
-            default => $this->ownRules()."\nSitemap: ".$this->address->generate(SitemapController::INDEX_ROUTE)."\n",
+            default => $this->robots->rules()."\nSitemap: ".$this->address->generate(SitemapController::INDEX_ROUTE)."\n",
         };
 
         $response = new Response($text, headers: ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -46,17 +44,5 @@ final readonly class RobotsController
         $response->setVary('Host');
 
         return $response;
-    }
-
-    private function ownRules(): string
-    {
-        $rules = $this->settings->getString(SeoSettings::ROBOTS_RULES);
-
-        // Rules saved before a check that refuses them now are left out, rather than served as they are
-        if (null !== RobotsRules::violation($rules) || [] === RobotsRules::lines($rules)) {
-            return "User-agent: *\nDisallow:\n";
-        }
-
-        return implode("\n", RobotsRules::lines($rules))."\n";
     }
 }

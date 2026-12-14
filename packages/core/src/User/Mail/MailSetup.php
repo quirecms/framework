@@ -6,6 +6,7 @@ namespace Quire\User\Mail;
 
 use Quire\Mail\Internal\Transports;
 use Quire\User\User;
+use Symfony\Component\Mime\Address;
 
 /**
  * Whether the site can send e-mails, for admin interfaces: whether the transport it uses sends
@@ -28,6 +29,14 @@ final readonly class MailSetup
     public function configured(): bool
     {
         return $this->transports->configured();
+    }
+
+    /**
+     * Who the site's e-mails come from, as they're sent: the setting, or the site's title and noreply@ its domain.
+     */
+    public function sender(): Address
+    {
+        return $this->mailer->sender();
     }
 
     /**

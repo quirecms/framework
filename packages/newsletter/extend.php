@@ -6,6 +6,7 @@ use Quire\Admin\Extend\Admin;
 use Quire\Csp\Csp;
 use Quire\Csp\PolicyKind;
 use Quire\Extend;
+use Quire\Newsletter\Internal\Admin\ManagersStatement;
 use Quire\Newsletter\Internal\Admin\NewsletterController;
 use Quire\Newsletter\Internal\Http\ConfirmController;
 use Quire\Newsletter\Internal\Http\EventsController;
@@ -72,5 +73,6 @@ return [
 
     new Admin()
         ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35)
-        ->settingsOn(NewsletterController::ROUTE),
+        ->settingsOn(NewsletterController::ROUTE)
+        ->statements(ManagersStatement::class, ability: 'quire.permissions.manage'),
 ];

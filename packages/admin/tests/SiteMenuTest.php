@@ -42,9 +42,9 @@ final class SiteMenuTest extends AdminTestCase
             self::assertCount(1, $crawler->filter('h1'), $page);
         }
 
-        self::assertSame(['Settings /admin/settings', 'Look /admin/themes', 'Content types /admin/schema', 'Extensions /admin/extensions', 'Server setup /admin/setup'], $lists['/admin/settings']);
+        self::assertSame(['Overview /admin/settings', 'General /admin/settings#general', 'Look /admin/themes', 'Content types /admin/schema', 'Extensions /admin/extensions', 'Server setup /admin/setup'], $lists['/admin/settings']);
         self::assertCount(1, array_unique($lists, \SORT_REGULAR), 'On every page.');
-        self::assertSame([['Settings'], ['Settings'], ['Look'], ['Content types'], ['Content types'], ['Extensions'], ['Extensions'], ['Server setup']], array_values($current));
+        self::assertSame([['Overview'], ['Overview'], ['Look'], ['Content types'], ['Content types'], ['Extensions'], ['Extensions'], ['Server setup']], array_values($current));
         $crawler = $this->client->request('GET', '/admin/setup');
         self::assertSame(['For whoever runs the site'], $crawler->filter('.q-site__group')->each(static fn (Crawler $p): string => $p->text()), 'A group without entries has no heading.');
         self::assertCount(0, $this->client->request('GET', '/admin/users')->filter('.q-site__nav'), 'Only in this section.');

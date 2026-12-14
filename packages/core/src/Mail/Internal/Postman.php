@@ -118,10 +118,10 @@ final readonly class Postman
     }
 
     /**
-     * The setting "quire.mail.from", or "<site title> <noreply@the site's domain>": the configured address's,
-     * else the request's when the application trusts only its own hosts, else localhost (quire:about warns).
+     * Who emails come from: the setting "quire.mail.from", or "<site title> <noreply@the site's domain>": the configured
+     * address's, else the request's when the application trusts only its own hosts, else localhost (quire:about warns).
      */
-    private function sender(): Address
+    public function sender(): Address
     {
         $from = $this->settings->get(MailSettings::FROM);
 

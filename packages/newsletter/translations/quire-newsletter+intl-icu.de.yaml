@@ -98,3 +98,6 @@ settings.group.quire-newsletter: 'Newsletter'
 "The newsletter takes the right to manage it.": "Der Newsletter erfordert das Recht, ihn zu verwalten."
 "Manage the newsletter: see its subscribers, and write and send issues": "Den Newsletter verwalten: Abonnierende sehen, Ausgaben schreiben und senden"
 "It lets someone see every subscriber, and email all of them in the site's name.": "Damit kann jemand alle Abonnierenden sehen und ihnen allen im Namen der Website schreiben."
+"**Nobody can manage the newsletter yet.**": "**Noch kann niemand den Newsletter verwalten.**"
+"It's a protected permission: even admins need it given to them.": "Es ist eine geschützte Berechtigung: Auch Admins muss sie gegeben werden."
+"See how to get it": "Ansehen, wie man sie bekommt"

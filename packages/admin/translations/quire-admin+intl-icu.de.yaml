@@ -290,7 +290,7 @@
 'extensions.action.purge': 'Deaktivieren und Daten löschen'
 'settings.group.site': 'Website'
 'settings.group.content': 'Inhalte'
-'settings.group.users': 'Benutzer'
+'settings.group.users': 'Konten'
 'settings.group.storage': 'Speicher'
 'settings.group.appearance': 'Darstellung'
 'settings.group.permalinks': 'Adressen'
@@ -881,8 +881,6 @@
 "Bring in a file…": "Datei einspielen …"
 "Bring in settings": "Einstellungen einspielen"
 "Change them": "Ändern"
-"Changed from the defaults · {count}": "Vom Standard geändert · {count}"
-"Choose any underlined value to change it. Values set by whoever runs the site show a lock.": "Wähle einen unterstrichenen Wert, um ihn zu ändern. Werte, die der Betreiber der Website festlegt, zeigen ein Schloss."
 "Download": "Herunterladen"
 "Download them as a file, e.g. to keep with your code, or bring another site’s in. You see every difference before anything changes.": "Lade sie als Datei herunter, z. B. für deinen Code, oder spiele die einer anderen Website ein. Du siehst jeden Unterschied, bevor sich etwas ändert."
 "Everything is as it comes.": "Alles ist wie ausgeliefert."
@@ -1292,7 +1290,6 @@
 "This site's own settings": "Eigene Einstellungen dieser Website"
 "From the {name} theme": "Vom Theme {name}"
 "Settings for {name}": "Einstellungen für {name}"
-"Settings of a feature, e.g. forms or privacy, are on that feature's page.": "Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf ihrer eigenen Seite."
 "Keep less, and delete the rest?": "Weniger behalten und den Rest löschen?"
 "Save and delete": "Speichern und löschen"
 "{count, plural, one {# other setting is saved already.} other {# other settings are saved already.}}": "{count, plural, one {# andere Einstellung ist schon gespeichert.} other {# andere Einstellungen sind schon gespeichert.}}"
@@ -1303,3 +1300,36 @@
 "Must be {min} or more.": "Muss mindestens {min} sein."
 "Must be {max} or less.": "Darf höchstens {max} sein."
 "Must be from {min} to {max}.": "Muss zwischen {min} und {max} liegen."
+"Overview": "Übersicht"
+"General": "Allgemein"
+"Your site right now": "Deine Website im Moment"
+"Worked out from your settings, extensions and server": "Ermittelt aus deinen Einstellungen, Erweiterungen und dem Server"
+"Nothing needs your attention.": "Nichts braucht deine Aufmerksamkeit."
+"statement.attention": "Braucht Aufmerksamkeit"
+"statement.locked": "Geschützt"
+"statement.ok": "In Ordnung"
+"Choose a value to change it": "Wähle einen Wert, um ihn zu ändern"
+"all as forms": "alle als Formulare"
+"Content, addresses and accounts": "Inhalte, Adressen und Konten"
+"Changed from the defaults": "Vom Standard geändert"
+"Settings of a feature, e.g. forms or privacy, are on that feature's page. The search at the top finds every setting.": "Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf ihrer eigenen Seite. Die Suche oben findet jede Einstellung."
+"Time and homepage": "Zeit und Startseite"
+"Contact": "Kontakt"
+"Security contacts": "Sicherheitskontakte"
+"{count, plural, =0 {as they come} one {# changed} other {# changed}}": "{count, plural, =0 {wie mitgeliefert} one {# geändert} other {# geändert}}"
+"{unset, plural, =0 {{set, plural, one {# set} other {# set}}} other {{set, plural, =0 {{unset, number} not set} other {{set, number} set, {unset, number} not set}}}}": "{unset, plural, =0 {{set, plural, one {# festgelegt} other {# festgelegt}}} other {{set, plural, =0 {{unset, number} nicht festgelegt} other {{set, number} festgelegt, {unset, number} nicht festgelegt}}}}"
+"Part of the site couldn't be checked.": "Ein Teil der Website konnte nicht geprüft werden."
+"{name} couldn't be checked.": "{name} konnte nicht geprüft werden."
+"Whoever runs the site finds the reason in its log.": "Wer die Website betreibt, findet den Grund im Protokoll."
+"**The site can't send e-mail.**": "**Die Website kann keine E-Mails senden.**"
+"Invitations, password resets and form messages don't reach anyone by e-mail.": "Einladungen, neue Passwörter und Formularnachrichten erreichen niemanden per E-Mail."
+"**E-mails can't link to the site:** its address isn't set.": "**E-Mails können nicht auf die Website verlinken:** Ihre Adresse ist nicht festgelegt."
+"Invitations and password resets need a link.": "Einladungen und neue Passwörter brauchen einen Link."
+"E-mails go out as {sender}.": "E-Mails gehen als {sender} hinaus."
+"{count, plural, one {**# e-mail couldn't be sent,** even after retrying.} other {**# e-mails couldn't be sent,** even after retrying.}}": "{count, plural, one {**# E-Mail konnte nicht gesendet werden,** auch nach weiteren Versuchen.} other {**# E-Mails konnten nicht gesendet werden,** auch nach weiteren Versuchen.}}"
+"Send a test": "Test senden"
+"**The homepage is a plain list:** the theme in use draws no edition.": "**Die Startseite ist eine einfache Liste:** Das verwendete Theme stellt keine Ausgabe dar."
+"It's set to be an edition of the newest content.": "Eingestellt ist eine Ausgabe der neuesten Inhalte."
+"**Visitors don't see your homepage:** the page it shows isn't published.": "**Besucher sehen deine Startseite nicht:** Die Seite, die sie zeigt, ist nicht veröffentlicht."
+"**Visitors don't see your homepage:** the extension's page it shows isn't there.": "**Besucher sehen deine Startseite nicht:** Die Seite der Erweiterung, die sie zeigt, gibt es nicht."
+"Change it": "Ändern"

@@ -218,6 +218,7 @@
 "can choose a new one by email": "can choose a new one by email"
 "ask an admin": "ask an admin"
 "Emails are sent as {value}.": "Emails are sent as {value}."
+"the site's title and noreply@ its domain": "the site's title and noreply@ its domain"
 "{value, plural, one {Who did what is kept [for # day].} other {Who did what is kept [for # days].}}": "{value, plural, one {Who did what is kept [for # day].} other {Who did what is kept [for # days].}}"
 "Each item keeps [all its versions].": "Each item keeps [all its versions]."
 "Older versions are deleted the next time each item is saved. They can't be brought back.": "Older versions are deleted the next time each item is saved. They can't be brought back."

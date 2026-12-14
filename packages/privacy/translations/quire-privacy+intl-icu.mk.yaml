@@ -149,3 +149,6 @@ settings.group.quire-privacy: 'Приватност и колачиња'
 "consent.saved.preferences": "{state, select, on {поставки вклучени} off {поставки исклучени} other {поставки делумно вклучени}}"
 "consent.saved.marketing": "{state, select, on {маркетинг вклучен} off {маркетинг исклучен} other {маркетинг делумно вклучен}}"
 "Managing privacy and cookies takes the right to do so.": "За управување со приватноста и колачињата е потребно право за тоа."
+"Visitors see **no cookie banner**: nothing on the site needs their consent.": "Посетителите **не гледаат известување за колачиња**: за ништо на сајтот не е потребна нивна согласност."
+"Visitors see **a cookie banner**: {count, plural, one {# service needs} other {# services need}} their consent.": "Посетителите **гледаат известување за колачиња**: {count, plural, one {за # услуга е потребна} other {за # услуги е потребна}} нивна согласност."
+"See it": "Види го"

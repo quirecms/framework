@@ -4,3 +4,9 @@
 # The title of this extension's group of settings in the admin
 settings.group.quire-seo: 'Search engines and sharing'
 "Search engines and sharing": "Search engines and sharing"
+"Search engines **may list the site**.": "Search engines **may list the site**."
+"**Search engines are told to stay away.**": "**Search engines are told to stay away.**"
+"robots.txt says “Disallow: /”. Right before launch; change it on launch day or the site won't appear in Google.": "robots.txt says “Disallow: /”. Right before launch; change it on launch day or the site won't appear in Google."
+"Search engines follow **your own rules**.": "Search engines follow **your own rules**."
+"Change": "Change"
+"See them": "See them"

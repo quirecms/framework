@@ -149,3 +149,6 @@ settings.group.quire-privacy: 'Privacy and cookies'
 "consent.saved.preferences": "{state, select, on {preferences on} off {preferences off} other {preferences partly on}}"
 "consent.saved.marketing": "{state, select, on {marketing on} off {marketing off} other {marketing partly on}}"
 "Managing privacy and cookies takes the right to do so.": "Managing privacy and cookies takes the right to do so."
+"Visitors see **no cookie banner**: nothing on the site needs their consent.": "Visitors see **no cookie banner**: nothing on the site needs their consent."
+"Visitors see **a cookie banner**: {count, plural, one {# service needs} other {# services need}} their consent.": "Visitors see **a cookie banner**: {count, plural, one {# service needs} other {# services need}} their consent."
+"See it": "See it"

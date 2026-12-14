@@ -12,6 +12,7 @@ use Quire\Settings\Settings;
 use Quire\Translation\Labels;
 use Quire\User\AccountSettings;
 use Quire\User\User;
+use Symfony\Component\Mime\Address;
 
 /**
  * The emails Quire sends users: a link to reset their password, a link to confirm their email, and a
@@ -46,6 +47,11 @@ final readonly class UserMailer
         private Postman $postman,
         private ClockInterface $clock,
     ) {
+    }
+
+    public function sender(): Address
+    {
+        return $this->postman->sender();
     }
 
     public function sendPasswordReset(User $user, string $token): void

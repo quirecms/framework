@@ -38,17 +38,17 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertSelectorTextContains('#protected-text', 'Now: for 365 days');
         self::assertSelectorTextContains('#protected-text', 'Then: for 30 days');
         self::assertSelectorTextSame('#protected-text .q-notice', 'Entries older than 30 days are deleted at the next daily clean-up and can\'t be brought back. Entries about giving or taking away protected permissions are always kept.');
-        self::assertSame('/admin/settings', $question->selectLink('Cancel')->attr('href'));
+        self::assertSame('/admin/settings#value-quire-audit-retention_days', $question->selectLink('Cancel')->attr('href'));
         self::assertSame(365, $this->settings()->get(self::KEPT), 'Not yet.');
 
         $this->client->submit($question->filter('[data-dialog]')->selectButton('Save and delete')->form());
-        self::assertResponseRedirects('/admin/settings', 303);
+        self::assertResponseRedirects('/admin/settings#value-quire-audit-retention_days', 303);
         self::assertSame(30, $this->settings()->get(self::KEPT));
 
         // Keeping more deletes nothing, and 0 is the most there is
         foreach (['60', '0'] as $more) {
             $this->submit(self::KEPT, $more);
-            self::assertResponseRedirects('/admin/settings', 303);
+            self::assertResponseRedirects('/admin/settings#value-quire-audit-retention_days', 303);
         }
 
         // So any number is less than 0
