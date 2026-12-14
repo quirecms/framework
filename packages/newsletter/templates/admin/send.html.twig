@@ -6,7 +6,7 @@
 
 {% block content %}
     {% if not bulk %}
-        <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN.'|trans({}, domain) }}</p></div>
+        <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.'|trans({}, domain) }} {{ quire_admin_technical('MAILER_BULK_DSN') }}</p></div>
     {% else %}
         <p>{{ '{count, plural, one {“{subject}” goes to # subscriber now, a batch a minute. An issue is sent once: it can’t be changed or sent again.} other {“{subject}” goes to # subscribers now, a batch a minute. An issue is sent once: it can’t be changed or sent again.}}'|trans({count: audience, subject: issue.subject}, domain) }}</p>
         <form method="post" action="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}" class="settings-form">

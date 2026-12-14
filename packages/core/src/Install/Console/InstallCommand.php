@@ -62,7 +62,7 @@ final readonly class InstallCommand
     /** The first-party admin interface, enabled on installation when it's installed */
     public const string ADMIN_EXTENSION = 'quire-admin';
 
-    /** Search and sharing (the sitemap, robots.txt), enabled on installation when it's installed */
+    /** Search engines and sharing (the sitemap, robots.txt), enabled on installation when it's installed */
     public const string SEO_EXTENSION = 'quire-seo';
 
     public function __construct(
@@ -203,7 +203,7 @@ final readonly class InstallCommand
         $adminWasEnabled = $hasAdmin && !\in_array(self::ADMIN_EXTENSION, $pending, true);
 
         if (null !== $this->manager->readOnlyReason()) {
-            $io->note(\sprintf('%s: %s', \in_array(self::ADMIN_EXTENSION, $pending, true) ? 'The admin interface isn\'t enabled' : 'Search and sharing isn\'t enabled', $this->manager->readOnlyReason()));
+            $io->note(\sprintf('%s: %s', \in_array(self::ADMIN_EXTENSION, $pending, true) ? 'The admin interface isn\'t enabled' : 'Search engines and sharing isn\'t enabled', $this->manager->readOnlyReason()));
 
             return $adminWasEnabled;
         }

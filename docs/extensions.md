@@ -708,7 +708,7 @@ final readonly class OrderData implements PersonalDataExporterInterface, Persona
 
 #### Warnings in the site report
 
-A service implementing `Quire\Runtime\SiteWarningsInterface` adds the extension's warnings to the site report (`bin/console quire:about`, the admin's Setup page): something set up so that what the extension offers can't work, in a sentence that says how to fix it. It's tagged automatically. A warning never fails the report or the health check; `warnings()` shouldn't throw, and if it does, the report says the check couldn't run. Experimental.
+A service implementing `Quire\Runtime\SiteWarningsInterface` adds the extension's warnings to the site report (`bin/console quire:about`, the admin's "Server setup" page): something set up so that what the extension offers can't work, in a sentence that says how to fix it. It's tagged automatically. A warning never fails the report or the health check; `warnings()` shouldn't throw, and if it does, the report says the check couldn't run. Experimental.
 
 #### `Extend\Formatter`
 
@@ -946,7 +946,7 @@ new Extend\Routes(group: 'admin')
 {% endblock %}
 ```
 
-Use **Quire UI**, the admin's design system, so the page looks like the rest of the admin: classes such as `q-card`, `q-btn`, `q-table`, `q-field`, `q-tag` and `q-notice`, and macros for the content lifecycle (`{% import '@quire_admin/_ui.html.twig' as ui %}{{ ui.status(item.status) }}`). With "Under the hood" switched on, the account menu links to **Components** (`/admin/ui`): every component with the markup to copy. Quire UI's styles are in cascade layers, so your own stylesheet in the group `admin` always wins over them; use its tokens (`var(--q-accent)`, `var(--q-space-4)`, …) to stay in tune with light, dark and high contrast.
+Use **Quire UI**, the admin's design system, so the page looks like the rest of the admin: classes such as `q-card`, `q-btn`, `q-table`, `q-field`, `q-tag` and `q-notice`, and macros for the content lifecycle (`{% import '@quire_admin/_ui.html.twig' as ui %}{{ ui.status(item.status) }}`). With "Developer details" switched on, the account menu links to **Components** (`/admin/ui`): every component with the markup to copy. Names only a developer needs, e.g. an ID or an environment variable, go through `{{ quire_admin_technical('ACME_API_KEY') }}`: it shows them to people with "Developer details" on, and nothing to others. Quire UI's styles are in cascade layers, so your own stylesheet in the group `admin` always wins over them; use its tokens (`var(--q-accent)`, `var(--q-space-4)`, …) to stay in tune with light, dark and high contrast.
 
 A page that's a task of its own, such as writing or reviewing, can take the whole screen on phones, without the top bar and the menu at the bottom, as the editor and the review do. It then needs its own way back, e.g. a link at the top:
 
@@ -971,7 +971,7 @@ new Admin()
 
 | Method | Purpose |
 |--------|---------|
-| `menu($id, $label, $route, $parameters, $ability, $section, $order)` | A menu entry, shown to users with `$ability` (if given). `$section` is one of the admin's rail: `general` (Home), `content`, `users` (People), `activity`, `site` or `extensions` ("More", the default); the entries of a section are tabs above its pages. The label is translated in your extension's domain. |
+| `menu($id, $label, $route, $parameters, $ability, $section, $order, $group)` | A menu entry, shown to users with `$ability` (if given). `$section` is one of the admin's rail: `general` (Home), `content`, `users` (People), `activity`, `site` or `extensions` ("More", the default); the entries of a section are tabs above its pages, and those of `site` a list beside them. There, yours are under "Features", or under "For whoever runs the site" with `group: 'operator'`. The label is translated in your extension's domain. |
 | `inbox($class, $ability)` | Adds to what needs the user: Home's "Needs you", and the count beside Home in the menu. A service implementing `Quire\Admin\Dashboard\InboxProviderInterface`, whose `items()` are `InboxItem`s: a text (with `**…**` around what it's about, e.g. `InboxItem::about($title)`), the one thing to do (a label and a URL), since when it waits, a priority (30 for what others wait for, 20 for what failed, 10 by default), and optionally who it's from, the item's stage, tags and a detail. It's asked on every page, so keep it to a query or two. |
 | `widget($class, $ability, $order)` | A card on Home, beside what needs the user: a service implementing `Quire\Admin\Dashboard\WidgetInterface`, with a `title()` and the HTML it `render()`s. An empty string hides it. |
 | `contentColumn($id, $class, $types, $order)` | A column of the [content lists](admin.md#content), after the built-in ones: a service implementing `Quire\Admin\Content\ContentColumnInterface`. `$types` limits it to content types, e.g. `['product']`. |

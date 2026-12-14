@@ -1,7 +1,7 @@
 {#
-    A person's preferences of the admin, and the keyboard: in a dialog on every page (opened from the
-    account menu, or with "?"), and as a page of its own without JavaScript. Each change is saved as
-    it's made; without JavaScript, with "Save".
+    A person's preferences of the admin: in a dialog on every page (opened from the account menu), and as a
+    page of its own without JavaScript. Each change is saved as it's made, the language once it's chosen
+    for good (a select changes with each arrow key); without JavaScript, with "Save".
 #}
 {% set preferences = quire_admin_preferences() %}
 {% set values = preferences.values %}
@@ -10,27 +10,52 @@
     <label class="prefs-choice"><input type="radio" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}><span>{{ label }}{% if sr %}<span class="q-sr"> {{ sr }}</span>{% endif %}</span></label>
 {% endmacro %}
 
+{% macro switch(name, title, help, on) %}
+    <div class="prefs__row prefs__switch">
+        <input type="hidden" name="{{ name }}_shown" value="1">
+        <span>
+            <label for="prefs-{{ name }}">{{ title }}</label>
+            <span class="q-help" id="prefs-{{ name }}-help">{{ help }}</span>
+        </span>
+        <input type="checkbox" id="prefs-{{ name }}" name="{{ name }}" value="1" role="switch" aria-describedby="prefs-{{ name }}-help"{% if on %} checked{% endif %} data-reload>
+    </div>
+{% endmacro %}
+
 <form method="post" action="{{ path('quire_admin_preferences') }}" class="prefs" data-preferences-target="form" data-action="change->preferences#save">
     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
     <input type="hidden" name="back" value="{{ app.request.requestUri }}">
 
-    <div class="prefs__grid">
-        <fieldset class="prefs__row">
-            <legend>{{ 'Light or dark'|trans({}, 'quire-admin') }}</legend>
-            <span class="prefs-choices">
-                {{ _self.choice('theme', 'light', 'Light'|trans({}, 'quire-admin'), values.theme == 'light') }}
-                {{ _self.choice('theme', 'dark', 'Dark'|trans({}, 'quire-admin'), values.theme == 'dark') }}
-                {{ _self.choice('theme', 'system', 'Like my system'|trans({}, 'quire-admin'), values.theme == 'system') }}
-            </span>
-        </fieldset>
-        <fieldset class="prefs__row">
-            <legend>{{ 'Text size'|trans({}, 'quire-admin') }}</legend>
-            <span class="prefs-choices prefs-choices--text">
-                {% for size, label in {sm: 'Small', md: 'Default', lg: 'Large', xl: 'Larger'} %}
-                    {{ _self.choice('text', size, 'A', values.text == size, label|trans({}, 'quire-admin')) }}
+    <div class="prefs__row">
+        <label for="prefs-language">{{ 'Admin language'|trans({}, 'quire-admin') }}</label>
+        <span class="prefs__language">
+            <select id="prefs-language" name="language" data-preferences-target="language">
+                <option value="">{{ 'Like the site ({language})'|trans({language: preferences.site_language}, 'quire-admin') }}</option>
+                {% for code, name in preferences.languages %}
+                    <option value="{{ code }}" lang="{{ code }}"{% if preferences.language == code %} selected{% endif %}>{{ name }}</option>
                 {% endfor %}
-            </span>
-        </fieldset>
+            </select>
+            <button type="submit" class="q-btn q-btn--sm" data-preferences-target="apply" hidden>{{ 'Use this language'|trans({}, 'quire-admin') }}</button>
+        </span>
+    </div>
+    <fieldset class="prefs__row">
+        <legend>{{ 'Light or dark'|trans({}, 'quire-admin') }}</legend>
+        <span class="prefs-choices">
+            {{ _self.choice('theme', 'light', 'Light'|trans({}, 'quire-admin'), values.theme == 'light') }}
+            {{ _self.choice('theme', 'dark', 'Dark'|trans({}, 'quire-admin'), values.theme == 'dark') }}
+            {{ _self.choice('theme', 'system', 'Like my system'|trans({}, 'quire-admin'), values.theme == 'system') }}
+        </span>
+    </fieldset>
+    <fieldset class="prefs__row">
+        <legend>{{ 'Text size'|trans({}, 'quire-admin') }}</legend>
+        <span class="prefs-choices prefs-choices--text">
+            {% for size, label in {sm: 'Small', md: 'Default', lg: 'Large', xl: 'Larger'} %}
+                {{ _self.choice('text', size, 'A', values.text == size, label|trans({}, 'quire-admin')) }}
+            {% endfor %}
+        </span>
+    </fieldset>
+    {# Open when something in it is chosen, so it's found again. #}
+    <details class="prefs__more"{% if values.contrast != 'standard' or values.motion != 'system' or values.density != 'comfortable' %} open{% endif %}>
+        <summary>{{ 'More: contrast, movement, density'|trans({}, 'quire-admin') }}</summary>
         <fieldset class="prefs__row">
             <legend>{{ 'Contrast'|trans({}, 'quire-admin') }}</legend>
             <span class="prefs-choices">
@@ -52,48 +77,16 @@
                 {{ _self.choice('density', 'compact', 'Compact'|trans({}, 'quire-admin'), values.density == 'compact') }}
             </span>
         </fieldset>
-        <fieldset class="prefs__row">
-            <legend>{{ 'Admin language'|trans({}, 'quire-admin') }}</legend>
-            <span class="prefs-choices" data-reload>
-                {{ _self.choice('language', '', 'Like the site'|trans({}, 'quire-admin'), preferences.language is null) }}
-                {% for code, name in preferences.languages %}
-                    <label class="prefs-choice" lang="{{ code }}"><input type="radio" name="language" value="{{ code }}"{% if preferences.language == code %} checked{% endif %}><span>{{ name }}</span></label>
-                {% endfor %}
-            </span>
-        </fieldset>
-    </div>
-
-    <div class="prefs__hood">
-        <input type="hidden" name="hood_shown" value="1">
-        <label class="prefs__switch">
-            <span>
-                <span class="prefs__switch-title">{{ 'Under the hood'|trans({}, 'quire-admin') }}</span>
-                <span class="q-help">{{ 'Show the commands behind actions, IDs and keyboard hints. Nothing else changes.'|trans({}, 'quire-admin') }}</span>
-            </span>
-            <input type="checkbox" name="hood" value="1" role="switch"{% if quire_admin_hood() %} checked{% endif %} data-reload>
-        </label>
-    </div>
+    </details>
+    {{ _self.switch('hood', 'Developer details'|trans({}, 'quire-admin'), 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin'), quire_admin_hood()) }}
+    {{ _self.switch('single_keys', 'Single-key shortcuts'|trans({}, 'quire-admin'), 'Switch off if they get in your way, e.g. with speech input.'|trans({}, 'quire-admin'), preferences.single_keys) }}
 
     <noscript><p><button type="submit" class="q-btn">{{ 'Save'|trans({}, 'quire-admin') }}</button></p></noscript>
 </form>
 
-<section class="prefs-keys" aria-labelledby="keys-heading">
-    <h3 id="keys-heading" class="prefs-keys__title">{{ 'Keyboard'|trans({}, 'quire-admin') }}</h3>
-    <dl class="prefs-keys__list">
-        {% for keys, what in {
-            'Ctrl+K': 'Find or do anything'|trans({}, 'quire-admin'),
-            'g h': 'Go home'|trans({}, 'quire-admin'),
-            'g c': 'Go to content'|trans({}, 'quire-admin'),
-            'g p': 'Go to people'|trans({}, 'quire-admin'),
-            'n': 'New post'|trans({}, 'quire-admin'),
-            'j k': 'Next / previous item'|trans({}, 'quire-admin'),
-            'x': 'Select item'|trans({}, 'quire-admin'),
-            'Ctrl+S': 'Save'|trans({}, 'quire-admin'),
-            'Ctrl+Shift+P': 'Publish'|trans({}, 'quire-admin'),
-            '?': 'Show this anytime'|trans({}, 'quire-admin'),
-        } %}
-            <div><dt>{% for key in keys|split(keys starts with 'Ctrl' ? '+' : ' ') %}<kbd>{{ key }}</kbd>{% endfor %}</dt><dd>{{ what }}</dd></div>
-        {% endfor %}
-    </dl>
-    <p class="q-help">{{ 'On a Mac, ⌘ instead of Ctrl. Keys don’t work while you type in a field, except saving and publishing.'|trans({}, 'quire-admin') }}</p>
-</section>
+{# Without JavaScript there are no shortcuts: admin.js shows this. #}
+<p class="prefs__keys" data-preferences-target="keys" hidden>
+    {{ 'Keyboard shortcuts'|trans({}, 'quire-admin') }}:
+    {% if preferences.single_keys %}{{ 'press {key} anywhere, or'|trans({key: '?'}, 'quire-admin') }}{% endif %}
+    <button type="button" class="q-link-btn" data-action="shortcuts#keys">{{ 'show them'|trans({}, 'quire-admin') }}</button>
+</p>

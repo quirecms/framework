@@ -40,7 +40,7 @@
     },
     "extra": {
         "quire": {
-            "title": "Site search",
+            "title": "Search on your site",
             "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
         },
         "branch-alias": {

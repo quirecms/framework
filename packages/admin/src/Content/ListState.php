@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  *     ?view=mine&f[status][]=draft&f[fields.tags][]=draw&q=draw&sort=-updated_at&mode=list
  *
- * Search words like "tag:draw" or "status:draft" become filters (what "Under the hood" shows): see
+ * Search words like "tag:draw" or "status:draft" become filters (what "Developer details" shows): see
  * {@see parse()}.
  *
  * @internal

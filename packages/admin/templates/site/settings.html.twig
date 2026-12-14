@@ -34,15 +34,15 @@
                 {% if entry.warning %}<p class="q-notice q-notice--warning" id="{{ id }}-warning">{{ entry.warning }}</p>{% endif %}
                 {% if entry.error %}<p class="q-error" id="{{ id }}-error">{{ entry.error }}</p>{% endif %}
                 {% if entry.environment %}
-                    <p class="q-notice q-notice--warning">{{ 'Set by the environment variable {name}, so it can\'t be changed here.'|trans({name: entry.environment}, 'quire-admin') }}</p>
+                    <p class="q-notice q-notice--warning">{{ 'Set by whoever runs the site, so it can\'t be changed here.'|trans({}, 'quire-admin') }} {{ quire_admin_technical(entry.environment) }}</p>
                 {% else %}
                     {{ entry.html }}
                     <p class="q-meta setting-source">
-                        <code>{{ entry.definition.key }}</code>
-                        {% if entry.sensitive %} · {{ 'Hidden; enter a new value to replace it.'|trans({}, 'quire-admin') }}{% endif %}
+                        {% if entry.sensitive %}{{ 'Hidden; enter a new value to replace it.'|trans({}, 'quire-admin') }}{% endif %}
                         {% if entry.source == 'database' %}
-                            · <button type="submit" class="q-link-btn" name="default" value="{{ entry.definition.key }}" formnovalidate>{{ 'Back to the default'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ entry.label }})</span></button>
+                            <button type="submit" class="q-link-btn" name="default" value="{{ entry.definition.key }}" formnovalidate>{{ 'Back to the default'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ entry.label }})</span></button>
                         {% endif %}
+                        {{ quire_admin_technical(entry.definition.key, entry.definition.environmentVariable()) }}
                     </p>
                 {% endif %}
             {% if entry.fieldset %}</fieldset>{% else %}</div>{% endif %}

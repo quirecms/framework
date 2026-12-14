@@ -2351,7 +2351,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/search",
-                "reference": "9c167c6062d8dc79493fefa90770b1c437c25cd0"
+                "reference": "f5692a3bc357d4042a8d83b79c26a8e2e35ec48b"
             },
             "require": {
                 "php": ">=8.5",
@@ -2363,7 +2363,7 @@
             "type": "quire-extension",
             "extra": {
                 "quire": {
-                    "title": "Site search",
+                    "title": "Search on your site",
                     "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
                 },
                 "branch-alias": {
@@ -2412,7 +2412,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "69697ccb9fc8988b6a89f3542f52c015bafa1f63"
+                "reference": "6bfa2f76fac3c3d003454360e635efb5cc4c5944"
             },
             "require": {
                 "php": ">=8.5",
@@ -2424,7 +2424,7 @@
             "type": "quire-extension",
             "extra": {
                 "quire": {
-                    "title": "Search and sharing",
+                    "title": "Search engines and sharing",
                     "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
                 },
                 "branch-alias": {

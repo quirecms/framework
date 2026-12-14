@@ -1,4 +1,5 @@
 # quire/newsletter
+settings.group.quire-newsletter: 'Newsletter'
 "Press the button to get the newsletter at {masked}.": "Press the button to get the newsletter at {masked}."
 "Yes, send me the newsletter": "Yes, send me the newsletter"
 "Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month.": "Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month."
@@ -85,7 +86,7 @@
 "Send a test to me": "Send a test to me"
 "{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}": "{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}"
 "Send the issue?": "Send the issue?"
-"Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN.": "Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN."
+"Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.": "Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up."
 "{count, plural, one {“{subject}” goes to # subscriber now, a batch a minute. An issue is sent once: it can’t be changed or sent again.} other {“{subject}” goes to # subscribers now, a batch a minute. An issue is sent once: it can’t be changed or sent again.}}": "{count, plural, one {“{subject}” goes to # subscriber now, a batch a minute. An issue is sent once: it can’t be changed or sent again.} other {“{subject}” goes to # subscribers now, a batch a minute. An issue is sent once: it can’t be changed or sent again.}}"
 "Send it now": "Send it now"
 "Cancel": "Cancel"

@@ -101,7 +101,7 @@ final class AdminTest extends AdminTestCase
 
     public function testTheCommandOfAnActionIsShownAfterItButNeverASecret(): void
     {
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
         $crawler = $this->client->request('GET', '/admin/settings/quire-fixture-recipes');
         $this->client->submit($crawler->filter('form.settings-form')->form(['settings[quire-fixture-recipes.units]' => 'imperial', 'settings[quire-fixture-recipes.api_key]' => 'secret-123']));
         $crawler = $this->client->followRedirect();

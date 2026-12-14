@@ -19,7 +19,7 @@ use Twig\Environment;
 
 /**
  * A person's own preferences of the admin: the sheet of them (a page of its own without JavaScript),
- * and the "Under the hood" switch on other pages. With JavaScript, the sheet saves
+ * and the "Developer details" switch on other pages. With JavaScript, the sheet saves
  * each change as it's made and gets "204 No Content" back; otherwise the page it came from opens again.
  *
  * @internal
@@ -45,13 +45,7 @@ final readonly class PreferencesController
             return new Response($this->twig->render('@quire_admin/preferences.html.twig'));
         }
 
-        $user = $this->userId($request);
-        $this->preferences->save($user, $request->request->all());
-
-        // A checkbox says nothing when it's off: the form says it was there.
-        if ($request->request->has('hood_shown')) {
-            $this->userPreferences->set($user, AdminPreferences::HOOD, $request->request->has('hood'));
-        }
+        $this->preferences->save($this->userId($request), $request->request->all());
 
         return 'fetch' === $request->headers->get('X-Quire-Request') ? new Response(null, Response::HTTP_NO_CONTENT) : $this->back($request);
     }

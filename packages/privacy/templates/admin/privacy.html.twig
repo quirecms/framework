@@ -31,7 +31,7 @@
                     <thead><tr><th scope="col">{{ 'Service'|trans({}, domain) }}</th><th scope="col">{{ 'Run by'|trans({}, domain) }}</th><th scope="col">{{ 'Declared by'|trans({}, domain) }}</th><th scope="col">{{ 'It reaches'|trans({}, domain) }}</th></tr></thead>
                     <tbody>
                         {% for service in necessary %}
-                            <tr><td>{{ service.label }}</td><td>{{ service.vendor }}</td><td><code>{{ service.owner }}</code></td><td>{{ service.hosts|reduce((all, list) => all|merge(list), [])|join(', ') }}</td></tr>
+                            <tr><td>{{ service.label }}</td><td>{{ service.vendor }}</td><td>{{ quire_admin_owner(service.owner) }} {{ quire_admin_technical(service.owner) }}</td><td>{{ service.hosts|reduce((all, list) => all|merge(list), [])|join(', ') }}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -53,7 +53,7 @@
                                     <td>{{ service.label }}</td>
                                     <td>{{ group.category.label|trans({}, domain) }}</td>
                                     <td>{{ service.vendor }}</td>
-                                    <td><code>{{ service.owner }}</code></td>
+                                    <td>{{ quire_admin_owner(service.owner) }} {{ quire_admin_technical(service.owner) }}</td>
                                     <td>{{ service.hosts|reduce((all, list) => all|merge(list), [])|map(host => host|replace({'https://': ''}))|join(', ') }}</td>
                                     <td class="q-num">{{ totals[service.id].allowed|default(0) }}</td>
                                     <td class="q-num">{{ totals[service.id].refused|default(0) }}</td>

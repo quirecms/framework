@@ -31,10 +31,21 @@ final class AdminExtenderTest extends TestCase
 
         self::assertSame([[
             'id' => 'acme-reviews.list', 'label' => 'Reviews', 'route' => 'acme_reviews_admin', 'parameters' => ['status' => 'new'],
-            'ability' => 'acme-reviews.moderate', 'section' => 'content', 'order' => 20, 'owner' => 'acme-reviews',
+            'ability' => 'acme-reviews.moderate', 'section' => 'content', 'order' => 20, 'group' => null, 'owner' => 'acme-reviews',
         ]], $this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? null);
         self::assertSame([['class' => NoticesWidget::class, 'ability' => 'acme-reviews.moderate', 'order' => 5, 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::WIDGETS_PARAMETER] ?? null);
         self::assertTrue($this->container->getDefinition(NoticesWidget::class)->hasTag(Admin::WIDGET_TAG));
+    }
+
+    public function testEntriesOfTheSiteSectionAreInAGroup(): void
+    {
+        $this->apply(new Admin()
+            ->menu('acme-reviews.setup', 'Reviews', 'acme_reviews_admin', section: 'site')
+            ->menu('acme-reviews.server', 'Review server', 'acme_reviews_admin', section: 'site', group: 'operator'));
+
+        self::assertSame(['features', 'operator'], array_column((array) ($this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? []), 'group'), 'Among the features unless it says otherwise.');
+        $this->assertFails(new Admin()->menu('acme-reviews.other', 'Reviews', 'acme_reviews_admin', group: 'features'), 'Only the section "site" has groups, and the entry is in "extensions".');
+        $this->assertFails(new Admin()->menu('acme-reviews.other', 'Reviews', 'acme_reviews_admin', section: 'site', group: 'top'), 'Unknown group "top". Use one of: features, operator.'); // @phpstan-ignore argument.type (testing the runtime check)
     }
 
     public function testAddsToWhatNeedsTheUser(): void

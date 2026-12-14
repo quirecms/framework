@@ -7,14 +7,13 @@
 
 {% block title %}{{ 'Extensions'|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Extensions'|trans({}, 'quire-admin'), current: 'extensions'}) }}{% endblock %}
-
 {% block content %}
     {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
     {% for id in missing %}
-        <p class="q-notice q-notice--error">{{ '“{id}” is enabled but no longer installed. Install it again with Composer, or disable it with "bin/console quire:extension:disable {id}".'|trans({id: id}, 'quire-admin') }}</p>
+        <p class="q-notice q-notice--error">{{ '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.'|trans({id: id}, 'quire-admin') }}</p>
+        {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:extension:disable ' ~ id], label: false} only %}{% endif %}
     {% endfor %}
-    <p class="q-help">{{ 'Install extensions with Composer; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
+    <p class="q-help">{{ 'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
 
     <ul class="extension-cards">
         {% for entry in extensions %}
@@ -31,7 +30,7 @@
                     <p class="q-meta">{{ 'What it adds shows once it’s enabled.'|trans({}, 'quire-admin') }}</p>
                 {% endif %}
                 {% if entry.problem %}<p class="q-error">{{ entry.problem }}</p>{% endif %}
-                <p class="q-meta extension-card__meta"><code>{{ manifest.id }}</code> · {{ manifest.packageName }} {{ manifest.version }}{% if manifest.requires is not empty %} · {{ 'needs {extensions}'|trans({extensions: manifest.requires|join(', ')}, 'quire-admin') }}{% endif %}</p>
+                <p class="q-meta extension-card__meta">{{ manifest.version }}{% if manifest.requires is not empty %} · {{ 'needs {extensions}'|trans({extensions: manifest.requires|map(id => quire_admin_owner(id))|join(', ')}, 'quire-admin') }}{% endif %} {{ quire_admin_technical(manifest.id, manifest.packageName) }}</p>
                 {% if not read_only %}
                     <p class="extension-card__actions">
                         {% if entry.status == 'disabled' %}

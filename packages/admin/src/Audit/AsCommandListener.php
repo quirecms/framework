@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * After an action in the admin (a form sent, then a redirect), shows the console commands that do the
  * same, from what the audit log recorded during the request: the admin and the command line run the
- * same services, so anything clicked can be scripted. Shown with "Under the hood" on.
+ * same services, so anything clicked can be scripted. Shown with "Developer details" on.
  *
  * @internal
  */

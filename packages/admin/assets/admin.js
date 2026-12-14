@@ -214,7 +214,7 @@ application.register('content-list', class extends Controller {
     }
 
     keys = (event) => {
-        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.target.closest('input, textarea, select, [contenteditable]')) {
+        if (document.body.dataset.shortcutsSingleValue === 'false' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.target.closest('input, textarea, select, [contenteditable]')) {
             return;
         }
 
@@ -918,12 +918,24 @@ application.register('invite-form', class extends Controller {
     }
 });
 
-// The preferences sheet: each change is saved as it's made and shows at once; the language and
-// "Under the hood" change what the server writes, so the page loads again for those.
+// The preferences sheet: each change is saved as it's made and shows at once; the switches change what the
+// server writes, so the page loads again for those. The language waits for its button: a select changes with
+// each arrow key, and the page would change its language under the person choosing one.
 application.register('preferences', class extends Controller {
-    static targets = ['form'];
+    static targets = ['form', 'language', 'apply', 'keys'];
+
+    connect() {
+        this.keysTarget.hidden = false;
+        this.saved = this.languageTarget.value;
+    }
 
     async save(event) {
+        if (event.target === this.languageTarget) {
+            this.applyTarget.hidden = this.languageTarget.value === this.saved;
+
+            return;
+        }
+
         const form = this.formTarget;
         const root = document.documentElement;
         const value = (name) => form.querySelector(`[name="${name}"]:checked`)?.value;
@@ -935,7 +947,9 @@ application.register('preferences', class extends Controller {
         attribute('data-density', value('density') === 'compact' ? 'compact' : null);
         attribute('data-motion', value('motion') === 'reduce' ? 'reduce' : null);
 
-        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Quire-Request': 'fetch' } });
+        const body = new FormData(form);
+        body.delete('language');
+        const response = await fetch(form.action, { method: 'POST', body, headers: { 'X-Quire-Request': 'fetch' } });
 
         if (!response.ok) {
             form.requestSubmit();
@@ -948,8 +962,8 @@ application.register('preferences', class extends Controller {
 // Keyboard shortcuts, like those of mail and code hosts: "g" then a letter goes somewhere, "j"/"k" move
 // through a list, "x" selects, Ctrl/⌘+S saves and Ctrl/⌘+Shift+P publishes, "?" shows them all.
 application.register('shortcuts', class extends Controller {
-    static targets = ['preferences'];
-    static values = { urls: Object };
+    static targets = ['preferences', 'keys'];
+    static values = { urls: Object, single: { type: Boolean, default: true } };
 
     preferences(event) {
         if (!this.hasPreferencesTarget) {
@@ -959,6 +973,16 @@ application.register('shortcuts', class extends Controller {
         event?.preventDefault();
         this.element.querySelectorAll('details.q-menu[open]').forEach((menu) => menu.removeAttribute('open'));
         this.preferencesTarget.showModal();
+    }
+
+    keys() {
+        if (this.hasPreferencesTarget && this.preferencesTarget.open) {
+            this.preferencesTarget.close();
+        }
+
+        if (this.hasKeysTarget && !this.keysTarget.open) {
+            this.keysTarget.showModal();
+        }
     }
 
     key(event) {
@@ -980,7 +1004,7 @@ application.register('shortcuts', class extends Controller {
 
         const typing = event.target.closest?.('input, textarea, select, [contenteditable], .cm-editor');
 
-        if (command || event.altKey || typing || event.defaultPrevented) {
+        if (!this.singleValue || command || event.altKey || typing || event.defaultPrevented) {
             return;
         }
 
@@ -1004,8 +1028,7 @@ application.register('shortcuts', class extends Controller {
                 break;
             case '?':
                 event.preventDefault();
-                this.preferences();
-                this.preferencesTarget?.querySelector('.prefs-keys')?.scrollIntoView({ block: 'nearest' });
+                this.keys();
                 break;
             case 'n':
                 if (this.urlsValue.new) {

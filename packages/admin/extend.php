@@ -122,7 +122,8 @@ return [
         ->define(AdminPreferences::TEXT, 'enum', 'md', choices: AdminPreferences::CHOICES[AdminPreferences::TEXT])
         ->define(AdminPreferences::DENSITY, 'enum', 'comfortable', choices: AdminPreferences::CHOICES[AdminPreferences::DENSITY])
         ->define(AdminPreferences::MOTION, 'enum', 'system', choices: AdminPreferences::CHOICES[AdminPreferences::MOTION])
-        ->define(AdminPreferences::HOOD, 'bool', null, nullable: true),
+        ->define(AdminPreferences::HOOD, 'bool', false)
+        ->define(AdminPreferences::SINGLE_KEYS, 'bool', true),
 
     new Extend\Views()
         ->namespace('quire_admin', __DIR__.'/templates'),
@@ -136,10 +137,10 @@ return [
     new Admin()
         ->menu('quire-admin.dashboard', 'Home', 'quire_admin_dashboard', section: 'general', order: 0)
         ->menu('quire-admin.settings', 'Settings', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10)
-        ->menu('quire-admin.themes', 'Themes', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20)
-        ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 30)
-        ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 35)
-        ->menu('quire-admin.setup', 'Setup', SetupController::ROUTE, ability: SetupController::ABILITY, section: 'site', order: 40)
+        ->menu('quire-admin.themes', 'Look', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20)
+        ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 20, group: 'operator')
+        ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 10, group: 'operator')
+        ->menu('quire-admin.setup', 'Server setup', SetupController::ROUTE, ability: SetupController::ABILITY, section: 'site', order: 30, group: 'operator')
         ->menu('quire-admin.audit', 'Activity', 'quire_admin_audit', ability: AuditController::ABILITY, section: 'activity', order: 10)
         ->menu('quire-admin.users', 'Users', 'quire_admin_users', ability: UsersController::ABILITY, section: 'users', order: 10)
         ->menu('quire-admin.roles', 'Roles', 'quire_admin_roles', ability: RolesController::ABILITY, section: 'users', order: 20)

@@ -1,4 +1,5 @@
 # quire/newsletter
+settings.group.quire-newsletter: 'Билтен'
 "Press the button to get the newsletter at {masked}.": "Притиснете го копчето за да го добивате билтенот на {masked}."
 "Yes, send me the newsletter": "Да, испраќајте ми го билтенот"
 "Not you, or changed your mind? Close this page: the address isn’t subscribed, and it’s deleted in a month.": "Не сте вие или се премисливте? Затворете ја страницата: адресата не е пријавена и ќе биде избришана за еден месец."
@@ -85,7 +86,7 @@
 "Send a test to me": "Испрати ми проба"
 "{count, plural, =0 {Send it (no subscribers yet)} one {Send it to # subscriber} other {Send it to # subscribers}}": "{count, plural, =0 {Испрати (сè уште нема претплатници)} one {Испрати до # претплатник} other {Испрати до # претплатници}}"
 "Send the issue?": "Да се испрати изданието?"
-"Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN.": "Изданијата не можат да се испратат: сајтот нема транспорт за масовна е-пошта. Поставете MAILER_BULK_DSN."
+"Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.": "Изданијата не можат да се испратат: сајтот нема транспорт за масовна е-пошта. Го поставува тој што го води сајтот."
 "{count, plural, one {“{subject}” goes to # subscriber now, a batch a minute. An issue is sent once: it can’t be changed or sent again.} other {“{subject}” goes to # subscribers now, a batch a minute. An issue is sent once: it can’t be changed or sent again.}}": "{count, plural, one {„{subject}“ сега оди до # претплатник, по една група во минута. Изданието се испраќа еднаш: не може да се смени ниту повторно да се испрати.} other {„{subject}“ сега оди до # претплатници, по една група во минута. Изданието се испраќа еднаш: не може да се смени ниту повторно да се испрати.}}"
 "Send it now": "Испрати сега"
 "Cancel": "Откажи"

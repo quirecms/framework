@@ -1,0 +1,20 @@
+{# The keyboard shortcuts, in a dialog on every page: opened with "?", or from the preferences (see admin.js). #}
+{% set single_keys = quire_admin_preferences().single_keys %}
+<dl class="prefs-keys__list">
+    {% for keys, what in {
+        'Ctrl+K': 'Find or do anything'|trans({}, 'quire-admin'),
+        'Ctrl+S': 'Save'|trans({}, 'quire-admin'),
+        'Ctrl+Shift+P': 'Publish'|trans({}, 'quire-admin'),
+    }|merge(single_keys ? {
+        'g h': 'Go home'|trans({}, 'quire-admin'),
+        'g c': 'Go to content'|trans({}, 'quire-admin'),
+        'g p': 'Go to people'|trans({}, 'quire-admin'),
+        'n': 'New post'|trans({}, 'quire-admin'),
+        'j k': 'Next / previous item'|trans({}, 'quire-admin'),
+        'x': 'Select item'|trans({}, 'quire-admin'),
+        '?': 'Show this anytime'|trans({}, 'quire-admin'),
+    } : {}) %}
+        <div><dt>{% for key in keys|split(keys starts with 'Ctrl' ? '+' : ' ') %}<kbd>{{ key }}</kbd>{% endfor %}</dt><dd>{{ what }}</dd></div>
+    {% endfor %}
+</dl>
+<p class="q-help">{{ 'On a Mac, ⌘ instead of Ctrl. Keys don’t work while you type in a field, except saving and publishing.'|trans({}, 'quire-admin') }}{% if not single_keys %} {{ 'Single-key shortcuts are off in your preferences.'|trans({}, 'quire-admin') }}{% endif %}</p>

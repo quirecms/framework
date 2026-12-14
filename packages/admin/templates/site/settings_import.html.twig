@@ -6,8 +6,6 @@
 
 {% block title %}{{ 'Bring in settings'|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/site/_head.html.twig', {title: 'Bring in settings'|trans({}, 'quire-admin'), current: 'settings'}) }}{% endblock %}
-
 {% block content %}
     <section class="q-card home-card settings-import">
         {% if import.errors is not empty %}
@@ -28,7 +26,7 @@
                 <thead><tr><th scope="col">{{ 'Setting'|trans({}, 'quire-admin') }}</th><th scope="col">{{ 'Now'|trans({}, 'quire-admin') }}</th><th scope="col">{{ 'Then'|trans({}, 'quire-admin') }}</th></tr></thead>
                 <tbody>
                     {% for key, change in changes %}
-                        <tr><th scope="row">{{ change.label }} <span class="q-meta">{{ key }}</span></th><td class="diff-old"><del>{{ change.from }}</del></td><td class="diff-new"><ins>{{ change.to }}</ins></td></tr>
+                        <tr><th scope="row">{{ change.label }} {{ quire_admin_technical(key) }}</th><td class="diff-old"><del>{{ change.from }}</del></td><td class="diff-new"><ins>{{ change.to }}</ins></td></tr>
                     {% endfor %}
                 </tbody>
             </table>

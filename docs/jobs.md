@@ -18,7 +18,7 @@ docker compose exec php bin/console quire:jobs:status
   bin/console messenger:failed:retry --transport=quire_failed
   ```
 
-  A failed job holds what it was given, e.g. an email with its links, so failed jobs are kept for `quire.jobs.failed_retention_days` days (default 7), then deleted. The admin's Setup page counts the emails among them, without showing them.
+  A failed job holds what it was given, e.g. an email with its links, so failed jobs are kept for `quire.jobs.failed_retention_days` days (default 7), then deleted. The admin's "Server setup" page counts the emails among them, without showing them.
 
 - **Emails are jobs.** Emails Quire sends, e.g. to reset a password, are sent by the worker, and retried when the mail server is unavailable (`config/packages/messenger.yaml`).
 - **A worker that's stopped finishes its job first.** On `docker compose stop` or `restart`, an update, or a deploy, the worker finishes the job it's running, then stops (PHP's `pcntl` extension, in Quire's runtime images, lets it handle the signal). A job still running after the worker's `stop_grace_period` (30 seconds, in `compose.yaml`) is stopped, and runs again later: make jobs that may take longer safe to run twice, or raise it.

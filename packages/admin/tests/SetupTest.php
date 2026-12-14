@@ -37,7 +37,7 @@ final class SetupTest extends AdminTestCase
 
     public function testItShowsTheSetupAndWhereItsChanged(): void
     {
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
         $crawler = $this->client->request('GET', '/admin/setup');
 
         self::assertResponseIsSuccessful();
@@ -45,7 +45,7 @@ final class SetupTest extends AdminTestCase
         self::assertStringNotContainsString('null://', (string) $this->client->getResponse()->getContent(), 'Never the DSN.');
         self::assertStringContainsString('enforced', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertStringContainsString('config/packages/quire.yaml', $crawler->filter('section[aria-labelledby=setup-security]')->text());
-        self::assertCount(1, $crawler->filter('nav.section-switch a[href="/admin/setup"][aria-current=page]'));
+        self::assertCount(1, $crawler->filter('nav.q-site__nav a[href="/admin/setup"][aria-current=page]'));
     }
 
     public function testItCountsEmailsThatCouldntBeSentButNeverShowsThem(): void

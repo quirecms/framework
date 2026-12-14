@@ -45,7 +45,7 @@ final readonly class ReportOnlyInbox implements InboxProviderInterface
             at: $this->clock->now()->setTime(0, 0),
             priority: 25,
             tags: [['label' => $this->translator->trans('report only', [], 'quire-admin'), 'tone' => InboxItem::TONE_DANGER]],
-            detail: $this->translator->trans('Neither injected scripts nor what visitors haven\'t allowed are blocked. Whoever runs the site sets "quire.csp.mode" back to "enforce".', [], 'quire-admin'),
+            detail: $this->translator->trans('Neither injected scripts nor what visitors haven\'t allowed are blocked. Whoever runs the site can turn the policy on again.', [], 'quire-admin'),
         );
     }
 }

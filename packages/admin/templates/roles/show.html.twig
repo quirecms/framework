@@ -12,13 +12,13 @@
 
 {% block content %}
     <p class="q-meta">
-        <code>{{ role }}</code> ·
+        {{ quire_admin_technical(role) }}
         {% if users is null %}
             {{ 'Everyone, including visitors who aren\'t signed in.'|trans({}, 'quire-admin') }}
         {% else %}
             <a href="{{ path('quire_admin_users', {role: role}) }}">{{ '{count, plural, =0 {No users} one {# user} other {# users}}'|trans({count: users}, 'quire-admin') }}</a>
         {% endif %}
-        · {{ owner is null ? 'added on this site'|trans({}, 'quire-admin') : (owner == 'core' ? 'from Quire'|trans({}, 'quire-admin') : 'from {extension}'|trans({extension: owner}, 'quire-admin')) }}
+        · {{ owner is null ? 'added on this site'|trans({}, 'quire-admin') : (owner == 'core' ? 'from Quire'|trans({}, 'quire-admin') : 'from {extension}'|trans({extension: quire_admin_owner(owner)}, 'quire-admin')) }}
     </p>
 
     {% if role == 'admin' %}
@@ -78,7 +78,7 @@
                         {% for entry in group.abilities %}
                             <li data-ability-filter-target="item" data-text="{{ entry.label|lower }} {{ entry.name }}">
                                 {% include '@quire_admin/roles/_checkbox.html.twig' with {name: entry.name, label: entry.label} %}
-                                <code class="q-meta">{{ entry.name }}</code>
+                                {{ quire_admin_technical(entry.name) }}
                                 {% if entry.strict %}<span class="q-tag">{{ 'strict'|trans({}, 'quire-admin') }}</span>{% endif %}
                             </li>
                         {% endfor %}

@@ -47,7 +47,7 @@ final class AuditTest extends AdminTestCase
 
     public function testTheLogSaysWhoDidWhatWhereAndHow(): void
     {
-        $admin = $this->signIn('admin');
+        $admin = $this->showDeveloperDetails($this->signIn('admin'));
         $one = $this->post('One');
         $two = $this->post('Two');
 
@@ -74,7 +74,7 @@ final class AuditTest extends AdminTestCase
         self::assertCount(0, $chosen->filter('.activity-days__legend[aria-hidden] a, .activity-days__legend [aria-hidden] a'), 'Nothing hidden from screen readers can be focused.');
         self::assertSame(6, array_sum($crawler->filter('.activity-days__bar')->each(static fn (Crawler $bar): int => (int) preg_replace('/\D+/', '', explode(':', $bar->text())[1] ?? ''))), 'The bars count them by day.');
 
-        // Narrowed to what was done together: the bulk action, from under the hood.
+        // Narrowed to what was done together: the bulk action, from the developer details.
         $crawler = $this->client->click($cards->first()->selectLink('Done together')->link());
         self::assertSame(['Published “One” and 1 more at once'], $crawler->filter('.activity-card__what')->each(static fn (Crawler $p): string => $p->text()));
         self::assertSelectorTextContains('.q-chips', 'Done together');
@@ -128,10 +128,10 @@ final class AuditTest extends AdminTestCase
 
     public function testExportingWhatIsShown(): void
     {
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
         $this->post('One');
         $crawler = $this->client->request('GET', '/admin/audit?area=content.');
-        self::assertSame('/admin/audit/export?area=content.', $crawler->selectLink('Export')->attr('href'), 'Under the hood, which is on for admins.');
+        self::assertSame('/admin/audit/export?area=content.', $crawler->selectLink('Export')->attr('href'), 'One of the developer details.');
 
         $this->client->request('GET', '/admin/audit/export?area=content.');
         $content = $this->client->getInternalResponse()->getContent();
@@ -146,6 +146,7 @@ final class AuditTest extends AdminTestCase
     public function testDetailsCommandsAndLinksFromElsewhere(): void
     {
         $admin = $this->signIn('admin');
+        $this->showDeveloperDetails($admin);
         $this->settings()->set('site.title', 'Audited');
         $this->service(AuditLog::class)->record('acme-shop.order_refunded', 'acme-shop.order', '1042', 'Order 1042', ['amount' => 12.5, 'lines' => ['a', 'b']]);
 

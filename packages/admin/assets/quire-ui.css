@@ -735,6 +735,9 @@
         white-space: nowrap;
     }
 
+    /* What something is called behind the admin: only with "Developer details" on */
+    .q-technical { color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 400; overflow-wrap: anywhere; }
+
     .q-tag--ok { border-color: transparent; background: var(--q-accent-soft); color: var(--q-accent-strong); }
     .q-tag--warn { border-color: transparent; background: var(--q-warn-soft); color: var(--q-warn); }
     .q-tag--err { border-color: transparent; background: var(--q-danger-soft); color: var(--q-danger); }

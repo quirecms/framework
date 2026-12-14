@@ -43,7 +43,7 @@ final class ThemeChecksTest extends AdminTestCase
 
     public function testEveryOtherThemeShowsWhatItsChecksFindBeforeItsUsed(): void
     {
-        $this->signIn($this->createUser('Admin', ['admin'], username: 'admin'));
+        $this->showDeveloperDetails($this->signIn($this->createUser('Admin', ['admin'], username: 'admin')));
         $crawler = $this->client->request('GET', '/admin/themes');
 
         $headTags = $crawler->filter('.look')->reduce(static fn (Crawler $card): bool => str_contains($card->text(), 'quire/fixture-theme-head-tags'));

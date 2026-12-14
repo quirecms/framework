@@ -45,7 +45,7 @@ final class SchemaBuilderTest extends AdminTestCase
 
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/settings');
-        self::assertCount(1, $crawler->filter('.section-switch a[href="/admin/schema"]'), 'Among the site\'s pages.');
+        self::assertCount(1, $crawler->filter('.q-site__nav a[href="/admin/schema"]'), 'Among the site\'s pages.');
     }
 
     public function testAPinnedSiteShowsTheBuilderReadOnly(): void

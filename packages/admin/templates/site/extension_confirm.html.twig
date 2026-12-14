@@ -13,17 +13,19 @@
     {% else %}
         {% if others is not empty %}
             <p>{{ ('extensions.others.' ~ action)|trans({}, 'quire-admin') }}</p>
-            <ul>{% for id, title in others %}<li>{{ title }} <code class="q-meta">{{ id }}</code></li>{% endfor %}</ul>
+            <ul>{% for id, title in others %}<li>{{ title }} {{ quire_admin_technical(id) }}</li>{% endfor %}</ul>
         {% endif %}
 
         {% if action != 'enable' and 'quire-admin' in plan|keys %}
-            <p class="q-notice q-notice--warning">{{ 'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".'|trans({}, 'quire-admin') }}</p>
+            <p class="q-notice q-notice--warning">{{ 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.'|trans({}, 'quire-admin') }}</p>
+            {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:extension:enable quire-admin']} only %}{% endif %}
         {% endif %}
 
         {% if action == 'purge' %}
             <div class="q-notice q-notice--warning">
-                <p>{{ 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).'|trans({}, 'quire-admin') }}</p>
+                <p>{{ 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.'|trans({}, 'quire-admin') }}</p>
             </div>
+            {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:backup']} only %}{% endif %}
         {% endif %}
 
         <form method="post" action="{{ path('quire_admin_extension_act', {id: extension.id, action: action}) }}" class="settings-form">
