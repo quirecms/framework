@@ -100,7 +100,7 @@ RUN <<-EOF
 	php -v
 	frankenphp version
 	pg_dump --version
-	php -m | grep -qx pdo_pgsql
+	php -r 'exit(extension_loaded("pdo_pgsql") ? 0 : 1);'
 EOF
 
 WORKDIR /app
