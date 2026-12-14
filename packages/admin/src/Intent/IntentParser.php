@@ -243,7 +243,7 @@ final readonly class IntentParser
             [['label' => $this->trans('intent.verb.set'), 'kind' => 'verb'], ['label' => $label, 'kind' => 'setting'], ['label' => $this->settingsForm->shown($definition, $value, short: true), 'kind' => 'value']],
             [$this->trans('{setting}: {from} → {to}.', ['setting' => $label, 'from' => $this->settingsForm->shown($definition, $this->settings->get($definition->key), short: true), 'to' => $this->settingsForm->shown($definition, $value, short: true)])],
             match (true) {
-                'environment' === $this->settings->source($definition->key) => $this->trans('It’s set by the server’s environment.'),
+                'environment' === $this->settings->source($definition->key) => $this->trans('It’s set by whoever runs the site.'),
                 null !== $definition->validate($value) => $this->trans('That doesn’t fit the setting: {problem}.', ['problem' => $definition->validate($value)]),
                 default => null,
             },

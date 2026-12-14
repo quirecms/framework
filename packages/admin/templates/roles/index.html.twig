@@ -28,7 +28,7 @@
                     <tr>
                         <th scope="row">
                             <a class="content-list__title" href="{{ path('quire_admin_role', {role: role.name}) }}">{{ role.label }}</a>
-                            <span class="q-meta"><code>{{ role.name }}</code>{% if role.changed %} · {{ '{count, plural, one {# change from the defaults} other {# changes from the defaults}}'|trans({count: role.changed}, 'quire-admin') }}{% endif %}</span>
+                            <span class="q-meta">{{ quire_admin_technical(role.name) }}{% if role.changed %} {{ '{count, plural, one {# change from the defaults} other {# changes from the defaults}}'|trans({count: role.changed}, 'quire-admin') }}{% endif %}</span>
                         </th>
                         <td>
                             {% if role.users is null %}

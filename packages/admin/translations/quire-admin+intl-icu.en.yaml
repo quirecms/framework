@@ -249,7 +249,7 @@
 'Extensions': 'Extensions'
 'Groups of settings': 'Groups of settings'
 'Hidden; enter a new value to replace it.': 'Hidden; enter a new value to replace it.'
-'Install extensions with Composer; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Install extensions with Composer; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.'
+'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.'
 'Installed extensions': 'Installed extensions'
 'Managing extensions takes the right to do so.': 'Managing extensions takes the right to do so.'
 'Nothing changed.': 'Nothing changed.'
@@ -258,15 +258,15 @@
 'Quire''s built-in templates': 'Quire''s built-in templates'
 'Requires': 'Requires'
 'Save settings': 'Save settings'
-'Set by the environment variable {name}, so it can''t be changed here.': 'Set by the environment variable {name}, so it can''t be changed here.'
+'Set by whoever runs the site, so it can''t be changed here.': 'Set by whoever runs the site, so it can''t be changed here.'
 'The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.': 'The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.'
 'Settings': 'Settings'
 'The setting is back to its default.': 'The setting is back to its default.'
 'The site is rebuilt, which takes a few seconds.': 'The site is rebuilt, which takes a few seconds.'
 'The site uses Quire''s built-in templates now.': 'The site uses Quire''s built-in templates now.'
 'The site uses “{theme}” now.': 'The site uses “{theme}” now.'
-'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).': 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).'
-'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".': 'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".'
+'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.': 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.'
+'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.': 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.'
 'Type the extension''s ID to confirm that its data is deleted.': 'Type the extension''s ID to confirm that its data is deleted.'
 'Type {id} to confirm': 'Type {id} to confirm'
 'Use the built-in templates': 'Use the built-in templates'
@@ -274,7 +274,7 @@
 'based on {theme}': 'based on {theme}'
 'in use': 'in use'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# setting saved.} other {# settings saved.}}'
-'“{id}” is enabled but no longer installed. Install it again with Composer, or disable it with "bin/console quire:extension:disable {id}".': '“{id}” is enabled but no longer installed. Install it again with Composer, or disable it with "bin/console quire:extension:disable {id}".'
+'“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.'
 'extensions.done.enable': 'Enabled: {ids}.'
 'extensions.done.disable': 'Disabled: {ids}.'
 'extensions.done.purge': 'Disabled, and their data deleted: {ids}.'
@@ -534,7 +534,6 @@
 'Home': 'Home'
 'Create': 'Create'
 'view site': 'view site'
-'Show the commands behind actions, IDs and keyboard hints': 'Show the commands behind actions, IDs and keyboard hints'
 'Components': 'Components'
 'Colors': 'Colors'
 'Buttons': 'Buttons'
@@ -544,7 +543,8 @@
 'Forms': 'Forms'
 'Lists and details': 'Lists and details'
 'Search {type}…': 'Search {type}…'
-'Under the hood': 'Under the hood'
+"Developer details": "Developer details"
+"Commands, IDs and package names. Off for new accounts.": "Commands, IDs and package names. Off for new accounts."
 '(chosen)': '(chosen)'
 '(remove)': '(remove)'
 'All {count}': 'All {count}'
@@ -823,7 +823,6 @@
 "Only for you, on every device": "Only for you, on every device"
 "Reduce": "Reduce"
 "Select item": "Select item"
-"Show the commands behind actions, IDs and keyboard hints. Nothing else changes.": "Show the commands behind actions, IDs and keyboard hints. Nothing else changes."
 "Show this anytime": "Show this anytime"
 "Standard": "Standard"
 "Text size": "Text size"
@@ -875,7 +874,7 @@
 "Bring in settings": "Bring in settings"
 "Change them": "Change them"
 "Changed from the defaults · {count}": "Changed from the defaults · {count}"
-"Choose any underlined value to change it. Values set by the server’s environment show a lock.": "Choose any underlined value to change it. Values set by the server’s environment show a lock."
+"Choose any underlined value to change it. Values set by whoever runs the site show a lock.": "Choose any underlined value to change it. Values set by whoever runs the site show a lock."
 "Download": "Download"
 "Download them as a file, e.g. to keep with your code, or bring another site’s in. You see every difference before anything changes.": "Download them as a file, e.g. to keep with your code, or bring another site’s in. You see every difference before anything changes."
 "Everything is as it comes.": "Everything is as it comes."
@@ -886,7 +885,7 @@
 "Now": "Now"
 "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds.": "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds."
 "Put these {count} settings back to their defaults?": "Put these {count} settings back to their defaults?"
-"Set by the environment variable {name}": "Set by the environment variable {name}"
+"Set by whoever runs the site": "Set by whoever runs the site"
 "Setting": "Setting"
 "Site": "Site"
 "The changes, as a file": "The changes, as a file"
@@ -902,7 +901,6 @@
 "each at its default level": "each at its default level"
 "needs {extensions}": "needs {extensions}"
 "not set": "not set"
-"set by the environment": "set by the environment"
 "set · hidden": "set · hidden"
 "on": "on"
 "off": "off"
@@ -944,7 +942,7 @@
 "do it or open": "do it or open"
 "the same, from a terminal": "the same, from a terminal"
 "“{q}”": "“{q}”"
-"It’s set by the server’s environment.": "It’s set by the server’s environment."
+"It’s set by whoever runs the site.": "It’s set by whoever runs the site."
 "Say when, e.g. “friday 18:00” or “tomorrow at 9”.": "Say when, e.g. “friday 18:00” or “tomorrow at 9”."
 "That doesn’t fit the setting: {problem}.": "That doesn’t fit the setting: {problem}."
 "That time has passed.": "That time has passed."
@@ -1025,17 +1023,17 @@
 "Server setup": "Server setup"
 "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up.": "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up."
 "The site's address": "The site's address"
-"Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment.": "Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment."
-"Changed by whoever runs the site: DEFAULT_URI, or the domains on Quire Server.": "Changed by whoever runs the site: DEFAULT_URI, or the domains on Quire Server."
+"Not set: e-mails can't link to the site.": "Not set: e-mails can't link to the site."
+"Changed by whoever runs the site.": "Changed by whoever runs the site."
 "E-mail": "E-mail"
 "set up": "set up"
 "The site sends e-mails: invitations, password resets, confirmations.": "The site sends e-mails: invitations, password resets, confirmations."
-"The site sends no e-mails: no mail server is set (MAILER_DSN). Invitations and password resets don't arrive.": "The site sends no e-mails: no mail server is set (MAILER_DSN). Invitations and password resets don't arrive."
+"The site sends no e-mails: no mail server is set. Invitations and password resets don't arrive.": "The site sends no e-mails: no mail server is set. Invitations and password resets don't arrive."
 "Sent as": "Sent as"
 "the site's title and noreply@ its domain": "the site's title and noreply@ its domain"
 "Change it in the settings": "Change it in the settings"
-"The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown.": "The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown."
-"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\".": "{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\"."
+"The mail server is set by whoever runs the site; it holds a password, so it isn't shown.": "The mail server is set by whoever runs the site; it holds a password, so it isn't shown."
+"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted.": "{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted."
 "Send me a test e-mail": "Send me a test e-mail"
 "To {email}, only.": "To {email}, only."
 "Confirm your e-mail address to send yourself a test e-mail.": "Confirm your e-mail address to send yourself a test e-mail."
@@ -1054,7 +1052,6 @@
 "The site's configuration: loads for every visitor, without asking": "The site's configuration: loads for every visitor, without asking"
 "Quire itself, e.g. where files are stored": "Quire itself, e.g. where files are stored"
 "Pages with forms for passwords or accounts (signing in, registering) don't get the services' hosts: a script there could read what's typed.": "Pages with forms for passwords or accounts (signing in, registering) don't get the services' hosts: a script there could read what's typed."
-"Changed by whoever runs the site, in config/packages/quire.yaml (\"quire.csp\"); services through quire/privacy.": "Changed by whoever runs the site, in config/packages/quire.yaml (\"quire.csp\"); services through quire/privacy."
 "A test e-mail goes only to your own confirmed address: confirm your e-mail address first.": "A test e-mail goes only to your own confirmed address: confirm your e-mail address first."
 "You sent {count} test e-mails in the last hour: try again later.": "You sent {count} test e-mails in the last hour: try again later."
 "A test e-mail is on its way to {email}.": "A test e-mail is on its way to {email}."
@@ -1063,7 +1060,7 @@
 "The site's **security policy only reports**: it blocks nothing": "The site's **security policy only reports**: it blocks nothing"
 "See the setup": "See the setup"
 "report only": "report only"
-"Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site sets \"quire.csp.mode\" back to \"enforce\".": "Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site sets \"quire.csp.mode\" back to \"enforce\"."
+"Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site can turn the policy on again.": "Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site can turn the policy on again."
 "For readers": "For readers"
 "Nothing to tell them": "Nothing to tell them"
 "Updated: something added or brought up to date": "Updated: something added or brought up to date"
@@ -1102,7 +1099,7 @@
 "Save and rebuild": "Save and rebuild"
 "Remove the values of “{field}”": "Remove the values of “{field}”"
 "schema.purge.impact": "{count, plural, =0 {No item, revision or pending change holds a value of this field.} one {# item, revision or pending change holds a value of this field.} other {# items, revisions and pending changes hold a value of this field.}}"
-"This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them (bin/console quire:backup).": "This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them (bin/console quire:backup)."
+"This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them.": "This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them."
 "Type {name} to confirm": "Type {name} to confirm"
 "The site is rebuilt, which takes a few seconds; the values are removed in the background.": "The site is rebuilt, which takes a few seconds; the values are removed in the background."
 "Remove the values": "Remove the values"

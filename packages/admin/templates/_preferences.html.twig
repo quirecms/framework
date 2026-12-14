@@ -67,8 +67,8 @@
         <input type="hidden" name="hood_shown" value="1">
         <label class="prefs__switch">
             <span>
-                <span class="prefs__switch-title">{{ 'Under the hood'|trans({}, 'quire-admin') }}</span>
-                <span class="q-help">{{ 'Show the commands behind actions, IDs and keyboard hints. Nothing else changes.'|trans({}, 'quire-admin') }}</span>
+                <span class="prefs__switch-title">{{ 'Developer details'|trans({}, 'quire-admin') }}</span>
+                <span class="q-help">{{ 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin') }}</span>
             </span>
             <input type="checkbox" name="hood" value="1" role="switch"{% if quire_admin_hood() %} checked{% endif %} data-reload>
         </label>

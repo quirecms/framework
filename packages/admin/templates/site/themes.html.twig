@@ -26,8 +26,9 @@
                     <h2 class="look__title">{{ theme.manifest.title }}{% if theme.active %} <span class="q-tag q-tag--ok">{{ 'in use'|trans({}, 'quire-admin') }}</span>{% endif %}</h2>
                     {% if theme.manifest.description %}<p>{{ theme.manifest.description }}</p>{% endif %}
                     <p class="q-meta">
-                        {{ theme.manifest.packageName }} {{ theme.manifest.version }}
+                        {{ theme.manifest.version }}
                         {% if theme.parent %} · {{ 'based on {theme}'|trans({theme: theme.parent}, 'quire-admin') }}{% endif %}
+                        {{ quire_admin_technical(theme.manifest.id, theme.manifest.packageName) }}
                     </p>
                     {% if theme.problem %}<p class="q-error">{{ theme.problem }}</p>{% endif %}
                     {% if theme.checks and theme.checks.errors is not empty %}

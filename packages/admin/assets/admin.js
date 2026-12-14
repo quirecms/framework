@@ -919,7 +919,7 @@ application.register('invite-form', class extends Controller {
 });
 
 // The preferences sheet: each change is saved as it's made and shows at once; the language and
-// "Under the hood" change what the server writes, so the page loads again for those.
+// "Developer details" change what the server writes, so the page loads again for those.
 application.register('preferences', class extends Controller {
     static targets = ['form'];
 

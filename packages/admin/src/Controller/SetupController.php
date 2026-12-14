@@ -114,7 +114,7 @@ final readonly class SetupController
         $user = $this->security->getUser();
 
         if (!$this->mail->configured()) {
-            $session->getFlashBag()->add('error', $this->translator->trans('The site sends no e-mails: no mail server is set (MAILER_DSN). Invitations and password resets don\'t arrive.', [], 'quire-admin'));
+            $session->getFlashBag()->add('error', $this->translator->trans('The site sends no e-mails: no mail server is set. Invitations and password resets don\'t arrive.', [], 'quire-admin'));
         } elseif (!$user instanceof User || !$user->hasVerifiedEmail()) {
             $session->getFlashBag()->add('error', $this->translator->trans('A test e-mail goes only to your own confirmed address: confirm your e-mail address first.', [], 'quire-admin'));
         } elseif (!$this->tests->create($user->id)->consume()->isAccepted()) {

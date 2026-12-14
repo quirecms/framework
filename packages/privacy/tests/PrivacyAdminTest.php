@@ -58,7 +58,7 @@ final class PrivacyAdminTest extends AdminTestCase
 
         self::assertSame(['Fixture Spam Check'], $necessary->each(static fn (Crawler $row): string => $row->filter('td')->first()->text()));
         self::assertStringContainsString('https://spam-check.example', $necessary->text());
-        self::assertStringContainsString('quire-fixture-video', $necessary->text(), 'Who declared it, to tell.');
+        self::assertSame('Fixture Video', $necessary->filter('td')->eq(2)->text(), 'Who declared it, to tell.');
         self::assertSame(['Fixture Fonts', 'Fixture Video'], $asked->each(static fn (Crawler $row): string => $row->filter('td')->first()->text()));
     }
 
@@ -68,7 +68,7 @@ final class PrivacyAdminTest extends AdminTestCase
         $this->service(ConsentLog::class)->record('11111111111111111111111111111111', ['fixture-video' => $revision]);
         $this->service(ConsentLog::class)->record('22222222222222222222222222222222', ['fixture-video' => false, 'fixture-fonts' => false]);
 
-        $video = $this->page()->filter('section[aria-labelledby=privacy-services] tbody tr:contains("Fixture Video")')->filter('td.q-num');
+        $video = $this->page()->filter('section[aria-labelledby=privacy-services] tbody tr')->reduce(static fn (Crawler $row): bool => 'Fixture Video' === $row->filter('td')->first()->text())->filter('td.q-num');
 
         self::assertSame(['1', '1'], $video->each(static fn (Crawler $cell): string => $cell->text()));
     }

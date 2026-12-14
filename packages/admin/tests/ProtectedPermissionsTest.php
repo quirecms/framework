@@ -76,6 +76,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
     public function testGivingItToOneselfAndGoingBackToThePageThatNeedsIt(): void
     {
         $mira = $this->signIn($this->giver('Mira')->username);
+        $this->showDeveloperDetails($mira);
         $page = $this->client->request('GET', '/admin/personal-data');
         self::assertResponseStatusCodeSame(403);
 

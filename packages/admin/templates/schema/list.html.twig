@@ -28,7 +28,7 @@
                     <tr>
                         <th scope="row">
                             <a href="{{ path('quire_admin_schema_type', {name: document.name}) }}">{{ document.existing ? document.name : document.label }}</a>
-                            <code class="q-meta">{{ document.name }}</code>
+                            {{ quire_admin_technical(document.name) }}
                             {% if document.existing %}<span class="q-tag">{{ 'adds fields'|trans({}, 'quire-admin') }}</span>{% endif %}
                         </th>
                         <td>{{ document.fields_in_use }}</td>

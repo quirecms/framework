@@ -107,8 +107,8 @@
                     <form method="post" action="{{ path('quire_admin_hood') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
                         <input type="hidden" name="back" value="{{ app.request.requestUri }}">
-                        <button class="q-switch" aria-pressed="{{ hood ? 'true' : 'false' }}" title="{{ 'Show the commands behind actions, IDs and keyboard hints'|trans({}, 'quire-admin') }}">
-                            <span class="q-switch__label">{{ 'Under the hood'|trans({}, 'quire-admin') }}</span><span class="q-switch__track" aria-hidden="true"></span>
+                        <button class="q-switch" aria-pressed="{{ hood ? 'true' : 'false' }}" title="{{ 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin') }}">
+                            <span class="q-switch__label">{{ 'Developer details'|trans({}, 'quire-admin') }}</span><span class="q-switch__track" aria-hidden="true"></span>
                         </button>
                     </form>
                     {% if app.user %}

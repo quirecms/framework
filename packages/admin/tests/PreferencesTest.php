@@ -61,11 +61,11 @@ final class PreferencesTest extends AdminTestCase
     {
         $admin = $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/content/post');
-        self::assertSame('on', $crawler->filter('html')->attr('data-hood'), 'On for admins until they choose.');
+        self::assertNull($crawler->filter('html')->attr('data-hood'), 'Off until they choose, for admins too.');
 
         $this->client->submit($crawler->filter('.q-switch')->form());
-        self::assertFalse($this->service(UserPreferences::class)->get($admin, AdminPreferences::HOOD));
+        self::assertTrue($this->service(UserPreferences::class)->get($admin, AdminPreferences::HOOD));
         $crawler = $this->client->followRedirect();
-        self::assertNull($crawler->filter('html')->attr('data-hood'));
+        self::assertSame('on', $crawler->filter('html')->attr('data-hood'));
     }
 }

@@ -247,7 +247,7 @@
 'Extensions': 'Erweiterungen'
 'Groups of settings': 'Gruppen von Einstellungen'
 'Hidden; enter a new value to replace it.': 'Verborgen; gib einen neuen Wert ein, um ihn zu ersetzen.'
-'Install extensions with Composer; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Erweiterungen installierst du mit Composer; hier aktivierst du sie. Aktivieren oder Deaktivieren baut die Website neu auf; das dauert einige Sekunden.'
+'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Wer die Website betreibt, installiert Erweiterungen; hier aktivierst du sie. Aktivieren oder Deaktivieren baut die Website neu auf; das dauert einige Sekunden.'
 'Installed extensions': 'Installierte Erweiterungen'
 'Managing extensions takes the right to do so.': 'Erweiterungen zu verwalten erfordert das Recht dazu.'
 'Nothing changed.': 'Nichts geändert.'
@@ -256,15 +256,15 @@
 'Quire''s built-in templates': 'Quires eingebaute Vorlagen'
 'Requires': 'Benötigt'
 'Save settings': 'Einstellungen speichern'
-'Set by the environment variable {name}, so it can''t be changed here.': 'Gesetzt durch die Umgebungsvariable {name}; hier nicht änderbar.'
+'Set by whoever runs the site, so it can''t be changed here.': 'Festgelegt von dem, der die Website betreibt; hier nicht änderbar.'
 'The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.': 'Als Startseite ist eine Ausgabe eingestellt, aber das verwendete Theme zeichnet keine; die Startseite ist daher die Liste.'
 'Settings': 'Einstellungen'
 'The setting is back to its default.': 'Die Einstellung ist auf ihren Standard zurückgesetzt.'
 'The site is rebuilt, which takes a few seconds.': 'Die Website wird neu aufgebaut; das dauert einige Sekunden.'
 'The site uses Quire''s built-in templates now.': 'Die Website verwendet jetzt Quires eingebaute Vorlagen.'
 'The site uses “{theme}” now.': 'Die Website verwendet jetzt „{theme}“.'
-'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it (bin/console quire:backup).': 'Das löscht die Daten der hier aufgeführten Erweiterungen endgültig: ihre Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest (bin/console quire:backup).'
-'This turns off the admin interface, this page included. Enable it again with "bin/console quire:extension:enable quire-admin".': 'Das schaltet die Verwaltung aus, diese Seite eingeschlossen. Aktiviere sie wieder mit "bin/console quire:extension:enable quire-admin".'
+'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.': 'Das löscht die Daten der hier aufgeführten Erweiterungen endgültig: ihre Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest.'
+'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.': 'Das schaltet die Verwaltung aus, diese Seite eingeschlossen. Nur wer die Website betreibt, kann sie wieder einschalten.'
 'Type the extension''s ID to confirm that its data is deleted.': 'Gib die ID der Erweiterung ein, um das Löschen ihrer Daten zu bestätigen.'
 'Type {id} to confirm': 'Zum Bestätigen {id} eingeben'
 'Use the built-in templates': 'Eingebaute Vorlagen verwenden'
@@ -272,7 +272,7 @@
 'based on {theme}': 'basiert auf {theme}'
 'in use': 'in Verwendung'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# Einstellung gespeichert.} other {# Einstellungen gespeichert.}}'
-'“{id}” is enabled but no longer installed. Install it again with Composer, or disable it with "bin/console quire:extension:disable {id}".': '„{id}“ ist aktiviert, aber nicht mehr installiert. Installiere es wieder mit Composer, oder deaktiviere es mit "bin/console quire:extension:disable {id}".'
+'“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '„{id}“ ist aktiviert, aber nicht mehr installiert. Wer die Website betreibt, installiert es wieder oder deaktiviert es.'
 'extensions.done.enable': 'Aktiviert: {ids}.'
 'extensions.done.disable': 'Deaktiviert: {ids}.'
 'extensions.done.purge': 'Deaktiviert und Daten gelöscht: {ids}.'
@@ -532,7 +532,6 @@
 'Home': 'Start'
 'Create': 'Erstellen'
 'view site': 'Website ansehen'
-'Show the commands behind actions, IDs and keyboard hints': 'Die Befehle hinter Aktionen, IDs und Tastenkürzel zeigen'
 'Components': 'Komponenten'
 'Colors': 'Farben'
 'Buttons': 'Schaltflächen'
@@ -542,7 +541,8 @@
 'Forms': 'Formulare'
 'Lists and details': 'Listen und Details'
 'Search {type}…': '{type} durchsuchen …'
-'Under the hood': 'Unter der Haube'
+"Developer details": "Details für Entwickler"
+"Commands, IDs and package names. Off for new accounts.": "Befehle, IDs und Paketnamen. Bei neuen Konten aus."
 '(chosen)': '(gewählt)'
 '(remove)': '(entfernen)'
 'All {count}': 'Alle {count}'
@@ -821,7 +821,6 @@
 "Only for you, on every device": "Nur für dich, auf jedem Gerät"
 "Reduce": "Reduzieren"
 "Select item": "Eintrag auswählen"
-"Show the commands behind actions, IDs and keyboard hints. Nothing else changes.": "Zeigt die Befehle hinter Aktionen, IDs und Tastaturhinweise. Sonst ändert sich nichts."
 "Show this anytime": "Das jederzeit zeigen"
 "Standard": "Standard"
 "Text size": "Textgröße"
@@ -873,7 +872,7 @@
 "Bring in settings": "Einstellungen einspielen"
 "Change them": "Ändern"
 "Changed from the defaults · {count}": "Vom Standard geändert · {count}"
-"Choose any underlined value to change it. Values set by the server’s environment show a lock.": "Wähle einen unterstrichenen Wert, um ihn zu ändern. Werte aus der Umgebung des Servers zeigen ein Schloss."
+"Choose any underlined value to change it. Values set by whoever runs the site show a lock.": "Wähle einen unterstrichenen Wert, um ihn zu ändern. Werte, die der Betreiber der Website festlegt, zeigen ein Schloss."
 "Download": "Herunterladen"
 "Download them as a file, e.g. to keep with your code, or bring another site’s in. You see every difference before anything changes.": "Lade sie als Datei herunter, z. B. für deinen Code, oder spiele die einer anderen Website ein. Du siehst jeden Unterschied, bevor sich etwas ändert."
 "Everything is as it comes.": "Alles ist wie ausgeliefert."
@@ -884,7 +883,7 @@
 "Now": "Jetzt"
 "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds.": "Sieh dir die Website in einem Theme an, nur du. Eines zu verwenden baut die Website neu, was ein paar Sekunden dauert."
 "Put these {count} settings back to their defaults?": "Diese {count} Einstellungen auf den Standard zurücksetzen?"
-"Set by the environment variable {name}": "Gesetzt durch die Umgebungsvariable {name}"
+"Set by whoever runs the site": "Festgelegt von dem, der die Website betreibt"
 "Setting": "Einstellung"
 "Site": "Website"
 "The changes, as a file": "Die Änderungen, als Datei"
@@ -900,7 +899,6 @@
 "each at its default level": "jede auf ihrer Standardstufe"
 "needs {extensions}": "braucht {extensions}"
 "not set": "nicht gesetzt"
-"set by the environment": "durch die Umgebung gesetzt"
 "set · hidden": "gesetzt · verborgen"
 "on": "an"
 "off": "aus"
@@ -942,7 +940,7 @@
 "do it or open": "ausführen oder öffnen"
 "the same, from a terminal": "dasselbe, im Terminal"
 "“{q}”": "„{q}“"
-"It’s set by the server’s environment.": "Das setzt die Umgebung des Servers."
+"It’s set by whoever runs the site.": "Das legt fest, wer die Website betreibt."
 "Say when, e.g. “friday 18:00” or “tomorrow at 9”.": "Sag wann, z. B. „freitag 18:00“ oder „morgen um 9“."
 "That doesn’t fit the setting: {problem}.": "Das passt nicht zur Einstellung: {problem}."
 "That time has passed.": "Die Zeit ist vorbei."
@@ -1023,17 +1021,17 @@
 "Server setup": "Servereinrichtung"
 "Whoever runs the site sets these where it's deployed; they're shown here so you know how the site is set up.": "Wer die Website betreibt, legt dies bei der Bereitstellung fest; es wird hier angezeigt, damit Sie wissen, wie die Website eingerichtet ist."
 "The site's address": "Die Adresse der Website"
-"Not set: e-mails can't link to the site. It's DEFAULT_URI in the site's environment.": "Nicht festgelegt: E-Mails können nicht auf die Website verlinken. Es ist DEFAULT_URI in der Umgebung der Website."
-"Changed by whoever runs the site: DEFAULT_URI, or the domains on Quire Server.": "Geändert von dem, der die Website betreibt: DEFAULT_URI oder die Domains auf Quire Server."
+"Not set: e-mails can't link to the site.": "Nicht festgelegt: E-Mails können nicht auf die Website verlinken."
+"Changed by whoever runs the site.": "Geändert von dem, der die Website betreibt."
 "E-mail": "E-Mail"
 "set up": "eingerichtet"
 "The site sends e-mails: invitations, password resets, confirmations.": "Die Website sendet E-Mails: Einladungen, Passwort-Zurücksetzungen, Bestätigungen."
-"The site sends no e-mails: no mail server is set (MAILER_DSN). Invitations and password resets don't arrive.": "Die Website sendet keine E-Mails: Kein Mailserver ist festgelegt (MAILER_DSN). Einladungen und Passwort-Zurücksetzungen kommen nicht an."
+"The site sends no e-mails: no mail server is set. Invitations and password resets don't arrive.": "Die Website sendet keine E-Mails: Kein Mailserver ist festgelegt. Einladungen und Passwort-Zurücksetzungen kommen nicht an."
 "Sent as": "Gesendet als"
 "the site's title and noreply@ its domain": "der Titel der Website und noreply@ ihre Domain"
 "Change it in the settings": "In den Einstellungen ändern"
-"The mail server is set by whoever runs the site (MAILER_DSN, or site:mail on Quire Server); it holds a password, so it isn't shown.": "Der Mailserver wird von dem festgelegt, der die Website betreibt (MAILER_DSN oder site:mail auf Quire Server); er enthält ein Passwort und wird daher nicht angezeigt."
-"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted. See why with \"bin/console messenger:failed:show --transport=quire_failed\".": "{count, plural, one {# E-Mail konnte auch nach erneuten Versuchen nicht gesendet werden.} other {# E-Mails konnten auch nach erneuten Versuchen nicht gesendet werden.}} Sie werden {days} Tage aufbewahrt und dann gelöscht. Warum, zeigt „bin/console messenger:failed:show --transport=quire_failed“."
+"The mail server is set by whoever runs the site; it holds a password, so it isn't shown.": "Der Mailserver wird von dem festgelegt, der die Website betreibt; er enthält ein Passwort und wird daher nicht angezeigt."
+"{count, plural, one {# e-mail couldn't be sent, even after retrying.} other {# e-mails couldn't be sent, even after retrying.}} They're kept for {days} days, then deleted.": "{count, plural, one {# E-Mail konnte auch nach erneuten Versuchen nicht gesendet werden.} other {# E-Mails konnten auch nach erneuten Versuchen nicht gesendet werden.}} Sie werden {days} Tage aufbewahrt und dann gelöscht."
 "Send me a test e-mail": "Mir eine Test-E-Mail senden"
 "To {email}, only.": "Nur an {email}."
 "Confirm your e-mail address to send yourself a test e-mail.": "Bestätigen Sie Ihre E-Mail-Adresse, um sich eine Test-E-Mail zu senden."
@@ -1052,7 +1050,6 @@
 "The site's configuration: loads for every visitor, without asking": "Die Konfiguration der Website: lädt für jeden Besucher, ohne zu fragen"
 "Quire itself, e.g. where files are stored": "Quire selbst, z. B. wo Dateien gespeichert sind"
 "Pages with forms for passwords or accounts (signing in, registering) don't get the services' hosts: a script there could read what's typed.": "Seiten mit Formularen für Passwörter oder Konten (Anmelden, Registrieren) erhalten die Hosts der Dienste nicht: Ein Skript dort könnte lesen, was eingegeben wird."
-"Changed by whoever runs the site, in config/packages/quire.yaml (\"quire.csp\"); services through quire/privacy.": "Geändert von dem, der die Website betreibt, in config/packages/quire.yaml („quire.csp“); Dienste über quire/privacy."
 "A test e-mail goes only to your own confirmed address: confirm your e-mail address first.": "Eine Test-E-Mail geht nur an Ihre eigene bestätigte Adresse: Bestätigen Sie zuerst Ihre E-Mail-Adresse."
 "You sent {count} test e-mails in the last hour: try again later.": "Sie haben in der letzten Stunde {count} Test-E-Mails gesendet: Versuchen Sie es später erneut."
 "A test e-mail is on its way to {email}.": "Eine Test-E-Mail ist unterwegs an {email}."
@@ -1061,7 +1058,7 @@
 "The site's **security policy only reports**: it blocks nothing": "Die **Sicherheitsrichtlinie** der Website **meldet nur**: Sie blockiert nichts"
 "See the setup": "Einrichtung ansehen"
 "report only": "nur melden"
-"Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site sets \"quire.csp.mode\" back to \"enforce\".": "Weder eingeschleuste Skripte noch das, was Besucher nicht erlaubt haben, werden blockiert. Wer die Website betreibt, setzt „quire.csp.mode“ wieder auf „enforce“."
+"Neither injected scripts nor what visitors haven't allowed are blocked. Whoever runs the site can turn the policy on again.": "Weder eingeschleuste Skripte noch das, was Besucher nicht erlaubt haben, werden blockiert. Wer die Website betreibt, kann die Richtlinie wieder einschalten."
 "For readers": "Für Leserinnen und Leser"
 "Nothing to tell them": "Nichts mitzuteilen"
 "Updated: something added or brought up to date": "Aktualisiert: etwas ergänzt oder auf den neuesten Stand gebracht"
@@ -1100,7 +1097,7 @@
 "Save and rebuild": "Speichern und neu erstellen"
 "Remove the values of “{field}”": "Die Werte von „{field}“ entfernen"
 "schema.purge.impact": "{count, plural, =0 {Kein Eintrag, keine Version und keine ausstehende Änderung enthält einen Wert dieses Felds.} one {# Eintrag, Version oder ausstehende Änderung enthält einen Wert dieses Felds.} other {# Einträge, Versionen und ausstehende Änderungen enthalten einen Wert dieses Felds.}}"
-"This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them (bin/console quire:backup).": "Damit werden sie endgültig gelöscht, in Einträgen, ihren aufbewahrten Versionen und ausstehenden Änderungen, und danach das Feld. Sichere die Website vorher, falls du sie brauchen könntest (bin/console quire:backup)."
+"This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them.": "Damit werden sie endgültig gelöscht, in Einträgen, ihren aufbewahrten Versionen und ausstehenden Änderungen, und danach das Feld. Sichere die Website vorher, falls du sie brauchen könntest."
 "Type {name} to confirm": "Zur Bestätigung {name} eingeben"
 "The site is rebuilt, which takes a few seconds; the values are removed in the background.": "Die Website wird neu erstellt, was einige Sekunden dauert; die Werte werden im Hintergrund entfernt."
 "Remove the values": "Werte entfernen"

@@ -68,7 +68,7 @@ final class SiteTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/settings');
         $this->client->request('POST', '/admin/settings/import', ['_token' => (string) $crawler->filter('.settings-move__import input[name=_token]')->attr('value'), 'content' => $file."acme.unknown: 1\n"]);
         self::assertSelectorTextSame('caption', '1 setting would change');
-        self::assertSame(['Site title site.title', 'Other', 'Spring Cup'], $this->client->getCrawler()->filter('tbody tr')->first()->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertSame(['Site title', 'Other', 'Spring Cup'], $this->client->getCrawler()->filter('tbody tr')->first()->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()));
         self::assertSelectorTextContains('.q-help', 'acme.unknown');
         self::assertSame('Other', $this->settings()->get('site.title'), 'Not yet.');
         $this->client->submit($this->client->getCrawler()->selectButton('Change them')->form());
@@ -175,7 +175,7 @@ final class SiteTest extends AdminTestCase
     public function testExtensionsAreEnabledAndDisabledAfterConfirming(): void
     {
         [$state, $rebuilds] = $this->unpinExtensions(['quire-admin']);
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
 
         $crawler = $this->client->request('GET', '/admin/extensions');
         self::assertSame('Enabled', $crawler->filter('.extension-card:contains("quire-admin") .q-tag')->text());
@@ -202,10 +202,10 @@ final class SiteTest extends AdminTestCase
     public function testWhatTheSiteRequiresCantBeDisabledHere(): void
     {
         [$state] = $this->unpinExtensions(['quire-admin'], requiredBySite: ['quire-admin']);
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
 
         $crawler = $this->client->request('GET', '/admin/extensions');
-        $card = $crawler->filter('.extension-card')->reduce(static fn (Crawler $c): bool => 'quire-admin' === $c->filter('.extension-card__meta code')->text());
+        $card = $crawler->filter('.extension-card')->reduce(static fn (Crawler $c): bool => 'quire-admin' === $c->filter('.extension-card__meta code')->first()->text());
         self::assertCount(1, $card);
         self::assertStringContainsString('Required by the site, so it stays enabled.', $card->text());
         self::assertCount(0, $card->filter('.extension-card__actions a'), 'Neither Disable nor Delete its data.');

@@ -19,7 +19,7 @@ use Twig\Environment;
 
 /**
  * A person's own preferences of the admin: the sheet of them (a page of its own without JavaScript),
- * and the "Under the hood" switch on other pages. With JavaScript, the sheet saves
+ * and the "Developer details" switch on other pages. With JavaScript, the sheet saves
  * each change as it's made and gets "204 No Content" back; otherwise the page it came from opens again.
  *
  * @internal

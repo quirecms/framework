@@ -39,7 +39,7 @@ final class ListStateTest extends TestCase
 
         $state = ListState::fromRequest(Request::create('/', 'GET', ['q' => 'lang:de tag:php', 'f' => ['fields.tags' => ['cms']]]), self::FACETS, [], self::ALIASES);
         self::assertSame(['fields.tags' => ['cms', 'php'], 'locale' => ['de']], $state->facets);
-        self::assertSame('tag:cms tag:php lang:de', $state->syntax(self::ALIASES), 'As "Under the hood" shows them.');
+        self::assertSame('tag:cms tag:php lang:de', $state->syntax(self::ALIASES), 'As "Developer details" shows them.');
     }
 
     public function testChoosingAValueGoesBackToTheFirstPage(): void

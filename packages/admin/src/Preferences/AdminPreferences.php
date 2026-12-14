@@ -37,7 +37,7 @@ final readonly class AdminPreferences
 
     public const string MOTION = 'quire-admin.motion';
 
-    /** Null until the person chooses: then it depends on what they may do (see {@see UnderTheHood}) */
+    /** "Developer details" (see {@see UnderTheHood}) */
     public const string HOOD = 'quire-admin.hood';
 
     public function __construct(

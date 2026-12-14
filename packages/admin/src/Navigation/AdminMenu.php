@@ -82,7 +82,7 @@ final readonly class AdminMenu
     {
         $site = array_filter($this->entries, static fn (array $entry): bool => 'site' === $entry['section']);
 
-        if (!array_any($site, $this->mayOpen(...))) {
+        if (!array_any($site, fn (array $entry): bool => $this->mayOpen($entry))) {
             return [];
         }
 

@@ -23,11 +23,11 @@
                         {% set id = 'edit-' ~ sentence.control %}
                         {{- sentence.before -}}
                         {%- if entry.environment -%}
-                            <span class="settings-doc__value settings-doc__value--locked" title="{{ 'Set by the environment variable {name}'|trans({name: entry.environment}, 'quire-admin') }}"><span aria-hidden="true">🔒 </span>{{ sentence.shown }}<span class="q-sr"> ({{ 'set by the environment'|trans({}, 'quire-admin') }})</span></span>
+                            <span class="settings-doc__value settings-doc__value--locked" title="{{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }}"><span aria-hidden="true">🔒 </span>{{ sentence.shown }}<span class="q-sr"> ({{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }})</span></span>
                         {%- else -%}
                             <button type="button" class="settings-doc__value{% if sentence.changed %} settings-doc__value--changed{% endif %}" popovertarget="{{ id }}">{{ sentence.shown }}<span class="q-sr"> — {{ 'change {setting}'|trans({setting: entry.label}, 'quire-admin') }}</span></button>
                         {%- endif -%}
-                        {{- sentence.after }}
+                        {{- sentence.after }} {{ entry.environment ? quire_admin_technical(entry.environment) }}
                     {% endfor %}
                 </p>
                 {% for sentence in part.sentences|filter(sentence => sentence.entry.warning) %}
@@ -42,6 +42,7 @@
                             <input type="hidden" name="back" value="{{ back }}">
                             {# The ids the control's aria-describedby names, as on the settings' own page (only one of the two is on a page) #}
                             {% set notes %}
+                                {{ quire_admin_technical(entry.definition.key, entry.definition.environmentVariable()) }}
                                 {% if entry.help %}<p class="q-help" id="{{ sentence.control }}-help">{{ entry.help }}</p>{% endif %}
                                 {% if entry.warning %}<p class="q-notice q-notice--warning" id="{{ sentence.control }}-warning">{{ entry.warning }}</p>{% endif %}
                             {% endset %}
@@ -64,7 +65,7 @@
                 {% endfor %}
             </section>
         {% endfor %}
-        <p class="settings-doc__note">{{ 'Choose any underlined value to change it. Values set by the server’s environment show a lock.'|trans({}, 'quire-admin') }}</p>
+        <p class="settings-doc__note">{{ 'Choose any underlined value to change it. Values set by whoever runs the site show a lock.'|trans({}, 'quire-admin') }}</p>
     </article>
 
     <aside class="settings-doc__aside">

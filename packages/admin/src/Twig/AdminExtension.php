@@ -13,6 +13,7 @@ use Quire\Admin\Preferences\AdminPreferences;
 use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Schema\SchemaProblems;
 use Quire\Content\Type\ContentTypeDefinition;
+use Quire\Extension\InstalledExtensions;
 use Quire\Translation\Labels;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -40,6 +41,7 @@ final readonly class AdminExtension
         private Inbox $inbox,
         private Labels $labels,
         private SchemaProblems $schemaProblems,
+        private InstalledExtensions $installed,
     ) {
     }
 
@@ -112,6 +114,29 @@ final readonly class AdminExtension
     public function hood(): bool
     {
         return $this->hood->isOn();
+    }
+
+    /**
+     * The name of the extension or theme something comes from, by ID, e.g. "Privacy and cookies".
+     */
+    #[AsTwigFunction(name: 'quire_admin_owner')]
+    public function owner(string $id): string
+    {
+        return ($this->installed->extensionsAndThemes()[$id] ?? null)->title ?? $id;
+    }
+
+    /**
+     * What something is called behind the admin, e.g. its ID, package, setting key or environment variable: each as
+     * code, for who switched on "Developer details", and nothing for others. Pages say such names only with this,
+     * and commands only where quire_admin_hood() is true.
+     */
+    #[AsTwigFunction(name: 'quire_admin_technical')]
+    public function technical(?string ...$names): Markup
+    {
+        $names = $this->hood->isOn() ? array_filter($names, static fn (?string $name): bool => null !== $name && '' !== $name) : [];
+        $codes = array_map(static fn (string $name): string => '<code>'.htmlspecialchars($name, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8').'</code>', $names);
+
+        return new Markup([] === $codes ? '' : '<span class="q-technical">'.implode(' · ', $codes).'</span>', 'UTF-8');
     }
 
     /**

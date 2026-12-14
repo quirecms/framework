@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Quire\Testing;
 
+use Quire\Admin\Preferences\AdminPreferences;
+use Quire\User\Preference\UserPreferences;
+use Quire\User\User;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -29,6 +32,18 @@ abstract class AdminTestCase extends ExtensionTestCase
 {
     #[\Override]
     protected static array $extensions = ['quire-admin'];
+
+    /**
+     * Switches on "Developer details" for a person: the admin then shows them commands, IDs and package names.
+     *
+     *     $admin = $this->showDeveloperDetails($this->signIn('admin'));
+     */
+    protected function showDeveloperDetails(User $user): User
+    {
+        $this->service(UserPreferences::class)->set($user, AdminPreferences::HOOD, true);
+
+        return $user;
+    }
 
     /**
      * The CSRF token of the first form on the page with one, for requests a test builds by hand.

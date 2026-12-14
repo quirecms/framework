@@ -37,7 +37,7 @@ final class SetupTest extends AdminTestCase
 
     public function testItShowsTheSetupAndWhereItsChanged(): void
     {
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
         $crawler = $this->client->request('GET', '/admin/setup');
 
         self::assertResponseIsSuccessful();

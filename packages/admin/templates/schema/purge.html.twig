@@ -13,7 +13,8 @@
     {% else %}
         <div class="q-notice q-notice--warning">
             <p>{{ 'schema.purge.impact'|trans({count: rows}, 'quire-admin') }}</p>
-            <p>{{ 'This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them (bin/console quire:backup).'|trans({}, 'quire-admin') }}</p>
+            <p>{{ 'This deletes them for good, in items, their kept revisions and pending changes alike, and then the field. Back up the site first if you might need them.'|trans({}, 'quire-admin') }}</p>
+            {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:backup']} only %}{% endif %}
         </div>
         <form method="post" action="{{ path('quire_admin_schema_purge', {name: type.name, field: field.id}) }}" class="settings-form">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_schema') }}">

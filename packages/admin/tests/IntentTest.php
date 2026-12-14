@@ -38,7 +38,7 @@ final class IntentTest extends AdminTestCase
     public function testWhatTheWordsAskIsAPlanFirst(): void
     {
         $this->setSetting('site.timezone', 'Europe/Skopje');
-        $this->signIn('admin');
+        $this->showDeveloperDetails($this->signIn('admin'));
         $post = $this->content('post', 'Spring draw: all groups')->body('Sixteen teams.')->create();
 
         $crawler = $this->client->request('GET', '/admin/find?q='.rawurlencode('schedule spring draw friday 18:00'));
@@ -46,7 +46,7 @@ final class IntentTest extends AdminTestCase
         self::assertSame(['Schedule', 'Spring draw: all groups'], \array_slice($parts, 0, 2));
         self::assertStringEndsWith('18:00 · Europe/Skopje', $parts[2]);
         self::assertStringStartsWith('“Spring draw: all groups” goes live by itself on', $crawler->filter('.intent-steps li')->text());
-        self::assertStringContainsString('bin/console quire:content:transition '.$post->id.' schedule --at=', $crawler->filter('.intent-command')->text(), 'Under the hood, the command.');
+        self::assertStringContainsString('bin/console quire:content:transition '.$post->id.' schedule --at=', $crawler->filter('.intent-command')->text(), 'The command, among the developer details.');
         self::assertSame(Status::DRAFT, $this->service(ContentRepository::class)->find($post->id)?->status, 'Nothing happened yet.');
 
         $this->client->submit($crawler->selectButton('Do it')->form());

@@ -11,7 +11,7 @@
 
 {% block content %}
     {% if not bulk %}
-        <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Set MAILER_BULK_DSN.'|trans({}, domain) }}</p></div>
+        <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.'|trans({}, domain) }} {{ quire_admin_technical('MAILER_BULK_DSN') }}</p></div>
     {% endif %}
 
     <section class="q-section">
