@@ -23,3 +23,4 @@
 "In megabytes (MB), for every file field. Each field can allow less. The server's own limit applies too.": "In Megabyte (MB), für jedes Dateifeld. Jedes Feld kann weniger erlauben. Die Grenze des Servers gilt ebenfalls."
 "Uploads can be up to {value} MB.": "Uploads dürfen bis zu {value} MB groß sein."
 settings.group.quire-media: 'Medien'
+"Media": "Medien"

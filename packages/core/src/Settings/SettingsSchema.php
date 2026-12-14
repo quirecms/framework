@@ -19,6 +19,9 @@ final readonly class SettingsSchema
     /** @var array<string, SettingDefinition> */
     private array $definitions;
 
+    /** @var array<string, int> */
+    private array $positions;
+
     /**
      * @param array<string, array<string, mixed>> $definitions Compiled by {@see \Quire\Extend\Settings}
      */
@@ -27,6 +30,7 @@ final readonly class SettingsSchema
         array $definitions,
     ) {
         $parsed = array_map(SettingDefinition::fromArray(...), $definitions);
+        $this->positions = array_flip(array_keys($parsed));
         ksort($parsed);
         $this->definitions = $parsed;
     }
@@ -50,5 +54,15 @@ final readonly class SettingsSchema
     public function all(string $prefix = ''): array
     {
         return array_filter($this->definitions, static fn (string $key): bool => str_starts_with($key, $prefix), \ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * Where the setting was declared among all of them: an extension's settings read in the order it declares them.
+     *
+     * @throws UnknownSettingException
+     */
+    public function position(string $key): int
+    {
+        return $this->positions[$this->get($key)->key];
     }
 }

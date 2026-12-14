@@ -1,0 +1,29 @@
+{#
+    Asks before settings keep less than now, which deletes something for good. With JavaScript, the section
+    opens in a dialog over the page it was asked from. Variables: changes (by key: label, from, to, deletes), action
+    and fields (the request to repeat, confirmed), cancel (the page without the dialog), saved (how many
+    other settings of the form are saved already).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Keep less, and delete the rest?'|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block content %}
+    <section class="q-card protected__form" data-dialog>
+        <h2 id="protected-title">{{ block('title') }}</h2>
+        <div id="protected-text">
+            {% for change in changes %}
+                <p><strong>{{ change.label }}</strong><br>{{ 'Now'|trans({}, 'quire-admin') }}: {{ change.from }}<br>{{ 'Then'|trans({}, 'quire-admin') }}: {{ change.to }}</p>
+                <p class="q-notice q-notice--warning">{{ change.deletes }}</p>
+            {% endfor %}
+            {% if saved %}<p>{{ '{count, plural, one {# other setting is saved already.} other {# other settings are saved already.}}'|trans({count: saved}, 'quire-admin') }}</p>{% endif %}
+        </div>
+        <form method="post" action="{{ action }}">
+            {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+            <div class="editor__buttons">
+                <button type="submit" class="q-btn">{{ 'Save and delete'|trans({}, 'quire-admin') }}</button>
+                <a href="{{ cancel }}" data-protected-cancel autofocus>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

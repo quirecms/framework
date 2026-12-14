@@ -17,7 +17,7 @@
             <label for="prefs-{{ name }}">{{ title }}</label>
             <span class="q-help" id="prefs-{{ name }}-help">{{ help }}</span>
         </span>
-        <input type="checkbox" id="prefs-{{ name }}" name="{{ name }}" value="1" role="switch" aria-describedby="prefs-{{ name }}-help"{% if on %} checked{% endif %} data-reload>
+        <input type="checkbox" id="prefs-{{ name }}" name="{{ name }}" value="1" role="switch" class="q-switch__track" aria-describedby="prefs-{{ name }}-help"{% if on %} checked{% endif %} data-reload>
     </div>
 {% endmacro %}
 

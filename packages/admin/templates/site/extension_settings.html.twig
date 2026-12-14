@@ -1,0 +1,9 @@
+{#
+    The page the admin makes for the settings of an extension without a screen of its own. Variables:
+    extension (its ID), title.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}{{ quire_admin_settings_card(extension) }}{% endblock %}

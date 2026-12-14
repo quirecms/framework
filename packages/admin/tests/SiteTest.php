@@ -126,13 +126,13 @@ final class SiteTest extends AdminTestCase
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/settings/content');
 
-        $crawler = $this->client->submit($crawler->selectButton('Save settings')->form(['settings[quire.content.per_page]' => 'ten', 'settings[quire.content.revisions_keep]' => '20']));
+        $crawler = $this->client->submit($crawler->selectButton('Save settings')->form(['settings[quire.content.per_page]' => 'ten', 'settings[quire.content.revisions_keep]' => '80']));
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('#setting-quire-content-per_page', $crawler->filter('.q-error-summary a')->attr('href'));
         self::assertSame('ten', $crawler->filter('#setting-quire-content-per_page')->attr('value'), 'What was entered, to correct.');
         self::assertSame('true', $crawler->filter('#setting-quire-content-per_page')->attr('aria-invalid'));
-        self::assertSame(20, $this->settings()->get('quire.content.revisions_keep'), 'Valid ones are saved.');
+        self::assertSame(80, $this->settings()->get('quire.content.revisions_keep'), 'Valid ones are saved.');
         self::assertSame(10, $this->settings()->get('quire.content.per_page'));
     }
 

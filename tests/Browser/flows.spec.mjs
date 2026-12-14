@@ -193,6 +193,7 @@ test('the admin\'s language waits until it is asked for', async ({ page }) => {
 test('single keys show the shortcuts, until they are switched off', async ({ page }) => {
     await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
     const shortcuts = page.locator('#shortcuts');
+    await expect(page.locator('main .prefs__keys')).toBeVisible();
     await page.keyboard.press('?');
     await expect(shortcuts).toBeVisible();
     await page.keyboard.press('Escape');
@@ -314,6 +315,61 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await page.getByRole('button', { name: 'Confirm' }).click();
     await page.waitForURL(/\/admin\/users\/[0-9a-f-]{36}$/);
     await expect(page.locator('#display_name, [name=display_name]').first()).toHaveValue('Farah Novak');
+});
+
+test('a setting that keeps less asks first, in a dialog that says what is deleted', async ({ page }) => {
+    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    const value = page.locator('#value-quire-audit-retention_days');
+    const small = page.locator('#edit-setting-quire-audit-retention_days');
+    const dialog = page.locator('dialog.protected-dialog');
+    await expect(value).toHaveText(/^for 365 days/);
+
+    // Esc and Cancel change nothing, and the focus goes back to the value
+    for (const close of [() => page.keyboard.press('Escape'), () => dialog.locator('a', { hasText: 'Cancel' }).click()]) {
+        await value.click();
+        await small.locator('input[type=number]').fill('30');
+        await small.locator('input[type=number]').press('Enter');
+        await expect(dialog.getByRole('heading', { name: 'Keep less, and delete the rest?' })).toBeVisible();
+        await expect(dialog).toContainText('Entries older than 30 days are deleted at the next daily clean-up');
+        await expect(dialog.locator('a', { hasText: 'Cancel' })).toBeFocused();
+        await expect(small).toBeHidden();
+        await close();
+        await expect(dialog).toHaveCount(0);
+        await expect(value).toBeFocused();
+        await expect(value).toHaveText(/^for 365 days/);
+    }
+
+    // From the box at the top too: its dialog makes way
+    await page.keyboard.press('Control+k');
+    await page.locator('.intent-dialog input').first().fill('set keep the audit log to 30');
+    await page.locator('.intent-dialog button', { hasText: 'Do it' }).click();
+    await expect(dialog).toContainText('for 30 days');
+    await expect(page.locator('.intent-dialog')).toBeHidden();
+    await dialog.getByRole('button', { name: 'Save and delete' }).click();
+    await expect(page.locator('.q-notice--success')).toBeVisible();
+
+    // More again: nothing to ask
+    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    await expect(value).toHaveText(/^for 30 days/);
+    await value.click();
+    await small.locator('button', { hasText: 'Back to the default (for 365 days)' }).click();
+    await expect(page.locator('.q-notice--success')).toHaveText('The setting is back to its default.');
+    await expect(value).toHaveText(/^for 365 days/);
+});
+
+test('a setting in a fold is in view when the box at the top leads to it', async ({ page }) => {
+    const value = page.locator('#value-theme-quire-theme-default-accent');
+
+    // From another page, and from the page itself
+    for (const from of ['/admin/users', '/admin/settings']) {
+        await page.goto(from, { waitUntil: 'networkidle' });
+        await page.keyboard.press('Control+k');
+        await page.locator('#intent-dialog-q').fill('accent color');
+        await page.locator('.intent-dialog a', { hasText: 'Accent color' }).click();
+        await page.waitForURL(/\/admin\/settings#value-theme-quire-theme-default-accent$/);
+        await expect(value).toBeInViewport();
+        await expect(page.locator('.intent-dialog')).toBeHidden();
+    }
 });
 
 test('a protected permission is given in a dialog, with the password, and taken back', async ({ page }) => {

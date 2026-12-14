@@ -306,7 +306,7 @@
 'Added the role. Choose what it may do, then give it to users.': 'Added the role. Choose what it may do, then give it to users.'
 'Added {date}': 'Added {date}'
 'Added {name}.': 'Added {name}.'
-'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.': 'Admins may do everything, except strict abilities: those that destroy data or are for a few people only. Only those can be given to admins here.'
+'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.': 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.'
 'All roles': 'All roles'
 'An invitation goes to the user''s email, so enter one.': 'An invitation goes to the user''s email, so enter one.'
 'Back to the defaults': 'Back to the defaults'
@@ -346,7 +346,7 @@
 'Name': 'Name'
 'New password': 'New password'
 'No': 'No'
-'No ability is strict: admins may do everything.': 'No ability is strict: admins may do everything.'
+'No permission is protected: admins may do everything.': 'No permission is protected: admins may do everything.'
 'No one': 'No one'
 'No role has it.': 'No role has it.'
 'No user with the username or email “{user}”.': 'No user with the username or email “{user}”.'
@@ -388,13 +388,12 @@
 'e.g. Translator': 'e.g. Translator'
 'email not confirmed': 'email not confirmed'
 'everyone': 'everyone'
-'everything but strict abilities': 'everything but strict abilities'
+'everything except protected permissions': 'everything except protected permissions'
 'from Quire': 'from Quire'
 'from {extension}': 'from {extension}'
 'last signed in {date}': 'last signed in {date}'
 'never': 'never'
 'never signed in': 'never signed in'
-'strict': 'strict'
 'this site': 'this site'
 'username or email': 'username or email'
 'what they may do': 'what they may do'
@@ -427,7 +426,7 @@
 'abilities.action.review': 'Review'
 'abilities.action.delete': 'Delete'
 'abilities.group.admin': 'Administration'
-'strict: destroys data or is for few people': 'strict: destroys data or is for few people'
+'protected: can destroy data or is for few people': 'protected: can destroy data or is for few people'
 'for everyone': 'for everyone'
 'runs the site': 'runs the site'
 'everyone may': 'everyone may'
@@ -831,6 +830,9 @@
 "Only for you, on every device": "Only for you, on every device"
 "Reduce": "Reduce"
 "Select item": "Select item"
+"Select a range": "Select a range"
+"Edit the item": "Edit the item"
+"All site pages": "All site pages"
 "Show this anytime": "Show this anytime"
 "Standard": "Standard"
 "Text size": "Text size"
@@ -928,9 +930,6 @@
 "adds.checks": "{count, plural, one {# check} other {# checks}}"
 "adds.actions": "{count, plural, one {# action} other {# actions}}"
 "adds.scheduled_tasks": "{count, plural, one {# scheduled task} other {# scheduled tasks}}"
-"from {owner}": "from {owner}"
-"the theme {name}": "the theme {name}"
-"the extension {name}": "the extension {name}"
 "Change something": "Change something"
 "Do it": "Do it"
 "Done: {what}": "Done: {what}"
@@ -1291,3 +1290,18 @@
 'Who gets it': 'Who gets it'
 'This gave it to nobody else. {name} signs in again on their next click.': 'This gave it to nobody else. {name} signs in again on their next click.'
 'Check that this is the right person, then enter your password.': 'Check that this is the right person, then enter your password.'
+"Other extensions": "Other extensions"
+"This site's own settings": "This site's own settings"
+"From the {name} theme": "From the {name} theme"
+"Settings for {name}": "Settings for {name}"
+"Settings of a feature, e.g. forms or privacy, are on that feature's page.": "Settings of a feature, e.g. forms or privacy, are on that feature's page."
+"Keep less, and delete the rest?": "Keep less, and delete the rest?"
+"Save and delete": "Save and delete"
+"{count, plural, one {# other setting is saved already.} other {# other settings are saved already.}}": "{count, plural, one {# other setting is saved already.} other {# other settings are saved already.}}"
+"Enter an e-mail address, e.g. name@example.com.": "Enter an e-mail address, e.g. name@example.com."
+"Enter an e-mail address, with a name if you like: News <news@example.com>.": "Enter an e-mail address, with a name if you like: News <news@example.com>."
+"Enter a web address that starts with https:// or http://.": "Enter a web address that starts with https:// or http://."
+"Must be a whole number, {min} or more. 0 keeps everything.": "Must be a whole number, {min} or more. 0 keeps everything."
+"Must be {min} or more.": "Must be {min} or more."
+"Must be {max} or less.": "Must be {max} or less."
+"Must be from {min} to {max}.": "Must be from {min} to {max}."

@@ -10,6 +10,7 @@ use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Exception\UnknownSettingException;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
+use Quire\Settings\SettingsTransfer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -52,6 +53,49 @@ final class SettingsTest extends KernelTestCase
         self::assertSame('My site', $this->settings()->get('site.title'), 'Persisted for other requests.');
         self::assertCount(1, $this->events);
         self::assertSame(['site.title', 'Quire', 'My site'], [$this->events[0]->key, $this->events[0]->oldValue, $this->events[0]->newValue]);
+    }
+
+    public function testAProblemIsWhatSettingItWouldSay(): void
+    {
+        $settings = $this->settings();
+
+        self::assertNull($settings->problem('quire.content.per_page', 100));
+        self::assertSame('expected a number from 1 to 100, got 500.', $settings->problem('quire.content.per_page', 500));
+        self::assertSame(10, $settings->get('quire.content.per_page'), 'Nothing is changed.');
+        self::assertNull($settings->lockedBy('site.title'));
+
+        $locked = $this->settings(['QUIRE_SETTING__SITE__TITLE' => 'From the server']);
+        self::assertSame('server', $locked->lockedBy('site.title'));
+        self::assertStringContainsString('QUIRE_SETTING__SITE__TITLE', (string) $locked->problem('site.title', 'Other'));
+
+        $this->expectExceptionObject(new InvalidSettingValueException('Invalid value for setting "quire.content.per_page": expected a number from 1 to 100, got 500.'));
+        $settings->set('quire.content.per_page', 500);
+    }
+
+    public function testAValueFromBeforeItsRangeStaysInForce(): void
+    {
+        $this->connection->insert('quire.setting', ['name' => 'quire.content.per_page', 'value' => '600', 'updated_at' => '2026-01-01T00:00:00Z']);
+        $settings = $this->settings();
+
+        self::assertSame(600, $settings->get('quire.content.per_page'));
+        self::assertSame('database', $settings->source('quire.content.per_page'));
+        $transfer = self::getContainer()->get(SettingsTransfer::class);
+        self::assertSame(['quire.content.per_page' => 600], $transfer->export());
+        $own = $transfer->plan($transfer->export());
+        self::assertSame([[], []], [$own->changes, $own->errors], 'A site can import its own export.');
+        self::assertSame(['quire.content.per_page: expected a number from 1 to 100, got 601.'], $transfer->plan(['quire.content.per_page' => 601])->errors);
+    }
+
+    public function testWhetherASettingAppliesFollowsTheOnesItDependsOn(): void
+    {
+        $settings = $this->settings();
+        $applies = static fn (): array => array_values(array_filter(['site.homepage_listing', 'site.homepage_page', 'site.homepage_route', 'site.security_policy'], $settings->applies(...)));
+
+        self::assertSame(['site.homepage_listing'], $applies());
+        $settings->set('site.homepage', 'page');
+        self::assertSame(['site.homepage_page'], $applies());
+        $settings->set('site.security_contacts', ['mailto:security@example.com']);
+        self::assertSame(['site.homepage_page', 'site.security_policy'], $applies());
     }
 
     public function testSettingTheSameValueDispatchesNothing(): void

@@ -153,7 +153,7 @@ final class AuditTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/audit');
         $setting = $crawler->filter('.activity-card')->eq(1);
         self::assertSame('Changed the setting “Site title”', $setting->filter('.activity-card__what a')->text());
-        self::assertSame('/admin/settings/site', $setting->filter('.activity-card__what a')->attr('href'));
+        self::assertSame('/admin/settings#value-site-title', $setting->filter('.activity-card__what a')->attr('href'));
         self::assertSame(['Before: Quire', 'After: Audited'], $setting->filter('.activity-card__details div')->each(static fn (Crawler $d): string => $d->filter('dt')->text().': '.$d->filter('dd')->text()));
         self::assertSame('bin/console quire:settings:set site.title Audited', $setting->filter('.q-command__text')->text());
         self::assertCount(1, $setting->filter('input[name="entries[]"]'), 'It can be undone.');

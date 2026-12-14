@@ -127,16 +127,23 @@ final readonly class SettingsTransfer
             }
 
             $definition = $this->schema->get($key);
-            $error = 'environment' === $this->settings->source($key) ? \sprintf('it\'s set by the environment variable %s.', $definition->environmentVariable()) : $definition->validate($value);
+            $now = $this->settings->get($key);
 
-            if (null === $error && $by instanceof UserInterface && $this->settings->get($key) !== $value) {
+            // First: a site can import its own export, also with a value from before its setting had a range.
+            if ($now === $value) {
+                continue;
+            }
+
+            $error = null !== $this->settings->lockedBy($key) ? \sprintf('it\'s set by the environment variable %s.', $definition->environmentVariable()) : $definition->refusal($value);
+
+            if (null === $error && $by instanceof UserInterface) {
                 $error = $this->access->refusal($by, $key, $value);
             }
 
             if (null !== $error) {
                 $errors[] = \sprintf('%s: %s', $key, $error);
-            } elseif ($this->settings->get($key) !== $value) {
-                $changes[$key] = ['from' => $this->settings->get($key), 'to' => $value, 'sensitive' => $definition->sensitive];
+            } else {
+                $changes[$key] = ['from' => $now, 'to' => $value, 'sensitive' => $definition->sensitive];
             }
         }
 

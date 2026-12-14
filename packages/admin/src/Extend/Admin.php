@@ -10,6 +10,7 @@ use Quire\Admin\Content\ContentFilterInterface;
 use Quire\Admin\Content\Form\CoreWidgets;
 use Quire\Admin\Content\Form\FieldWidgetInterface;
 use Quire\Admin\Content\NextStepInterface;
+use Quire\Admin\Controller\SettingsController;
 use Quire\Admin\Dashboard\InboxProviderInterface;
 use Quire\Admin\Dashboard\WidgetInterface;
 use Quire\Extend\ExtenderContext;
@@ -50,6 +51,12 @@ final class Admin implements ExtenderInterface
 
     /** @internal Parameter: list<{class, ability, order, owner}> */
     public const string INBOX_PARAMETER = 'quire_admin.inbox';
+
+    /** @internal Parameter: array<owner, menu entry ID> of the pages that show an extension's settings */
+    public const string SETTINGS_PARAMETER = 'quire_admin.settings_pages';
+
+    /** @internal The page of settings the admin makes for an extension without a screen of its own */
+    public const string SETTINGS_ROUTE = 'quire_admin_extension_settings';
 
     /** @internal Tag of inbox providers */
     public const string INBOX_TAG = 'quire_admin.inbox';
@@ -97,6 +104,12 @@ final class Admin implements ExtenderInterface
     /** @var list<array{class: string, ability: ?string}> */
     private array $inbox = [];
 
+    /** The route of the page that shows the extension's settings */
+    private ?string $settingsOn = null;
+
+    /** @var array{label: string, order: int}|null */
+    private ?array $settingsPage = null;
+
     /** @var array<string, string> Classes by widget name */
     private array $fieldWidgets = [];
 
@@ -113,6 +126,36 @@ final class Admin implements ExtenderInterface
     public function menu(string $id, string $label, string $route, array $parameters = [], ?string $ability = null, string $section = 'extensions', int $order = 100, ?string $group = null): self
     {
         $this->menu[] = ['id' => $id, 'label' => $label, 'route' => $route, 'parameters' => $parameters, 'ability' => $ability, 'section' => $section, 'order' => $order, 'group' => $group];
+
+        return $this;
+    }
+
+    /**
+     * Your extension's settings are on this page of yours, not among the site's: its template shows them with
+     * quire_admin_settings_card('acme-reviews'), usually below what the page is about. Who may not change settings
+     * sees the page without the card.
+     *
+     * Without this or settingsPage(), they're in General, under "Other extensions".
+     *
+     * @param string $route The route of a menu entry you declare with menu(), in the section "site"
+     */
+    public function settingsOn(string $route): self
+    {
+        $this->settingsOn = $route;
+
+        return $this;
+    }
+
+    /**
+     * A page of the site's, under "Features", with your extension's settings: for one that has settings and no
+     * page of its own to show them on. The admin makes it.
+     *
+     * @param string $label E.g. "Search engines and sharing", translated in your extension's domain
+     * @param int    $order Position in the group, lowest first
+     */
+    public function settingsPage(string $label, int $order = 100): self
+    {
+        $this->settingsPage = ['label' => $label, 'order' => $order];
 
         return $this;
     }
@@ -220,6 +263,8 @@ final class Admin implements ExtenderInterface
         if (!$context->isEnabled(self::EXTENSION)) {
             return;
         }
+
+        $this->declareSettings($context);
 
         /** @var list<array{id: string, owner: string}> $declared */
         $declared = $context->container()->getParameterBag()->all()[self::MENU_PARAMETER] ?? [];
@@ -345,5 +390,36 @@ final class Admin implements ExtenderInterface
         }
 
         $context->container()->setParameter(self::FIELD_WIDGETS_PARAMETER, $widgets);
+    }
+
+    /**
+     * Notes which page shows the extension's settings, with a menu entry for the page the admin makes.
+     */
+    private function declareSettings(ExtenderContext $context): void
+    {
+        $pages = $context->container()->getParameterBag()->all()[self::SETTINGS_PARAMETER] ?? [];
+        // There for the settings, even when no extension says where its own are.
+        $pages = \is_array($pages) ? $pages : [];
+        $context->container()->setParameter(self::SETTINGS_PARAMETER, $pages);
+
+        if (null === $this->settingsOn && null === $this->settingsPage) {
+            return;
+        }
+
+        $where = null === $this->settingsOn ? \sprintf('Admin::settingsPage("%s")', $this->settingsPage['label']) : \sprintf('Admin::settingsOn("%s")', $this->settingsOn);
+
+        if (isset($pages[$context->id]) || (null !== $this->settingsOn && null !== $this->settingsPage)) {
+            throw $context->error($where, 'An extension\'s settings are on one page: use settingsOn() or settingsPage(), once.');
+        }
+
+        if (null !== $this->settingsPage) {
+            $id = $context->id.'.settings';
+            $this->menu($id, $this->settingsPage['label'], self::SETTINGS_ROUTE, ['extension' => $context->id], SettingsController::ABILITY, 'site', $this->settingsPage['order'], 'features');
+        } else {
+            $entry = array_find($this->menu, fn (array $entry): bool => $this->settingsOn === $entry['route'] && 'site' === $entry['section']);
+            $id = $entry['id'] ?? throw $context->error($where, 'Declare the page in the same Admin(), with menu() in the section "site".');
+        }
+
+        $context->container()->setParameter(self::SETTINGS_PARAMETER, [...$pages, $context->id => $id]);
     }
 }

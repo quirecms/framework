@@ -9,6 +9,7 @@ use Quire\Action\Exception\ActionDeniedException;
 use Quire\Action\Exception\InvalidArgumentsException;
 use Quire\Admin\Intent\Finder;
 use Quire\Admin\Intent\IntentParser;
+use Quire\Admin\Site\LoweringQuestion;
 use Quire\User\Security\Confirmation;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +40,7 @@ final readonly class IntentController
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private Environment $twig,
+        private LoweringQuestion $lowering,
     ) {
     }
 
@@ -53,7 +55,7 @@ final readonly class IntentController
     /**
      * Does what the words ask, as they're understood now.
      */
-    public function do(Request $request): RedirectResponse
+    public function do(Request $request): Response
     {
         if (!$this->csrf->isTokenValid(new CsrfToken(self::CSRF_TOKEN, $request->request->getString('_token')))) {
             throw new AccessDeniedHttpException('The form expired. Reload the page and try again.');
@@ -73,6 +75,14 @@ final readonly class IntentController
             $session->getFlashBag()->add('error', $intent->denied ?? $this->translator->trans('That isn’t something the admin understands yet.', [], 'quire-admin'));
 
             return new RedirectResponse($this->urls->generate('quire_admin_find', ['q' => $words]), Response::HTTP_SEE_OTHER);
+        }
+
+        if ('setting.set' === $intent->action && \is_string($key = $intent->arguments['setting'] ?? null)) {
+            $question = $this->lowering->ask($request, [$key => $intent->arguments['value'] ?? null], $this->urls->generate('quire_admin_find', ['q' => $words]));
+
+            if ($question instanceof Response) {
+                return $question;
+            }
         }
 
         try {

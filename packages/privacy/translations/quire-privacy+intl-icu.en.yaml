@@ -58,8 +58,22 @@ Close: Close
 '{label} is off.': '{label} is off.'
 Banner: Banner
 'Where visitors see it: a bar at the bottom, or a box in a corner.': 'Where visitors see it: a bar at the bottom, or a box in a corner.'
-A bar at the bottom: A bar at the bottom
-A box in a corner: A box in a corner
+"a bar at the bottom": "a bar at the bottom"
+"a box in a corner": "a box in a corner"
+"The banner is {value}.": "The banner is {value}."
+"The button that rejects says {value}.": "The button that rejects says {value}."
+"{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}": "{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}"
+"{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}": "{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}"
+"{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}": "{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}"
+"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires."
+"Browsers that send “do not track” signals {value}.": "Browsers that send “do not track” signals {value}."
+"count as rejecting": "count as rejecting"
+"see the banner like others": "see the banner like others"
+"Outside production and on other domains, {value}.": "Outside production and on other domains, {value}."
+"data is sent to the services too": "data is sent to the services too"
+"nothing is sent to the services": "nothing is sent to the services"
+"The cookie settings link to {value}.": "The cookie settings link to {value}."
+"no privacy notice": "no privacy notice"
 The button that rejects: The button that rejects
 'They all mean the same: only what the site needs to work.': 'They all mean the same: only what the site needs to work.'
 '"Reject …"': '"Reject …"'
@@ -88,7 +102,6 @@ Send outside production too: Send outside production too
 "With several kinds of service, visitors accept all, reject all, or choose.": "With several kinds of service, visitors accept all, reject all, or choose."
 "Test mode: here, nothing is sent to the services, even after visitors accept. It runs outside production and on other domains than the site's own, unless \"Send outside production too\" is on.": "Test mode: here, nothing is sent to the services, even after visitors accept. It runs outside production and on other domains than the site's own, unless \"Send outside production too\" is on."
 "The site has services of other companies but no privacy notice linked: visitors must be able to read what happens with their data. Write one (a page, with [[privacy_services]] listing the services) and set it in the settings.": "The site has services of other companies but no privacy notice linked: visitors must be able to read what happens with their data. Write one (a page, with [[privacy_services]] listing the services) and set it in the settings."
-"Settings": "Settings"
 "Necessary, and reaching other sites: check these": "Necessary, and reaching other sites: check these"
 "These services run without asking visitors, because their extension or theme says the site can't work without them. Yet they reach other sites. If one isn't truly needed, e.g. it tracks visitors, it must be asked about: tell its maker, or disable it.": "These services run without asking visitors, because their extension or theme says the site can't work without them. Yet they reach other sites. If one isn't truly needed, e.g. it tracks visitors, it must be asked about: tell its maker, or disable it."
 "Service": "Service"

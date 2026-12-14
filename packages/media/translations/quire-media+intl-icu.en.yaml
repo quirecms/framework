@@ -24,3 +24,4 @@
 "Uploads can be up to {value} MB.": "Uploads can be up to {value} MB."
 # The title of this extension's group of settings in the admin
 settings.group.quire-media: 'Media'
+"Media": "Media"

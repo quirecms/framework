@@ -116,6 +116,27 @@ const placeMenus = () => document.querySelectorAll('details.q-menu[open]').forEa
 window.addEventListener('scroll', placeMenus, { capture: true, passive: true });
 window.addEventListener('resize', placeMenus);
 
+// A link can lead into a fold, e.g. to a theme's setting. The browser opens it when it loads the page, but not
+// when Turbo does.
+const openFold = () => {
+    let target = null;
+
+    try {
+        target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    } catch {
+        // Not an address of ours
+    }
+
+    const fold = target?.closest('details:not([open])');
+
+    if (fold) {
+        fold.open = true;
+        target.scrollIntoView({ block: 'center' });
+    }
+};
+document.addEventListener('turbo:load', openFold);
+window.addEventListener('hashchange', openFold);
+
 // Content lists. Without JavaScript, the selection bar is a menu of actions and an "Apply" button.
 // With it, the bar shows when something is selected, says how many items each action applies to, and
 // offers every item that matches; keys select (x, ⇧x for a range), move (j, k) and edit (e).
@@ -1193,6 +1214,44 @@ application.register('protected', class extends Controller {
         document.body.append(dialog);
         frame.src = this.element.href;
     }
+});
+
+// Asked before a setting keeps less than now: the answer to the form is a page that says what's deleted, shown in a
+// dialog over this one, whichever form it was. Without JavaScript it's a page.
+let submitter = null;
+document.addEventListener('turbo:submit-start', (event) => { submitter = event.detail.formSubmission.submitter; });
+document.addEventListener('turbo:before-fetch-response', async (event) => {
+    const answer = event.detail.fetchResponse;
+
+    if ('lowering' !== answer.response.headers.get('Quire-Dialog')) {
+        return;
+    }
+
+    event.preventDefault();
+    const form = event.target;
+    const popover = form.closest('[popover]');
+    const opener = popover ? document.querySelector(`button[popovertarget="${CSS.escape(popover.id)}"]`) : submitter;
+    const question = new DOMParser().parseFromString(await answer.responseHTML, 'text/html').querySelector('[data-dialog]');
+    // The dialog it was asked from, e.g. the intent bar's, or an earlier question's
+    form.closest('dialog')?.close();
+    popover?.hidePopover();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'protected-dialog';
+    dialog.setAttribute('aria-labelledby', 'protected-title');
+    dialog.setAttribute('aria-describedby', 'protected-text');
+    dialog.append(question);
+    dialog.addEventListener('click', (click) => {
+        if (click.target.closest('[data-protected-cancel]')) {
+            click.preventDefault();
+            dialog.close();
+        }
+    });
+    dialog.addEventListener('close', () => {
+        dialog.remove();
+        opener?.focus();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
 });
 
 // Who the typed username or email belongs to, shown before it's given. The form carries who was shown, and

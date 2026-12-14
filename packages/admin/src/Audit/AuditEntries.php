@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Audit;
 
+use Quire\Admin\Site\SettingHomes;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\Origin;
 use Quire\Clock\Instant;
@@ -48,6 +49,7 @@ final class AuditEntries implements ResetInterface
         private readonly TranslatorInterface $translator,
         private readonly InstalledExtensions $installed,
         private readonly Labels $labels,
+        private readonly SettingHomes $homes,
     ) {
     }
 
@@ -133,7 +135,7 @@ final class AuditEntries implements ResetInterface
             'content' => $this->item($id) instanceof Content ? $this->urls->generate('quire_admin_content_edit', ['type' => $this->item($id)->type, 'id' => $id]) : null,
             'user' => $this->user($id) instanceof User ? $this->urls->generate('quire_admin_user', ['id' => $id]) : null,
             'role' => $this->permissions->hasRole($id) ? $this->urls->generate('quire_admin_role', ['role' => $id]) : null,
-            'setting' => $this->settings->has($id) ? $this->urls->generate('quire_admin_settings', ['group' => $this->settings->get($id)->group ?? $this->settings->get($id)->owner]) : null,
+            'setting' => $this->settings->has($id) ? $this->homes->url($this->settings->get($id)) : null,
             'theme' => $this->urls->generate('quire_admin_themes'),
             'extension' => $this->urls->generate('quire_admin_extensions'),
             default => null,

@@ -1,0 +1,11 @@
+{#
+    An extension's settings, on its own page (quire_admin_settings_card()). Variables: id, name (the
+    extension's), sentences, back.
+#}
+<section class="q-card settings-doc settings-card" aria-labelledby="settings-{{ id }}">
+    <h2 id="settings-{{ id }}" class="settings-doc__title">
+        {{ 'Settings for {name}'|trans({name: name}, 'quire-admin') }}
+        <a class="settings-doc__form-link q-meta" href="{{ path('quire_admin_settings', {group: sentences[0].group}) }}">{{ 'as a form'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ name }})</span></a>
+    </h2>
+    <div>{{ include('@quire_admin/site/_sentences.html.twig', {sentences: sentences, back: back}, with_context: false) }}</div>
+</section>

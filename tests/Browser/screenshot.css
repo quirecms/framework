@@ -42,3 +42,11 @@ time {
         overflow: hidden !important;
     }
 }
+
+/* A full-page screenshot turns the browser's touch emulation off, which would show a phone the hints for keys. */
+@media (max-width: 48rem) {
+    .prefs__keys,
+    .content-list__keys {
+        display: none !important;
+    }
+}

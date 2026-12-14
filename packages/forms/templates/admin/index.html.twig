@@ -1,6 +1,7 @@
 {#
     The site's forms, with how many submissions each keeps. Variables: forms (name, label, count, built:
-    false for a form no longer on the site, whose submissions are kept until they expire).
+    false for a form no longer on the site, whose submissions are kept until they expire), sentences (of the
+    settings, by key).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 {% set domain = 'quire-forms' %}
@@ -34,4 +35,5 @@
             </tbody>
         </table>
     {% endif %}
+    {{ quire_admin_settings_card('quire-forms', sentences) }}
 {% endblock %}

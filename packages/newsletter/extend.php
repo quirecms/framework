@@ -53,7 +53,7 @@ return [
         ->profile(IssueMail::PROFILE, ['markdown'], images: false),
 
     new Extend\Settings()
-        ->define(NewsletterSettings::PER_MINUTE, 'int', 50, label: 'Issues sent a minute', help: 'Subscribers an issue is sent to each minute. Your mail provider may limit how fast you send.'),
+        ->define(NewsletterSettings::PER_MINUTE, 'int', 50, label: 'Issues sent a minute', help: 'Subscribers an issue is sent to each minute. Your mail provider may limit how fast you send.', min: 1, max: 1000),
 
     new Extend\Jobs()
         ->schedule('quire-newsletter.prune', '55 3 * * *', PruneSubscribers::class),
@@ -71,5 +71,6 @@ return [
         ->add('/newsletter/issues/{id}/send', NewsletterController::ROUTE.'_send', [NewsletterController::class, 'send'], ['GET', 'HEAD', 'POST'], requirements: ['id' => '[0-9a-f-]{36}']),
 
     new Admin()
-        ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35),
+        ->menu('quire-newsletter', 'Newsletter', NewsletterController::ROUTE, ability: NewsletterController::ABILITY, section: 'site', order: 35)
+        ->settingsOn(NewsletterController::ROUTE),
 ];

@@ -129,6 +129,39 @@ final class Settings implements ResetInterface
     }
 
     /**
+     * Who keeps the setting from being changed here: "server" when an environment variable sets it, or null.
+     *
+     * @throws UnknownSettingException
+     */
+    public function lockedBy(string $key): ?string
+    {
+        return null === $this->environmentValue($this->schema->get($key)) ? null : 'server';
+    }
+
+    /**
+     * Why {@see set()} would refuse the value, or null when it wouldn't: for a preview, as nothing is changed.
+     *
+     * @throws UnknownSettingException
+     */
+    public function problem(string $key, mixed $value): ?string
+    {
+        $definition = $this->schema->get($key);
+
+        return null === $this->lockedBy($key) ? $this->refusal($definition, $value) : $this->locked($definition);
+    }
+
+    /**
+     * Whether the setting says something as the site is set up now: e.g. the homepage's page only when the homepage
+     * shows one (see {@see SettingDefinition::$onlyWhen}). Its value is kept, and returned, all the same.
+     *
+     * @throws UnknownSettingException
+     */
+    public function applies(string $key): bool
+    {
+        return array_all($this->schema->get($key)->onlyWhen, fn (?array $values, string $other): bool => null === $values ? !\in_array($this->get($other), [null, '', []], true) : \in_array($this->get($other), $values, true));
+    }
+
+    /**
      * Current values of every declared setting, or only those whose key starts with $prefix.
      *
      * @return array<string, mixed>
@@ -153,18 +186,10 @@ final class Settings implements ResetInterface
         $definition = $this->schema->get($key);
         $this->assertNotOverridden($definition);
 
-        $error = $definition->validate($value);
+        $refusal = $this->refusal($definition, $value);
 
-        if (null !== $error) {
-            throw new InvalidSettingValueException(\sprintf('Invalid value for setting "%s": %s, got %s.', $key, $error, get_debug_type($value)));
-        }
-
-        foreach ($this->validators as $validator) {
-            $error = $validator->validate($key, $value, $this);
-
-            if (null !== $error) {
-                throw new InvalidSettingValueException(\sprintf('Invalid value for setting "%s": %s', $key, $error));
-            }
+        if (null !== $refusal) {
+            throw new InvalidSettingValueException(\sprintf('Invalid value for setting "%s": %s', $key, $refusal));
         }
 
         $old = $this->get($key);
@@ -278,8 +303,27 @@ final class Settings implements ResetInterface
     private function assertNotOverridden(SettingDefinition $definition): void
     {
         if (null !== $this->environmentValue($definition)) {
-            throw new InvalidSettingValueException(\sprintf('The setting "%s" is set by the environment variable %s, so it can\'t be changed here. Change or remove the environment variable instead.', $definition->key, $definition->environmentVariable()));
+            throw new InvalidSettingValueException($this->locked($definition));
         }
+    }
+
+    private function locked(SettingDefinition $definition): string
+    {
+        return \sprintf('The setting "%s" is set by the environment variable %s, so it can\'t be changed here. Change or remove the environment variable instead.', $definition->key, $definition->environmentVariable());
+    }
+
+    /**
+     * What the setting declares, then what the validators say.
+     */
+    private function refusal(SettingDefinition $definition, mixed $value): ?string
+    {
+        $refusal = $definition->refusal($value);
+
+        foreach ($this->validators as $validator) {
+            $refusal ??= $validator->validate($definition->key, $value, $this);
+        }
+
+        return $refusal;
     }
 
     private function wrongType(string $key, string $expected): \LogicException
