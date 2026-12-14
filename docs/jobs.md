@@ -33,7 +33,7 @@ Core and extensions declare tasks that run on a schedule:
 | Task | When | What it does |
 |------|------|--------------|
 | `quire.publish-due` | Every minute | Publishes scheduled items whose date has passed, so what extensions do on publishing (feeds, notifications, …) happens. Visitors see the items at their date anyway. |
-| `quire.collect-garbage` | Daily at 03:30 | Deletes stored files that nothing has used for `quire.storage.gc_grace_days` days (default 1), like [`quire:storage:gc`](storage.md#cleaning-up) |
+| `quire.collect-garbage` | Daily at 03:30 | Deletes stored files it found unused at least `quire.storage.gc_grace_days` days ago (default 1), like [`quire:storage:gc`](storage.md#cleaning-up) |
 | `quire.prune-audit-log` | Daily at 03:45 | Deletes [audit log](audit.md) entries older than `quire.audit.retention_days` days (default 365) |
 | `quire.prune-failed-jobs` | Daily at 03:50 | Deletes jobs that failed after their retries once they're older than `quire.jobs.failed_retention_days` days (default 7, at least 1) |
 | `quire.recheck-content` | Daily at 04:15 | Runs the [content checks](content.md#checks-before-publishing) on every item again and stores what they find, e.g. for links to pages that went away |

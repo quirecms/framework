@@ -7,6 +7,8 @@ namespace Quire\Storage\Internal;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
 use League\Flysystem\FileAttributes;
+use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
 use Quire\Content\Internal\Row;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
@@ -16,8 +18,14 @@ use Quire\Storage\StorageDisks;
  *
  * What references an object is read from PostgreSQL's catalog: every foreign key to
  * quire.storage_object(id), in core's tables and every extension's. So an extension's table counts as
- * soon as it has such a key, with nothing to register. Both kinds of garbage must be older than the
- * grace period, which covers uploads whose transaction is still open.
+ * soon as it has such a key, with nothing to register.
+ *
+ * An object is deleted once it has been unused for the grace period, which counts from the run that
+ * first finds it unused: so a database restored from before it was released finds its file. The count
+ * starts over when it's used again. Content and {@see ObjectStore::store()} see to that themselves; for
+ * an extension's table the next run does, so a file it uses and releases between two runs keeps its
+ * count. An object must also have been stored that long ago, and a file without an object written that
+ * long ago, which covers uploads whose transaction is still open.
  *
  * Only the disks in use are collected. Objects on others, of a disabled extension or one removed with
  * Composer, are kept, rows and files: the extension finds them as it left them when it's back, and
@@ -39,13 +47,18 @@ final readonly class GarbageCollector
     public function __construct(
         private Connection $connection,
         private StorageDisks $disks,
+        private ClockInterface $clock,
     ) {
     }
 
     /**
-     * @param \Closure(string): void|null $log Told about each deletion
+     * @param \DateTimeImmutable          $before Deletes what has been unused since then, or longer
+     * @param bool                        $dryRun Changes nothing, the count of unused objects either
+     * @param \Closure(string): void|null $log    Told about each object found unused and each deletion
      *
-     * @return array{objects: int, files: int} How many were (or, dry, would be) deleted
+     * @return array{objects: int, files: int, kept: int} How many objects and files were (or, dry, would
+     *                                                    be) deleted, and how many unused objects are
+     *                                                    kept until the grace period is over
      */
     public function collect(\DateTimeImmutable $before, bool $dryRun = false, ?\Closure $log = null): array
     {
@@ -53,10 +66,9 @@ final readonly class GarbageCollector
         $this->connection->executeStatement('SELECT pg_advisory_lock(?)', [self::BACKUP_LOCK]);
 
         try {
-            return [
-                'objects' => $this->unreferencedObjects($before, $dryRun, $log),
-                'files' => $this->unrecordedFiles($before, $dryRun, $log),
-            ];
+            [$objects, $kept] = $this->unreferencedObjects($before, $dryRun, $log);
+
+            return ['objects' => $objects, 'files' => $this->unrecordedFiles($before, $dryRun, $log), 'kept' => $kept];
         } finally {
             $this->connection->executeStatement('SELECT pg_advisory_unlock(?)', [self::BACKUP_LOCK]);
         }
@@ -64,25 +76,46 @@ final readonly class GarbageCollector
 
     /**
      * @param \Closure(string): void $log
+     *
+     * @return array{int, int} How many were deleted, and how many unused ones are kept for now
      */
-    private function unreferencedObjects(\DateTimeImmutable $before, bool $dryRun, \Closure $log): int
+    private function unreferencedObjects(\DateTimeImmutable $before, bool $dryRun, \Closure $log): array
     {
         $unreferenced = $this->unreferencedCondition();
         $disks = $this->disks->names();
 
         if ([] === $disks) {
-            return 0;
+            return [0, 0];
+        }
+
+        $disks = '{'.implode(',', array_map(static fn (string $name): string => '"'.$name.'"', $disks)).'}';
+        $now = $this->clock->now()->format(Instant::SQL);
+        $before = $before->format(Instant::SQL);
+
+        if (!$dryRun) {
+            $this->countUnused($unreferenced, $disks, $now, $log);
         }
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT o.id, o.disk, o.key FROM quire.storage_object o WHERE o.stored_at < ? AND o.disk = ANY(?) AND '.$unreferenced.' ORDER BY o.stored_at',
-            [$before->format(\DATE_ATOM), '{'.implode(',', array_map(static fn (string $name): string => '"'.$name.'"', $disks)).'}'],
+            'SELECT o.id, o.disk, o.key, o.unused_since IS NULL AS uncounted, o.stored_at < :before AND COALESCE(o.unused_since, :now) <= :before AS due
+             FROM quire.storage_object o WHERE o.disk = ANY(:disks) AND '.$unreferenced.' ORDER BY o.stored_at',
+            ['before' => $before, 'now' => $now, 'disks' => $disks],
         );
-        $deleted = 0;
+        $deleted = $kept = 0;
 
         foreach ($rows as $row) {
             $row = new Row($row);
             [$id, $disk, $key] = [$row->string('id'), $row->string('disk'), $row->string('key')];
+
+            if (true !== $row->nullableBool('due')) {
+                ++$kept;
+
+                if ($dryRun && true === $row->nullableBool('uncounted')) {
+                    $log(\sprintf('Unused, but not counted yet: %s:%s', $disk, $key));
+                }
+
+                continue;
+            }
 
             if ($dryRun) {
                 $log(\sprintf('Would delete %s:%s', $disk, $key));
@@ -98,8 +131,8 @@ final readonly class GarbageCollector
 
             try {
                 $gone = $this->connection->executeStatement(
-                    'DELETE FROM quire.storage_object o WHERE o.id = ? AND o.stored_at < ? AND '.$unreferenced,
-                    [$id, $before->format(\DATE_ATOM)],
+                    'DELETE FROM quire.storage_object o WHERE o.id = ? AND o.stored_at < ? AND o.unused_since <= ? AND '.$unreferenced,
+                    [$id, $before, $before],
                 );
 
                 if (1 === $gone) {
@@ -122,7 +155,27 @@ final readonly class GarbageCollector
             }
         }
 
-        return $deleted;
+        return [$deleted, $kept];
+    }
+
+    /**
+     * Starts counting for objects found unused for the first time, and stops for those in use again.
+     *
+     * @param \Closure(string): void $log
+     */
+    private function countUnused(string $unreferenced, string $disks, string $now, \Closure $log): void
+    {
+        $found = $this->connection->fetchAllAssociative(
+            'UPDATE quire.storage_object o SET unused_since = ? WHERE o.unused_since IS NULL AND o.disk = ANY(?) AND '.$unreferenced.' RETURNING o.disk, o.key',
+            [$now, $disks],
+        );
+
+        foreach ($found as $row) {
+            $row = new Row($row);
+            $log(\sprintf('Found unused, counted from now: %s:%s', $row->string('disk'), $row->string('key')));
+        }
+
+        $this->connection->executeStatement('UPDATE quire.storage_object o SET unused_since = NULL WHERE o.unused_since IS NOT NULL AND NOT ('.$unreferenced.')');
     }
 
     /**

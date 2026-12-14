@@ -17,6 +17,8 @@ use Quire\Storage\StoredObject;
 use Quire\Testing\JobRunner;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -25,6 +27,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class StorageTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     /** The smallest valid PNG: one transparent pixel */
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\0\x01\0\0\x05\0\x01\x0d\x0a\x2d\xb4\0\0\0\0IEND\xaeB`\x82";
 
@@ -139,20 +143,28 @@ final class StorageTest extends WebTestCase
 
     public function testTheDailyCleanUpKeepsUnusedFilesForTheGracePeriod(): void
     {
-        $unused = $this->objects->store('quire-fixture-hello', 'Not used for two days.');
-        $this->connection->executeStatement("UPDATE quire.storage_object SET stored_at = now() - interval '2 days' WHERE id = ?", [$unused->id]);
-        $settings = self::getContainer()->get(Settings::class);
-        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $clock = self::mockTime('-60 days');
+        self::assertInstanceOf(MockClock::class, $clock);
+        $file = $this->objects->store('quire-fixture-hello', 'Used for two months.');
+        $this->connection->insert('quire.quire_fixture_hello_attachment', ['object_id' => $file->id, 'name' => 'used']);
+        self::getContainer()->get(Settings::class)->set(CollectGarbageHandler::GRACE_SETTING, 3);
+        $cleanUp = static function (): void {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new CollectGarbage());
+            JobRunner::run(self::getContainer());
+        };
 
-        $settings->set(CollectGarbageHandler::GRACE_SETTING, 3);
-        $bus->dispatch(new CollectGarbage());
-        JobRunner::run(self::getContainer());
-        self::assertNotNull($this->objects->find($unused->id), 'Kept for 3 days.');
+        $clock->modify('+60 days');
+        $cleanUp();
+        $this->connection->delete('quire.quire_fixture_hello_attachment', ['object_id' => $file->id]);
 
-        $settings->set(CollectGarbageHandler::GRACE_SETTING, 1);
-        $bus->dispatch(new CollectGarbage());
-        JobRunner::run(self::getContainer());
-        self::assertNull($this->objects->find($unused->id));
+        foreach (['the day it\'s released', 'a day later', 'two days later'] as $day) {
+            $cleanUp();
+            self::assertNotNull($this->objects->find($file->id), \sprintf('Stored long ago, and kept %s.', $day));
+            $clock->modify('+1 day');
+        }
+
+        $cleanUp();
+        self::assertNull($this->objects->find($file->id), 'Unused for 3 days.');
     }
 
     public function testUnusedObjectsAndUnrecordedFilesAreCollected(): void
@@ -161,7 +173,7 @@ final class StorageTest extends WebTestCase
         $unused = $this->objects->store('quire-fixture-hello', 'Not used by anything.');
         $recent = $this->objects->store('quire-fixture-hello', 'Stored a moment ago.');
         $this->connection->insert('quire.quire_fixture_hello_attachment', ['object_id' => $kept->id, 'name' => 'kept']);
-        $this->connection->executeStatement("UPDATE quire.storage_object SET stored_at = now() - interval '2 days' WHERE id IN (?, ?)", [$kept->id, $unused->id]);
+        $this->connection->executeStatement("UPDATE quire.storage_object SET stored_at = now() - interval '2 days', unused_since = now() - interval '2 days' WHERE id IN (?, ?)", [$kept->id, $unused->id]);
 
         // A file whose row was rolled back, written long ago, and one written a moment ago.
         $files = self::getContainer()->get(StorageDisks::class)->get('quire-fixture-hello')->files;
@@ -172,10 +184,10 @@ final class StorageTest extends WebTestCase
         $files->write($fresh, 'Upload in progress.');
 
         $collector = self::getContainer()->get(GarbageCollector::class);
-        self::assertSame(['objects' => 1, 'files' => 1], $collector->collect(new \DateTimeImmutable('-1 day'), dryRun: true));
+        self::assertSame(['objects' => 1, 'files' => 1, 'kept' => 1], $collector->collect(new \DateTimeImmutable('-1 day'), dryRun: true));
         self::assertTrue($files->fileExists($unused->key), 'A dry run deletes nothing.');
 
-        self::assertSame(['objects' => 1, 'files' => 1], $collector->collect(new \DateTimeImmutable('-1 day')));
+        self::assertSame(['objects' => 1, 'files' => 1, 'kept' => 1], $collector->collect(new \DateTimeImmutable('-1 day')));
         self::assertFalse($files->fileExists($unused->key));
         self::assertNull($this->objects->find($unused->id));
         self::assertFalse($files->fileExists($orphan));

@@ -29,7 +29,9 @@ use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Storage\StoredObject;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
@@ -42,6 +44,7 @@ use Symfony\Component\HttpFoundation\UriSigner;
  */
 final class BackupFilesTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use ScratchDatabases;
 
     private string $directory;
@@ -305,6 +308,33 @@ final class BackupFilesTest extends WebTestCase
         self::assertFalse(self::getContainer()->get(BackupLog::class)->last()?->ok);
     }
 
+    public function testAnOlderDatabaseFindsTheFilesReleasedSinceWithinTheGracePeriod(): void
+    {
+        $now = new \DateTimeImmutable();
+        $clock = self::mockTime($now->modify('-60 days'));
+        self::assertInstanceOf(MockClock::class, $clock);
+        $photo = $this->attach('quire-fixture-hello', 'photo');
+        $clock->modify($now->format(\DATE_ATOM));
+        $this->backups()->create($this->directory.'/site.tar');
+
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM quire.quire_fixture_hello_attachment');
+        $collector = self::getContainer()->get(GarbageCollector::class);
+
+        foreach (range(1, 14) as $day) {
+            $clock->modify('+1 day');
+            self::assertSame(0, $collector->collect($clock->now()->modify('-14 days'))['objects'], \sprintf('Day %d.', $day));
+        }
+
+        $restored = $this->backups()->restore($this->directory.'/site.tar', static function (string $output): void {});
+        self::assertSame([0, 1, [], []], [$restored->restored, $restored->alreadyThere, $restored->corrupt, $restored->missing], 'The file never left the disk.');
+
+        // In use again: neither the restored row nor what was counted before deletes it.
+        $clock->modify('+30 days');
+        self::assertSame(0, $collector->collect($clock->now()->modify('-14 days'))['objects']);
+        self::assertSame($this->contents($photo), stream_get_contents($this->objects()->read($photo)));
+    }
+
     public function testTheGarbageCollectorKeepsTheObjectsOfDisksNotInUse(): void
     {
         $photo = $this->objects()->store('quire-fixture-hello', 'Unused '.bin2hex(random_bytes(8)));
@@ -313,7 +343,7 @@ final class BackupFilesTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         $own = new ObjectStore($disks, $connection, new NativeClock())->store('site-files', 'Unused too '.bin2hex(random_bytes(8)));
 
-        $collected = new GarbageCollector($connection, $disks)->collect(new \DateTimeImmutable('+1 day'));
+        $collected = new GarbageCollector($connection, $disks, new NativeClock())->collect(new \DateTimeImmutable('+1 day'));
 
         self::assertSame(1, $collected['objects'], 'Only the one on a disk in use.');
         self::assertFalse($disks->get('site-files')->files->fileExists($own->key));
@@ -358,7 +388,7 @@ final class BackupFilesTest extends WebTestCase
             $backup->close();
         }
 
-        self::assertSame(['objects' => 0, 'files' => 0], self::getContainer()->get(GarbageCollector::class)->collect(new \DateTimeImmutable('-1 year')), 'And runs once it\'s over.');
+        self::assertSame(['objects' => 0, 'files' => 0, 'kept' => 0], self::getContainer()->get(GarbageCollector::class)->collect(new \DateTimeImmutable('-1 year')), 'And runs once it\'s over.');
     }
 
     private function backups(?StorageDisks $disks = null, ?ExtensionStateStoreInterface $state = null): Backups
