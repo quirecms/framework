@@ -321,6 +321,9 @@ test('an item of one kind shows its own fields, and keeps the other kinds\' valu
     await expect(page.locator('#details-heading')).toHaveText('Technical note details');
     const shown = await side.locator('input:not([type="hidden"]), select, textarea').evaluateAll((controls) => controls.filter((control) => control.checkVisibility()).length);
     expect(shown).toBeLessThanOrEqual(12);
+    // And short enough to take in at a desktop's width
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(2000);
     await expect(side.locator('details.editor-other-kinds')).toBeHidden();
     await expect(side.locator('details.editor-fold--group')).toContainText('0 of 2 filled');
 
@@ -346,7 +349,7 @@ test('an item of one kind shows its own fields, and keeps the other kinds\' valu
     await expect(page.locator('#details-heading')).toHaveText('Technical note details');
     await expect(page.locator('#field-doi')).toBeHidden();
     await expect(page.locator('#field-doi')).not.toHaveAttribute('required', '');
-    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper details (2)');
+    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper (2)');
 
     // And back: the paper's values are still there
     await page.locator('#field-kind').selectOption('Paper');
@@ -365,7 +368,7 @@ test('an item of one kind shows its own fields, and keeps the other kinds\' valu
     // After the reload, the field added with a value stays in view; the paper's venue is kept in the fold
     await expect(page.locator('#field-reading_time')).toBeVisible();
     await expect(page.locator('#field-reading_time')).toHaveValue('5');
-    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper details (1)');
+    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper (1)');
 });
 
 test('a session kept by "keep me signed in" confirms it is you before managing someone else', async ({ page, context }) => {

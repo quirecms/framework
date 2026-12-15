@@ -810,7 +810,8 @@ application.register('field-kinds', class extends Controller {
         }
 
         const value = control.value;
-        const kind = control instanceof HTMLSelectElement && value !== '' ? control.selectedOptions[0]?.textContent.trim() ?? value : value;
+        // The value, as the server names the kind on the page it renders
+        const kind = value;
 
         for (const group of this.element.querySelectorAll(`fieldset[data-only-when-field="${CSS.escape(name)}"]`)) {
             const applies = value !== '' && JSON.parse(group.dataset.onlyWhen ?? '[]').includes(value);
@@ -890,7 +891,7 @@ application.register('field-kinds', class extends Controller {
     // The fold of other kinds shows only while some of their fields have values; it says which
     summarize() {
         const filled = [...this.otherTarget.querySelectorAll(':scope > fieldset')]
-            .map((group) => [group.querySelector('legend')?.textContent.trim() ?? '', [...group.querySelectorAll('.q-field')].filter((field) => this.filled(field)).length])
+            .map((group) => [JSON.parse(group.dataset.onlyWhen ?? '[]').join(' / ') || (group.querySelector('legend')?.textContent.trim() ?? ''), [...group.querySelectorAll('.q-field')].filter((field) => this.filled(field)).length])
             .filter(([, count]) => count > 0);
 
         this.othersTarget.hidden = filled.length === 0;

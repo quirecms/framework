@@ -183,7 +183,7 @@ final class AdminEditorTest extends WebTestCase
         self::assertSame('Birthday details', $crawler->filter('#details-heading')->text());
         self::assertSame(['Birthday'], $crawler->filter('[data-field-kinds-target="shown"] fieldset[data-only-when-field] legend')->each(static fn (Crawler $l): string => $l->text()));
         self::assertNotNull($crawler->filter('#field-age')->attr('required'));
-        self::assertSame('Fields of other kinds with values: Thank-you details (1)', $crawler->filter('details.editor-other-kinds summary')->text(), 'A thank-you card\'s gift is kept, and said.');
+        self::assertSame('Fields of other kinds with values: Thanks (1)', $crawler->filter('details.editor-other-kinds summary')->text(), 'A thank-you card\'s gift is kept, and said.');
         self::assertInputValueSame('fields[gift]', 'Tea');
         self::assertSame(['data-optional', null], [null !== $crawler->filter('#field-cake')->closest('.q-field')?->attr('data-optional') ? 'data-optional' : null, $crawler->filter('#field-age')->closest('.q-field')?->attr('data-optional')], 'An empty optional field of the kind may wait behind "Add details"; a required one never.');
 

@@ -1366,7 +1366,7 @@
 "Fields of other kinds with values: {groups}": "Полиња на други видови со вредности: {groups}"
 "Fields of other kinds": "Полиња на други видови"
 "Published · your changes aren't published yet": "Објавено · Вашите промени сè уште не се објавени"
-"Published · and published again since you opened it": "Објавено · и повторно објавено откако го отворивте"
+"Published · someone published again since you opened it": "Објавено · некој повторно објави откако го отворивте"
 "Published · your edits are saved as a draft as you write": "Објавено · Вашите измени се зачувуваат како нацрт додека пишувате"
 "Published · what you save is what visitors see": "Објавено · она што го зачувувате го гледаат и посетителите"
 "visitors see the published version until you choose “Publish changes”": "посетителите ја гледаат објавената верзија додека не изберете „Објави ги промените“"
