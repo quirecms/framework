@@ -810,7 +810,8 @@ application.register('field-kinds', class extends Controller {
         }
 
         const value = control.value;
-        // The value, as the server names the kind on the page it renders
+        // The value, as the server names the kind on the page it renders. If enum options get translated
+        // labels, switch the heading and the status line to the label here and on the server together.
         const kind = value;
 
         for (const group of this.element.querySelectorAll(`fieldset[data-only-when-field="${CSS.escape(name)}"]`)) {
