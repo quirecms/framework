@@ -12,6 +12,7 @@ use Quire\Clock\Internal\ShiftedClock;
 use Quire\Content\Check\ContentCheckInterface;
 use Quire\Content\ContentRenderer;
 use Quire\Content\Field\WrittenValueGuardInterface;
+use Quire\Content\Internal\FieldGroupsPass;
 use Quire\Content\Internal\RelationFieldsPass;
 use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\Permalink\Internal\PermalinkSettings;
@@ -106,6 +107,7 @@ final class QuireBundle extends AbstractBundle
         $container->addCompilerPass(new PermissionsPass());
         $container->addCompilerPass(new CookieClockPass());
         $container->addCompilerPass(new RelationFieldsPass());
+        $container->addCompilerPass(new FieldGroupsPass());
         $container->addCompilerPass(new MailTransportsPass());
         $container->addCompilerPass(new SetupStepsPass());
         $container->addCompilerPass(new TranslationArtifactsPass());

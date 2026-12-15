@@ -48,6 +48,8 @@ Content types and extensions can declare **fields**: typed values such as a prod
 bin/console quire:content-type:show post
 ```
 
+A type whose items come in kinds can show each kind only its own fields, and require them only of that kind (see [extensions](extensions.md#extendcontenttype), "Groups for a kind of item").
+
 Set fields with `--fields` on `quire:content:create` and `quire:content:update`, as a JSON object. On update, only the fields you pass change, and `null` removes one:
 
 ```bash

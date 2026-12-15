@@ -16,6 +16,7 @@ use Quire\Content\Permalink\PermalinkPattern;
 use Quire\Content\Type\Capability;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Content\Type\GroupDefinition;
 use Quire\Content\Type\Versioning;
 use Quire\Schema\SchemaIds;
 
@@ -102,6 +103,9 @@ final class ContentType implements ExtenderInterface
 
     /** @var array<string, list<string>> Former names of fields, by field */
     private array $formerly = [];
+
+    /** @var array<string, array{label: ?string, onlyWhen: array<mixed>}> Groups declared here, by name */
+    private array $groups = [];
 
     public function __construct(
         private readonly string $id,
@@ -211,6 +215,28 @@ final class ContentType implements ExtenderInterface
         bool|string $withheld = false,
     ): self {
         $this->fields[] = ['name' => $name, 'type' => $type, 'default' => $default, 'required' => $required, 'choices' => $choices, 'min' => $min, 'max' => $max, 'maxLength' => $maxLength, 'sortable' => $sortable, 'filterable' => $filterable, 'label' => $label, 'help' => $help, 'group' => $group, 'widget' => $widget, 'order' => $order, 'options' => $options, 'id' => $id, 'withheld' => $withheld];
+
+        return $this;
+    }
+
+    /**
+     * Declares a group of the type's fields (those declared with the same "group:"): its label, and the
+     * kinds of item it applies to, e.g. group("Paper", onlyWhen: ["kind" => ["Paper"]]). Admin forms show
+     * a group with a condition only for items of those kinds. Its values are kept, checked and returned
+     * whatever the item's kind; a required field of a group that doesn't apply isn't required of the item.
+     * An item whose kind is empty gets no group with a condition: make the kind field required to always
+     * have one.
+     *
+     * The condition names one enum field of the type (declared here, or by another extension) and a list
+     * of its choices; that field can't itself be in a group with a condition. Every declared group must be
+     * used by a field. Declarations in code only: groups made in the admin's schema have no conditions.
+     *
+     * @param string|null                     $label    Its label in admin forms; defaults to its name
+     * @param array<string, list<string|int>> $onlyWhen The enum field, and the choices the group applies to
+     */
+    public function group(string $name, ?string $label = null, array $onlyWhen = []): self
+    {
+        $this->groups[$name] = ['label' => $label, 'onlyWhen' => $onlyWhen];
 
         return $this;
     }
@@ -343,6 +369,7 @@ final class ContentType implements ExtenderInterface
 
         $type = $this->existing ? $this->modified($context, $all) : $this->registered($context, $all);
         $type = $this->withFields($context, $type);
+        $type = $this->withGroups($context, $type);
 
         if (!$this->existing) {
             $this->validateSort($context, $type);
@@ -500,6 +527,7 @@ final class ContentType implements ExtenderInterface
             source: $type->source,
             sourceLink: $type->sourceLink,
             versioning: $type->versioning,
+            groups: $type->groups,
         );
     }
 
@@ -618,6 +646,68 @@ final class ContentType implements ExtenderInterface
             source: $type->source,
             sourceLink: $type->sourceLink,
             versioning: $type->versioning,
+            groups: $type->groups,
+        );
+    }
+
+    /**
+     * The groups declared here, added to the type's. What needs the type's other fields (the condition's
+     * field, its choices, a field using the group) is checked once every extension has declared its
+     * fields (see {@see \Quire\Content\Internal\FieldGroupsPass}).
+     */
+    private function withGroups(ExtenderContext $context, ContentTypeDefinition $type): ContentTypeDefinition
+    {
+        if ([] === $this->groups) {
+            return $type;
+        }
+
+        $groups = $type->groups;
+
+        foreach ($this->groups as $name => $declaration) {
+            $where = \sprintf('Extend\ContentType("%s")::group("%s")', $this->id, $name);
+            $onlyWhen = $declaration['onlyWhen'];
+            $choices = [] === $onlyWhen ? [] : reset($onlyWhen);
+            $error = match (true) {
+                '' === trim($name) => 'A group has a name: the one its fields give as "group:".',
+                null !== $declaration['label'] && '' === trim($declaration['label']) => 'The label is left out, or says something.',
+                [] !== $onlyWhen && (1 !== \count($onlyWhen) || !\is_string(array_key_first($onlyWhen))) => 'onlyWhen names one enum field of the type, with the choices the group applies to, e.g. ["kind" => ["Paper"]].',
+                [] !== $onlyWhen && (!\is_array($choices) || [] === $choices || !array_is_list($choices) || !array_all($choices, static fn (mixed $choice): bool => \is_string($choice) || \is_int($choice))) => 'onlyWhen lists one or more choices of the field, e.g. ["kind" => ["Paper", "Whitepaper"]]: a group for any value is a group without a condition.',
+                default => null,
+            };
+
+            if (null !== $error) {
+                throw $context->error($where, $error);
+            }
+
+            /** @var array<string, list<string|int>> $onlyWhen */
+            $group = new GroupDefinition($name, $context->id, $declaration['label'], $onlyWhen);
+            $declared = $groups[$name] ?? null;
+
+            if ($declared instanceof GroupDefinition && ($declared->label !== $group->label || $declared->onlyWhen !== $group->onlyWhen)) {
+                throw $context->error($where, \sprintf('The group is already declared by "%s", with another label or condition. A group is declared once.', $declared->owner));
+            }
+
+            $groups[$name] = $declared ?? $group;
+        }
+
+        return new ContentTypeDefinition(
+            id: $type->id,
+            label: $type->label,
+            pluralLabel: $type->pluralLabel,
+            owner: $type->owner,
+            capabilities: $type->capabilities,
+            permalink: $type->permalink,
+            sortField: $type->sortField,
+            sortDirection: $type->sortDirection,
+            fields: $type->fields,
+            phrases: $type->phrases,
+            managed: $type->managed,
+            pages: $type->pages,
+            urls: $type->urls,
+            source: $type->source,
+            sourceLink: $type->sourceLink,
+            versioning: $type->versioning,
+            groups: $groups,
         );
     }
 

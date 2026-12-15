@@ -90,6 +90,12 @@ return [
         ->field('recipient', 'string', required: true, filterable: true, label: 'Recipient')
         ->field('posts', 'relation', options: ['types' => ['post'], 'limit' => 3, 'inverse' => 'cards'])
         ->field('reply_to', 'relation', options: ['types' => ['greeting_card'], 'multiple' => false])
+        // Its kind: optional, so a card may have none; each kind's details only for cards of that kind
+        ->field('occasion', 'enum', choices: ['Birthday', 'Thanks'], label: 'Occasion')
+        ->field('age', 'int', required: true, label: 'Age', group: 'Birthday')
+        ->field('gift', 'string', label: 'Gift', group: 'Thanks')
+        ->group('Birthday', onlyWhen: ['occasion' => ['Birthday']])
+        ->group('Thanks', label: 'Thank-you details', onlyWhen: ['occasion' => ['Thanks']])
         ->permalink('/cards/{id}'),
 
     Extend\ContentType::existing('page')

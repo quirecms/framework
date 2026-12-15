@@ -37,6 +37,7 @@ final readonly class ContentTypeDefinition
      * @param string|null                    $sourceLink    A managed type's string field with each item's address there
      * @param ?class-string                  $urls          The {@see \Quire\Content\Permalink\ContentUrlsInterface} that gives its items' URLs, instead of a permalink pattern; $permalink is "" then
      * @param Versioning|null                $versioning    How its items are versions of one another, for a type that has versions (@experimental)
+     * @param array<string, GroupDefinition> $groups        The groups declared for its fields (Extend\ContentType::group()), by name; a field may name a group that isn't declared
      */
     public function __construct(
         public string $id,
@@ -55,12 +56,34 @@ final readonly class ContentTypeDefinition
         public ?string $source = null,
         public ?string $sourceLink = null,
         public ?Versioning $versioning = null,
+        public array $groups = [],
     ) {
     }
 
     public function field(string $name): ?FieldDefinition
     {
         return $this->fields[$name] ?? null;
+    }
+
+    /**
+     * The declared group of this name, if any.
+     */
+    public function group(string $name): ?GroupDefinition
+    {
+        return $this->groups[$name] ?? null;
+    }
+
+    /**
+     * Whether a field applies to an item with these field values: it does unless its group says the item
+     * isn't of a kind it applies to (see {@see GroupDefinition::appliesTo()}).
+     *
+     * @param array<string, mixed> $values The item's fields
+     */
+    public function applies(FieldDefinition $field, array $values): bool
+    {
+        $group = null === $field->group ? null : $this->group($field->group);
+
+        return !$group instanceof GroupDefinition || $group->appliesTo($this, $values);
     }
 
     public function has(string $capability): bool
@@ -92,6 +115,7 @@ final readonly class ContentTypeDefinition
             'source' => $this->source,
             'source_link' => $this->sourceLink,
             'versioning' => $this->versioning?->toArray(),
+            'groups' => array_map(static fn (GroupDefinition $group): array => $group->toArray(), $this->groups),
         ];
     }
 
@@ -102,7 +126,7 @@ final readonly class ContentTypeDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string, source?: ?string, source_link?: ?string, versioning?: ?array{field: string, of: list<string>, newest: string}} $type */
+        /** @var array{id: string, label: string, plural_label: string, owner: string, capabilities: list<string>, permalink: string, sort_field: string, sort_direction: 'asc'|'desc', fields?: array<string, array<string, mixed>>, phrases?: array<string, string>, managed?: bool, pages?: bool, urls?: ?class-string, source?: ?string, source_link?: ?string, versioning?: ?array{field: string, of: list<string>, newest: string}, groups?: array<string, array{name: string, owner: string, label?: ?string, only_when?: array<string, list<string|int>>}>} $type */
         $type = $data;
 
         return new self(
@@ -122,6 +146,7 @@ final readonly class ContentTypeDefinition
             source: $type['source'] ?? null,
             sourceLink: $type['source_link'] ?? null,
             versioning: isset($type['versioning']) ? Versioning::fromArray($type['versioning']) : null,
+            groups: array_map(GroupDefinition::fromArray(...), $type['groups'] ?? []),
         );
     }
 }

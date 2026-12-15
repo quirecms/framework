@@ -127,6 +127,31 @@ final class ContentFieldsTest extends KernelTestCase
         self::assertSame(['fields.recipient' => 'A value is required, so it can\'t be removed.'], $this->violations(fn (): Content => $this->writer->update(new UpdateContent($card->id, 1)->field('recipient', null))));
     }
 
+    public function testAKindsRequiredFieldIsAskedOnlyOfThatKind(): void
+    {
+        $thanks = $this->writer->create(new CreateContent('greeting_card', 'Thanks', fields: ['recipient' => 'Ada', 'occasion' => 'Thanks', 'gift' => 'Tea']));
+        self::assertSame('Tea', $thanks->field('gift'), 'A thank-you card isn\'t asked a birthday\'s age.');
+
+        self::assertSame(['fields.age' => 'A value is required.'], $this->violations(fn (): Content => $this->writer->create(new CreateContent('greeting_card', 'Birthday', fields: ['recipient' => 'Ada', 'occasion' => 'Birthday']))));
+        self::assertSame(42, $this->writer->create(new CreateContent('greeting_card', 'Birthday', fields: ['recipient' => 'Ada', 'occasion' => 'Birthday', 'age' => 42]))->field('age'));
+        self::assertSame('Ada', $this->writer->create(new CreateContent('greeting_card', 'No occasion', fields: ['recipient' => 'Ada']))->field('recipient'), 'A card without a kind gets no kind\'s fields.');
+    }
+
+    public function testChangingTheKindKeepsEveryKindsValues(): void
+    {
+        $card = $this->writer->create(new CreateContent('greeting_card', 'Card', fields: ['recipient' => 'Ada', 'occasion' => 'Birthday', 'age' => 42]));
+
+        $card = $this->writer->update(new UpdateContent($card->id, 1)->field('occasion', 'Thanks')->field('gift', 'Tea'));
+        self::assertSame([42, 'Tea'], [$card->field('age'), $card->field('gift')], 'A thank-you card keeps the age it had as a birthday card.');
+
+        $card = $this->writer->update(new UpdateContent($card->id, 2)->field('occasion', 'Birthday'));
+        self::assertSame(['Birthday', 42, 'Tea'], [$card->field('occasion'), $card->field('age'), $card->field('gift')]);
+
+        $card = $this->writer->update(new UpdateContent($card->id, 3)->field('occasion', 'Thanks')->field('age', null));
+        self::assertNull($card->field('age'), 'Not a birthday card any more: its age may go.');
+        self::assertSame(['fields.age' => 'A value is required.'], $this->violations(fn (): Content => $this->writer->update(new UpdateContent($card->id, 4)->field('occasion', 'Birthday'))), 'Back to a birthday card, it needs an age again.');
+    }
+
     public function testValuesNoLongerDeclaredAreKept(): void
     {
         $post = $this->writer->create(new CreateContent('post', 'Hello', fields: ['mood' => 'happy']));
