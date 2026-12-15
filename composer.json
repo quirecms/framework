@@ -25,6 +25,10 @@
                     "quire/theme-default": "0.6.x-dev"
                 }
             }
+        },
+        {
+            "type": "path",
+            "url": "tests/Fixtures/extensions/publications"
         }
     ],
     "require": {
@@ -157,6 +161,7 @@
         "phpstan/phpstan-symfony": "^2.1.3",
         "phpunit/phpunit": "^13.4.8",
         "quire/analytics": "^0.6",
+        "quire/fixture-publications": "1.0.0",
         "quire/forms": "^0.6",
         "quire/media": "^0.6",
         "quire/newsletter": "^0.6",

@@ -1,0 +1,16 @@
+{
+    "name": "quire/fixture-publications",
+    "type": "quire-extension",
+    "description": "Demo extension with a type whose items come in kinds, for the browser tests of the editor",
+    "license": "MIT",
+    "version": "1.0.0",
+    "require": {
+        "quire/core": "*"
+    },
+    "extra": {
+        "quire": {
+            "id": "quire-fixture-publications",
+            "title": "Publications (demo)"
+        }
+    }
+}
