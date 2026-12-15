@@ -9,6 +9,8 @@ use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Field\FieldDefinition;
+use Quire\Content\Field\Type\RelationField;
+use Quire\Content\Status;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Settings\Settings;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,7 +26,7 @@ use Twig\Markup;
  */
 final readonly class CoreWidgets
 {
-    public const array NAMES = ['text', 'textarea', 'markdown', 'number', 'checkbox', 'select', 'tags', 'date', 'datetime', 'json', 'relation'];
+    public const array NAMES = ['text', 'textarea', 'markdown', 'number', 'checkbox', 'select', 'tags', 'date', 'datetime', 'json', 'relation', 'page'];
 
     /** The most items a relation's list offers without searching */
     public const int RELATION_CHOICES = 200;
@@ -46,12 +48,18 @@ final readonly class CoreWidgets
 
     public function render(string $widget, FieldDefinition $field, mixed $value, FieldControl $control): Markup
     {
-        $variables = ['field' => $field, 'control' => $control, 'value' => $this->display($widget, $value)];
+        $variables = ['field' => $field, 'control' => $control, 'value' => $this->display($widget, $value), 'combobox' => $this->comboboxLabels()];
 
         if ('relation' === $widget) {
             $variables['choices'] = $this->relationChoices($field, $value);
             $variables['multiple'] = $field->isMultipleRelation();
             $variables['types'] = $field->relationTypes();
+            $limit = $field->options[RelationField::LIMIT] ?? null;
+            $variables['limit'] = \is_int($limit) ? $limit : null;
+        }
+
+        if ('page' === $widget) {
+            $variables['choices'] = $this->pageChoices(\is_string($value) ? $value : null);
         }
 
         return new Markup($this->twig->load('@quire_admin/content/widgets.html.twig')->renderBlock($widget, $variables), 'UTF-8');
@@ -173,6 +181,53 @@ final readonly class CoreWidgets
 
             foreach ($query->orderBy('updated_at', 'desc')->limit($perType)->get() as $item) {
                 $choices[$item->id] ??= $this->label($item);
+            }
+        }
+
+        return array_map(static fn (string $id, string $label): array => ['id' => $id, 'label' => $label], array_keys($choices), $choices);
+    }
+
+    /**
+     * The words of a list typed into (the combobox controller), translated.
+     *
+     * @return array<string, string>
+     */
+    private function comboboxLabels(): array
+    {
+        return array_map(fn (string $text): string => $this->translator->trans($text, [], 'quire-admin'), [
+            'add' => 'Type to add',
+            'choose' => 'Type to choose',
+            'replace' => 'Type to choose another',
+            'remove' => 'Remove {value}',
+            'added' => 'Added {value}',
+            'removed' => 'Removed {value}',
+            'none' => 'No match',
+            'found' => '{count} found',
+            'full' => 'At most {max}: remove one to add another',
+        ]);
+    }
+
+    /**
+     * What a page setting offers: the page it names now, by its title (also when it's named by its path, as
+     * on the command line; the value stays as it is until another is chosen), then the latest published
+     * pages, up to {@see RELATION_CHOICES}. Only published ones: a draft can't be a page visitors see.
+     *
+     * @return list<array{id: string, label: string}>
+     */
+    private function pageChoices(?string $value): array
+    {
+        $choices = [];
+
+        if (null !== $value && '' !== $value) {
+            $query = $this->content->query('page');
+            $current = (1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) ? $query->where('id', '=', $value) : $query->where('path', '=', trim($value, '/')))->first();
+            $choices[$value] = $current instanceof Content ? $current->title : $value;
+            $currentId = $current?->id;
+        }
+
+        foreach ($this->content->query('page')->where('status', '=', Status::PUBLISHED)->orderBy('updated_at', 'desc')->limit(self::RELATION_CHOICES)->get() as $page) {
+            if ($page->id !== ($currentId ?? null)) {
+                $choices[$page->id] ??= $page->title;
             }
         }
 
