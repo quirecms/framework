@@ -27,7 +27,7 @@ final class Settings implements ExtenderInterface
 {
     private const string KEY_PATTERN = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)+$/';
 
-    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string, min: int|float|null, max: int|float|null, format: SettingFormat|string|null, only_when: array<string, list<string|int|bool>|null>, lowering: ?string, unlimited: ?string}> */
+    /** @var list<array{key: string, type: SettingType|string, default: mixed, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed: bool, phrase: ?string, value_labels: array<string, string>, ability: ?string, min: int|float|null, max: int|float|null, format: SettingFormat|string|null, only_when: array<string, list<string|int|bool>|null>, lowering: ?string, unlimited: ?string, synonyms: list<string>}> */
     private array $definitions = [];
 
     /**
@@ -45,6 +45,7 @@ final class Settings implements ExtenderInterface
      * @param array<string, list<string|int|bool>|null> $onlyWhen    Other settings of yours, declared before it, and the values of each it says something with, e.g. ["acme-reviews.sort" => ["newest"]]; null for any value at all. Otherwise the admin doesn't show it
      * @param string|null                               $lowering    For "int": what lowering it deletes for good, and when, e.g. "Reviews older than {value, plural, one {# day} other {# days}} are deleted tonight.", with {value} for the new value. The admin shows it and asks first
      * @param string|null                               $unlimited   For "int", when 0 means no limit: the sentence then, with the part that says the value in square brackets, e.g. "Reviews are kept [forever]."
+     * @param list<string>                              $synonyms    Other words people may search for it by, in English and translated like the label, e.g. ["noindex", "hide my site from google"]
      */
     public function define(
         string $key,
@@ -67,6 +68,7 @@ final class Settings implements ExtenderInterface
         array $onlyWhen = [],
         ?string $lowering = null,
         ?string $unlimited = null,
+        array $synonyms = [],
     ): self {
         $this->definitions[] = [
             'key' => $key,
@@ -89,6 +91,7 @@ final class Settings implements ExtenderInterface
             'only_when' => $onlyWhen,
             'lowering' => $lowering,
             'unlimited' => $unlimited,
+            'synonyms' => $synonyms,
         ];
 
         return $this;
@@ -178,6 +181,10 @@ final class Settings implements ExtenderInterface
                 throw $context->error($where, 'It says what 0 means, but can\'t be 0.');
             }
 
+            if (!array_all($definition['synonyms'], static fn (string $synonym): bool => '' !== trim($synonym))) {
+                throw $context->error($where, 'Synonyms are words or phrases, none of them empty, e.g. ["noindex", "hide my site from google"].');
+            }
+
             $format = \is_string($definition['format']) ? SettingFormat::tryFrom($definition['format']) : $definition['format'];
 
             if (\is_string($definition['format']) && null === $format) {
@@ -230,6 +237,7 @@ final class Settings implements ExtenderInterface
                 onlyWhen: $definition['only_when'],
                 lowering: $definition['lowering'],
                 unlimited: $definition['unlimited'],
+                synonyms: array_values(array_unique(array_map(trim(...), $definition['synonyms']))),
             );
 
             $error = $setting->validate($definition['default']);
