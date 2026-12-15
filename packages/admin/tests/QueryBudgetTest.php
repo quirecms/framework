@@ -97,7 +97,7 @@ final class QueryBudgetTest extends AdminTestCase
             }
         };
 
-        self::assertLessThanOrEqual(10, $this->queries('/admin/settings'), 'The settings document.');
+        self::assertLessThanOrEqual(11, $this->queries('/admin/settings'), 'What the site is now, failed e-mails among it, and the settings.');
         $this->assertBudget('/admin/find?q=draw', 15, $grow);
         $this->assertBudget('/admin/find?q='.rawurlencode('publish draw 1'), 15, $grow);
     }

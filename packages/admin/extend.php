@@ -26,6 +26,8 @@ use Quire\Admin\Dashboard\Inbox\ScheduledChecksInbox;
 use Quire\Admin\Extend\Admin;
 use Quire\Admin\Preferences\AdminPreferences;
 use Quire\Admin\Setup;
+use Quire\Admin\Site\Statement\HomepageStatement;
+use Quire\Admin\Site\Statement\MailStatement;
 use Quire\Extend;
 use Symfony\Component\Routing\Requirement\Requirement;
 
@@ -137,7 +139,9 @@ return [
 
     new Admin()
         ->menu('quire-admin.dashboard', 'Home', 'quire_admin_dashboard', section: 'general', order: 0)
-        ->menu('quire-admin.settings', 'Settings', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10)
+        ->menu('quire-admin.settings', 'Overview', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10)
+        // Further down the same page
+        ->menu('quire-admin.general', 'General', 'quire_admin_settings', ['_fragment' => 'general'], ability: SettingsController::ABILITY, section: 'site', order: 15)
         ->menu('quire-admin.themes', 'Look', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20)
         ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 20, group: 'operator')
         ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 10, group: 'operator')
@@ -149,5 +153,7 @@ return [
         ->menu('quire-admin.personal-data', 'Personal data requests', 'quire_admin_personal_data', ability: PersonalDataController::ABILITY, section: 'users', order: 40)
         ->inbox(ChangesInbox::class)
         ->inbox(ScheduledChecksInbox::class)
-        ->inbox(ReportOnlyInbox::class, ability: SetupController::ABILITY),
+        ->inbox(ReportOnlyInbox::class, ability: SetupController::ABILITY)
+        ->statements(HomepageStatement::class, ability: SettingsController::ABILITY)
+        ->statements(MailStatement::class, ability: SetupController::ABILITY),
 ];

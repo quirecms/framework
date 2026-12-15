@@ -1,0 +1,108 @@
+{#
+    The Site section's first page: what's the case now, then General, the site's settings as a document.
+    Variables: statements (SiteStatement, what needs attention first), document (general and more, see
+    SettingsForm::document()), changed (label, from, to, key), exported (the changes, as YAML), back.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-admin' %}
+
+{% block title %}{{ 'Overview'|trans({}, 'quire-admin') }}{% endblock %}
+
+{# A part: a small group of sentences, or a fold that says what's in it #}
+{% macro part(part, back, in_fold = false) %}
+    {% set sections %}
+        {% for section in part.sections %}
+            {% if section.label %}<h4 class="settings-doc__owner">{{ section.label }}</h4>{% endif %}
+            {{ include('@quire_admin/site/_sentences.html.twig', {sentences: section.sentences, back: back, in_fold: in_fold or part.folded}, with_context: false) }}
+        {% endfor %}
+    {% endset %}
+    {% if part.folded %}
+        <details class="settings-doc__part settings-doc__fold" id="part-{{ part.id }}">
+            <summary><h3 class="settings-doc__title">{{ part.label }}</h3> <span class="q-meta">{{ part.summary }}</span></summary>
+            {{ sections }}
+        </details>
+    {% else %}
+        <section class="settings-doc__part" aria-labelledby="part-{{ part.id }}">
+            <h3 id="part-{{ part.id }}" class="settings-doc__title">{{ part.label }}</h3>
+            {{ sections }}
+        </section>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+{% import _self as overview %}
+{% import '@quire_admin/_ui.html.twig' as ui %}
+<div class="site-overview">
+    <section class="q-card" aria-labelledby="now-heading">
+        <div class="home-card__head">
+            <h2 id="now-heading" class="home-card__title">{{ 'Your site right now'|trans({}, domain) }}</h2>
+            <p class="q-meta">{{ 'Worked out from your settings, extensions and server'|trans({}, domain) }}</p>
+        </div>
+        {% if statements|filter(statement => statement.tone != 'ok') is empty %}<p class="site-now__none">{{ 'Nothing needs your attention.'|trans({}, domain) }}</p>{% endif %}
+        {% if statements is not empty %}
+            <ul class="site-now">
+                {% for statement in statements %}
+                    <li class="site-now__item site-now__item--{{ statement.tone }}">
+                        <span class="site-now__icon" aria-hidden="true">{% if statement.tone == 'locked' %}{{ ui.icon('lock') }}{% else %}{{ statement.tone == 'ok' ? '✓' : '!' }}{% endif %}</span>
+                        <div>
+                            <p class="site-now__text">{% if statement.tone != 'locked' %}<span class="q-sr">{{ ('statement.' ~ statement.tone)|trans({}, domain) }}: </span>{% endif %}{{ statement.text|quire_admin_marked }}{% if statement.tone == 'locked' %} <span class="q-tag q-tag--warn">{{ 'locked'|trans({}, domain) }}</span>{% endif %}</p>
+                            {% if statement.detail %}<p class="q-meta">{{ statement.detail|quire_admin_marked }}</p>{% endif %}
+                        </div>
+                        {% if statement.action %}<a class="q-btn q-btn--ghost q-btn--sm site-now__action" href="{{ statement.action.url }}">{{ statement.action.label }}</a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    <section class="q-card settings-doc" id="general" aria-labelledby="general-heading">
+        <div class="home-card__head">
+            <h2 id="general-heading" class="home-card__title">{{ 'General'|trans({}, domain) }}</h2>
+            <p class="q-meta">{{ 'Choose a value to change it'|trans({}, domain) }} · <a href="{{ path('quire_admin_settings', {group: 'site'}) }}">{{ 'all as forms'|trans({}, domain) }}</a></p>
+        </div>
+        {% for part in document.general %}{{ overview.part(part, back) }}{% endfor %}
+    </section>
+
+    {% if document.more is not empty %}
+        <details class="q-card site-fold" id="more">
+            <summary><h2 class="home-card__title">{{ 'Content, addresses and accounts'|trans({}, domain) }}</h2></summary>
+            <div class="settings-doc">{% for part in document.more %}{{ overview.part(part, back, true) }}{% endfor %}</div>
+        </details>
+    {% endif %}
+
+    <details class="q-card site-fold" id="changed">
+        <summary><h2 class="home-card__title">{{ 'Changed from the defaults'|trans({}, domain) }}</h2> <span class="q-meta">{{ changed|length }}</span></summary>
+        {% if changed is empty %}
+            <p class="q-empty">{{ 'Everything is as it comes.'|trans({}, domain) }}</p>
+        {% else %}
+            <dl class="settings-changed">
+                {% for item in changed %}
+                    <div><dt>{{ item.label }}</dt><dd>{{ item.from }} <span aria-hidden="true">→</span><span class="q-sr">{{ 'now'|trans({}, domain) }}</span> {{ item.to }}</dd></div>
+                {% endfor %}
+            </dl>
+            <form method="post" action="{{ path('quire_admin_settings_defaults') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
+                <button type="submit" class="q-link-btn" data-turbo-confirm="{{ 'Put these {count} settings back to their defaults?'|trans({count: changed|length}, domain) }}">{{ 'Back to the defaults…'|trans({}, domain) }}</button>
+            </form>
+        {% endif %}
+
+        <h3 class="settings-doc__title">{{ 'Move settings between sites'|trans({}, domain) }}</h3>
+        <p>{{ 'Download them as a file, e.g. to keep with your code, or bring another site’s in. You see every difference before anything changes.'|trans({}, domain) }}</p>
+        <div class="settings-move">
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_settings_export') }}" download>{{ 'Download'|trans({}, domain) }}</a>
+            <form method="post" action="{{ path('quire_admin_settings_import') }}" enctype="multipart/form-data" class="settings-move__import">
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
+                <label for="settings-file" class="q-sr">{{ 'A settings file'|trans({}, domain) }}</label>
+                <input type="file" id="settings-file" name="file" accept=".yaml,.yml,.json,application/yaml,application/json" required>
+                <button type="submit" class="q-btn q-btn--ghost">{{ 'Bring in a file…'|trans({}, domain) }}</button>
+            </form>
+        </div>
+        {% if quire_admin_hood() %}
+            <pre class="settings-move__yaml" tabindex="0" aria-label="{{ 'The changes, as a file'|trans({}, domain) }}"><code># settings.yaml ({{ 'changed values'|trans({}, domain) }})
+{{ exported }}</code></pre>
+        {% endif %}
+    </details>
+
+    <p class="q-meta">{{ 'Settings of a feature, e.g. forms or privacy, are on that feature\'s page. The search at the top finds every setting.'|trans({}, domain) }}</p>
+</div>
+{% endblock %}

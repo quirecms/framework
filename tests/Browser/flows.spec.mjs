@@ -318,7 +318,9 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
 });
 
 test('a setting that keeps less asks first, in a dialog that says what is deleted', async ({ page }) => {
-    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    // It's in a fold, which opens for it
+    const address = '/admin/settings#value-quire-audit-retention_days';
+    await page.goto(address, { waitUntil: 'networkidle' });
     const value = page.locator('#value-quire-audit-retention_days');
     const small = page.locator('#edit-setting-quire-audit-retention_days');
     const dialog = page.locator('dialog.protected-dialog');
@@ -348,13 +350,15 @@ test('a setting that keeps less asks first, in a dialog that says what is delete
     await dialog.getByRole('button', { name: 'Save and delete' }).click();
     await expect(page.locator('.q-notice--success')).toBeVisible();
 
-    // More again: nothing to ask
-    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    // More again: nothing to ask, and back to the value in its open fold
+    await page.goto('about:blank');
+    await page.goto(address, { waitUntil: 'networkidle' });
     await expect(value).toHaveText(/^for 30 days/);
     await value.click();
     await small.locator('button', { hasText: 'Back to the default (for 365 days)' }).click();
     await expect(page.locator('.q-notice--success')).toHaveText('The setting is back to its default.');
     await expect(value).toHaveText(/^for 365 days/);
+    await expect(value).toBeInViewport();
 });
 
 test('a setting in a fold is in view when the box at the top leads to it', async ({ page }) => {
@@ -370,6 +374,29 @@ test('a setting in a fold is in view when the box at the top leads to it', async
         await expect(value).toBeInViewport();
         await expect(page.locator('.intent-dialog')).toBeHidden();
     }
+});
+
+// Whoever opens it once a month reads it, so what's on it at first is kept short
+test('the site\'s overview is short, and everything on it is at hand', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview');
+    const seen = await page.locator('main').evaluate((main) => ({
+        words: main.innerText.split(/\s+/).filter(Boolean).length,
+        controls: [...main.querySelectorAll('a, button, input, summary')].filter((element) => element.checkVisibility() && element.getBoundingClientRect().width > 1).length,
+    }));
+    expect(seen.words).toBeLessThanOrEqual(350);
+    expect(seen.controls).toBeLessThanOrEqual(35);
+
+    // General is further down the same page
+    await page.getByRole('navigation', { name: 'Site', exact: true }).getByRole('link', { name: 'General' }).click();
+    await expect(page).toHaveURL(/\/admin\/settings#general$/);
+    await expect(page.locator('#general-heading')).toBeInViewport();
+
+    // A fold opens with the keyboard
+    await page.locator('#more > summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#value-quire-content-per_page')).toBeVisible();
 });
 
 test('a protected permission is given in a dialog, with the password, and taken back', async ({ page }) => {

@@ -54,11 +54,12 @@ test('the file control for settings keeps to the screen, however wide the browse
     for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/admin/settings', { waitUntil: 'networkidle' });
+        await page.locator('#changed > summary').tap();
         const file = page.locator('#settings-file');
         // Its width comes from the browser's own words and the fonts there are: the check's are narrow
         await file.evaluate((element) => { element.style.fontSize = '28px'; });
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `the page at ${width}px`).toBeLessThanOrEqual(width);
-        expect(await file.evaluate((element) => element.getBoundingClientRect().right - element.closest('section').getBoundingClientRect().right), `the control in its card at ${width}px`).toBeLessThanOrEqual(0);
+        expect(await file.evaluate((element) => element.getBoundingClientRect().right - element.closest('details').getBoundingClientRect().right), `the control in its card at ${width}px`).toBeLessThanOrEqual(0);
     }
 });
 

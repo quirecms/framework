@@ -28,6 +28,9 @@ final readonly class SettingHomes
     /** The part with what the site itself declares, outside the groups there are */
     public const string OWN = 'own';
 
+    /** Before the name of a declared group: it can be any, also that of another part */
+    public const string GROUP = 'group.';
+
     /**
      * @param array<string, string> $pages Menu entries, by the extension whose settings their page shows
      */
@@ -57,7 +60,7 @@ final readonly class SettingHomes
 
         return match (true) {
             // Core's, the site's and the admin's
-            null === $manifest, Admin::EXTENSION === $definition->owner => $definition->group ?? self::OWN,
+            null === $manifest, Admin::EXTENSION === $definition->owner => null === $definition->group ? self::OWN : self::GROUP.$definition->group,
             ExtensionType::Theme === $manifest->type => 'theme.'.$definition->owner,
             default => self::OTHERS,
         };

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Quire\Admin\Extend\Admin;
 use Quire\Extend;
+use Quire\Seo\Internal\Admin\RobotsStatement;
 use Quire\Seo\Internal\Http\RobotsController;
 use Quire\Seo\Internal\Http\SitemapController;
 use Quire\Seo\SeoSettings;
@@ -16,6 +17,8 @@ return [
     new Extend\Services()
         ->autoload('Quire\\Seo\\', __DIR__.'/src', exclude: [
             __DIR__.'/src/SeoSettings.php',
+            // With the admin only
+            __DIR__.'/src/Internal/Admin',
         ]),
 
     new Extend\Routes()
@@ -28,6 +31,7 @@ return [
 
     new Extend\Conditional()->whenExtensionEnabled('quire-admin', static fn (): array => [
         new Admin()
-            ->settingsPage('Search engines and sharing', order: 15),
+            ->settingsPage('Search engines and sharing', order: 15)
+            ->statements(RobotsStatement::class, ability: 'quire.settings.manage'),
     ]),
 ];

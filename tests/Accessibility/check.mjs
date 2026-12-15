@@ -47,6 +47,9 @@ for (const colorScheme of ['light', 'dark']) {
                 continue;
             }
 
+            // What the site's overview folds away is checked too, as opened
+            await page.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold').forEach((fold) => { fold.open = true; }));
+
             // Label in name (WCAG 2.5.3) is experimental in axe, so off unless asked for. options() replaces
             // what's set before it, so it comes before withTags().
             // Frames that may run no scripts, e.g. the editor's preview of the theme's card, can't be

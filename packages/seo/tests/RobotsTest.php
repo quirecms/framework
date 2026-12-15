@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Quire\Seo\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Quire\Http\SiteAddress;
 use Quire\Seo\Internal\Http\RobotsController;
+use Quire\Seo\Internal\Robots;
 use Quire\Seo\SeoSettings;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
@@ -75,12 +77,46 @@ final class RobotsTest extends ExtensionTestCase
     public function testWithoutTheSitesAddress(): void
     {
         $address = new SiteAddress($this->service(RouterInterface::class), $this->service(RequestStack::class), '');
-        $controller = new RobotsController($address, $this->service(Settings::class));
+        $controller = new RobotsController($address, new Robots($address, $this->service(Settings::class)));
 
         foreach (['localhost', 'jane.203-0-113-7.sslip.io'] as $host) {
             $request = Request::create('http://'.$host.'/robots.txt');
             self::assertSame("User-agent: *\nDisallow:\n", $controller($request)->getContent(), $host);
         }
+    }
+
+    /**
+     * Saying "search engines stay away" wrongly, or not saying it, costs a launch: only when it's certain.
+     */
+    #[DataProvider('rulesAndWhetherTheyKeepEveryoneAway')]
+    public function testWhetherTheRulesKeepEveryoneAway(string $rules, bool $away): void
+    {
+        $this->setSetting(SeoSettings::ROBOTS_RULES, $rules);
+        $settings = $this->service(Settings::class);
+        $router = $this->service(RouterInterface::class);
+        $requests = $this->service(RequestStack::class);
+
+        self::assertSame($away, new Robots(new SiteAddress($router, $requests, 'https://example.com'), $settings)->keepsEveryoneAway());
+        $unset = new Robots(new SiteAddress($router, $requests, ''), $settings);
+        self::assertFalse($unset->keepsEveryoneAway(), 'Without an address everything is allowed, whatever the rules say.');
+        self::assertSame(Robots::EVERYTHING, $unset->rules());
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function rulesAndWhetherTheyKeepEveryoneAway(): iterable
+    {
+        yield 'none' => ['', false];
+        yield 'everyone' => ["User-agent: *\nDisallow: /", true];
+        yield 'however it\'s written' => ["# Not yet\nuser-agent : *  # all\nDISALLOW:/ # everything", true];
+        yield 'with a wildcard' => ["User-agent: *\nDisallow: /*", true];
+        yield 'part of the site' => ["User-agent: *\nDisallow: /drafts/", false];
+        yield 'nothing' => ["User-agent: *\nDisallow:", false];
+        yield 'one crawler' => ["User-agent: GPTBot\nDisallow: /", false];
+        yield 'everyone but one crawler' => ["User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow:", false];
+        yield 'with something allowed' => ["User-agent: *\nDisallow: /\nAllow: /press/", false];
+        yield 'an Allow that allows nothing' => ["User-agent: *\nAllow:\nDisallow: /", true];
     }
 
     private function robots(string $host): string

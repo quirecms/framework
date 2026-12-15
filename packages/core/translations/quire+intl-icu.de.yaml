@@ -216,6 +216,7 @@
 "can choose a new one by email": "kann per E-Mail ein neues wählen"
 "ask an admin": "fragt einen Admin"
 "Emails are sent as {value}.": "E-Mails werden gesendet als {value}."
+"the site's title and noreply@ its domain": "der Titel der Website und noreply@ ihre Domain"
 "{value, plural, one {Who did what is kept [for # day].} other {Who did what is kept [for # days].}}": "{value, plural, one {Wer was getan hat, wird [# Tag] behalten.} other {Wer was getan hat, wird [# Tage] behalten.}}"
 "Each item keeps [all its versions].": "Jeder Eintrag behält [alle seine Versionen]."
 "Older versions are deleted the next time each item is saved. They can't be brought back.": "Ältere Versionen werden gelöscht, sobald der jeweilige Eintrag das nächste Mal gespeichert wird. Sie lassen sich nicht zurückholen."

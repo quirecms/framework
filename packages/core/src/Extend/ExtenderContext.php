@@ -68,7 +68,8 @@ final readonly class ExtenderContext
      */
     public function service(string $class): Definition
     {
-        if ($this->container->hasDefinition($class)) {
+        // One left out of autoloading has a definition too, which Symfony drops: naming it here asks for it
+        if ($this->container->hasDefinition($class) && !$this->container->getDefinition($class)->hasTag('container.excluded')) {
             return $this->container->getDefinition($class);
         }
 

@@ -59,8 +59,9 @@ final class SettingHomesTest extends AdminTestCase
         $this->signIn('admin');
         $general = $this->client->request('GET', '/admin/settings');
 
-        self::assertSame(['Site', 'Content', 'Addresses', 'Users', 'Storage'], $general->filter('section.settings-doc__part h2')->each(static fn (Crawler $h): string => trim((string) $h->getNode(0)?->firstChild?->textContent)));
-        self::assertSame(['From the Default theme', 'Other extensions'], $general->filter('details.settings-doc__part h2')->each(static fn (Crawler $h): string => $h->text()));
+        self::assertSame(['Name', 'Time and homepage', 'Contact'], $general->filter('#general section.settings-doc__part h3')->each(static fn (Crawler $h): string => $h->text()));
+        self::assertSame(['Security contacts', 'From the Default theme', 'Other extensions'], $general->filter('#general details.settings-doc__part h3')->each(static fn (Crawler $h): string => $h->text()));
+        self::assertSame(['Content', 'Addresses', 'Accounts', 'Storage'], $general->filter('#more h3')->each(static fn (Crawler $h): string => $h->text()));
         self::assertNull($general->filter('#part-others')->attr('open'), 'Folded.');
     }
 
@@ -68,7 +69,8 @@ final class SettingHomesTest extends AdminTestCase
     {
         $part = fn (string $owner, ?string $group): string => $this->service(SettingHomes::class)->part(new SettingDefinition('custom.budget', SettingType::Int, 5, $owner, group: $group));
 
-        self::assertSame([SettingHomes::OWN, 'content'], [$part('site', null), $part('site', 'content')], 'In the group it names, or by themselves.');
+        self::assertSame([SettingHomes::OWN, 'group.content'], [$part('site', null), $part('site', 'content')], 'In the group it names, or by themselves.');
+        self::assertSame(['group.security', 'group.own'], [$part('site', 'security'), $part('site', 'own')], 'A group named like a part of General\'s own is still its own.');
         self::assertSame(SettingHomes::OTHERS, $part('quire-fixture-hello', 'content'), 'An extension\'s aren\'t mixed in with the site\'s.');
         self::assertSame('theme.quire-theme-default', $part('quire-theme-default', 'appearance'));
     }
@@ -122,7 +124,8 @@ final class SettingHomesTest extends AdminTestCase
      */
     private function homes(): array
     {
-        $pages = $this->client->request('GET', '/admin/settings')->filter('nav.q-site__nav a')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
+        // General is further down the Overview
+        $pages = array_unique($this->client->request('GET', '/admin/settings')->filter('nav.q-site__nav a')->each(static fn (Crawler $a): string => explode('#', (string) $a->attr('href'))[0]));
         $values = [];
 
         foreach ($pages as $page) {

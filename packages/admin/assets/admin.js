@@ -118,22 +118,36 @@ window.addEventListener('resize', placeMenus);
 
 // A link can lead into a fold, e.g. to a theme's setting. The browser opens it when it loads the page, but not
 // when Turbo does.
+let comesBackTo = '';
 const openFold = () => {
+    const id = window.location.hash.slice(1) || comesBackTo;
     let target = null;
+    comesBackTo = '';
 
     try {
-        target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        target = document.getElementById(decodeURIComponent(id));
     } catch {
         // Not an address of ours
     }
 
-    const fold = target?.closest('details:not([open])');
+    let fold = target?.closest('details:not([open])');
 
-    if (fold) {
-        fold.open = true;
-        target.scrollIntoView({ block: 'center' });
+    if (!fold) {
+        return;
     }
+
+    // A fold can be in another
+    for (; fold; fold = fold.parentElement.closest('details:not([open])')) {
+        fold.open = true;
+    }
+
+    target.scrollIntoView({ block: 'center' });
 };
+// A form in a fold comes back to its own value, but fetch() doesn't say that part of the address.
+document.addEventListener('turbo:submit-end', (event) => {
+    const back = event.target.querySelector('input[name=back]')?.value ?? '';
+    comesBackTo = event.detail.success ? back.split('#')[1] ?? '' : '';
+});
 document.addEventListener('turbo:load', openFold);
 window.addEventListener('hashchange', openFold);
 

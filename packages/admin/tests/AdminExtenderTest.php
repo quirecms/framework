@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Quire\Admin\Extend\Admin;
 use Quire\Admin\Tests\Fixtures\NoticesInbox;
 use Quire\Admin\Tests\Fixtures\NoticesWidget;
+use Quire\Admin\Tests\Fixtures\OneStatement;
 use Quire\Admin\Tests\Fixtures\StarsWidget;
 use Quire\Admin\Tests\Fixtures\TitleLengthColumn;
 use Quire\Extend\ExtenderContext;
@@ -74,6 +75,15 @@ final class AdminExtenderTest extends TestCase
         self::assertSame([['class' => NoticesInbox::class, 'ability' => 'acme-reviews.moderate', 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::INBOX_PARAMETER] ?? null);
         self::assertTrue($this->container->getDefinition(NoticesInbox::class)->hasTag(Admin::INBOX_TAG));
         $this->assertFails(new Admin()->inbox(NoticesWidget::class), 'Inbox providers are classes implementing Quire\Admin\Dashboard\InboxProviderInterface.'); // @phpstan-ignore argument.type (testing the runtime check)
+    }
+
+    public function testAddsToWhatTheSiteIsNow(): void
+    {
+        $this->apply(new Admin()->statements(OneStatement::class, ability: 'acme-reviews.moderate'));
+
+        self::assertSame([['class' => OneStatement::class, 'ability' => 'acme-reviews.moderate', 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::STATEMENTS_PARAMETER] ?? null);
+        self::assertTrue($this->container->getDefinition(OneStatement::class)->hasTag(Admin::STATEMENTS_TAG));
+        $this->assertFails(new Admin()->statements(NoticesInbox::class), 'What says how the site is are classes implementing Quire\Admin\Site\SiteStatementsInterface.'); // @phpstan-ignore argument.type (testing the runtime check)
     }
 
     public function testAddsToContentLists(): void

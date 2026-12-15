@@ -1,30 +1,31 @@
 {#
     Settings as sentences: each value opens a small form (a popover, so no script is needed). Variables:
-    sentences (see SettingsForm::sentences()), back (the page to return to).
+    sentences (see SettingsForm::sentences()), back (the page to return to), in_fold (whether the
+    sentences are in a fold: then back to the value itself, which opens it).
 #}
 <p class="settings-doc__text">
     {% for sentence in sentences %}
         {% set entry = sentence.entry %}
         {% set id = 'edit-' ~ sentence.control %}
         {{- sentence.before -}}
+        <span class="settings-doc__kept">
         {%- if entry.environment -%}
             <span id="{{ sentence.anchor }}" class="settings-doc__value settings-doc__value--locked" title="{{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }}"><span aria-hidden="true">🔒 </span>{{ sentence.shown }}<span class="q-sr"> ({{ 'Set by whoever runs the site'|trans({}, 'quire-admin') }})</span></span>
         {%- else -%}
             <button type="button" id="{{ sentence.anchor }}" class="settings-doc__value{% if sentence.changed %} settings-doc__value--changed{% endif %}" popovertarget="{{ id }}">{{ sentence.shown }}<span class="q-sr"> — {{ 'change {setting}'|trans({setting: entry.label}, 'quire-admin') }}</span></button>
         {%- endif -%}
+        {{- sentence.close -}}
+        </span>
         {{- sentence.after }} {{ entry.environment ? quire_admin_technical(entry.environment) }}
     {% endfor %}
 </p>
-{% for sentence in sentences|filter(sentence => sentence.entry.warning) %}
-    <p class="q-notice q-notice--warning">{{ sentence.entry.warning }}</p>
-{% endfor %}
 {% for sentence in sentences|filter(sentence => not sentence.entry.environment) %}
     {% set entry = sentence.entry %}
     {% set id = 'edit-' ~ sentence.control %}
     <div class="settings-doc__edit" id="{{ id }}" popover>
         <form method="post" action="{{ path('quire_admin_settings_save', {group: sentence.group}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
-            <input type="hidden" name="back" value="{{ back }}">
+            <input type="hidden" name="back" value="{{ back }}{{ in_fold|default(false) ? '#' ~ sentence.anchor }}">
             {# The ids the control's aria-describedby names, as on the settings' own page (only one of the two is on a page) #}
             {% set notes %}
                 {{ quire_admin_technical(entry.definition.key, entry.definition.environmentVariable()) }}

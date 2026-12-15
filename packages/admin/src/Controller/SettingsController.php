@@ -10,6 +10,7 @@ use Quire\Admin\Security\ConfirmGuard;
 use Quire\Admin\Site\LoweringQuestion;
 use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
+use Quire\Admin\Site\SiteStatements;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Permission\Permissions;
 use Quire\Settings\Exception\InvalidSettingValueException;
@@ -57,11 +58,12 @@ final readonly class SettingsController
         private Labels $labels,
         private SettingHomes $homes,
         private LoweringQuestion $lowering,
+        private SiteStatements $statements,
     ) {
     }
 
     /**
-     * The settings as a document, or a group of them as a form (e.g. without popovers).
+     * How the site is, and its settings as a document; or a group of them as a form (e.g. without popovers).
      */
     public function __invoke(Request $request, ?string $group = null): Response
     {
@@ -79,7 +81,8 @@ final readonly class SettingsController
             }
         }
 
-        return new Response($this->twig->render('@quire_admin/site/settings_document.html.twig', [
+        return new Response($this->twig->render('@quire_admin/site/overview.html.twig', [
+            'statements' => $this->statements->all(),
             'document' => $this->form->document(),
             'changed' => $changed,
             'exported' => $this->transfer->toYaml($this->transfer->export()),

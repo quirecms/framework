@@ -217,6 +217,7 @@
 "can choose a new one by email": "можат да изберат нова по е-пошта"
 "ask an admin": "прашуваат администратор"
 "Emails are sent as {value}.": "Е-пораките се испраќаат како {value}."
+"the site's title and noreply@ its domain": "насловот на сајтот и noreply@ неговиот домен"
 "{value, plural, one {Who did what is kept [for # day].} other {Who did what is kept [for # days].}}": "{value, plural, one {Кој што направил се чува [# ден].} other {Кој што направил се чува [# дена].}}"
 "Each item keeps [all its versions].": "Секоја ставка ги чува [сите свои верзии]."
 "Older versions are deleted the next time each item is saved. They can't be brought back.": "Постарите верзии се бришат следниот пат кога ќе се зачува секоја ставка. Не можат да се вратат."

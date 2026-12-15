@@ -3,3 +3,9 @@
 "Empty: every search engine may see every page. Otherwise groups of \"User-agent:\" lines with \"Allow:\" and \"Disallow:\" rules, e.g. \"User-agent: *\" then \"Disallow: /drafts/\". The sitemap's line is added for you.": "Leer: Jede Suchmaschine darf jede Seite sehen. Sonst Gruppen aus „User-agent:“-Zeilen mit „Allow:“- und „Disallow:“-Regeln, z. B. „User-agent: *“ und dann „Disallow: /drafts/“. Die Zeile der Sitemap wird automatisch ergänzt."
 settings.group.quire-seo: 'Suchmaschinen und Teilen'
 "Search engines and sharing": "Suchmaschinen und Teilen"
+"Search engines **may list the site**.": "Suchmaschinen **dürfen die Website aufnehmen**."
+"**Search engines are told to stay away.**": "**Suchmaschinen sollen fernbleiben.**"
+"robots.txt says “Disallow: /”. Right before launch; change it on launch day or the site won't appear in Google.": "In robots.txt steht „Disallow: /“. Vor dem Start ist das richtig; ändere es am Tag des Starts, sonst erscheint die Website nicht bei Google."
+"Search engines follow **your own rules**.": "Suchmaschinen folgen **deinen eigenen Regeln**."
+"Change": "Ändern"
+"See them": "Ansehen"

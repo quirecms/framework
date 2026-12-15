@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Quire\Admin\Extend\Admin;
 use Quire\Extend;
+use Quire\Privacy\Internal\Admin\BannerStatement;
 use Quire\Privacy\Internal\Admin\PrivacyController;
 use Quire\Privacy\Internal\Formatter\ServicesShortcode;
 use Quire\Privacy\Internal\Formatter\WhenShortcode;
@@ -26,6 +27,8 @@ return [
         ->autoload('Quire\\Privacy\\', __DIR__.'/src', exclude: [
             __DIR__.'/src/Category.php',
             __DIR__.'/src/Choice.php',
+            // With the admin only
+            __DIR__.'/src/Internal/Admin/BannerStatement.php',
             __DIR__.'/src/Cookie.php',
             __DIR__.'/src/Service.php',
             __DIR__.'/src/Extend',
@@ -82,6 +85,7 @@ return [
             ->stylesheet('quire-privacy/admin.css', group: 'admin'),
         new Admin()
             ->menu('quire-privacy.privacy', 'Privacy and cookies', PrivacyController::ROUTE, ability: PrivacyController::ABILITY, section: 'site', order: 25)
-            ->settingsOn(PrivacyController::ROUTE),
+            ->settingsOn(PrivacyController::ROUTE)
+            ->statements(BannerStatement::class, ability: PrivacyController::ABILITY),
     ]),
 ];

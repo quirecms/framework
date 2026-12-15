@@ -76,6 +76,21 @@ final class ServicesAutoloadOrderTest extends ExtenderTestCase
         self::assertTrue($this->container->getDefinition($class)->hasTag($tag));
     }
 
+    /**
+     * Symfony keeps a definition of a class left out, and drops it later: an extender that names the class asks for it.
+     */
+    public function testAClassLeftOutOfAnAutoloadIsAServiceOnceAnExtenderNamesIt(): void
+    {
+        $this->apply(new Services()->autoload('Quire\\Tests\\Extend\\Fixtures\\', __DIR__.'/Fixtures', exclude: [__DIR__.'/Fixtures/FixtureSubscriber.php']));
+        self::assertTrue($this->container->getDefinition(FixtureSubscriber::class)->hasTag('container.excluded'));
+        $this->apply(new Events()->subscribe(FixtureSubscriber::class));
+
+        $definition = $this->container->getDefinition(FixtureSubscriber::class);
+        self::assertTrue($definition->hasTag('kernel.event_subscriber'));
+        self::assertFalse($definition->hasTag('container.excluded'));
+        self::assertTrue($definition->isAutowired() && !$definition->isAbstract());
+    }
+
     public function testControllersLoadedAfterAnExtenderKeepItsTagsAndGetTheirOwn(): void
     {
         $this->apply(new Events()->subscribe(FixtureSubscriber::class));

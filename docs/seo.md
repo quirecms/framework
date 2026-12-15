@@ -42,7 +42,7 @@ Without an address there's no sitemap (it answers 404), `robots.txt` lets every 
 
   Sitemap: https://example.com/sitemap.xml
   ```
-  Or the site's own rules, set in the admin, Settings, "Search engines and sharing" (`quire-seo.robots_rules`), then the sitemap's line. The rules are groups of `User-agent:` lines with `Allow:` and `Disallow:` rules, comments and blank lines, at most 200 lines. Anything else is refused when it's saved, with the line that's wrong. Leave out `Sitemap:`, which Quire adds, and `Crawl-delay`, which Google ignores. For example, to keep one crawler out:
+  Or the site's own rules, set in the admin, Site, "Search engines and sharing" (`quire-seo.robots_rules`), then the sitemap's line. The rules are groups of `User-agent:` lines with `Allow:` and `Disallow:` rules, comments and blank lines, at most 200 lines. Anything else is refused when it's saved, with the line that's wrong. Leave out `Sitemap:`, which Quire adds, and `Crawl-delay`, which Google ignores. For example, to keep one crawler out:
   ```
   User-agent: GPTBot
   Disallow: /
