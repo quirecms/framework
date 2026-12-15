@@ -139,11 +139,11 @@ return [
 
     new Admin()
         ->menu('quire-admin.dashboard', 'Home', 'quire_admin_dashboard', section: 'general', order: 0)
-        ->menu('quire-admin.settings', 'Overview', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10)
+        ->menu('quire-admin.settings', 'Overview', 'quire_admin_settings', ability: SettingsController::ABILITY, section: 'site', order: 10, synonyms: ['settings', 'site settings', 'status'])
         // Further down the same page
-        ->menu('quire-admin.general', 'General', 'quire_admin_settings', ['_fragment' => 'general'], ability: SettingsController::ABILITY, section: 'site', order: 15)
-        ->menu('quire-admin.themes', 'Look', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20)
-        ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 20, group: 'operator')
+        ->menu('quire-admin.general', 'General', 'quire_admin_settings', ['_fragment' => 'general'], ability: SettingsController::ABILITY, section: 'site', order: 15, synonyms: ['settings', 'site settings'])
+        ->menu('quire-admin.themes', 'Look', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20, synonyms: ['themes', 'appearance', 'design', 'colors'])
+        ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 20, group: 'operator', synonyms: ['plugins', 'add-ons'])
         ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 10, group: 'operator')
         ->menu('quire-admin.setup', 'Server setup', SetupController::ROUTE, ability: SetupController::ABILITY, section: 'site', order: 30, group: 'operator')
         ->menu('quire-admin.audit', 'Activity', 'quire_admin_audit', ability: AuditController::ABILITY, section: 'activity', order: 10)

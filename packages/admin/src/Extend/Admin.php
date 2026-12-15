@@ -99,7 +99,7 @@ final class Admin implements ExtenderInterface
     /** Where entries of the section "site" go, below the site's own: what a feature is set up with, and what whoever runs the site needs */
     public const array SITE_GROUPS = ['features', 'operator'];
 
-    /** @var list<array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int, group: ?string}> */
+    /** @var list<array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int, group: ?string, synonyms: list<string>}> */
     private array $menu = [];
 
     /** @var list<array{class: string, ability: ?string, order: int}> */
@@ -117,7 +117,7 @@ final class Admin implements ExtenderInterface
     /** The route of the page that shows the extension's settings */
     private ?string $settingsOn = null;
 
-    /** @var array{label: string, order: int}|null */
+    /** @var array{label: string, order: int, synonyms: list<string>}|null */
     private ?array $settingsPage = null;
 
     /** @var array<string, string> Classes by widget name */
@@ -132,10 +132,11 @@ final class Admin implements ExtenderInterface
      * @param value-of<self::SECTIONS>         $section    The menu section, a part of the rail: "general" (Home), "content", "users" (People), "activity", "site" or "extensions" (More)
      * @param int                              $order      Position in the section, or in its group, lowest first
      * @param value-of<self::SITE_GROUPS>|null $group      In the section "site" only: "features" (an extension's own place, and the default) or "operator" ("For whoever runs the site")
+     * @param list<string>                     $synonyms   Other words people may search for the page by, translated like the label, e.g. ["ratings", "stars"]
      */
-    public function menu(string $id, string $label, string $route, array $parameters = [], ?string $ability = null, string $section = 'extensions', int $order = 100, ?string $group = null): self
+    public function menu(string $id, string $label, string $route, array $parameters = [], ?string $ability = null, string $section = 'extensions', int $order = 100, ?string $group = null, array $synonyms = []): self
     {
-        $this->menu[] = ['id' => $id, 'label' => $label, 'route' => $route, 'parameters' => $parameters, 'ability' => $ability, 'section' => $section, 'order' => $order, 'group' => $group];
+        $this->menu[] = ['id' => $id, 'label' => $label, 'route' => $route, 'parameters' => $parameters, 'ability' => $ability, 'section' => $section, 'order' => $order, 'group' => $group, 'synonyms' => $synonyms];
 
         return $this;
     }
@@ -160,12 +161,13 @@ final class Admin implements ExtenderInterface
      * A page of the site's, under "Features", with your extension's settings: for one that has settings and no
      * page of its own to show them on. The admin makes it.
      *
-     * @param string $label E.g. "Search engines and sharing", translated in your extension's domain
-     * @param int    $order Position in the group, lowest first
+     * @param string       $label    E.g. "Search engines and sharing", translated in your extension's domain
+     * @param int          $order    Position in the group, lowest first
+     * @param list<string> $synonyms Other words people may search for the page by, as menu() takes them
      */
-    public function settingsPage(string $label, int $order = 100): self
+    public function settingsPage(string $label, int $order = 100, array $synonyms = []): self
     {
-        $this->settingsPage = ['label' => $label, 'order' => $order];
+        $this->settingsPage = ['label' => $label, 'order' => $order, 'synonyms' => $synonyms];
 
         return $this;
     }
@@ -311,6 +313,10 @@ final class Admin implements ExtenderInterface
                 throw $context->error($where, \sprintf('Unknown group "%s". Use one of: %s.', $entry['group'], implode(', ', self::SITE_GROUPS)));
             }
 
+            if (!array_all($entry['synonyms'], static fn (string $synonym): bool => '' !== trim($synonym))) {
+                throw $context->error($where, 'Synonyms are words or phrases, none of them empty, e.g. ["ratings", "stars"].');
+            }
+
             if ('site' === $entry['section'] && self::EXTENSION !== $context->id) {
                 // The places above the groups are the admin's own.
                 $entry['group'] ??= 'features';
@@ -449,7 +455,7 @@ final class Admin implements ExtenderInterface
 
         if (null !== $this->settingsPage) {
             $id = $context->id.'.settings';
-            $this->menu($id, $this->settingsPage['label'], self::SETTINGS_ROUTE, ['extension' => $context->id], SettingsController::ABILITY, 'site', $this->settingsPage['order'], 'features');
+            $this->menu($id, $this->settingsPage['label'], self::SETTINGS_ROUTE, ['extension' => $context->id], SettingsController::ABILITY, 'site', $this->settingsPage['order'], 'features', $this->settingsPage['synonyms']);
         } else {
             $entry = array_find($this->menu, fn (array $entry): bool => $this->settingsOn === $entry['route'] && 'site' === $entry['section']);
             $id = $entry['id'] ?? throw $context->error($where, 'Declare the page in the same Admin(), with menu() in the section "site".');

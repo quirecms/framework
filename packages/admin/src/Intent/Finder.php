@@ -12,6 +12,8 @@ use Quire\Admin\Navigation\AdminMenu;
 use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Content\Type\Versioning;
+use Quire\Extend\ExtenderContext;
+use Quire\Settings\SettingDefinition;
 use Quire\Translation\Labels;
 use Quire\User\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -20,7 +22,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Finds what the words name, among what the person may open: content (by its text), people (by name,
- * username or email), settings (by label or key) and the admin's own pages (by their name). A type's
+ * username or email), settings (by label, other words or key) and the admin's own pages (by their name or other
+ * words). Labels and other words are compared without the words around a question ({@see Words}). A type's
  * versions of one thing are one result.
  *
  * @internal
@@ -61,7 +64,7 @@ final readonly class Finder
 
         foreach ($this->menu->sections() as $items) {
             foreach ($items as $item) {
-                if (str_contains(mb_strtolower($item->label), $lower)) {
+                if (str_contains(mb_strtolower($item->label), $lower) || Words::best([$item->label, ...$item->synonyms], $words) > 0) {
                     $found['pages'][] = ['label' => $item->label, 'detail' => $this->translator->trans('Page of the admin', [], 'quire-admin'), 'url' => $item->url];
                 }
             }
@@ -87,12 +90,24 @@ final readonly class Finder
             foreach ($this->settings->all() as $sentence) {
                 $definition = $sentence['entry']['definition'];
 
-                if (str_contains(mb_strtolower($sentence['entry']['label']), $lower) || str_contains($definition->key, $lower)) {
+                if (str_contains(mb_strtolower($sentence['entry']['label']), $lower) || str_contains($definition->key, $lower) || Words::best([$sentence['entry']['label'], ...$this->synonyms($definition)], $words) > 0) {
                     $found['settings'][] = ['label' => $sentence['entry']['label'], 'detail' => $sentence['shown'], 'url' => $this->homes->url($definition)];
                 }
             }
         }
 
         return array_map(static fn (array $list): array => \array_slice($list, 0, self::EACH), array_filter($found));
+    }
+
+    /**
+     * A setting's other words, in English and in the admin's language.
+     *
+     * @return list<string>
+     */
+    public function synonyms(SettingDefinition $definition): array
+    {
+        $owner = null === $definition->contentType ? $definition->owner : ExtenderContext::CORE;
+
+        return array_values(array_unique([...$definition->synonyms, ...array_map(fn (string $synonym): string => $this->labels->owned($synonym, $owner), $definition->synonyms)]));
     }
 }

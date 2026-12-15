@@ -35,6 +35,18 @@ final class IntentTest extends AdminTestCase
         self::assertStringStartsWith('<div class="intent-results"', trim((string) $this->client->getResponse()->getContent()));
     }
 
+    public function testSettingsAndPagesByTheirOtherWords(): void
+    {
+        $this->signIn('admin');
+        $found = fn (string $words, string $kind): array => $this->client->request('GET', '/admin/find?q='.rawurlencode($words))->filter('#found-'.$kind.' + ul .intent-found__label')->each(static fn (Crawler $label): string => $label->text());
+
+        self::assertContains('Look', $found('themes', 'pages'));
+        self::assertSame(['Overview', 'General'], array_values(array_intersect($found('settings', 'pages'), ['Overview', 'General'])), 'No page is called Settings.');
+
+        self::assertContains('Time zone', $found('time', 'settings'), 'As it\'s typed.');
+        self::assertContains('Email sender', $found('sender', 'settings'));
+    }
+
     public function testWhatTheWordsAskIsAPlanFirst(): void
     {
         $this->setSetting('site.timezone', 'Europe/Skopje');
