@@ -333,7 +333,7 @@ test('an item of one kind shows its own fields, and keeps the other kinds\' valu
     await page.locator('#title').fill('Kinds of publications');
     await page.locator('#field-kind').selectOption('Paper');
     await expect(page.locator('#details-heading')).toHaveText('Paper details');
-    await expect(side.locator('[role="status"]')).toHaveText('Showing the fields of Paper. Values of other kinds are kept.');
+    await expect(side.locator('[data-field-kinds-target="status"]')).toHaveText('Showing the fields of Paper. Values of other kinds are kept.');
     await expect(page.locator('#field-doi')).toBeVisible();
     await expect(page.locator('#field-doi')).toHaveAttribute('required', '');
     // Its empty optional fields wait behind "Add details"; one added is in view and focused
