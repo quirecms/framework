@@ -23,6 +23,7 @@ use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\MergeConflictException;
 use Quire\Content\Exception\PendingRevisionConflictException;
 use Quire\Content\Exception\TransitionNotAllowedException;
+use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Revision\Comment;
 use Quire\Content\Revision\CommentThread;
@@ -37,6 +38,7 @@ use Quire\Content\Revision\RevisionRepository;
 use Quire\Content\Status;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Extend\ExtenderContext;
 use Quire\Formatter\Formatter;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
@@ -629,20 +631,46 @@ final readonly class ContentEditController
      */
     private function page(ContentTypeDefinition $type, ?Content $item, array $values, array $errors, int $status = Response::HTTP_OK, ?string $preview = null, bool $conflict = false, ?int $version = null, ?PendingRevision $pending = null, ?int $pendingVersion = null, ?array $mergeConflicts = null, bool $stale = false): Response
     {
-        $fields = [];
+        /** @var array<string, mixed> $fieldValues */
+        $fieldValues = \is_array($values['fields'] ?? null) ? $values['fields'] : [];
+        $layout = $this->form->layout($type, $fieldValues);
+        $entry = function (FieldDefinition $field) use ($type, $fieldValues, $errors): array {
+            $error = $errors['fields.'.$field->name] ?? null;
+            $value = $fieldValues[$field->name] ?? null;
+            $applies = $type->applies($field, $fieldValues);
 
-        foreach ($this->form->groups($type) as $group => $definitions) {
-            foreach ($definitions as $field) {
-                $error = $errors['fields.'.$field->name] ?? null;
-                $fields[$group][] = [
-                    'field' => $field,
-                    'label' => $field->label ?? ucfirst(str_replace('_', ' ', $field->name)),
-                    'control' => $this->form->control($field, $error, $this->form->widget($field)),
-                    'html' => $this->form->render($field, \is_array($values['fields'] ?? null) ? $values['fields'][$field->name] ?? null : null, $error),
-                    'error' => $error,
-                ];
-            }
+            return [
+                'field' => $field,
+                'label' => $field->label ?? ucfirst(str_replace('_', ' ', $field->name)),
+                'control' => $this->form->control($field, $error, $this->form->widget($field), $applies),
+                'html' => $this->form->render($field, $value, $error, $applies),
+                'error' => $error,
+                'filled' => null !== $value && '' !== $value && [] !== $value,
+            ];
+        };
+        $fields = array_map(static fn (array $list): array => array_map($entry, $list), $layout['shown']);
+        $otherKinds = array_map(static fn (array $list): array => array_map($entry, $list), $layout['other']);
+        // Each group's label, in its declarer's language domain, its place, and its condition for the browser
+        $groups = [];
+        $owners = [];
+
+        foreach ($type->fields as $field) {
+            $owners[$field->group ?? ''] ??= $field->owner;
         }
+
+        foreach (array_keys($this->form->groups($type)) as $position => $group) {
+            $declared = '' === $group ? null : $type->group($group);
+            $condition = $declared instanceof \Quire\Content\Type\GroupDefinition ? array_key_first($declared->onlyWhen) : null;
+            $groups[$group] = [
+                'label' => '' === $group ? null : $this->labels->owned($declared->label ?? $group, $declared->owner ?? $owners[$group] ?? ExtenderContext::CORE),
+                'position' => $position,
+                'field' => $condition,
+                'choices' => null === $condition ? [] : array_map(strval(...), $declared->onlyWhen[$condition] ?? []),
+            ];
+        }
+
+        $kind = $layout['kind'];
+        $kindValue = null === $kind ? null : $fieldValues[$kind->name] ?? null;
 
         // Choosing the author is editing any item: for this one when it exists
         $editAny = $item instanceof Content ? $this->access->may($type->id, 'edit_any', $item) : $this->access->may($type->id, 'edit_any');
@@ -658,6 +686,10 @@ final readonly class ContentEditController
             'values' => $values,
             'errors' => $errors,
             'fields' => $fields,
+            'other_kinds' => $otherKinds,
+            'groups' => $groups,
+            'kind' => null === $kind ? null : $entry($kind),
+            'kind_label' => \is_scalar($kindValue) && '' !== $kindValue ? (string) $kindValue : null,
             'transitions' => $item instanceof Content ? $this->transitions($type, $item) : $this->newTransitions($type),
             // Changes to a published item only need the right to edit it: they're published separately.
             'can_save' => !$item instanceof Content || $changes || $this->changes->maySave($item),

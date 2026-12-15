@@ -166,6 +166,53 @@ final class AdminEditorTest extends WebTestCase
         self::assertSame([['id' => $markdown->id, 'label' => 'Markdown tips (Post)']], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
+    public function testTheSideColumnShowsTheItemsKindFirstAndOtherKindsInAFold(): void
+    {
+        $crawler = $this->client->request('GET', '/admin/content/greeting_card/new');
+
+        self::assertSame('Details', $crawler->filter('#details-heading')->text(), 'No kind chosen yet.');
+        self::assertCount(1, $crawler->filter('[data-field-kinds-target="kind"] #field-occasion'), 'The kind comes first, on its own.');
+        self::assertSame(['Birthday', 'Thank-you details'], $crawler->filter('details.editor-other-kinds legend')->each(static fn (Crawler $l): string => $l->text()), 'Without a kind, every kind\'s group is in the fold, under its declared label.');
+        self::assertSame('Fields of other kinds', $crawler->filter('details.editor-other-kinds summary')->text());
+        self::assertNull($crawler->filter('#field-age')->attr('required'), 'Not required while its group doesn\'t apply.');
+        self::assertSame('["Birthday"]', $crawler->filter('fieldset[data-only-when-field="occasion"]')->first()->attr('data-only-when'));
+
+        $card = self::getContainer()->get(ContentWriter::class)->create(new CreateContent('greeting_card', 'For Ada', fields: ['recipient' => 'Ada', 'occasion' => 'Birthday', 'age' => 42, 'gift' => 'Tea']));
+        $crawler = $this->client->request('GET', '/admin/content/greeting_card/'.$card->id);
+
+        self::assertSame('Birthday details', $crawler->filter('#details-heading')->text());
+        self::assertSame(['Birthday'], $crawler->filter('[data-field-kinds-target="shown"] fieldset[data-only-when-field] legend')->each(static fn (Crawler $l): string => $l->text()));
+        self::assertNotNull($crawler->filter('#field-age')->attr('required'));
+        self::assertSame('Fields of other kinds with values: Thanks (1)', $crawler->filter('details.editor-other-kinds summary')->text(), 'A thank-you card\'s gift is kept, and said.');
+        self::assertInputValueSame('fields[gift]', 'Tea');
+        self::assertSame(['data-optional', null], [null !== $crawler->filter('#field-cake')->closest('.q-field')?->attr('data-optional') ? 'data-optional' : null, $crawler->filter('#field-age')->closest('.q-field')?->attr('data-optional')], 'An empty optional field of the kind may wait behind "Add details"; a required one never.');
+
+        // Folds, with one line each
+        self::assertSame('0 of 1 filled', $crawler->filter('details.editor-fold--group:contains("Envelope") .editor-fold__line')->text());
+        self::assertStringEndsWith('/cards/'.$card->id, $crawler->filter('details.editor-fold [data-content-editor-target="address"]')->text());
+    }
+
+    public function testAKindsRequiredFieldIsntAskedOfAnotherKind(): void
+    {
+        $crawler = $this->client->request('GET', '/admin/content/greeting_card/new');
+        $this->client->submit($crawler->filter('button[name=intent][value="save"]')->form([
+            'title' => 'Thanks, Ada',
+            'fields[recipient]' => 'Ada',
+            'fields[occasion]' => 'Thanks',
+            'fields[gift]' => 'Tea',
+        ]));
+
+        self::assertResponseRedirects();
+        $card = $this->latest('greeting_card');
+        self::assertSame(['Thanks', 'Tea'], [$card->fields['occasion'] ?? null, $card->fields['gift'] ?? null], 'Saved without a birthday\'s age.');
+
+        $crawler = $this->client->request('GET', '/admin/content/greeting_card/'.$card->id);
+        $crawler = $this->client->submit($crawler->filter('button[name=intent][value="save"]')->form(['fields[occasion]' => 'Birthday']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['#field-age'], $crawler->filter('.q-error-summary a')->each(static fn (Crawler $a): string => (string) $a->attr('href')), 'A birthday card needs its age.');
+        self::assertSame('Birthday details', $crawler->filter('#details-heading')->text(), 'Shown as the kind it was sent as.');
+    }
+
     /**
      * @return list<string|null>
      */
@@ -177,9 +224,9 @@ final class AdminEditorTest extends WebTestCase
         return array_values(array_map($element->attr(...), $names));
     }
 
-    private function latest(): Content
+    private function latest(string $type = 'post'): Content
     {
-        $item = self::getContainer()->get(ContentRepository::class)->query('post')->withoutVisibilityScope()->orderBy('created_at', 'desc')->first();
+        $item = self::getContainer()->get(ContentRepository::class)->query($type)->withoutVisibilityScope()->orderBy('created_at', 'desc')->first();
         self::assertNotNull($item);
 
         return $item;

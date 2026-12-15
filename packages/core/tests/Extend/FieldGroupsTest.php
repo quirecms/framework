@@ -56,6 +56,11 @@ final class FieldGroupsTest extends ExtenderTestCase
         $this->apply(ContentType::existing('publication')->group('Paper', onlyWhen: ['kind' => ['Paper']]));
         self::assertSame(['kind' => ['Paper']], $this->type()->group('Paper')?->onlyWhen, 'The same declaration again changes nothing.');
 
+        $this->setUp();
+        $this->apply($this->publication()->group('Paper', onlyWhen: ['kind' => ['Paper', 'Whitepaper']]));
+        $this->apply(ContentType::existing('publication')->group('Paper', onlyWhen: ['kind' => ['Whitepaper', 'Paper']]));
+        self::assertSame(['kind' => ['Paper', 'Whitepaper']], $this->type()->group('Paper')?->onlyWhen, 'Its choices in another order are the same declaration; the first is kept.');
+
         $this->assertExtenderFails(ContentType::existing('publication')->group('Paper', onlyWhen: ['kind' => ['Whitepaper']]), 'The group is already declared by "acme-reviews", with another label or condition.');
     }
 

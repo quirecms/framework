@@ -74,7 +74,8 @@ final class PackagesTest extends TestCase
                 self::assertIsArray($requirements);
 
                 foreach ($requirements as $package => $requirement) {
-                    if (str_starts_with((string) $package, 'quire/')) {
+                    // Not this repository's test extensions, which it installs for its development only
+                    if (str_starts_with((string) $package, 'quire/') && !str_starts_with((string) $package, 'quire/fixture-')) {
                         self::assertSame($constraint, $requirement, \sprintf('%s must require %s in the version that is being developed.', $file, $package));
                     }
                 }

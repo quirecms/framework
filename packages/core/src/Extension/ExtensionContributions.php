@@ -42,6 +42,7 @@ final readonly class ExtensionContributions
     {
         $fields = [];
         $types = [];
+        $kindGroups = [];
 
         foreach ($this->types->all() as $type) {
             if ($type->owner === $id) {
@@ -51,6 +52,12 @@ final readonly class ExtensionContributions
             foreach ($type->fields as $field) {
                 if ($field->owner === $id && $type->owner !== $id) {
                     $fields[] = $type->id.'.'.$field->name;
+                }
+            }
+
+            foreach ($type->groups as $group) {
+                if ($group->owner === $id && $type->owner !== $id && [] !== $group->onlyWhen) {
+                    $kindGroups[] = $type->id.'.'.$group->name;
                 }
             }
         }
@@ -80,6 +87,7 @@ final readonly class ExtensionContributions
             actions: array_values(array_filter($this->actions->ids(), fn (string $action): bool => $this->actions->owner($action) === $id)),
             scheduled: $this->owned(Jobs::PARAMETER, $id, 'name'),
             migrations: [] !== $this->owned(MigrationOrder::PARAMETER, $id, 'namespace'),
+            kindGroups: $kindGroups,
         );
     }
 

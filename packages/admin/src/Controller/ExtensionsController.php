@@ -68,6 +68,7 @@ final readonly class ExtensionsController
         $counts = [
             'content types' => \count($contributions->contentTypes),
             'fields' => \count($contributions->fields),
+            'kind groups' => \count($contributions->kindGroups),
             'field types' => \count($contributions->fieldTypes),
             'settings' => \count($contributions->settings),
             'preferences' => \count($contributions->preferences),

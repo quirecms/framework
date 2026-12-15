@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6638b18c92f6ee32f714da2b9a39e848",
+    "content-hash": "74804afa04974c1794d4cf805a579fed",
     "packages": [
         {
             "name": "composer/semver",
@@ -9509,6 +9509,32 @@
                 "issues": "https://github.com/quirecms/framework/issues",
                 "security": "https://github.com/quirecms/framework/security/policy"
             },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "quire/fixture-publications",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "tests/Fixtures/extensions/publications",
+                "reference": "743444f1eb68e5d95368ef5d7149e63d47b87a8f"
+            },
+            "require": {
+                "quire/core": "*"
+            },
+            "type": "quire-extension",
+            "extra": {
+                "quire": {
+                    "id": "quire-fixture-publications",
+                    "title": "Publications (demo)"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Demo extension with a type whose items come in kinds, for the browser tests of the editor",
             "transport-options": {
                 "relative": true
             }

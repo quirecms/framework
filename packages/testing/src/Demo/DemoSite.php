@@ -12,6 +12,7 @@ use Quire\Content\ContentWriter;
 use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Revision\PendingRevisionWriter;
 use Quire\Content\Status;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Permission\Internal\PersonalRoles;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
@@ -39,6 +40,9 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class DemoSite
 {
+    /** The development-only extension whose type the publications are seeded in */
+    private const string PUBLICATIONS = 'quire-fixture-publications';
+
     public const string PASSWORD = 'correct-horse-42';
 
     private const array TEAMS = ['FC Harbour', 'Northside United', 'Port Rovers', 'Eastfield', 'Millbrook', 'Old Town', 'Riverside', 'Hill Athletic', 'Bay City', 'Westgate', 'Lakeside', 'Kingsbridge', 'Moor Lane', 'Stonehaven', 'Ashford', 'Crown Park'];
@@ -101,6 +105,7 @@ final class DemoSite
         private readonly Settings $settings,
         private readonly PasswordHasherFactoryInterface $hashers,
         private readonly ClockInterface $clock,
+        private readonly ContentTypeRegistry $types,
         // Like a worker between messages: drops what services collected, e.g. the profiler's queries.
         #[Autowire(service: 'services_resetter')]
         private readonly ?ResetInterface $resetter = null,
@@ -141,12 +146,13 @@ final class DemoSite
         $this->addPeople($full);
         $pages = $this->addPages();
         $posts = $this->addPosts($full);
+        $publications = $this->addPublications();
         $this->addChangesAndReviews();
         // A month of activity, as people made it, instead of the entries the seeding itself caused.
         $this->connection->executeStatement('DELETE FROM quire.audit_entry WHERE id > ?', [$mark]);
         $activity = $this->addActivity();
 
-        return ['people' => \count($this->people), 'pages' => $pages, 'posts' => $posts, 'activity' => $activity];
+        return ['people' => \count($this->people), 'pages' => $pages, 'posts' => $posts, ...($publications > 0 ? ['publications' => $publications] : []), 'activity' => $activity];
     }
 
     private function siteSettings(): void
@@ -265,6 +271,31 @@ final class DemoSite
         }
 
         return 11 + $live + $drafts + $archived;
+    }
+
+    /**
+     * Publications of each kind, when this repository's demo extension registers its type "publication",
+     * whose items come in kinds, so the editor by kind can be tried. A site's own type of that name is
+     * left alone: its fields aren't the demo's.
+     */
+    private function addPublications(): int
+    {
+        if (!$this->types->has('publication') || self::PUBLICATIONS !== $this->types->get('publication')->owner) {
+            return 0;
+        }
+
+        $publications = [
+            ['Hardening the Docker gate', 'What the gate refuses, and why each rule is there.', ['kind' => 'Technical note', 'verified_against' => 'YorvoGate 0.5.2', 'reading_time' => 8]],
+            ['Least privilege for site agents', 'Each site\'s agent gets only the database role and the Docker calls it needs.', ['kind' => 'Paper', 'doi' => '10.5555/quire.2026.1', 'venue' => 'Infrastructure Notes', 'year' => 2026, 'authors' => ['Ada Lovelace', 'Grace Hopper']]],
+            ['One host, many sites', 'Running a dozen small sites on one machine, with backups that are tested.', ['kind' => 'Case study', 'client' => 'Northside United', 'outcome' => 'Two sites moved in a weekend.']],
+        ];
+
+        foreach ($publications as $i => [$title, $excerpt, $fields]) {
+            $item = $this->content->create(new CreateContent('publication', $title, self::SENTENCES[$i], excerpt: $excerpt, fields: $fields));
+            $this->publish($item, $this->ago(60 * 24 * (20 + $i * 7)));
+        }
+
+        return \count($publications);
     }
 
     private function addChangesAndReviews(): void

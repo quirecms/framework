@@ -93,7 +93,10 @@ return [
         // Its kind: optional, so a card may have none; each kind's details only for cards of that kind
         ->field('occasion', 'enum', choices: ['Birthday', 'Thanks'], label: 'Occasion')
         ->field('age', 'int', required: true, label: 'Age', group: 'Birthday')
+        ->field('cake', 'string', label: 'Cake', group: 'Birthday')
         ->field('gift', 'string', label: 'Gift', group: 'Thanks')
+        // A group without a condition: for every card
+        ->field('stamp', 'string', label: 'Stamp', group: 'Envelope')
         ->group('Birthday', onlyWhen: ['occasion' => ['Birthday']])
         ->group('Thanks', label: 'Thank-you details', onlyWhen: ['occasion' => ['Thanks']])
         ->permalink('/cards/{id}'),
@@ -119,7 +122,10 @@ return [
         ->field('due', 'date')
         ->field('event_at', 'datetime', sortable: true)
         ->field('extra', 'json')
-        ->field('accent', 'quire-fixture-hello.color', filterable: true, sortable: true, options: ['palette' => ['#F80', '#0055aa', '#222222']]),
+        ->field('accent', 'quire-fixture-hello.color', filterable: true, sortable: true, options: ['palette' => ['#F80', '#0055aa', '#222222']])
+        // A group with a condition on a type of another owner (core's): only for happy posts
+        ->field('cheer', 'string', label: 'Cheer', group: 'Cheerful')
+        ->group('Cheerful', onlyWhen: ['mood' => ['happy']]),
 
     new Extend\Query()
         ->scope('featured', Hello\Query\FeaturedScope::class, types: ['post'])

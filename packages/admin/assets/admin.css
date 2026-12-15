@@ -248,6 +248,24 @@
     .editor-panel__title { margin: 0; font-size: 1.0625rem; }
     .editor-panel__group { display: grid; gap: var(--q-space-3); margin: 0; padding: var(--q-space-3) 0 0; border: 0; border-top: 1px solid var(--q-line); }
     .editor-panel__group legend:not(.q-sr) { float: left; width: 100%; margin-bottom: var(--q-space-2); padding: 0; font-weight: 600; }
+    /* A type whose items come in kinds: the shown kind's empty fields to add, and the fields of other kinds */
+    .editor-add-details { display: flex; flex-wrap: wrap; gap: var(--q-space-2); align-items: center; }
+    .editor-add-details[hidden] { display: none; }
+    .editor-add-details__intro { flex-basis: 100%; margin: 0; }
+    .editor-other-kinds { padding-top: var(--q-space-3); border-top: 1px solid var(--q-line); }
+    .editor-other-kinds[hidden] { display: none; }
+    /* Folds with one line about what's inside */
+    .editor-fold > summary { display: flex; flex-wrap: wrap; gap: var(--q-space-1) var(--q-space-2); align-items: baseline; justify-content: space-between; cursor: pointer; }
+    .editor-fold__line { overflow-wrap: anywhere; }
+    .editor-fold[open] > summary { margin-bottom: var(--q-space-3); }
+    .editor-fold--group { padding-top: var(--q-space-3); border-top: 1px solid var(--q-line); }
+    .editor-fold__title { font-weight: 600; }
+    /* The summary is laid out as a flex row, which drops the browser's own marker: this one says it opens */
+    .editor-fold__chevron { display: inline-block; margin-right: 0.375rem; color: var(--q-muted); transition: transform 0.15s ease-out; }
+    .editor-fold[open] > summary .editor-fold__chevron { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) { .editor-fold__chevron { transition: none; } }
+    .editor-other-kinds > summary { color: var(--q-muted); font-size: 0.875rem; cursor: pointer; }
+    .editor-other-kinds > div { display: grid; gap: var(--q-space-3); margin-top: var(--q-space-3); }
     .placement { display: grid; gap: var(--q-space-2); }
     .placement__label { margin: var(--q-space-2) 0 0; color: var(--q-muted); font: 600 0.75rem / 1.4 var(--q-font); letter-spacing: 0.08em; text-transform: uppercase; }
     .placement__card { width: 100%; height: 11rem; border: 1px solid var(--q-line); border-radius: var(--q-radius-sm); background: #fff; }

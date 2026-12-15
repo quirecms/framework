@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Content\Type;
 
 use Quire\Content\Field\FieldDefinition;
+use Quire\Content\Field\FieldStorage;
 
 /**
  * A group of a content type's fields, as admin forms show them, e.g. "Paper": its label, and the kinds of
@@ -75,11 +76,11 @@ final readonly class GroupDefinition
     }
 
     /**
-     * A choice as an enum field stores it: choices that are all whole numbers are numbers, so "2" is 2.
+     * A choice as the enum field stores it: as a number when its choices are all whole numbers, so "2" is 2.
      */
     private static function stored(FieldDefinition $kind, mixed $value): string|int|null
     {
-        $numbers = [] !== $kind->choices && array_all($kind->choices, static fn (string|int $choice): bool => \is_int($choice));
+        $numbers = FieldStorage::Number === $kind->storage();
 
         return match (true) {
             \is_int($value) => $numbers ? $value : (string) $value,

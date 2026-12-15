@@ -129,9 +129,9 @@ final class ExtensionPurgerTest extends KernelTestCase
             'Purging "quire-fixture-hello"…',
             '  Rolled back 3 migration(s).',
             '  Deleted 1 stored setting(s).',
-            '  Deleted the fields mood, picture, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent from 1 post.',
+            '  Deleted the fields mood, picture, rating, score, featured, subtitle, color, size, tags, due, event_at, extra, accent, cheer from 1 post.',
             '  Deleted the fields related from 0 pages.',
-            '  Deleted the fields recipient, posts, reply_to, occasion, age, gift from 0 greeting cards.',
+            '  Deleted the fields recipient, posts, reply_to, occasion, age, cake, gift, stamp from 0 greeting cards.',
         ], $output);
     }
 

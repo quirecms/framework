@@ -70,6 +70,51 @@ final readonly class ContentForm
     }
 
     /**
+     * The type's fields as the editor's side column shows them for an item with these values: the kind (the
+     * enum field its groups with a condition depend on) on its own, first; then the fields without a group,
+     * the groups without a condition and those that apply to the item; and the groups of other kinds, which
+     * the editor keeps out of the way but still sends, so their values stay.
+     *
+     * @param array<string, mixed> $values The item's fields, as the form has them
+     *
+     * @return array{kind: ?FieldDefinition, shown: array<string, list<FieldDefinition>>, other: array<string, list<FieldDefinition>>}
+     */
+    public function layout(ContentTypeDefinition $type, array $values): array
+    {
+        $kind = null;
+
+        foreach ($type->groups as $group) {
+            $name = array_key_first($group->onlyWhen);
+
+            if (null !== $name) {
+                $kind = $type->field($name);
+
+                break;
+            }
+        }
+
+        $shown = [];
+        $other = [];
+
+        foreach ($this->groups($type) as $group => $fields) {
+            $fields = array_values(array_filter($fields, static fn (FieldDefinition $field): bool => $field->name !== $kind?->name));
+            $declared = '' === $group ? null : $type->group($group);
+
+            if ([] === $fields) {
+                continue;
+            }
+
+            if ($declared instanceof \Quire\Content\Type\GroupDefinition && [] !== $declared->onlyWhen && !$declared->appliesTo($type, $values)) {
+                $other[$group] = $fields;
+            } else {
+                $shown[$group] = $fields;
+            }
+        }
+
+        return ['kind' => $kind, 'shown' => $shown, 'other' => $other];
+    }
+
+    /**
      * @return Values
      */
     public function values(?Content $item): array
@@ -182,7 +227,11 @@ final readonly class ContentForm
         );
     }
 
-    public function control(FieldDefinition $field, ?string $error, string $widget): FieldControl
+    /**
+     * @param bool $applies Whether the field's group applies to the item: a required field of one that
+     *                      doesn't isn't required of it, so its control isn't marked required
+     */
+    public function control(FieldDefinition $field, ?string $error, string $widget, bool $applies = true): FieldControl
     {
         $id = 'field-'.$field->name;
         $described = array_filter([null !== $field->help ? $id.'-help' : null, null !== $error ? $id.'-error' : null]);
@@ -191,7 +240,7 @@ final readonly class ContentForm
             name: 'fields['.$field->name.']',
             id: $id,
             // A required checkbox would have to be ticked; a required yes/no only needs an answer, which it has.
-            required: $field->required && 'checkbox' !== $widget,
+            required: $field->required && $applies && 'checkbox' !== $widget,
             invalid: null !== $error,
             describedBy: [] === $described ? null : implode(' ', $described),
         );
@@ -213,10 +262,10 @@ final readonly class ContentForm
         };
     }
 
-    public function render(FieldDefinition $field, mixed $value, ?string $error): Markup
+    public function render(FieldDefinition $field, mixed $value, ?string $error, bool $applies = true): Markup
     {
         $widget = $this->widget($field);
-        $control = $this->control($field, $error, $widget);
+        $control = $this->control($field, $error, $widget, $applies);
 
         if ($this->core->has($widget)) {
             return $this->core->render($widget, $field, $value, $control);

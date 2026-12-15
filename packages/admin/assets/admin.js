@@ -688,8 +688,9 @@ application.register('content-editor', class extends Controller {
             this.placementTarget.innerHTML = await placement.text();
             const { url, slug } = this.placementTarget.querySelector('.placement')?.dataset ?? {};
 
-            if (this.hasAddressTarget && url) {
-                this.addressTarget.textContent = url;
+            if (url) {
+                // Under the title, and on the fold of where it will appear
+                this.addressTargets.forEach((address) => { address.textContent = url; });
             }
 
             if (this.slugFromTitleValue && this.hasSlugTarget && slug !== undefined && document.activeElement !== this.slugTarget) {
@@ -773,6 +774,143 @@ application.register('content-editor', class extends Controller {
             clearTimeout(timer);
             timer = setTimeout(callback, wait);
         };
+    }
+});
+
+// The editor's side column of a type whose items come in kinds: a change of kind shows that kind's groups and
+// moves the others into "Fields of other kinds", where their values stay and are still sent. A shown kind's
+// empty optional fields wait behind "Add details", one button each. Without JavaScript every group is
+// reachable: the other kinds' in a closed fold.
+application.register('field-kinds', class extends Controller {
+    static targets = ['heading', 'status', 'kind', 'shown', 'other', 'others', 'othersSummary', 'add'];
+
+    // Texts come translated from the page, with {kind}, {count}, {field} and {groups} to fill in.
+    static values = { details: String, plain: String, showing: String, showingNone: String, add: String, addField: String, others: String };
+
+    connect() {
+        // A field someone typed in counts as filled or empty as it is now, not as the page had it
+        this.touch = (event) => event.target.closest?.('.q-field')?.setAttribute('data-touched', '');
+        this.element.addEventListener('input', this.touch);
+        this.element.addEventListener('change', this.touch);
+        this.fold(this.shownTarget);
+        this.summarize();
+    }
+
+    disconnect() {
+        this.element.removeEventListener('input', this.touch);
+        this.element.removeEventListener('change', this.touch);
+    }
+
+    change(event) {
+        const control = event.target;
+        const name = this.kindTarget.dataset.field;
+
+        if (!(control instanceof HTMLSelectElement || control instanceof HTMLInputElement) || control.name !== `fields[${name}]`) {
+            return;
+        }
+
+        const value = control.value;
+        // The value, as the server names the kind on the page it renders. If enum options get translated
+        // labels, switch the heading and the status line to the label here and on the server together.
+        const kind = value;
+
+        for (const group of this.element.querySelectorAll(`fieldset[data-only-when-field="${CSS.escape(name)}"]`)) {
+            const applies = value !== '' && JSON.parse(group.dataset.onlyWhen ?? '[]').includes(value);
+            const shown = this.shownTarget.contains(group);
+
+            if (applies && !shown) {
+                this.place(group, this.shownTarget);
+                this.fold(group);
+            } else if (!applies && shown) {
+                // The whole group, in the fold of other kinds
+                group.querySelectorAll('.q-field[hidden]').forEach((field) => { field.hidden = false; });
+                this.place(group, this.otherTarget);
+            }
+
+            group.querySelectorAll('[data-required]').forEach((field) => {
+                document.getElementById(field.dataset.required)?.toggleAttribute('required', applies);
+            });
+        }
+
+        this.headingTarget.textContent = kind === '' ? this.plainValue : this.detailsValue.replace('{kind}', kind);
+        this.statusTarget.textContent = kind === '' ? this.showingNoneValue : this.showingValue.replace('{kind}', kind);
+        this.summarize();
+    }
+
+    // Puts a group back in its place among the others of where it goes
+    place(group, where) {
+        const position = Number(group.dataset.position);
+        const next = [...where.children].find((other) => Number(other.dataset.position) > position);
+        where.insertBefore(group, next ?? null);
+    }
+
+    // Folds the empty optional fields of the shown groups with a condition, then lists them under "Add details"
+    fold(within) {
+        const groups = within.matches?.('fieldset[data-only-when-field]') ? [within] : within.querySelectorAll('fieldset[data-only-when-field]');
+
+        for (const group of groups) {
+            group.querySelectorAll('.q-field[data-optional]:not([data-added])').forEach((field) => {
+                field.hidden = !this.filled(field);
+            });
+        }
+
+        this.offer();
+    }
+
+    offer() {
+        const folded = [...this.shownTarget.querySelectorAll('.q-field[data-optional][hidden]')];
+        this.addTarget.replaceChildren();
+        this.addTarget.hidden = folded.length === 0;
+
+        if (folded.length === 0) {
+            return;
+        }
+
+        const intro = document.createElement('p');
+        intro.className = 'editor-add-details__intro q-meta';
+        intro.textContent = this.addValue.replace('{count}', String(folded.length));
+        this.addTarget.append(intro);
+
+        for (const field of folded) {
+            const label = field.querySelector('label')?.textContent.trim() ?? '';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'q-btn q-btn--ghost q-btn--sm';
+            button.innerHTML = '<span aria-hidden="true">+ </span>';
+            button.append(label);
+            button.setAttribute('aria-label', this.addFieldValue.replace('{field}', label));
+            button.addEventListener('click', () => {
+                field.hidden = false;
+                field.setAttribute('data-added', '');
+                this.offer();
+                field.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
+            });
+            this.addTarget.append(button);
+        }
+    }
+
+    // The fold of other kinds shows only while some of their fields have values; it says which
+    summarize() {
+        const filled = [...this.otherTarget.querySelectorAll(':scope > fieldset')]
+            .map((group) => [JSON.parse(group.dataset.onlyWhen ?? '[]').join(' / ') || (group.querySelector('legend')?.textContent.trim() ?? ''), [...group.querySelectorAll('.q-field')].filter((field) => this.filled(field)).length])
+            .filter(([, count]) => count > 0);
+
+        this.othersTarget.hidden = filled.length === 0;
+        this.othersSummaryTarget.textContent = this.othersValue.replace('{groups}', filled.map(([label, count]) => `${label} (${count})`).join(', '));
+    }
+
+    filled(field) {
+        if (!field.hasAttribute('data-touched')) {
+            return field.hasAttribute('data-filled');
+        }
+
+        return [...field.querySelectorAll('input:not([type="hidden"]):not([type="button"]), select, textarea')].some((control) => {
+            if (control.type === 'checkbox' || control.type === 'radio') {
+                return control.checked;
+            }
+
+            return control instanceof HTMLSelectElement && control.multiple ? control.selectedOptions.length > 0 : control.value.trim() !== '';
+        });
     }
 });
 

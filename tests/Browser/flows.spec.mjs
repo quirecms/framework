@@ -116,7 +116,7 @@ test('changes to a published item save as they are written, and take notes in th
 
     // Now they're changes of their own: comment on a word of them.
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(page.locator('.editor-bar__headline')).toContainText('your changes aren\'t live yet');
+    await expect(page.locator('.editor-bar__headline')).toContainText('your changes aren\'t published yet');
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
     await page.keyboard.press('Control+Shift+ArrowLeft');
@@ -310,6 +310,65 @@ test('a new post: its slug follows the title, changing it keeps what is written,
     await page.locator('#title').fill('Spring draw, again');
     await page.waitForTimeout(1500);
     await expect(page.locator('#slug')).toHaveValue('draw');
+});
+
+test('an item of one kind shows its own fields, and keeps the other kinds\' values when its kind changes', async ({ page }) => {
+    // The demo's technical note: its kind and its own fields, at most 12 to see
+    await page.goto('/admin/content/publication', { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: 'Hardening the Docker gate' }).first().click();
+    await page.waitForURL(/\/admin\/content\/publication\/[0-9a-f-]{36}$/);
+    const side = page.locator('[data-controller~="field-kinds"]');
+    await expect(page.locator('#details-heading')).toHaveText('Technical note details');
+    const shown = await side.locator('input:not([type="hidden"]), select, textarea').evaluateAll((controls) => controls.filter((control) => control.checkVisibility()).length);
+    expect(shown).toBeLessThanOrEqual(12);
+    // And short enough to take in at a desktop's width
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(2000);
+    await expect(side.locator('details.editor-other-kinds')).toBeHidden();
+    await expect(side.locator('details.editor-fold--group')).toContainText('0 of 2 filled');
+
+    // A new one: no kind yet, then a paper
+    await page.goto('/admin/content/publication/new', { waitUntil: 'networkidle' });
+    await expect(page.locator('#details-heading')).toHaveText('Details');
+    await page.locator('#title').fill('Kinds of publications');
+    await page.locator('#field-kind').selectOption('Paper');
+    await expect(page.locator('#details-heading')).toHaveText('Paper details');
+    await expect(side.locator('[role="status"]')).toHaveText('Showing the fields of Paper. Values of other kinds are kept.');
+    await expect(page.locator('#field-doi')).toBeVisible();
+    await expect(page.locator('#field-doi')).toHaveAttribute('required', '');
+    // Its empty optional fields wait behind "Add details"; one added is in view and focused
+    await expect(side.locator('.editor-add-details')).toContainText('Add details · 3 empty');
+    await expect(page.locator('#field-venue')).toBeHidden();
+    await page.getByRole('button', { name: 'Add Venue' }).click();
+    await expect(page.locator('#field-venue')).toBeFocused();
+    await page.locator('#field-venue').fill('Infrastructure Notes');
+    await page.locator('#field-doi').fill('10.5555/kinds');
+
+    // A technical note: the paper's fields go into the fold, kept, and aren't required
+    await page.locator('#field-kind').selectOption('Technical note');
+    await expect(page.locator('#details-heading')).toHaveText('Technical note details');
+    await expect(page.locator('#field-doi')).toBeHidden();
+    await expect(page.locator('#field-doi')).not.toHaveAttribute('required', '');
+    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper (2)');
+
+    // And back: the paper's values are still there
+    await page.locator('#field-kind').selectOption('Paper');
+    await expect(page.locator('#field-doi')).toHaveValue('10.5555/kinds');
+    await expect(page.locator('#field-venue')).toHaveValue('Infrastructure Notes');
+
+    // Saved as a technical note with the paper's required DOI empty: a note doesn't need it
+    await page.locator('#field-doi').fill('');
+    await page.locator('#field-kind').selectOption('Technical note');
+    await page.getByRole('button', { name: 'Add Reading time (minutes)' }).click();
+    await page.locator('#field-reading_time').fill('5');
+    await page.locator('button[name="intent"][value="save"]').click();
+    await page.waitForURL(/\/admin\/content\/publication\/[0-9a-f-]{36}$/);
+    await expect(page.locator('.q-notice--success')).toBeVisible();
+
+    // After the reload, the field added with a value stays in view; the paper's venue is kept in the fold
+    await expect(page.locator('#field-reading_time')).toBeVisible();
+    await expect(page.locator('#field-reading_time')).toHaveValue('5');
+    await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper (1)');
 });
 
 test('a session kept by "keep me signed in" confirms it is you before managing someone else', async ({ page, context }) => {
