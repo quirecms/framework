@@ -196,7 +196,10 @@ final readonly class AuditUndo
             return null;
         }
 
-        return $this->settings->get($key) === ($entry->details['to'] ?? null) ? new UndoPlan('setting.set', ['setting' => $key, 'value' => $entry->details['from']]) : null;
+        // Only back to a value it may be set to now: not one kept from before a range, nor one the server sets.
+        return $this->settings->get($key) === ($entry->details['to'] ?? null) && null === $this->settings->problem($key, $entry->details['from'])
+            ? new UndoPlan('setting.set', ['setting' => $key, 'value' => $entry->details['from']])
+            : null;
     }
 
     /**
