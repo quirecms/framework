@@ -18,7 +18,7 @@ What each user can do in the admin follows their other abilities: someone who ma
 
 ## Find or do anything
 
-The box at the top of every page (or Ctrl+K, ⌘K on a Mac) finds what you type among what you may open: content by its text, people by name, username or email, settings by their name, and the admin's pages. Choose with the arrow keys and Enter; Esc or a click beside it closes it.
+The box at the top of every page (or Ctrl+K, ⌘K on a Mac) finds what you type among what you may open: content by its text, people by name, username or email, settings by their name or the other words they declare ("noindex" or "how do I hide my site from google" finds the rules for search engines), and the admin's pages, likewise ("themes" finds Look). The Overview's "Find a setting" opens it too. Choose with the arrow keys and Enter; Esc or a click beside it closes it.
 
 It also understands what to do, in your words, and shows the plan before anything happens:
 
@@ -31,8 +31,11 @@ It also understands what to do, in your words, and shows the plan before anythin
 | `invite ana@example.org, ben@example.org as editors` | invites them, with the role |
 | `use the theme Default` | switches the site's look |
 | `set site title to Tournament News` | changes the setting |
+| `set time zone to berlin`, `set language to german`, `set revisions to keep to all` | a value by its name, in whole words: a choice by its label or a part of it, a language by its name, a number in digits ("all" where 0 keeps everything) |
 
-German works too, e.g. `veröffentliche spring draw` or `plane venue guide freitag 18:00`. "Do it" runs the action the plan names, with your abilities, into the [audit log](audit.md), as the [actions](extensions.md#extendactions) any extension can call do; what you may not do, or what doesn't fit (a time that's past, a person suspended already), says why instead. With "Developer details" on, the plan shows the command that does the same from a terminal. Without JavaScript, the box opens the same as a page.
+German works too, e.g. `veröffentliche spring draw` or `plane venue guide freitag 18:00`.
+
+Setting a value is checked as the setting's page checks it, before anything happens, and nothing is guessed: words that fit several settings or several values ask "Which one?" with each to choose ("set keep to 10"); a "don't" must agree with the value's ("don't need approval" never picks "need approval"); "none" empties a setting only where it may be empty. `set time zone to` lists its values, each done with Enter, and `set` alone lists the settings. Longer text, lists and sensitive settings are changed on their page, and keeping less of something (versions, activity) asks first, as on the page. After a change, "Undo" beside what was done, or Ctrl+Z (⌘Z) outside a field, takes it back, as long as nobody changed the setting since; undoing the undo puts it back again. "Do it" runs the action the plan names, with your abilities, into the [audit log](audit.md), as the [actions](extensions.md#extendactions) any extension can call do; what you may not do, or what doesn't fit (a time that's past, a person suspended already), says why instead. With "Developer details" on, the plan shows the command that does the same from a terminal. Without JavaScript, the box opens the same as a page.
 
 ## Home
 

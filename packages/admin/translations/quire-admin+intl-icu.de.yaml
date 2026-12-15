@@ -1362,3 +1362,4 @@
 "Find a setting": "Einstellung finden"
 "Settings of a feature, e.g. forms or privacy, are on that feature's page. If there's no page you can open, they're under “Other extensions”. The search at the top finds every setting.": "Die Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf deren Seite. Gibt es keine Seite, die du öffnen kannst, stehen sie unter „Andere Erweiterungen“. Die Suche oben findet jede Einstellung."
 "Email isn't set up on this site, so people can't confirm their address yet.": "E-Mail ist auf dieser Website nicht eingerichtet, daher können Leute ihre Adresse noch nicht bestätigen."
+"Undo a setting just changed from Ctrl K": "Eine gerade mit Strg K geänderte Einstellung rückgängig machen"
