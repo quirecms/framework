@@ -6,6 +6,7 @@ namespace Quire\Content\Type\Console;
 
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Content\Type\Exception\UnknownContentTypeException;
+use Quire\Content\Type\GroupDefinition;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -50,7 +51,10 @@ final readonly class ShowContentTypeCommand
         $rows = [];
 
         foreach ($definition->fields as $field) {
+            $group = null === $field->group ? null : $definition->group($field->group);
+            $kind = $group instanceof GroupDefinition ? array_key_first($group->onlyWhen) : null;
             $rules = array_filter([
+                null === $kind ? null : \sprintf('only for %s %s', $kind, implode(', ', $group->onlyWhen[$kind])),
                 $field->required ? 'required' : null,
                 [] === $field->choices ? null : 'one of '.implode(', ', $field->choices),
                 null === $field->min ? null : 'min '.$field->min,
@@ -64,13 +68,14 @@ final readonly class ShowContentTypeCommand
             $rows[] = [
                 $field->name,
                 $field->type,
+                $field->group ?? '',
                 implode(', ', $rules),
                 null === $field->default ? '' : json_encode($field->default, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
                 $field->owner,
             ];
         }
 
-        $io->table(['Field', 'Type', 'Rules', 'Default', 'Declared by'], $rows);
+        $io->table(['Field', 'Type', 'Group', 'Rules', 'Default', 'Declared by'], $rows);
 
         return Command::SUCCESS;
     }

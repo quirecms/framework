@@ -89,11 +89,13 @@ final class Fields
         }
 
         foreach ($type->fields as $name => $field) {
-            if (!$field->required || \array_key_exists($name, $after)) {
+            // Not of a field whose group doesn't apply to the item as it's saved ($after: all its fields)
+            if (!$field->required || \array_key_exists($name, $after) || !$type->applies($field, $after)) {
                 continue;
             }
 
-            if (null === $before) {
+            // A new item, or one whose change makes the field's group apply (another kind): it needs a value
+            if (null === $before || !$type->applies($field, $before)) {
                 $violations['fields.'.$name] = 'A value is required.';
             } elseif (\array_key_exists($name, $before)) {
                 $violations['fields.'.$name] = 'A value is required, so it can\'t be removed.';

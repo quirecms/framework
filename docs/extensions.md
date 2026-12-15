@@ -507,7 +507,7 @@ Fields hold an item's structured data, next to its title and body. Values are st
 | Option | Description |
 |--------|-------------|
 | `default` | Set on new items that don't provide a value |
-| `required` | New items need a value, and it can't be removed |
+| `required` | New items need a value, and it can't be removed. In a group with a condition (below), only items of the kinds it applies to |
 | `choices` | The allowed values, for `enum` |
 | `min`, `max` | The allowed range, for `int` and `float` |
 | `maxLength` | Most characters, for `string`, `text` and each item of a `list` |
@@ -517,6 +517,24 @@ Fields hold an item's structured data, next to its title and body. Values are st
 | `id` | The field's stable ID, a lowercase UUID. By default it's made from the type's and the field's names, so it's the same on every build and wherever the type is declared (the site's `extend.php` or an extension). Renaming a field without saying what it was before reads as one field removed and another added. Give it only to keep a field exported from the admin as the same field. |
 
 Field names are lowercase letters, digits and underscores, and unique per type: if two extensions declare the same field for a type, Quire refuses to start and names both.
+
+**Groups for a kind of item.** A type whose items come in kinds, e.g. a publication that is a paper, a whitepaper or a technical note, shows each kind only its own fields. Give the kind an `enum` field, put each kind's fields in a group, and declare the group with the kinds it applies to:
+
+```php
+new Extend\ContentType('publication')
+    ->field('kind', 'enum', required: true, choices: ['Paper', 'Technical note'], label: 'Kind')
+    ->field('doi', 'string', required: true, label: 'DOI', group: 'Paper')
+    ->field('verified_against', 'string', label: 'Verified against', group: 'Technical note')
+    ->group('Paper', label: 'Paper details', onlyWhen: ['kind' => ['Paper']])
+    ->group('Technical note', onlyWhen: ['kind' => ['Technical note']]);
+```
+
+- Admin forms show a group with a condition only for items of those kinds. It's presentation: values of every group are kept, checked and returned, whatever the item's kind, and changing the kind never deletes them.
+- A required field of such a group is required only of items of its kinds, decided from the item as it's saved. Changing an item to a kind whose group has a required field needs a value for it; a note doesn't need a paper's DOI, and may drop it.
+- An item whose kind is empty gets no group with a condition. Make the kind field required to always have one.
+- `onlyWhen` names one `enum` field of the type and one or more of its choices. That field can't be in a group with a condition itself, another extension may declare it (Quire checks once every extension has declared its fields), and every declared group must be used by a field. A group is declared once: the same declaration again changes nothing, a different one is refused.
+- A group nobody declares stays what it always was: a name that admin forms show its fields under.
+- Groups and their conditions are declared in code only: content types made in the admin (their schema documents) have no groups for now. `bin/console quire:content-type:show <type>` names each field's group and when it applies, and `ContentTypeDefinition::$groups`, `group()` and `applies()` give them to code.
 
 Only the values being saved are checked. Values an item already has stay as they are, even when no enabled extension declares them any more, so disabling an extension never makes content unsaveable. Purging an extension (`quire:extension:disable --purge`) deletes the values of the fields it declares, also from revisions and pending revisions.
 
