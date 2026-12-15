@@ -39,6 +39,30 @@ test('the intent bar finds and does, as a plan first', async ({ page }) => {
     await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
 });
 
+test('a setting from the bar, and Ctrl Z takes it back', async ({ page }) => {
+    await page.goto('/admin', { waitUntil: 'networkidle' });
+    await page.keyboard.press('Control+k');
+    const bar = page.locator('#intent-dialog-q');
+
+    // A name that fits several settings: the one picked fills in the words, to go on with its value
+    await bar.fill('set keep');
+    await page.locator('.intent-option', { hasText: 'Keep the audit log' }).click();
+    await expect(bar).toHaveValue('set Keep the audit log to ');
+    await expect(bar).toBeFocused();
+
+    await bar.fill('set items per page to 12');
+    await expect(page.locator('.intent-steps')).toContainText('Items per page: 10 → 12.');
+    await bar.press('Enter');
+    await page.waitForURL(/\/admin\/settings/);
+    await expect(page.locator('form[data-undo]')).toContainText('Done: Items per page: 10 → 12.');
+    await expect(page.locator('#value-quire-content-per_page')).toBeFocused();
+
+    // Outside a field, Ctrl Z is the undo
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('form[data-undo]')).toContainText('Undone: Items per page: 12 → 10.');
+    await expect(page.locator('#value-quire-content-per_page')).toBeFocused();
+});
+
 test('a long title wraps and grows, and stays one line', async ({ page }) => {
     await page.goto('/admin/content/post/new', { waitUntil: 'networkidle' });
     const title = page.getByLabel('Title', { exact: true });

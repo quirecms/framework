@@ -1355,3 +1355,6 @@
 "Which setting?": "Која поставка?"
 "It’s {value} already.": "Веќе е {value}."
 "Can’t set {setting}: {problem}": "{setting} не може да се постави: {problem}"
+"it was changed again since.": "оттогаш е повторно променета."
+"Undone: {what}": "Вратено: {what}"
+"Back as it was: {what}": "Повторно како што беше: {what}"

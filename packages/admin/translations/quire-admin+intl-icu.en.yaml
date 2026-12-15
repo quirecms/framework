@@ -1359,3 +1359,6 @@
 "Which setting?": "Which setting?"
 "It’s {value} already.": "It’s {value} already."
 "Can’t set {setting}: {problem}": "Can’t set {setting}: {problem}"
+"it was changed again since.": "it was changed again since."
+"Undone: {what}": "Undone: {what}"
+"Back as it was: {what}": "Back as it was: {what}"

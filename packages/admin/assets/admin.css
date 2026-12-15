@@ -1045,6 +1045,8 @@
     .intent-denied { margin: 0; }
     .intent-actions { display: flex; flex-wrap: wrap; gap: var(--q-space-2); margin: 0; }
     .intent-options { display: flex; flex-wrap: wrap; gap: var(--q-space-2); margin: 0; padding: 0; list-style: none; }
+    .q-undo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2) var(--q-space-3); }
+    .q-undo > span { flex: 1 1 16rem; }
     .intent-found { display: grid; gap: var(--q-space-1); }
     .intent-found__title { margin: 0; color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
     .intent-found__list { display: grid; margin: 0; padding: 0; list-style: none; }

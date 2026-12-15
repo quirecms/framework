@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Tests;
 
+use Quire\Permission\Permissions;
 use Quire\Testing\AdminTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -98,6 +99,93 @@ final class SettingIntentTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/find?q='.rawurlencode('set approve changes to'));
         $this->client->submit($crawler->selectButton('on')->form());
         self::assertTrue($this->settings()->getBool('quire.content.changes_need_approval'));
+    }
+
+    public function testUndoFromTheBarAndUndoingTheUndo(): void
+    {
+        $this->setSetting('site.title', 'Quire');
+        $page = $this->doIt('set site title to Tournament News');
+        self::assertSame('Tournament News', $this->settings()->get('site.title'));
+        self::assertStringStartsWith('Done: Site title: Quire → Tournament News.', trim($page->filter('form[data-undo]')->text()));
+        self::assertSame('value-site-title', $page->filter('form[data-undo]')->attr('data-undo-value'), 'The changed value is focused by its ID, as a redirect followed by fetch loses the fragment.');
+
+        $page = $this->client->submit($page->filter('form[data-undo]')->form());
+        self::assertResponseRedirects('/admin/settings#value-site-title', 303);
+        $page = $this->client->followRedirect();
+        self::assertSame('Quire', $this->settings()->get('site.title'));
+        self::assertStringStartsWith('Undone: Site title: Tournament News → Quire.', trim($page->filter('form[data-undo]')->text()));
+        self::assertSame('value-site-title', $page->filter('form[data-undo]')->attr('data-undo-value'));
+
+        $this->client->submit($page->filter('form[data-undo]')->form());
+        $page = $this->client->followRedirect();
+        self::assertSame('Tournament News', $this->settings()->get('site.title'));
+        self::assertStringStartsWith('Back as it was: Site title: Quire → Tournament News.', trim($page->filter('form[data-undo]')->text()));
+    }
+
+    public function testOnlyTheLatestChangeOfTheSetting(): void
+    {
+        $page = $this->doIt('set site title to Tournament News');
+        $undo = $page->filter('form[data-undo]')->form();
+        $this->doIt('set site title to Spring Cup');
+
+        $this->client->submit($undo);
+        $this->client->followRedirect();
+        self::assertSame('Spring Cup', $this->settings()->get('site.title'));
+        self::assertSelectorTextContains('.q-notice--error', 'It couldn’t be undone: it was changed again since.');
+    }
+
+    public function testOnlyOnesOwnChangeOfASetting(): void
+    {
+        $entry = $this->doIt('set site title to Tournament News')->filter('form[data-undo] input[name=entry]')->attr('value');
+
+        // Someone else, who may change settings too
+        $this->signIn($this->createUser('Grace', ['admin'], username: 'grace'));
+        $this->client->request('POST', '/admin/find/undo', ['_token' => $this->csrfToken('quire_admin_intent'), 'entry' => $entry]);
+        self::assertResponseStatusCodeSame(403);
+
+        // Nor any other entry
+        $this->client->request('POST', '/admin/find/undo', ['_token' => $this->csrfToken('quire_admin_intent'), 'entry' => $this->assertAudited('user.signed_in')->id]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/admin/find/undo', ['_token' => 'wrong', 'entry' => $entry]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Tournament News', $this->settings()->get('site.title'));
+    }
+
+    public function testUndoingTakesWhatChangingTheSettingTakes(): void
+    {
+        $permissions = $this->service(Permissions::class);
+        $permissions->grant('editor', ['quire.settings.manage']);
+        $this->signIn('editor');
+        $undo = $this->doIt('set site title to Tournament News')->filter('form[data-undo]')->form();
+
+        $permissions->revoke('editor', ['quire.settings.manage']);
+        $this->client->submit($undo);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Tournament News', $this->settings()->get('site.title'));
+    }
+
+    public function testUndoingThatItKeepsMoreAsksFirst(): void
+    {
+        $this->setSetting('quire.content.revisions_keep', 50);
+        $page = $this->doIt('set revisions to keep to all');
+        self::assertSame(0, $this->settings()->get('quire.content.revisions_keep'));
+
+        $this->client->submit($page->filter('form[data-undo]')->form());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#protected-text', 'Older versions are deleted');
+        self::assertSame(0, $this->settings()->get('quire.content.revisions_keep'));
+    }
+
+    /**
+     * Does what the words ask from the bar, and follows to where it leads.
+     */
+    private function doIt(string $words): Crawler
+    {
+        $crawler = $this->client->request('GET', '/admin/find?q='.rawurlencode($words));
+        $this->client->submit($crawler->selectButton('Do it')->form());
+        self::assertResponseRedirects();
+
+        return $this->client->followRedirect();
     }
 
     /**

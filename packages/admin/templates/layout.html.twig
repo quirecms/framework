@@ -143,6 +143,17 @@
                     {% if type == 'command' %}
                         {# What was just done, as console commands (see AsCommandListener). #}
                         {% include '@quire_admin/_command.html.twig' with {commands: messages} only %}
+                    {% elseif type == 'undo' %}
+                        {# A setting changed from the bar, with its undo; Ctrl+Z outside a field does the same (see admin.js). #}
+                        {% for message in messages|slice(-1) %}
+                            <form method="post" action="{{ path('quire_admin_intent_undo') }}" class="q-notice q-notice--success q-undo" role="status" data-undo{% if message.value ?? null %} data-undo-value="{{ message.value }}"{% endif %}>
+                                <span>{{ message.text }}</span>
+                                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_intent') }}">
+                                <input type="hidden" name="entry" value="{{ message.entry }}">
+                                <input type="hidden" name="then" value="{{ message.then }}">
+                                <button type="submit" class="q-btn q-btn--ghost q-btn--sm" aria-keyshortcuts="Control+Z">{{ 'Undo'|trans({}, 'quire-admin') }}</button>
+                            </form>
+                        {% endfor %}
                     {% else %}
                         {% for message in messages %}
                             <p class="q-notice q-notice--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>

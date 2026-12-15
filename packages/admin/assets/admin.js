@@ -1038,6 +1038,15 @@ application.register('shortcuts', class extends Controller {
         }
 
         const typing = event.target.closest?.('input, textarea, select, [contenteditable], .cm-editor');
+        const undo = document.querySelector('form[data-undo] button');
+
+        // Ctrl/⌘+Z outside a field: the undo of what was just changed, on this page only
+        if (command && !event.altKey && !event.shiftKey && key === 'z' && !typing && undo && !event.defaultPrevented) {
+            event.preventDefault();
+            undo.click();
+
+            return;
+        }
 
         if (!this.singleValue || command || event.altKey || typing || event.defaultPrevented) {
             return;
@@ -1108,6 +1117,18 @@ application.register('shortcuts', class extends Controller {
             event.preventDefault();
             box.click();
         }
+    }
+});
+
+// After a change from the bar or its undo, the focus is on the changed value, when it's on the page. Its ID comes
+// with the notice, not from the address: Turbo follows the redirect with fetch, which drops the fragment.
+document.addEventListener('turbo:load', () => {
+    const id = document.querySelector('form[data-undo]')?.dataset.undoValue;
+    const value = id ? document.getElementById(id) : null;
+
+    if (value) {
+        value.closest('details:not([open])')?.setAttribute('open', '');
+        value.focus();
     }
 });
 

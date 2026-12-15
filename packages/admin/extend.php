@@ -116,6 +116,7 @@ return [
         ->post('/preferences/hood', 'quire_admin_hood', [PreferencesController::class, 'hood'])
         ->get('/find', 'quire_admin_find', IntentController::class)
         ->post('/find', 'quire_admin_intent', [IntentController::class, 'do'])
+        ->post('/find/undo', 'quire_admin_intent_undo', [IntentController::class, 'undo'])
         ->get('/ui', 'quire_admin_ui', UiController::class),
 
     // How each person likes the admin (see Preferences\AdminPreferences).

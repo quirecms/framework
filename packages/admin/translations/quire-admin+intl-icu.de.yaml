@@ -1357,3 +1357,6 @@
 "Which setting?": "Welche Einstellung?"
 "It’s {value} already.": "Sie ist schon {value}."
 "Can’t set {setting}: {problem}": "{setting} kann nicht gesetzt werden: {problem}"
+"it was changed again since.": "sie wurde seitdem wieder geändert."
+"Undone: {what}": "Rückgängig gemacht: {what}"
+"Back as it was: {what}": "Wieder wie vorher: {what}"
