@@ -22,8 +22,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The site's setup in the admin, read-only: its address, e-mail, and security policy, with where each is
- * changed; and a test e-mail, only to the signed-in user's own confirmed address.
+ * The site's setup in the admin, read-only: its address, email, and security policy, with where each is
+ * changed; and a test email, only to the signed-in user's own confirmed address.
  */
 final class SetupTest extends AdminTestCase
 {
@@ -41,7 +41,7 @@ final class SetupTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/setup');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('The site sends no e-mails', $crawler->filter('section[aria-labelledby=setup-mail]')->text(), 'Tests send with null://.');
+        self::assertStringContainsString('The site sends no emails', $crawler->filter('section[aria-labelledby=setup-mail]')->text(), 'Tests send with null://.');
         self::assertStringNotContainsString('null://', (string) $this->client->getResponse()->getContent(), 'Never the DSN.');
         self::assertStringContainsString('enforced', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertStringContainsString('config/packages/quire.yaml', $crawler->filter('section[aria-labelledby=setup-security]')->text());
@@ -58,7 +58,7 @@ final class SetupTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/setup');
 
         $section = $crawler->filter('section[aria-labelledby=setup-mail]')->text();
-        self::assertStringContainsString('2 e-mails couldn\'t be sent, even after retrying. They\'re kept for 7 days, then deleted.', $section);
+        self::assertStringContainsString('2 emails couldn\'t be sent, even after retrying. They\'re kept for 7 days, then deleted.', $section);
         $page = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('ada@example.test', $page, 'Who it was for isn\'t shown');
         self::assertStringNotContainsString('secret-link', $page, 'nor what it says.');
@@ -94,7 +94,7 @@ final class SetupTest extends AdminTestCase
 
         self::assertEmailCount(0);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--error', 'The site sends no e-mails');
+        self::assertSelectorTextContains('.q-notice--error', 'The site sends no emails');
     }
 
     public function testNotWithoutAConfirmedAddress(): void
@@ -107,7 +107,7 @@ final class SetupTest extends AdminTestCase
 
         self::assertEmailCount(0);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--error', 'confirm your e-mail address first');
+        self::assertSelectorTextContains('.q-notice--error', 'confirm your email address first');
     }
 
     public function testFiveAnHour(): void
@@ -125,7 +125,7 @@ final class SetupTest extends AdminTestCase
         // The test's requests together: the last one, above the limit, sent none
         self::assertEmailCount(SetupController::TEST_MAILS, message: 'The last one, above the limit.');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--error', 'test e-mails in the last hour');
+        self::assertSelectorTextContains('.q-notice--error', 'test emails in the last hour');
     }
 
     public function testHomeWarnsWhenTheSecurityPolicyOnlyReportsInProduction(): void
@@ -145,7 +145,7 @@ final class SetupTest extends AdminTestCase
     }
 
     /**
-     * The site as if it had a mail server: tests send through null://, which drops e-mails (and the page
+     * The site as if it had a mail server: tests send through null://, which drops emails (and the page
      * says so), but the mailer still sees what's sent.
      */
     private function withMailServer(): void

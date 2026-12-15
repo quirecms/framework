@@ -28,7 +28,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Your site right now": what each part says, for whom, and what the admin itself says about the homepage and e-mail.
+ * "Your site right now": what each part says, for whom, and what the admin itself says about the homepage and email.
  */
 final class SiteStatementsTest extends AdminTestCase
 {

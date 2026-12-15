@@ -69,7 +69,7 @@ final class SettingIntentTest extends AdminTestCase
         $none = $this->ask('set email sender to none');
         self::assertSame(['the site\'s title and noreply@ its domain', null], [$none['value'] ?? null, $none['denied'] ?? null], 'Empty, where it may be.');
         self::assertSame('Can’t set site title: It always needs a value.', $this->ask('set site title to none')['denied'] ?? null);
-        self::assertStringStartsWith('Can’t set email sender: Enter an e-mail address', (string) ($this->ask('set email sender to bob')['denied'] ?? null));
+        self::assertStringStartsWith('Can’t set email sender: Enter an email address', (string) ($this->ask('set email sender to bob')['denied'] ?? null));
 
         // Its values, each done with Enter: only those it isn't
         $choices = $this->ask('set approve changes to');

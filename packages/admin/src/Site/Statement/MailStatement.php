@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Whether the site's e-mails arrive, as far as it knows, and who they come from.
+ * Whether the site's emails arrive, as far as it knows, and who they come from.
  *
  * @internal
  */

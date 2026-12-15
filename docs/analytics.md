@@ -20,7 +20,7 @@ In the admin, Settings, "Analytics": paste the site's measurement ID (Google Ana
 - **What visitors are told**, in the banner, the cookie settings and the privacy notice: Google Analytics, run by Google Ireland Limited (with Google LLC in the United States), counts visits; it keeps `_ga` and `_ga_*` for 2 years.
 - **What loads:** gtag.js directly, never Tag Manager, whose container could add any script. The site's Content-Security-Policy allows scripts only from `https://www.googletagmanager.com/gtag/` (the tag, not a container), and Google's analytics hosts for its hits, so what a configuration on Google's side might add (advertising, other destinations) is blocked.
 - **Consent Mode v2, basic:** it loads only once the visitor allows analytics. Advertising is denied, and Google signals and ad personalisation are off.
-- **No tokens in the address.** The page's address and the referrer go without their fragment and without query parameters other than campaigns (`utm_*`): sign-in, reset and other links carry tokens and e-mail addresses. Keep others the site needs, e.g. its search's, in "Query parameters Google Analytics may see" (`quire-analytics.ga4_keep`, e.g. `q`).
+- **No tokens in the address.** The page's address and the referrer go without their fragment and without query parameters other than campaigns (`utm_*`): sign-in, reset and other links carry tokens and email addresses. Keep others the site needs, e.g. its search's, in "Query parameters Google Analytics may see" (`quire-analytics.ga4_keep`, e.g. `q`).
 - **Withdrawing** stops it at once (Google's `ga-disable-` switch: nothing more is sent, not even cookieless hits) and removes `_ga` and `_ga_*` on the site's domain and its parent domains.
 
 ## What's never counted

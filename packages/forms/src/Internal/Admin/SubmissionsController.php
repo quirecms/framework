@@ -112,7 +112,7 @@ final readonly class SubmissionsController
             $nobody => $this->translator->trans('no one', [], 'quire-forms'),
             default => $this->translator->trans('the site\'s admins', [], 'quire-forms'),
         };
-        $sentence = $this->translator->trans($nobody || $this->mail->configured() ? 'New messages are e-mailed to [{recipients}].' : 'This site can\'t send e-mail, so new messages are only kept here. Once it can, they go to [{recipients}].', ['recipients' => $recipients], 'quire-forms');
+        $sentence = $this->translator->trans($nobody || $this->mail->configured() ? 'New messages are emailed to [{recipients}].' : 'This site can\'t send email, so new messages are only kept here. Once it can, they go to [{recipients}].', ['recipients' => $recipients], 'quire-forms');
         if ($nobody) {
             $sentence .= ' '.$this->translator->trans('They\'re still kept here, under Forms.', [], 'quire-forms');
         }

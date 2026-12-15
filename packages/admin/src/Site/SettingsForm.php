@@ -613,8 +613,8 @@ final readonly class SettingsForm
         }
 
         [$message, $parameters] = match (true) {
-            SettingFormat::Email === $definition->format => ['Enter an e-mail address, e.g. name@example.com.', []],
-            SettingFormat::Sender === $definition->format => ['Enter an e-mail address, with a name if you like: News <news@example.com>.', []],
+            SettingFormat::Email === $definition->format => ['Enter an email address, e.g. name@example.com.', []],
+            SettingFormat::Sender === $definition->format => ['Enter an email address, with a name if you like: News <news@example.com>.', []],
             SettingFormat::Url === $definition->format => ['Enter a web address that starts with https:// or http://.', []],
             null !== $definition->unlimited && null === $definition->max => ['Must be a whole number, {min} or more. 0 keeps everything.', ['min' => $definition->min ?? 0]],
             null === $definition->max => ['Must be {min} or more.', ['min' => $definition->min]],

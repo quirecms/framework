@@ -52,7 +52,7 @@ return [
 
     new Extend\Settings()
         ->define(AnalyticsSettings::GA4_ID, 'string', '', label: 'Google Analytics measurement ID', help: 'From Google Analytics: Admin, Data streams, the site\'s stream, e.g. "G-ABC123DEF4". Visitors are asked first. Empty: Google Analytics is off.', ability: AnalyticsSettings::ABILITY)
-        ->define(AnalyticsSettings::GA4_KEEP, 'string', '', label: 'Query parameters Google Analytics may see', help: 'Besides campaigns (utm_…), separated by commas, e.g. "q" for the site\'s search. Others are left out of the addresses sent: links to sign in or reset a password carry tokens and e-mail addresses.', ability: AnalyticsSettings::ABILITY),
+        ->define(AnalyticsSettings::GA4_KEEP, 'string', '', label: 'Query parameters Google Analytics may see', help: 'Besides campaigns (utm_…), separated by commas, e.g. "q" for the site\'s search. Others are left out of the addresses sent: links to sign in or reset a password carry tokens and email addresses.', ability: AnalyticsSettings::ABILITY),
 
     new Extend\Permissions()
         ->ability(AnalyticsSettings::ABILITY, 'Set up analytics', roles: [], group: 'admin'),

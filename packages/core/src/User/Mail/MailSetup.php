@@ -9,9 +9,9 @@ use Quire\User\User;
 use Symfony\Component\Mime\Address;
 
 /**
- * Whether the site can send e-mails, for admin interfaces: whether the transport it uses sends
+ * Whether the site can send emails, for admin interfaces: whether the transport it uses sends
  * ("framework.mailer", usually MAILER_DSN, set by whoever runs the site, which holds a secret and is
- * never shown), and a test e-mail to the person asking.
+ * never shown), and a test email to the person asking.
  *
  * @api
  */
@@ -24,7 +24,7 @@ final readonly class MailSetup
     }
 
     /**
-     * Whether a transport that sends is set: not none, and not "null://" (which drops every e-mail).
+     * Whether a transport that sends is set: not none, and not "null://" (which drops every email).
      */
     public function configured(): bool
     {
@@ -32,7 +32,7 @@ final readonly class MailSetup
     }
 
     /**
-     * Who the site's e-mails come from, as they're sent: the setting, or the site's title and noreply@ its domain.
+     * Who the site's emails come from, as they're sent: the setting, or the site's title and noreply@ its domain.
      */
     public function sender(): Address
     {
@@ -40,14 +40,14 @@ final readonly class MailSetup
     }
 
     /**
-     * Sends the test e-mail to the user's own address.
+     * Sends the test email to the user's own address.
      *
      * @throws \LogicException when they have no confirmed address
      */
     public function sendTest(User $user): void
     {
         if (!$user->hasVerifiedEmail()) {
-            throw new \LogicException('A test e-mail goes only to your own confirmed address: confirm your e-mail address first.');
+            throw new \LogicException('A test email goes only to your own confirmed address: confirm your email address first.');
         }
 
         $this->mailer->sendTest($user);
