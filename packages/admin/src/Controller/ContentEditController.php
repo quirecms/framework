@@ -379,10 +379,16 @@ final readonly class ContentEditController
     {
         $results = [];
         $terms = trim($request->query->getString('q'));
+        // Only what visitors see, e.g. for the homepage: never a draft, even to who may edit it
+        $published = $request->query->getBoolean('published');
 
         foreach (array_filter(explode(',', $request->query->getString('types')), $this->types->has(...)) as $type) {
             $definition = $this->types->get($type);
             $query = $this->lists->canList($definition) ? $this->lists->query($definition) : $this->content->query($type);
+
+            if ($published) {
+                $query = $query->where('status', '=', Status::PUBLISHED);
+            }
 
             foreach ($query->search($terms, prefix: true)->limit(self::SEARCH_RESULTS)->get() as $item) {
                 $rank = $item->attributes['search_rank'] ?? 0.0;
