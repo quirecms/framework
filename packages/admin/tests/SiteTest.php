@@ -15,8 +15,11 @@ use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Mail\Internal\Transports;
 use Quire\Permission\Permissions;
 use Quire\Testing\AdminTestCase;
+use Quire\User\Mail\MailSetup;
+use Quire\User\Mail\UserMailer;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -159,6 +162,20 @@ final class SiteTest extends AdminTestCase
         $this->client->submit($crawler->selectButton('Back to the default (Site title)')->form());
         self::assertSame('Quire', $this->settings()->get('site.title'));
         self::assertSame('database', $this->settings()->source('site.homepage'), 'Only that one.');
+    }
+
+    public function testConfirmingEmailsSaysWhenTheSiteSendsNone(): void
+    {
+        $this->signIn('admin');
+        self::assertSame('Email isn\'t set up on this site, so people can\'t confirm their address yet.', $this->client->request('GET', '/admin/settings/users')->filter('#setting-quire-auth-email_verification-warning')->text(), 'Tests send with null://.');
+    }
+
+    public function testConfirmingEmailsSaysNothingWhenTheSiteSendsThem(): void
+    {
+        $this->signIn('admin');
+        $this->client->disableReboot();
+        self::getContainer()->set(MailSetup::class, new MailSetup($this->service(UserMailer::class), new Transports(['smtp://smtp.example.com:587'])));
+        self::assertCount(0, $this->client->request('GET', '/admin/settings/users')->filter('#setting-quire-auth-email_verification-warning'));
     }
 
     public function testInvalidValuesAreShownWithTheProblem(): void

@@ -30,6 +30,8 @@ use Quire\Settings\SettingsSchema;
 use Quire\Settings\SettingType;
 use Quire\Theme\Themes;
 use Quire\Translation\Labels;
+use Quire\User\AccountSettings;
+use Quire\User\Mail\MailSetup;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
@@ -75,6 +77,7 @@ final readonly class SettingsForm
         private SettingsSchema $schema,
         private Settings $settings,
         private CoreWidgets $widgets,
+        private MailSetup $mail,
         private ContentChecker $checker,
         private TranslatorInterface $translator,
         private InstalledExtensions $installed,
@@ -205,11 +208,11 @@ final readonly class SettingsForm
      */
     private function warning(string $key, mixed $value): ?string
     {
-        if ('site.homepage' === $key && 'edition' === $value && !$this->themes->supports('edition')) {
-            return $this->translator->trans('The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.', [], 'quire-admin');
-        }
-
-        return null;
+        return match (true) {
+            'site.homepage' === $key && 'edition' === $value && !$this->themes->supports('edition') => $this->translator->trans('The homepage is set to be an edition, but the theme in use draws none, so the homepage is the list.', [], 'quire-admin'),
+            AccountSettings::EMAIL_VERIFICATION === $key && !$this->mail->configured() => $this->translator->trans('Email isn\'t set up on this site, so people can\'t confirm their address yet.', [], 'quire-admin'),
+            default => null,
+        };
     }
 
     /**
