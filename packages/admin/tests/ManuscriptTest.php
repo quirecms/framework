@@ -78,7 +78,7 @@ final class ManuscriptTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/content/post/'.$post->id);
 
         self::assertSame(self::BODY, $crawler->filter('[data-markdown-editor-original-value]')->attr('data-markdown-editor-original-value'), 'Shown against the live text.');
-        self::assertSelectorTextSame('.editor-bar__headline', 'Live · your changes aren\'t live yet');
+        self::assertSelectorTextSame('.editor-bar__headline', 'Published · your changes aren\'t published yet');
         self::assertSelectorTextContains('.editor-versions__count', '1 version');
         self::assertCount(1, $crawler->filter('.editor-versions__dot--live'));
         self::assertStringContainsString('/history#revision-', (string) $crawler->filter('.editor-versions__dot--live')->attr('href'));

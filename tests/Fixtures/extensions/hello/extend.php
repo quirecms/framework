@@ -93,7 +93,10 @@ return [
         // Its kind: optional, so a card may have none; each kind's details only for cards of that kind
         ->field('occasion', 'enum', choices: ['Birthday', 'Thanks'], label: 'Occasion')
         ->field('age', 'int', required: true, label: 'Age', group: 'Birthday')
+        ->field('cake', 'string', label: 'Cake', group: 'Birthday')
         ->field('gift', 'string', label: 'Gift', group: 'Thanks')
+        // A group without a condition: for every card
+        ->field('stamp', 'string', label: 'Stamp', group: 'Envelope')
         ->group('Birthday', onlyWhen: ['occasion' => ['Birthday']])
         ->group('Thanks', label: 'Thank-you details', onlyWhen: ['occasion' => ['Thanks']])
         ->permalink('/cards/{id}'),

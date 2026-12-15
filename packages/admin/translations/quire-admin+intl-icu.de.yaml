@@ -619,8 +619,6 @@
 'Image': 'Bild'
 'In lists': 'In Listen'
 'In search results': 'In Suchergebnissen'
-'Live · what you see is what visitors see': 'Live · was du siehst, sehen auch Besucher'
-'Live · your changes aren''t live yet': 'Live · deine Änderungen sind noch nicht live'
 '{new} · not saved yet': '{new} · noch nicht gespeichert'
 'No share image': 'Kein Bild zum Teilen'
 'Notes on the text': 'Anmerkungen zum Text'
@@ -652,7 +650,6 @@
 'approved': 'freigegeben'
 'change': 'ändern'
 'changes were asked for': 'Änderungen wurden erbeten'
-'changes you make are saved as you write, and published when you publish them': 'Änderungen werden beim Schreiben gespeichert und erst beim Veröffentlichen live'
 'line {line}': 'Zeile {line}'
 'live version': 'Live-Fassung'
 'only those who edit content see it': 'nur wer Inhalte bearbeitet, sieht es'
@@ -985,7 +982,6 @@
 "Back to the text": "Zurück zum Text"
 'saved {time}': 'gespeichert {time}'
 'saved {time}. Someone published changes since you opened this: they''re kept, and yours are combined with them when you publish.': 'gespeichert {time}. Jemand hat seit dem Öffnen Änderungen veröffentlicht: Sie bleiben erhalten, und deine werden beim Veröffentlichen mit ihnen zusammengeführt.'
-'Live · published again since you opened it': 'Live · seit dem Öffnen erneut veröffentlicht'
 'Someone published changes since you opened this. They''re kept: yours are combined with them when you publish.': 'Jemand hat seit dem Öffnen Änderungen veröffentlicht. Sie bleiben erhalten: Deine werden beim Veröffentlichen mit ihnen zusammengeführt.'
 'This item was published again after you opened it, and the version you opened is no longer kept, so what changed can''t be combined with your text. What you entered is below and isn''t saved. Save again to make it your changes to the live version, or open the item in a new tab to see what''s live first.': 'Dieser Eintrag wurde nach dem Öffnen erneut veröffentlicht, und die geöffnete Fassung ist nicht mehr gespeichert, deshalb lässt sich das Geänderte nicht mit deinem Text zusammenführen. Deine Eingaben stehen unten und sind nicht gespeichert. Speichere erneut, um sie zu deinen Änderungen an der Live-Fassung zu machen, oder öffne den Eintrag in einem neuen Tab, um zuerst zu sehen, was live ist.'
 'Your earlier changes': 'Deine früheren Änderungen'
@@ -1364,3 +1360,16 @@
 "Settings of a feature, e.g. forms or privacy, are on that feature's page. If there's no page you can open, they're under “Other extensions”. The search at the top finds every setting.": "Die Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf deren Seite. Gibt es keine Seite, die du öffnen kannst, stehen sie unter „Andere Erweiterungen“. Die Suche oben findet jede Einstellung."
 "Email isn't set up on this site, so people can't confirm their address yet.": "E-Mail ist auf dieser Website nicht eingerichtet, daher können Leute ihre Adresse noch nicht bestätigen."
 "Undo a setting just changed from Ctrl K": "Eine gerade mit Strg K geänderte Einstellung rückgängig machen"
+"{kind} details": "{kind}: Details"
+"Showing the fields of {kind}. Values of other kinds are kept.": "Die Felder von {kind} werden gezeigt. Die Werte anderer Arten bleiben erhalten."
+"Showing the fields every kind has. Values of other kinds are kept.": "Die Felder aller Arten werden gezeigt. Die Werte anderer Arten bleiben erhalten."
+"Add details · {count} empty": "Details hinzufügen · {count} leer"
+"Add {field}": "{field} hinzufügen"
+"Fields of other kinds with values: {groups}": "Felder anderer Arten mit Werten: {groups}"
+"Fields of other kinds": "Felder anderer Arten"
+"Published · your changes aren't published yet": "Veröffentlicht · deine Änderungen sind noch nicht veröffentlicht"
+"Published · and published again since you opened it": "Veröffentlicht · und seit dem Öffnen erneut veröffentlicht"
+"Published · your edits are saved as a draft as you write": "Veröffentlicht · deine Änderungen werden beim Schreiben als Entwurf gespeichert"
+"Published · what you save is what visitors see": "Veröffentlicht · was du speicherst, sehen auch Besucher"
+"visitors see the published version until you choose “Publish changes”": "Besucher sehen die veröffentlichte Fassung, bis du „Änderungen veröffentlichen“ wählst"
+"{filled} of {count} filled": "{filled} von {count} ausgefüllt"

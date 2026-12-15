@@ -621,8 +621,6 @@
 'Image': 'Image'
 'In lists': 'In lists'
 'In search results': 'In search results'
-'Live · what you see is what visitors see': 'Live · what you see is what visitors see'
-'Live · your changes aren''t live yet': 'Live · your changes aren''t live yet'
 '{new} · not saved yet': '{new} · not saved yet'
 'No share image': 'No share image'
 'Notes on the text': 'Notes on the text'
@@ -654,7 +652,6 @@
 'approved': 'approved'
 'change': 'change'
 'changes were asked for': 'changes were asked for'
-'changes you make are saved as you write, and published when you publish them': 'changes you make are saved as you write, and published when you publish them'
 'line {line}': 'line {line}'
 'live version': 'live version'
 'only those who edit content see it': 'only those who edit content see it'
@@ -987,7 +984,6 @@
 "Back to the text": "Back to the text"
 'saved {time}': 'saved {time}'
 'saved {time}. Someone published changes since you opened this: they''re kept, and yours are combined with them when you publish.': 'saved {time}. Someone published changes since you opened this: they''re kept, and yours are combined with them when you publish.'
-'Live · published again since you opened it': 'Live · published again since you opened it'
 'Someone published changes since you opened this. They''re kept: yours are combined with them when you publish.': 'Someone published changes since you opened this. They''re kept: yours are combined with them when you publish.'
 'This item was published again after you opened it, and the version you opened is no longer kept, so what changed can''t be combined with your text. What you entered is below and isn''t saved. Save again to make it your changes to the live version, or open the item in a new tab to see what''s live first.': 'This item was published again after you opened it, and the version you opened is no longer kept, so what changed can''t be combined with your text. What you entered is below and isn''t saved. Save again to make it your changes to the live version, or open the item in a new tab to see what''s live first.'
 'Your earlier changes': 'Your earlier changes'
@@ -1366,3 +1362,16 @@
 "Settings of a feature, e.g. forms or privacy, are on that feature's page. If there's no page you can open, they're under “Other extensions”. The search at the top finds every setting.": "Settings of a feature, e.g. forms or privacy, are on that feature's page. If there's no page you can open, they're under “Other extensions”. The search at the top finds every setting."
 "Email isn't set up on this site, so people can't confirm their address yet.": "Email isn't set up on this site, so people can't confirm their address yet."
 "Undo a setting just changed from Ctrl K": "Undo a setting just changed from Ctrl K"
+"{kind} details": "{kind} details"
+"Showing the fields of {kind}. Values of other kinds are kept.": "Showing the fields of {kind}. Values of other kinds are kept."
+"Showing the fields every kind has. Values of other kinds are kept.": "Showing the fields every kind has. Values of other kinds are kept."
+"Add details · {count} empty": "Add details · {count} empty"
+"Add {field}": "Add {field}"
+"Fields of other kinds with values: {groups}": "Fields of other kinds with values: {groups}"
+"Fields of other kinds": "Fields of other kinds"
+"Published · your changes aren't published yet": "Published · your changes aren't published yet"
+"Published · and published again since you opened it": "Published · and published again since you opened it"
+"Published · your edits are saved as a draft as you write": "Published · your edits are saved as a draft as you write"
+"Published · what you save is what visitors see": "Published · what you save is what visitors see"
+"visitors see the published version until you choose “Publish changes”": "visitors see the published version until you choose “Publish changes”"
+"{filled} of {count} filled": "{filled} of {count} filled"
