@@ -371,6 +371,81 @@ test('an item of one kind shows its own fields, and keeps the other kinds\' valu
     await expect(side.locator('details.editor-other-kinds > summary')).toHaveText('Fields of other kinds with values: Paper (1)');
 });
 
+test('a relation is typed into with the keyboard, takes at most its limit, and is saved as chosen', async ({ page }) => {
+    await page.goto('/admin/content/publication', { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: 'One host, many sites' }).first().click();
+    await page.waitForURL(/\/admin\/content\/publication\/[0-9a-f-]{36}$/);
+    const input = page.getByRole('combobox', { name: 'Related publications' });
+    const field = page.locator('.combobox', { has: input });
+    const status = field.locator('[role="status"]');
+    const chips = field.locator('.combobox__chip');
+    const list = field.getByRole('listbox');
+    await expect(input).toHaveAttribute('placeholder', 'Type to add');
+
+    // Nothing found says so; Escape closes the list
+    await input.fill('zzzz');
+    await expect(list.getByRole('option')).toHaveText(['No match']);
+    await expect(status).toHaveText('No match');
+    await input.press('Escape');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+
+    // The arrows move through the results, Enter takes one
+    await input.fill('the');
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    const first = await input.getAttribute('aria-activedescendant');
+    await input.press('ArrowDown');
+    await input.press('ArrowUp');
+    await expect(input).toHaveAttribute('aria-activedescendant', first ?? '');
+    await input.fill('hardening');
+    await expect(list.getByRole('option').first()).toHaveText(/^Hardening the Docker gate/);
+    await input.press('Enter');
+    await expect(chips).toHaveCount(1);
+    await expect(status).toHaveText(/^Added Hardening the Docker gate/);
+    await expect(input).toBeFocused();
+
+    // A second fills the list: then it takes no more until one is removed
+    await input.fill('least');
+    await expect(list.getByRole('option').first()).toHaveText(/^Least privilege for site agents/);
+    await input.press('Enter');
+    await expect(chips).toHaveCount(2);
+    await expect(input).toHaveAttribute('placeholder', 'At most 2: remove one to add another');
+    await input.fill('hard');
+    await expect(list).toBeHidden();
+    await input.fill('');
+
+    // Backspace in the empty field removes the last one, and says which
+    await input.press('Backspace');
+    await expect(chips).toHaveCount(1);
+    await expect(status).toHaveText(/^Removed Least privilege for site agents/);
+    await expect(field.getByRole('button', { name: /^Remove Hardening the Docker gate/ })).toBeVisible();
+
+    // Tab leaves the field, the list never in the way
+    await input.fill('least');
+    await expect(list).toBeVisible();
+    await input.press('Tab');
+    await expect(input).not.toBeFocused();
+    await expect(list).toBeHidden();
+
+    // Saved as chosen
+    await page.locator('button[name="intent"][value="save"]').click();
+    await page.waitForURL(/\/admin\/content\/publication\/[0-9a-f-]{36}$/);
+    await expect(page.locator('.q-notice--success')).toBeVisible();
+    await expect(chips).toHaveText([/^Hardening the Docker gate/]);
+});
+
+test('without a script, a relation is its select', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, ignoreHTTPSErrors: true, baseURL: test.info().project.use.baseURL, storageState: undefined });
+    const page = await context.newPage();
+    await signIn(page);
+    await page.goto('/admin/content/publication/new');
+    const select = page.getByLabel('Related publications');
+    await expect(select).toHaveJSProperty('tagName', 'SELECT');
+    await expect(select).toHaveAttribute('multiple', '');
+    await expect(page.locator('input[role="combobox"]')).toHaveCount(0);
+    await context.close();
+});
+
 test('a session kept by "keep me signed in" confirms it is you before managing someone else', async ({ page, context }) => {
     // Signed in again, kept on this device; then only that cookie is left, as a taken-along session would be
     await context.clearCookies();

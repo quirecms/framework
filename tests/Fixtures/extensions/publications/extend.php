@@ -26,6 +26,8 @@ return [
         ->field('reading_time', 'int', min: 1, label: 'Reading time (minutes)', group: 'Technical note')
         ->field('client', 'string', label: 'Client', group: 'Case study')
         ->field('outcome', 'text', label: 'Outcome', group: 'Case study')
+        // Typed into: a list of at most 2
+        ->field('related', 'relation', label: 'Related publications', options: ['types' => ['publication'], 'limit' => 2])
         ->field('accent', 'string', label: 'Accent colour', group: 'Cover')
         ->field('cover_note', 'string', label: 'Cover note', group: 'Cover')
         ->group('Paper', label: 'Paper details', onlyWhen: ['kind' => ['Paper']])
