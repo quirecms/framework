@@ -47,6 +47,11 @@ for (const colorScheme of ['light', 'dark']) {
         await page.goto(base + path, { waitUntil: 'networkidle' });
 
         const input = page.locator('[role="combobox"]').first();
+        // On a phone, the editor's details are a step of their own, after the text
+        const next = page.locator('.editor-bar__step');
+        if (!(await input.isVisible()) && await next.isVisible()) {
+            await next.click();
+        }
         await input.scrollIntoViewIfNeeded();
         await input.fill(term);
         await page.locator('.combobox__option').first().waitFor();
