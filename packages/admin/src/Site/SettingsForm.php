@@ -570,6 +570,39 @@ final readonly class SettingsForm
     }
 
     /**
+     * Why the setting can't be set to the value, in the admin's language where Quire says it, or null when
+     * {@see Settings::set()} takes it: what Ctrl K says before anything is saved.
+     */
+    public function problem(SettingDefinition $definition, mixed $value): ?string
+    {
+        $problem = $this->settings->problem($definition->key, $value);
+
+        return match (true) {
+            null === $problem => null,
+            null !== $this->settings->lockedBy($definition->key) => $this->translator->trans('It’s set by whoever runs the site.', [], 'quire-admin'),
+            null !== $definition->validate($value) => $this->typeInWords($definition),
+            default => $this->rangeInWords($definition, $value) ?? $problem,
+        };
+    }
+
+    /**
+     * What kind of value the setting takes, in words, for one that isn't.
+     */
+    private function typeInWords(SettingDefinition $definition): string
+    {
+        [$message, $parameters] = match (true) {
+            SettingType::Int === $definition->type && null !== $definition->unlimited && null === $definition->max => ['Must be a whole number, {min} or more. 0 keeps everything.', ['min' => $definition->min ?? 0]],
+            SettingType::Int === $definition->type => ['Enter a whole number.', []],
+            SettingType::Float === $definition->type => ['Enter a number.', []],
+            SettingType::Bool === $definition->type => ['Say on or off.', []],
+            SettingType::Enum === $definition->type => ['That isn’t one of its choices.', []],
+            default => ['It always needs a value.', []],
+        };
+
+        return $this->translator->trans($message, $parameters, 'quire-admin');
+    }
+
+    /**
      * Why a number or a text can't be the setting's, in the admin's language, or null when its range and format
      * allow it (the rest {@see Settings::set()} checks).
      */

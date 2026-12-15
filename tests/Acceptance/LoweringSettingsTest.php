@@ -143,7 +143,7 @@ final class LoweringSettingsTest extends AdminTestCase
     {
         $this->signIn('admin');
         $plan = $this->client->request('GET', '/admin/find?q='.rawurlencode('set keep the audit log to 10'));
-        self::assertSelectorTextSame('.intent-steps', 'Keep the audit log: for 365 days → for 10 days.');
+        self::assertSame(['Keep the audit log: for 365 days → for 10 days.', 'Entries older than 10 days are deleted at the next daily clean-up and can\'t be brought back. Entries about giving or taking away protected permissions are always kept.'], $plan->filter('.intent-steps li')->each(static fn (Crawler $step): string => $step->text()), 'What goes for good, before anything is done.');
         $question = $this->client->submit($plan->selectButton('Do it')->form());
         self::assertResponseStatusCodeSame(422);
         self::assertSame(365, $this->settings()->get(self::KEPT));

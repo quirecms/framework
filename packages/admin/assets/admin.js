@@ -1187,9 +1187,30 @@ application.register('intent', class extends Controller {
         } else if (event.key === 'Enter' && event.target === this.inputTarget) {
             event.preventDefault();
             clearTimeout(this.timer);
-            // What's on screen may be for an earlier text: understand the latest first.
-            this.fetch().then(() => this.choices()[0]?.click());
+            // What's on screen may be for an earlier text: understand the latest first. A value to choose among others
+            // is chosen with the arrows, never by a guess.
+            this.fetch().then(() => {
+                const first = this.choices()[0];
+
+                if (first && !first.matches('button.intent-option')) {
+                    first.click();
+                }
+            });
         }
+    }
+
+    // "set time zone to ": the words of a setting the person picked, to go on typing its value.
+    fill(event) {
+        const words = event.target.closest('[data-intent-fill]')?.dataset.intentFill;
+
+        if (words === undefined || event.ctrlKey || event.metaKey || event.shiftKey || event.button > 0) {
+            return;
+        }
+
+        event.preventDefault();
+        this.inputTarget.value = words;
+        this.inputTarget.focus();
+        this.search();
     }
 });
 
