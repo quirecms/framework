@@ -343,6 +343,19 @@ final readonly class SettingsForm
             $entry = $this->entry($definition);
             $value = $this->settings->get($definition->key);
             [$before, $shown, $after] = $this->sentence($definition, $value, $said[$definition->key] ?? null);
+
+            // A homepage that's a page reads as one sentence, each of the two settings on its own words:
+            // "Its homepage shows [the page] [“Venues”]."
+            if ($this->homepageIsAPage()) {
+                [$homepage, $page] = $this->homepagePage($this->settings->get('site.homepage_page'));
+
+                if ('site.homepage' === $definition->key) {
+                    [$before, $shown, $after] = $this->sentence($definition, $value, $homepage);
+                } elseif ('site.homepage_page' === $definition->key) {
+                    [$before, $after] = array_pad(explode('{page}', $this->translator->trans('{page}.', [], 'quire-admin'), 2), 2, '');
+                    $shown = $page;
+                }
+            }
             // Punctuation stays on the value's line
             $close = 1 === preg_match('/^\p{P}+/u', $after, $mark) ? $mark[0] : '';
             $sentences[] = [
@@ -382,6 +395,11 @@ final readonly class SettingsForm
         [$before, $after] = array_pad(explode('{value}', $phrase, 2), 2, '');
 
         return [$before, $this->shown($definition, $value), $after];
+    }
+
+    private function homepageIsAPage(): bool
+    {
+        return 'page' === $this->settings->get('site.homepage') && $this->settings->applies('site.homepage_page') && $this->schema->has('site.homepage_page');
     }
 
     /**
@@ -446,16 +464,53 @@ final readonly class SettingsForm
      */
     private function pageShown(string $value): string
     {
+        [$state, $title] = $this->page($value);
+
+        return match ($state) {
+            'title' => '“'.$title.'”',
+            'gone' => $this->translator->trans('a page that no longer exists', [], 'quire-admin'),
+            'unpublished' => $this->translator->trans('a page that isn\'t published', [], 'quire-admin'),
+            default => $value,
+        };
+    }
+
+    /**
+     * What a page setting's value names: a page by its title, one that no longer exists, one that isn't
+     * published (for who may not see drafts), or another path, e.g. of another site in a file brought in.
+     *
+     * @return array{'title'|'gone'|'unpublished'|'other', ?string}
+     */
+    private function page(string $value): array
+    {
         $isHomepage = 'page' === $this->settings->get('site.homepage') && $value === $this->settings->get('site.homepage_page');
         $id = $isHomepage ? $this->permalinks->homepageId() : $value;
         $page = null === $id ? null : $this->content->find($id);
 
         return match (true) {
-            // Another path, or a page of another site, e.g. in a file brought in
-            !$page instanceof Content && !$isHomepage => $value,
-            !$page instanceof Content, 'page' !== $page->type, $page->deletedAt instanceof \DateTimeImmutable => $this->translator->trans('a page that no longer exists', [], 'quire-admin'),
-            $this->security->isGranted('content.page.view_drafts'), $this->content->query('page')->where('id', '=', $page->id)->first() instanceof Content => '“'.$page->title.'”',
-            default => $this->translator->trans('a page that isn\'t published', [], 'quire-admin'),
+            !$page instanceof Content && !$isHomepage => ['other', null],
+            !$page instanceof Content, 'page' !== $page->type, $page->deletedAt instanceof \DateTimeImmutable => ['gone', null],
+            $this->security->isGranted('content.page.view_drafts'), $this->content->query('page')->where('id', '=', $page->id)->first() instanceof Content => ['title', $page->title],
+            default => ['unpublished', null],
+        };
+    }
+
+    /**
+     * A homepage that's a page, in one sentence: "Its homepage shows [the page] [“Venues”]." Its words for
+     * what the homepage shows, and the page's own words.
+     *
+     * @return array{string, string}
+     */
+    private function homepagePage(mixed $value): array
+    {
+        [$state, $title] = \is_string($value) && '' !== $value ? $this->page($value) : ['none', null];
+        $said = fn (string $text): string => $this->translator->trans($text, [], 'quire-admin');
+
+        return match ($state) {
+            'title' => [$said('Its homepage shows [the page]'), '“'.$title.'”'],
+            'gone' => [$said('Its homepage shows [a page]'), $said('that no longer exists')],
+            'unpublished' => [$said('Its homepage shows [a page]'), $said('that isn\'t published')],
+            'none' => [$said('Its homepage shows [a page]'), $said('not chosen yet')],
+            default => [$said('Its homepage shows [the page]'), \is_string($value) ? $value : ''],
         };
     }
 

@@ -1029,7 +1029,7 @@ final readonly class RatingColumn implements ContentColumnInterface
 }
 ```
 
-A field type names its widget in `widget()`, e.g. `"acme-maps.location"`; core's widgets are `text`, `textarea`, `markdown`, `number`, `checkbox`, `select`, `tags`, `date`, `datetime`, `json` and `relation`. A widget renders the control and reads what was entered:
+A field type names its widget in `widget()`, e.g. `"acme-maps.location"`; core's widgets are `text`, `textarea`, `markdown`, `number`, `checkbox`, `select` (typed into past about 12 choices), `tags`, `date`, `datetime`, `json`, `relation` (typed into) and `page` (a published page by its title, saved as its ID; e.g. for a string setting). A widget renders the control and reads what was entered:
 
 ```php
 final readonly class LocationWidget implements FieldWidgetInterface

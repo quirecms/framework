@@ -915,61 +915,303 @@ application.register('field-kinds', class extends Controller {
 });
 
 // A relation's list gets a search box: matching items are added to the list to choose from.
-application.register('relation-picker', class extends Controller {
+// A select typed into (WAI-ARIA 1.2 combobox with a listbox): what's chosen shows as chips, and the select,
+// hidden, stays what the form sends, so without a script the select itself is the control. Results come
+// from the select's own options, and from a search (url) that asks the reader's view permission per item.
+application.register('combobox', class extends Controller {
     static targets = ['select'];
 
-    // Labels come translated from the page: { search, found } ("found" has "{count}" in it).
-    static values = { url: String, labels: Object };
+    // Labels come translated from the page (see CoreWidgets::comboboxLabels()); max: the most a list takes
+    static values = { url: String, labels: Object, max: Number };
 
     connect() {
-        this.search = document.createElement('input');
-        this.search.type = 'search';
-        this.search.className = 'relation-field__search';
-        this.search.setAttribute('aria-label', `${this.labelsValue.search ?? 'Search'}: ${this.selectTarget.labels?.[0]?.textContent?.trim() ?? ''}`);
-        this.search.setAttribute('aria-controls', this.selectTarget.id);
+        const select = this.selectTarget;
+        const id = select.id;
+        this.box = document.createElement('div');
+        this.box.className = 'combobox__box';
+        this.chips = document.createElement('ul');
+        this.chips.className = 'combobox__chips';
+        this.chips.setAttribute('role', 'list');
+        this.input = document.createElement('input');
+        this.input.type = 'text';
+        this.input.id = `${id}-type`;
+        this.input.className = 'combobox__input';
+        this.input.autocomplete = 'off';
+        this.input.setAttribute('role', 'combobox');
+        this.input.setAttribute('aria-autocomplete', 'list');
+        this.input.setAttribute('aria-expanded', 'false');
+        this.input.setAttribute('aria-controls', `${id}-list`);
+        for (const attribute of ['aria-describedby', 'aria-invalid', 'aria-required']) {
+            if (select.hasAttribute(attribute)) {
+                this.input.setAttribute(attribute, select.getAttribute(attribute));
+            }
+        }
+        this.list = document.createElement('ul');
+        this.list.id = `${id}-list`;
+        this.list.className = 'combobox__list';
+        this.list.setAttribute('role', 'listbox');
+        // Never a stop for Tab: it leaves the field
+        this.list.tabIndex = -1;
+        this.list.hidden = true;
         this.status = document.createElement('p');
-        this.status.className = 'visually-hidden';
-        this.status.setAttribute('aria-live', 'polite');
-        this.selectTarget.before(this.search);
-        this.selectTarget.after(this.status);
+        this.status.className = 'q-sr';
+        this.status.setAttribute('role', 'status');
+        this.box.append(this.chips, this.input);
+        select.before(this.box, this.list, this.status);
+        // The label names the field typed into; the select stays only for the form
+        this.labels = [...(select.labels ?? [])];
+        this.labels.forEach((label) => { label.htmlFor = this.input.id; });
+        if (this.labels[0]) {
+            this.labels[0].id ||= `${id}-label`;
+            this.list.setAttribute('aria-labelledby', this.labels[0].id);
+        }
+        select.hidden = true;
+        select.tabIndex = -1;
 
-        let timer;
-        this.search.addEventListener('input', () => {
-            clearTimeout(timer);
-            timer = setTimeout(() => this.find(), 250);
+        this.active = -1;
+        this.shown = [];
+        this.onInput = () => {
+            clearTimeout(this.timer);
+            this.filter();
+            if (this.hasUrlValue && this.input.value.trim() !== '') {
+                this.timer = setTimeout(() => this.find(), 200);
+            }
+        };
+        this.onKey = (event) => this.key(event);
+        this.onBlur = () => setTimeout(() => this.close(), 0);
+        this.input.addEventListener('input', this.onInput);
+        this.input.addEventListener('keydown', this.onKey);
+        this.input.addEventListener('blur', this.onBlur);
+        // A click on a result chooses it without the input losing the focus first
+        this.list.addEventListener('mousedown', (event) => event.preventDefault());
+        this.list.addEventListener('click', (event) => {
+            const option = event.target.closest('[role="option"]');
+            if (option && option.getAttribute('aria-disabled') !== 'true') {
+                this.choose(this.shown[Number(option.dataset.index)]);
+            }
         });
+        this.chips.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-value]');
+            if (button) {
+                this.remove(button.dataset.value);
+                this.input.focus();
+            }
+        });
+        this.render();
     }
 
     disconnect() {
-        this.search?.remove();
+        clearTimeout(this.timer);
+        this.labels?.forEach((label) => { label.htmlFor = this.selectTarget.id; });
+        this.box?.remove();
+        this.list?.remove();
         this.status?.remove();
+        this.selectTarget.hidden = false;
+        this.selectTarget.removeAttribute('tabindex');
+    }
+
+    get multiple() {
+        return this.selectTarget.multiple;
+    }
+
+    // The options chosen now, not the empty one
+    get chosen() {
+        return [...this.selectTarget.selectedOptions].filter((option) => option.value !== '');
+    }
+
+    // A list at its limit takes no more until one is removed; a single choice is replaced
+    get full() {
+        return this.multiple && this.hasMaxValue && this.maxValue > 0 && this.chosen.length >= this.maxValue;
+    }
+
+    label(text, values = {}) {
+        return Object.entries(values).reduce((said, [name, value]) => said.replace(`{${name}}`, value), this.labelsValue[text] ?? text);
+    }
+
+    say(text) {
+        // A live region speaks a change: emptied first, so the same words twice are said twice
+        this.status.textContent = '';
+        requestAnimationFrame(() => { this.status.textContent = text; });
+    }
+
+    render() {
+        this.chips.replaceChildren(...this.chosen.map((option) => {
+            const chip = document.createElement('li');
+            chip.className = 'combobox__chip';
+            const text = document.createElement('span');
+            text.textContent = option.textContent.trim();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'combobox__remove';
+            button.dataset.value = option.value;
+            button.setAttribute('aria-label', this.label('remove', { value: option.textContent.trim() }));
+            button.textContent = '×';
+            chip.append(text, button);
+            return chip;
+        }));
+        this.input.placeholder = this.full ? this.label('full', { max: String(this.maxValue) }) : this.label(this.multiple ? 'add' : (this.chosen.length > 0 ? 'replace' : 'choose'));
+    }
+
+    filter() {
+        const terms = this.input.value.trim().toLowerCase();
+
+        if (terms === '' || this.full) {
+            if (this.full && terms !== '') {
+                this.say(this.label('full', { max: String(this.maxValue) }));
+            }
+            this.close();
+            return;
+        }
+
+        this.shown = [...this.selectTarget.options]
+            .filter((option) => option.value !== '' && !option.selected && option.textContent.toLowerCase().includes(terms))
+            .slice(0, 50);
+        this.active = this.shown.length > 0 ? 0 : -1;
+        this.open();
+        this.say(this.shown.length === 0 ? this.label('none') : this.label('found', { count: String(this.shown.length) }));
     }
 
     async find() {
-        const terms = this.search.value.trim();
+        const terms = this.input.value.trim();
+        const response = await fetch(`${this.urlValue}${this.urlValue.includes('?') ? '&' : '?'}q=${encodeURIComponent(terms)}`, { headers: { Accept: 'application/json' } });
 
-        if (terms === '') {
+        if (!response.ok || this.input.value.trim() !== terms) {
             return;
         }
 
-        const response = await fetch(`${this.urlValue}&q=${encodeURIComponent(terms)}`, { headers: { Accept: 'application/json' } });
-
-        if (!response.ok) {
-            return;
-        }
-
-        const results = await response.json();
         const present = new Set([...this.selectTarget.options].map((option) => option.value));
 
-        for (const result of results.reverse()) {
+        for (const result of await response.json()) {
             if (!present.has(result.id)) {
-                // After the empty choice of a single relation, before the others.
-                const position = this.selectTarget.multiple ? 0 : 1;
-                this.selectTarget.add(new Option(result.label, result.id), this.selectTarget.options[position] ?? null);
+                this.selectTarget.add(new Option(result.label, result.id));
             }
         }
 
-        this.status.textContent = (this.labelsValue.found ?? '{count} found').replace('{count}', String(results.length));
+        this.filter();
+    }
+
+    open() {
+        this.list.replaceChildren(...(this.shown.length === 0 ? [this.none()] : this.shown.map((option, index) => {
+            const item = document.createElement('li');
+            item.id = `${this.list.id}-${index}`;
+            item.className = 'combobox__option';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(index === this.active));
+            item.dataset.index = String(index);
+            item.textContent = option.textContent.trim();
+            return item;
+        })));
+        this.list.hidden = false;
+        this.input.setAttribute('aria-expanded', 'true');
+        this.mark();
+    }
+
+    none() {
+        const item = document.createElement('li');
+        item.className = 'combobox__none';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-disabled', 'true');
+        item.textContent = this.label('none');
+        return item;
+    }
+
+    close() {
+        this.list.hidden = true;
+        this.input.setAttribute('aria-expanded', 'false');
+        this.input.removeAttribute('aria-activedescendant');
+        this.active = -1;
+    }
+
+    mark() {
+        [...this.list.querySelectorAll('[role="option"]')].forEach((item, index) => item.setAttribute('aria-selected', String(index === this.active)));
+        const current = this.active >= 0 ? this.list.querySelector(`#${CSS.escape(`${this.list.id}-${this.active}`)}`) : null;
+        if (current) {
+            this.input.setAttribute('aria-activedescendant', current.id);
+            current.scrollIntoView({ block: 'nearest' });
+        } else {
+            this.input.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    key(event) {
+        const open = !this.list.hidden;
+
+        switch (event.key) {
+            case 'ArrowDown':
+            case 'ArrowUp':
+                event.preventDefault();
+                if (!open) {
+                    this.filter();
+                    return;
+                }
+                if (this.shown.length > 0) {
+                    const step = event.key === 'ArrowDown' ? 1 : -1;
+                    this.active = (this.active + step + this.shown.length) % this.shown.length;
+                    this.mark();
+                }
+                return;
+            case 'Enter':
+                // Enter chooses; it never sends the form from here
+                event.preventDefault();
+                if (open && this.active >= 0) {
+                    this.choose(this.shown[this.active]);
+                }
+                return;
+            case 'Escape':
+                if (open) {
+                    event.preventDefault();
+                    this.close();
+                } else if (this.input.value !== '') {
+                    event.preventDefault();
+                    this.input.value = '';
+                }
+                return;
+            case 'Backspace':
+                if (this.input.value === '' && this.chosen.length > 0) {
+                    event.preventDefault();
+                    this.remove(this.chosen.at(-1).value);
+                }
+                return;
+            case 'Tab':
+                this.close();
+                return;
+            default:
+        }
+    }
+
+    choose(option) {
+        if (!option) {
+            return;
+        }
+
+        if (this.multiple) {
+            option.selected = true;
+        } else {
+            this.selectTarget.value = option.value;
+        }
+
+        this.selectTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        this.input.value = '';
+        this.close();
+        this.render();
+        this.say(this.label('added', { value: option.textContent.trim() }));
+    }
+
+    remove(value) {
+        const option = [...this.selectTarget.options].find((candidate) => candidate.value === value);
+
+        if (!option) {
+            return;
+        }
+
+        option.selected = false;
+        if (!this.multiple) {
+            this.selectTarget.value = '';
+        }
+
+        this.selectTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        this.render();
+        this.say(this.label('removed', { value: option.textContent.trim() }));
     }
 });
 

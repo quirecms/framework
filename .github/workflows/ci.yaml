@@ -179,6 +179,13 @@ jobs:
           docker compose exec -T php bin/console quire:app:refresh
           docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
             sh -c 'npm ci --no-audit --no-fund && node check.mjs https://quire.localhost /admin /admin/content/post /admin/content/page "/admin/content/post?q=hello" /admin/content/post/new /admin/content/page/new /admin/content/post/'"$draft"' /admin/content/publication/'"$note"' '"${changes%/changes/*}"' '"$changes"' /admin/settings /admin/settings/content /admin/setup /admin/themes /admin/extensions /admin/extensions/quire-admin/purge /admin/schema /admin/schema/types/new /admin/schema/types/event /admin/schema/types/event/fields/00000000-0000-4000-8000-0000000000a3/purge /admin/users /admin/users/new '"/admin/users/$editor/roles/admin/give"' /admin/roles /admin/roles/member /admin/roles/admin "/admin/access?user=admin&ability=quire.settings.manage" /admin/audit "/admin/audit?since=$(date -u +%F)&until=$(date -u +%F)" "/admin/audit?area=user." /admin/personal-data /admin/personal-data/new "/admin/roles/protected/quire.personal_data.manage/take-back?role=admin" /admin/ui "/admin/content/post?mode=board" "/admin/content/post?mode=calendar" "/admin/content/post?view=needs-me" "/admin/content/post?f[status][]=draft&f[checks][]=any" "/admin/find?q=spring" "/admin/find?q=schedule+venue+guide+friday+18:00" /admin/preferences'
+      - name: Check a field typed into, open and with a result chosen (with axe-core)
+        run: |
+          sql() { docker compose exec -T database psql -U app -d app -Atc "$1"; }
+          note=$(sql "select id from quire.content where title = 'Hardening the Docker gate'")
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            sh -c 'npm ci --no-audit --no-fund && node combobox.mjs https://quire.localhost /admin/content/publication/'"$note"' least'
       - name: Check the cookie banner, its settings and its loader (quire/privacy, with axe-core)
         run: |
           # The site with services to ask about and Google Analytics (tests/Accessibility/consent-site), then its own extend.php back.

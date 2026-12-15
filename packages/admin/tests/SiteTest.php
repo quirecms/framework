@@ -21,6 +21,7 @@ use Quire\Testing\AdminTestCase;
 use Quire\User\Mail\MailSetup;
 use Quire\User\Mail\UserMailer;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -108,18 +109,47 @@ final class SiteTest extends AdminTestCase
         $this->settings()->set('site.homepage_page', $page->id);
         $said = fn (): string => $this->readable($this->client->request('GET', '/admin/settings')->filter('#general section[aria-labelledby=part-time] .settings-doc__text'));
 
-        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said(), 'A draft, for who may see drafts.');
+        self::assertStringContainsString('Its homepage shows the page “Welcome to the cup”.', $said(), 'A draft, for who may see drafts.');
         $this->service(Permissions::class)->grant('member', ['quire.admin.access', 'quire.settings.manage']);
         $this->signIn('member');
-        self::assertStringContainsString('The homepage\'s page is a page that isn\'t published.', $said());
+        self::assertStringContainsString('Its homepage shows a page that isn\'t published.', $said());
         $page = $writer->transition($page->id, $page->version, Status::PUBLISH);
-        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said());
+        self::assertStringContainsString('Its homepage shows the page “Welcome to the cup”.', $said());
 
         $this->settings()->set('site.homepage_page', $page->path);
-        self::assertStringContainsString('The homepage\'s page is “Welcome to the cup”.', $said(), 'Set by its path too.');
+        self::assertStringContainsString('Its homepage shows the page “Welcome to the cup”.', $said(), 'Set by its path too.');
         $this->settings()->set('site.homepage_page', $page->id);
         $writer->trash($page->id, $page->version);
-        self::assertStringContainsString('The homepage\'s page is a page that no longer exists.', $said());
+        self::assertStringContainsString('Its homepage shows a page that no longer exists.', $said());
+    }
+
+    public function testTheHomepagesPageIsChosenByTitleAndSavedAsItsId(): void
+    {
+        $this->signIn('admin');
+        $this->content('page', 'Venues')->slug('venues')->published()->create();
+        $results = $this->content('page', 'Results')->published(new \DateTimeImmutable('-1 day'))->create();
+        $this->content('page', 'Plans')->create();
+        $this->settings()->set('site.homepage', 'page');
+        // As the console sets it: by its path
+        $this->settings()->set('site.homepage_page', 'venues');
+        $crawler = $this->client->request('GET', '/admin/settings');
+
+        $said = $this->readable($crawler->filter('#general section[aria-labelledby=part-time] .settings-doc__text'));
+        self::assertStringContainsString('Its homepage shows the page “Venues”.', $said, 'One sentence.');
+        self::assertStringNotContainsString('The homepage\'s page is', $said);
+        $select = $crawler->filter('#edit-setting-site-homepage_page select#setting-site-homepage_page');
+        self::assertSame(['—', 'Venues', 'Results'], $select->filter('option')->each(static fn (Crawler $o): string => $o->text()), 'Published pages only, by title; a draft never.');
+        self::assertSame('venues', $select->filter('option[selected]')->attr('value'), 'The value set by its path stays as it is until another page is chosen.');
+        self::assertSame('/admin/content-search?types=page&published=1', $select->closest('[data-controller~="combobox"]')?->attr('data-combobox-url-value'), 'Typed into: published pages are searched.');
+
+        $form = $crawler->filter('#edit-setting-site-homepage_page form')->form();
+        $field = $form['settings[site.homepage_page]'];
+        \assert($field instanceof ChoiceFormField);
+        $field->select($results->id);
+        $this->client->submit($form);
+
+        self::assertSame($results->id, $this->settings()->get('site.homepage_page'));
+        self::assertStringContainsString('Its homepage shows the page “Results”.', $this->readable($this->client->request('GET', '/admin/settings')->filter('#general section[aria-labelledby=part-time] .settings-doc__text')));
     }
 
     public function testTheSecurityPolicyReadsOnceThereIsAContact(): void
@@ -146,13 +176,14 @@ final class SiteTest extends AdminTestCase
         self::assertSame('setting-site-locale-help', $crawler->filter('#setting-site-locale')->attr('aria-describedby'));
         self::assertCount(0, $crawler->filter('[name="settings[theme.active]"], [name="settings[quire.permissions.grants]"]'), 'Those have pages of their own.');
 
-        $this->service(ContentWriter::class)->create(new CreateContent('page', 'Home'));
-        $this->client->submit($crawler->selectButton('Save settings')->form(['settings[site.title]' => 'My site', 'settings[site.homepage]' => 'page', 'settings[site.homepage_page]' => 'home']));
+        $home = $this->content('page', 'Home')->published()->create();
+        $crawler = $this->client->request('GET', '/admin/settings/site');
+        $this->client->submit($crawler->selectButton('Save settings')->form(['settings[site.title]' => 'My site', 'settings[site.homepage]' => 'page', 'settings[site.homepage_page]' => $home->id]));
         self::assertResponseRedirects('/admin/settings/site', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextSame('.q-notice--success', '3 settings saved.');
         self::assertSame('My site', $this->settings()->get('site.title'));
-        self::assertSame('home', $this->settings()->get('site.homepage_page'));
+        self::assertSame($home->id, $this->settings()->get('site.homepage_page'));
 
         // Emptied, a setting that can be empty saves as null.
         $this->client->submit($crawler->selectButton('Save settings')->form(['settings[site.homepage_page]' => '']));
