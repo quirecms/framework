@@ -8,8 +8,10 @@
     are forms of their own, outside it. Everything works without JavaScript: the manuscript is then a
     textarea, and the notes a list under it.
 
-    Variables: type, item (null when new), version, values, errors, fields (by group: field, label,
-    control, html, error), transitions, can_save, authors, parents, preview, conflict, stale, checks,
+    Variables: type, item (null when new), version, values, errors, fields (the groups shown, by name: field,
+    label, control, html, error, filled), other_kinds (the groups of other kinds, alike), groups (by name:
+    label, position, and the field and choices of its condition), kind (its entry, for a type whose items
+    come in kinds) and kind_label (the item's kind), transitions, can_save, authors, parents, preview, conflict, stale, checks,
     timezone, placement, scrubber (count, versions), live_body, threads, thread_names, and for published
     items, changes: the user's pending revision (pending, version, state, can_publish, may_publish,
     approval, merge_conflicts, live_changed, earlier) and others' (others, names).

@@ -287,7 +287,7 @@ final class DemoSite
         ];
 
         foreach ($publications as $i => [$title, $excerpt, $fields]) {
-            $item = $this->content->create(new CreateContent('publication', $title, self::SENTENCES[$i], excerpt: $excerpt, fields: $fields, authorId: $this->people['ada']->id));
+            $item = $this->content->create(new CreateContent('publication', $title, self::SENTENCES[$i], excerpt: $excerpt, fields: $fields));
             $this->publish($item, $this->ago(60 * 24 * (20 + $i * 7)));
         }
 
