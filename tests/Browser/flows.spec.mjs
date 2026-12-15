@@ -116,7 +116,7 @@ test('changes to a published item save as they are written, and take notes in th
 
     // Now they're changes of their own: comment on a word of them.
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(page.locator('.editor-bar__headline')).toContainText('your changes aren\'t live yet');
+    await expect(page.locator('.editor-bar__headline')).toContainText('your changes aren\'t published yet');
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
     await page.keyboard.press('Control+Shift+ArrowLeft');
