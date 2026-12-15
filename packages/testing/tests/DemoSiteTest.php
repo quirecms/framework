@@ -8,6 +8,7 @@ use Quire\Audit\AuditEntry;
 use Quire\Content\ContentRepository;
 use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Status;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Testing\Demo\DemoSite;
 use Quire\Testing\ExtensionTestCase;
 use Quire\User\User;
@@ -59,6 +60,19 @@ final class DemoSiteTest extends ExtensionTestCase
         $times = array_map(static fn (AuditEntry $entry): \DateTimeImmutable => $entry->occurredAt, $activity);
         self::assertNotEmpty($times);
         self::assertGreaterThan($this->now()->modify('-32 days'), min($times), 'A month of activity.');
+    }
+
+    public function testASitesOwnPublicationTypeGetsNoDemoItems(): void
+    {
+        $types = self::getContainer()->getParameter(ContentTypeRegistry::PARAMETER);
+        $types['publication'] = ['id' => 'publication', 'owner' => 'quire-sites-own'] + $types['post'];
+        self::getContainer()->set(ContentTypeRegistry::class, new ContentTypeRegistry($types));
+        $this->emptySite();
+
+        $created = $this->service(DemoSite::class)->seed(now: $this->now());
+
+        self::assertArrayNotHasKey('publications', $created);
+        self::assertSame(0, $this->service(ContentRepository::class)->query('publication')->withoutVisibilityScope()->count());
     }
 
     public function testTheSameSeedAndTimeGiveTheSameSite(): void

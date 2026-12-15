@@ -40,6 +40,9 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class DemoSite
 {
+    /** The development-only extension whose type the publications are seeded in */
+    private const string PUBLICATIONS = 'quire-fixture-publications';
+
     public const string PASSWORD = 'correct-horse-42';
 
     private const array TEAMS = ['FC Harbour', 'Northside United', 'Port Rovers', 'Eastfield', 'Millbrook', 'Old Town', 'Riverside', 'Hill Athletic', 'Bay City', 'Westgate', 'Lakeside', 'Kingsbridge', 'Moor Lane', 'Stonehaven', 'Ashford', 'Crown Park'];
@@ -271,12 +274,13 @@ final class DemoSite
     }
 
     /**
-     * Publications of each kind, when a type "publication" whose items come in kinds is registered (in this
-     * repository's development, by its demo extension), so the editor by kind can be tried.
+     * Publications of each kind, when this repository's demo extension registers its type "publication",
+     * whose items come in kinds, so the editor by kind can be tried. A site's own type of that name is
+     * left alone: its fields aren't the demo's.
      */
     private function addPublications(): int
     {
-        if (!$this->types->has('publication')) {
+        if (!$this->types->has('publication') || self::PUBLICATIONS !== $this->types->get('publication')->owner) {
             return 0;
         }
 
