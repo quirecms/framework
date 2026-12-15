@@ -651,6 +651,23 @@ final class ContentType implements ExtenderInterface
     }
 
     /**
+     * A group's condition with its choices in one order, so two declarations listing them differently match.
+     *
+     * @param array<string, list<string|int>> $onlyWhen
+     *
+     * @return array<string, list<string>>
+     */
+    private function choices(array $onlyWhen): array
+    {
+        return array_map(static function (array $choices): array {
+            $choices = array_map(strval(...), $choices);
+            sort($choices);
+
+            return $choices;
+        }, $onlyWhen);
+    }
+
+    /**
      * The groups declared here, added to the type's. What needs the type's other fields (the condition's
      * field, its choices, a field using the group) is checked once every extension has declared its
      * fields (see {@see \Quire\Content\Internal\FieldGroupsPass}).
@@ -683,7 +700,7 @@ final class ContentType implements ExtenderInterface
             $group = new GroupDefinition($name, $context->id, $declaration['label'], $onlyWhen);
             $declared = $groups[$name] ?? null;
 
-            if ($declared instanceof GroupDefinition && ($declared->label !== $group->label || $declared->onlyWhen !== $group->onlyWhen)) {
+            if ($declared instanceof GroupDefinition && ($declared->label !== $group->label || $this->choices($declared->onlyWhen) !== $this->choices($group->onlyWhen))) {
                 throw $context->error($where, \sprintf('The group is already declared by "%s", with another label or condition. A group is declared once.', $declared->owner));
             }
 
