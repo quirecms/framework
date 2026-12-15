@@ -94,6 +94,7 @@ final class ThemePreviewTest extends ExtensionTestCase
 
         self::assertNotEmpty($hello->routes);
         self::assertContains('quire-fixture-hello.moderate', $hello->abilities);
+        self::assertSame(['post.Cheerful'], $hello->kindGroups, 'A group it shows only for some kinds of a type of another owner, not those of its own type.');
         self::assertFalse($hello->isEmpty());
 
         $core = $contributions->of('core');

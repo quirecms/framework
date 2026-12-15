@@ -915,6 +915,7 @@
 "{count, plural, one {# setting would change} other {# settings would change}}": "{count, plural, one {# Einstellung würde sich ändern} other {# Einstellungen würden sich ändern}}"
 "adds.content_types": "{count, plural, one {# Inhaltstyp} other {# Inhaltstypen}}"
 "adds.fields": "{count, plural, one {# Feld} other {# Felder}}"
+"adds.kind_groups": "{count, plural, one {# Feldgruppe je nach Art} other {# Feldgruppen je nach Art}}"
 "adds.field_types": "{count, plural, one {# Feldtyp} other {# Feldtypen}}"
 "adds.settings": "{count, plural, one {# Einstellung} other {# Einstellungen}}"
 "adds.preferences": "{count, plural, one {# persönliche Einstellung} other {# persönliche Einstellungen}}"

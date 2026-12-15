@@ -25,6 +25,7 @@ final readonly class Contributions
      * @param list<string>       $actions      Actions of the catalogue, by ID
      * @param list<string>       $scheduled    Scheduled tasks, by name
      * @param bool               $migrations   Whether it keeps data of its own in the database
+     * @param list<string>       $kindGroups   Groups of fields it shows only for some kinds of item of other extensions' types, as "<type>.<group>": they decide which of the type's fields are required
      */
     public function __construct(
         public array $contentTypes = [],
@@ -39,6 +40,7 @@ final readonly class Contributions
         public array $actions = [],
         public array $scheduled = [],
         public bool $migrations = false,
+        public array $kindGroups = [],
     ) {
     }
 

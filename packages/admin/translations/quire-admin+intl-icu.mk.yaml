@@ -914,6 +914,7 @@
 "{count, plural, one {# setting would change} other {# settings would change}}": "{count, plural, one {# поставка би се променила} other {# поставки би се промениле}}"
 "adds.content_types": "{count, plural, one {# тип содржина} other {# типови содржина}}"
 "adds.fields": "{count, plural, one {# поле} other {# полиња}}"
+"adds.kind_groups": "{count, plural, one {# група полиња според видот} other {# групи полиња според видот}}"
 "adds.field_types": "{count, plural, one {# тип поле} other {# типови полиња}}"
 "adds.settings": "{count, plural, one {# поставка} other {# поставки}}"
 "adds.preferences": "{count, plural, one {# преференција} other {# преференции}}"

@@ -119,7 +119,10 @@ return [
         ->field('due', 'date')
         ->field('event_at', 'datetime', sortable: true)
         ->field('extra', 'json')
-        ->field('accent', 'quire-fixture-hello.color', filterable: true, sortable: true, options: ['palette' => ['#F80', '#0055aa', '#222222']]),
+        ->field('accent', 'quire-fixture-hello.color', filterable: true, sortable: true, options: ['palette' => ['#F80', '#0055aa', '#222222']])
+        // A group with a condition on a type of another owner (core's): only for happy posts
+        ->field('cheer', 'string', label: 'Cheer', group: 'Cheerful')
+        ->group('Cheerful', onlyWhen: ['mood' => ['happy']]),
 
     new Extend\Query()
         ->scope('featured', Hello\Query\FeaturedScope::class, types: ['post'])
