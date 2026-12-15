@@ -31,7 +31,7 @@ final class AdminRedesignTest extends AdminTestCase
         // The editor changes what's live; visitors keep seeing it as it was until the changes are published.
         $this->signIn($grace);
         $crawler = $this->client->request('GET', '/admin/content/post/'.$post->id);
-        self::assertSelectorTextContains('.editor-bar__headline', 'Live');
+        self::assertSelectorTextContains('.editor-bar__headline', 'Published');
         $this->client->submit($crawler->filter('button[name=intent][value=submit]')->form(['body' => str_replace('TBC', 'Eastfield, Port Rovers', self::BODY)]));
         self::assertSame(self::BODY, $this->service(ContentRepository::class)->find($post->id)?->body);
 
