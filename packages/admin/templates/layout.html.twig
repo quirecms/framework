@@ -90,7 +90,7 @@
             <header class="q-topbar">
                 <div class="q-topbar__site"><span class="q-live-dot" aria-hidden="true"></span>{{ site.title }} <a href="{{ path('quire_home') }}">{{ 'view site'|trans({}, 'quire-admin') }} ↗</a></div>
                 {# The intent bar: a search form without JavaScript; with it, a dialog (Ctrl/⌘+K) that understands as you type. #}
-                <div class="q-intent" data-controller="intent" data-intent-url-value="{{ path('quire_admin_find') }}" data-action="keydown@window->intent#shortcut">
+                <div class="q-intent" data-controller="intent" data-intent-url-value="{{ path('quire_admin_find') }}" data-action="keydown@window->intent#shortcut quire:find@window->intent#openWith">
                 <form class="q-intent-trigger" method="get" action="{{ path('quire_admin_find') }}" role="search">
                     <label for="intent-q" class="q-sr">{{ 'Find anything, or say what to do'|trans({}, 'quire-admin') }}</label>
                     <input type="search" id="intent-q" name="q" autocomplete="off" placeholder="{{ 'Find anything, or say what to do'|trans({}, 'quire-admin') }}" data-action="click->intent#open input->intent#open">

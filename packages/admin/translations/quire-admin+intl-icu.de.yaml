@@ -1360,3 +1360,5 @@
 "it was changed again since.": "sie wurde seitdem wieder geändert."
 "Undone: {what}": "Rückgängig gemacht: {what}"
 "Back as it was: {what}": "Wieder wie vorher: {what}"
+"Find a setting": "Einstellung finden"
+"Settings of a feature, e.g. forms or privacy, are on that feature's page. If there's no page you can open, they're under “Other extensions”. The search at the top finds every setting.": "Die Einstellungen einer Funktion, z. B. Formulare oder Datenschutz, stehen auf deren Seite. Gibt es keine Seite, die du öffnen kannst, stehen sie unter „Andere Erweiterungen“. Die Suche oben findet jede Einstellung."

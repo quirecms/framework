@@ -46,6 +46,9 @@ final class SiteTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/settings');
 
         self::assertSelectorTextSame('h1', 'Overview');
+        self::assertSame('/admin/find?q=set', $crawler->filter('.site-find')->attr('href'), 'One search: the bar, for settings.');
+        self::assertSame('Settings of a feature, e.g. forms or privacy, are on that feature\'s page. The search at the top finds every setting.', $crawler->filter('.site-overview > p.q-meta')->text(), 'Without "Other extensions" on the page.');
+        self::assertSame('Tournament News', $crawler->filter('#value-site-title .settings-doc__said')->text(), 'The mark is on the value\'s words, the full stop after them.');
         self::assertSame('page', $crawler->filter('.q-site__nav a')->first()->attr('aria-current'));
         $part = fn (string $id): string => $this->readable($crawler->filter('#general section[aria-labelledby=part-'.$id.'], #more section[aria-labelledby=part-'.$id.']')->filter('.settings-doc__text'));
         self::assertSame(['Name', 'Time and homepage', 'Contact', 'Security contacts'], $crawler->filter('#general h3')->each(static fn (Crawler $h): string => $h->text()));

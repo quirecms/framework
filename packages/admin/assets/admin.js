@@ -1120,6 +1120,16 @@ application.register('shortcuts', class extends Controller {
     }
 });
 
+// A link that opens the bar with words in it, e.g. "Find a setting"; without JavaScript it's the bar's page.
+document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('[data-find-words]');
+
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent('quire:find', { detail: { words: link.dataset.findWords } }));
+    }
+});
+
 // After a change from the bar or its undo, the focus is on the changed value, when it's on the page. Its ID comes
 // with the notice, not from the address: Turbo follows the redirect with fetch, which drops the fragment.
 document.addEventListener('turbo:load', () => {
@@ -1162,6 +1172,13 @@ application.register('intent', class extends Controller {
 
         this.inputTarget.focus();
         this.inputTarget.select();
+        this.search();
+    }
+
+    // From a button elsewhere on the page, e.g. "Find a setting": the bar, with the words it starts from.
+    openWith(event) {
+        this.open();
+        this.inputTarget.value = event.detail.words;
         this.search();
     }
 

@@ -59,6 +59,8 @@
         <div class="home-card__head">
             <h2 id="general-heading" class="home-card__title">{{ 'General'|trans({}, domain) }}</h2>
             <p class="q-meta">{{ 'Choose a value to change it'|trans({}, domain) }} · <a href="{{ path('quire_admin_settings', {group: 'site'}) }}">{{ 'all as forms'|trans({}, domain) }}</a></p>
+            {# The one search: the bar, opened with the words that find settings; a page of its own without JavaScript #}
+            <a class="q-btn q-btn--ghost q-btn--sm site-find" href="{{ path('quire_admin_find', {q: 'set'}) }}" data-find-words="set " aria-keyshortcuts="Control+K">{{ 'Find a setting'|trans({}, domain) }} <kbd aria-hidden="true">Ctrl K</kbd></a>
         </div>
         {% for part in document.general %}{{ overview.part(part, back) }}{% endfor %}
     </section>
@@ -103,6 +105,10 @@
         {% endif %}
     </details>
 
-    <p class="q-meta">{{ 'Settings of a feature, e.g. forms or privacy, are on that feature\'s page. The search at the top finds every setting.'|trans({}, domain) }}</p>
+    {% if document.general|filter(part => part.id == 'others') is not empty %}
+        <p class="q-meta">{{ 'Settings of a feature, e.g. forms or privacy, are on that feature\'s page. If there\'s no page you can open, they\'re under “Other extensions”. The search at the top finds every setting.'|trans({}, domain) }}</p>
+    {% else %}
+        <p class="q-meta">{{ 'Settings of a feature, e.g. forms or privacy, are on that feature\'s page. The search at the top finds every setting.'|trans({}, domain) }}</p>
+    {% endif %}
 </div>
 {% endblock %}
