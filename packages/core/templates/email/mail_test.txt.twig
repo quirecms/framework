@@ -2,6 +2,6 @@
 
 {% block body %}{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}
 
-{{ 'This is the test e-mail you asked for: the site can send e-mails.'|trans({}, 'quire') }}{% endblock %}
+{{ 'This is the test email you asked for: the site can send emails.'|trans({}, 'quire') }}{% endblock %}
 
 {% block signature %}{{ site.title|raw }}: {{ home_url|raw }}{% endblock %}

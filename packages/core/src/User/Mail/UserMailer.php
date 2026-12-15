@@ -119,11 +119,11 @@ final readonly class UserMailer
     }
 
     /**
-     * A test e-mail for someone setting up the site, to their own address: that the site can send.
+     * A test email for someone setting up the site, to their own address: that the site can send.
      */
     public function sendTest(User $user): void
     {
-        $this->send($user, 'mail_test', 'A test e-mail from {site}', ['home_url' => $this->link('quire_home')]);
+        $this->send($user, 'mail_test', 'A test email from {site}', ['home_url' => $this->link('quire_home')]);
     }
 
     /**

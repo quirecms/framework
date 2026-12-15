@@ -32,7 +32,7 @@ final class AdminExtenderTest extends TestCase
 
         self::assertSame([[
             'id' => 'acme-reviews.list', 'label' => 'Reviews', 'route' => 'acme_reviews_admin', 'parameters' => ['status' => 'new'],
-            'ability' => 'acme-reviews.moderate', 'section' => 'content', 'order' => 20, 'group' => null, 'owner' => 'acme-reviews',
+            'ability' => 'acme-reviews.moderate', 'section' => 'content', 'order' => 20, 'group' => null, 'synonyms' => [], 'owner' => 'acme-reviews',
         ]], $this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? null);
         self::assertSame([['class' => NoticesWidget::class, 'ability' => 'acme-reviews.moderate', 'order' => 5, 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::WIDGETS_PARAMETER] ?? null);
         self::assertTrue($this->container->getDefinition(NoticesWidget::class)->hasTag(Admin::WIDGET_TAG));
@@ -49,6 +49,15 @@ final class AdminExtenderTest extends TestCase
         $this->assertFails(new Admin()->menu('acme-reviews.other', 'Reviews', 'acme_reviews_admin', section: 'site', group: 'top'), 'Unknown group "top". Use one of: features, operator.'); // @phpstan-ignore argument.type (testing the runtime check)
     }
 
+    public function testEntriesFoundByOtherWords(): void
+    {
+        $this->apply(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin', synonyms: ['ratings', 'stars']));
+        self::assertSame([['ratings', 'stars']], array_column((array) ($this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? []), 'synonyms'));
+
+        $this->container = new ContainerBuilder();
+        $this->assertFails(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin', synonyms: ['ratings', ' ']), 'Synonyms are words or phrases, none of them empty');
+    }
+
     public function testAnExtensionsSettingsAreOnOnePage(): void
     {
         $this->apply(new Admin()->menu('acme-reviews.list', 'Reviews', 'acme_reviews_admin', section: 'site')->settingsOn('acme_reviews_admin'));
@@ -56,11 +65,11 @@ final class AdminExtenderTest extends TestCase
         $this->assertFails(new Admin()->settingsPage('Reviews'), 'An extension\'s settings are on one page');
 
         $this->container = new ContainerBuilder();
-        $this->apply(new Admin()->settingsPage('Reviews', order: 7));
+        $this->apply(new Admin()->settingsPage('Reviews', order: 7, synonyms: ['ratings']));
         self::assertSame(['acme-reviews' => 'acme-reviews.settings'], $this->container->getParameterBag()->all()[Admin::SETTINGS_PARAMETER] ?? null);
         self::assertSame([[
             'id' => 'acme-reviews.settings', 'label' => 'Reviews', 'route' => Admin::SETTINGS_ROUTE, 'parameters' => ['extension' => 'acme-reviews'],
-            'ability' => 'quire.settings.manage', 'section' => 'site', 'order' => 7, 'group' => 'features', 'owner' => 'acme-reviews',
+            'ability' => 'quire.settings.manage', 'section' => 'site', 'order' => 7, 'group' => 'features', 'synonyms' => ['ratings'], 'owner' => 'acme-reviews',
         ]], $this->container->getParameterBag()->all()[Admin::MENU_PARAMETER] ?? null);
 
         $this->container = new ContainerBuilder();

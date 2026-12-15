@@ -3,6 +3,6 @@
 
 {% block body %}
     <p>{{ 'Hello {name},'|trans({ name: user.displayName }, 'quire') }}</p>
-    <p>{{ 'This is the test e-mail you asked for: the site can send e-mails.'|trans({}, 'quire') }}</p>
+    <p>{{ 'This is the test email you asked for: the site can send emails.'|trans({}, 'quire') }}</p>
     <p><a href="{{ home_url }}">{{ site.title }}</a></p>
 {% endblock %}

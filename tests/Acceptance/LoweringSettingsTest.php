@@ -143,7 +143,7 @@ final class LoweringSettingsTest extends AdminTestCase
     {
         $this->signIn('admin');
         $plan = $this->client->request('GET', '/admin/find?q='.rawurlencode('set keep the audit log to 10'));
-        self::assertSelectorTextSame('.intent-steps', 'Keep the audit log: for 365 days → for 10 days.');
+        self::assertSame(['Keep the audit log: for 365 days → for 10 days.', 'Entries older than 10 days are deleted at the next daily clean-up and can\'t be brought back. Entries about giving or taking away protected permissions are always kept.'], $plan->filter('.intent-steps li')->each(static fn (Crawler $step): string => $step->text()), 'What goes for good, before anything is done.');
         $question = $this->client->submit($plan->selectButton('Do it')->form());
         self::assertResponseStatusCodeSame(422);
         self::assertSame(365, $this->settings()->get(self::KEPT));
@@ -181,7 +181,7 @@ final class LoweringSettingsTest extends AdminTestCase
         $token = (string) $this->client->request('GET', '/admin/settings')->filter('.settings-move__import input[name=_token]')->attr('value');
         $plan = $this->client->request('POST', '/admin/settings/import', ['_token' => $token, 'content' => "quire.jobs.failed_retention_days: 1\nquire.content.revisions_keep: 80\n"]);
 
-        self::assertSame(['Jobs that failed more than 1 day ago are deleted at the next daily clean-up. They can\'t be retried after that, and e-mails among them will never be sent.'], $plan->filter('tbody .q-notice')->each(static fn (Crawler $notice): string => $notice->text()));
+        self::assertSame(['Jobs that failed more than 1 day ago are deleted at the next daily clean-up. They can\'t be retried after that, and emails among them will never be sent.'], $plan->filter('tbody .q-notice')->each(static fn (Crawler $notice): string => $notice->text()));
     }
 
     public function testWhatCantBeSetIsRefusedInTheAdminsWords(): void
@@ -195,7 +195,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::assertSelectorTextContains('.q-error', 'Must be from 1 to 60.');
 
         $this->submit('quire.mail.from', 'News');
-        self::assertSelectorTextContains('.q-error', 'Enter an e-mail address, with a name if you like');
+        self::assertSelectorTextContains('.q-error', 'Enter an email address, with a name if you like');
     }
 
     public function testTheFormsPageSaysWhoReallyGetsTheMessages(): void
@@ -203,7 +203,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::getContainer()->set(Transports::class, new Transports(['smtp://mail.example.com']));
         $this->signIn('admin');
         $said = fn (): string => $this->client->request('GET', '/admin/forms')->filter('.settings-card .settings-doc__text')->text();
-        self::assertStringStartsWith('New messages are e-mailed to the site\'s admins', $said());
+        self::assertStringStartsWith('New messages are emailed to the site\'s admins', $said());
         self::assertStringNotContainsString('not set', $said());
         self::assertStringNotContainsString('still kept', $said());
 
@@ -213,7 +213,7 @@ final class LoweringSettingsTest extends AdminTestCase
         // Nobody to send to: no address set, and no admin with one
         $this->settings()->set(FormsSettings::NOTIFY_TO, '');
         $this->service(Connection::class)->executeStatement('UPDATE quire.app_user SET email = NULL');
-        self::assertStringContainsString('e-mailed to no one', $said());
+        self::assertStringContainsString('emailed to no one', $said());
         self::assertStringEndsWith('. They\'re still kept here, under Forms.', $said());
     }
 
@@ -222,7 +222,7 @@ final class LoweringSettingsTest extends AdminTestCase
         self::getContainer()->set(Transports::class, new Transports());
         $this->signIn('admin');
         $card = $this->client->request('GET', '/admin/forms')->filter('.settings-card .settings-doc__text')->text();
-        self::assertStringStartsWith('This site can\'t send e-mail, so new messages are only kept here. Once it can, they go to the site\'s admins', $card);
+        self::assertStringStartsWith('This site can\'t send email, so new messages are only kept here. Once it can, they go to the site\'s admins', $card);
     }
 
     #[DataProvider('sentences')]

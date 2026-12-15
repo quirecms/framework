@@ -6,6 +6,7 @@ namespace Quire\Tests\Extend;
 
 use Quire\Extend\ExtenderContext;
 use Quire\Extend\Settings;
+use Quire\Settings\SettingDefinition;
 use Quire\Settings\SettingsSchema;
 use Quire\Settings\SettingType;
 
@@ -99,6 +100,23 @@ final class SettingsTest extends ExtenderTestCase
         $this->assertExtenderFails(new Settings()->define('acme-reviews.days', 'int', 5, min: 1, unlimited: 'Kept [forever].'), 'It says what 0 means, but can\'t be 0.');
         $this->assertExtenderFails(new Settings()->define('acme-reviews.days', 'int', 5, unlimited: 'Kept forever.'), 'marks the part that says the value with square brackets');
         $this->assertExtenderFails(new Settings()->define('acme-reviews.days', 'int', 5, phrase: '{value, plural, one {# day} other {# days}}'), 'The phrase says where the value goes with {value}');
+    }
+
+    public function testOtherWordsThatFindASetting(): void
+    {
+        $this->apply(new Settings()
+            ->define('acme-reviews.hidden', 'bool', false, label: 'Hide reviews', synonyms: ['noindex', ' hide my reviews from google ', 'noindex'])
+            ->define('acme-reviews.per_page', 'int', 20));
+
+        self::assertSame(['noindex', 'hide my reviews from google'], $this->schema()->get('acme-reviews.hidden')->synonyms, 'Trimmed, each once.');
+        self::assertSame([], $this->schema()->get('acme-reviews.per_page')->synonyms);
+
+        // As compiled by a version without them: none
+        $stored = $this->schema()->get('acme-reviews.hidden')->toArray();
+        unset($stored['synonyms']);
+        self::assertSame([], SettingDefinition::fromArray($stored)->synonyms);
+
+        $this->assertExtenderFails(new Settings()->define('acme-reviews.sort', 'bool', true, synonyms: ['order', '']), 'Synonyms are words or phrases, none of them empty');
     }
 
     public function testRangesFormatsAndDependenciesThatCantBe(): void

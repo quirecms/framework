@@ -63,6 +63,7 @@ final class SettingHomesTest extends AdminTestCase
         self::assertSame(['Security contacts', 'From the Default theme', 'Other extensions'], $general->filter('#general details.settings-doc__part h3')->each(static fn (Crawler $h): string => $h->text()));
         self::assertSame(['Content', 'Addresses', 'Accounts', 'Storage'], $general->filter('#more h3')->each(static fn (Crawler $h): string => $h->text()));
         self::assertNull($general->filter('#part-others')->attr('open'), 'Folded.');
+        self::assertStringContainsString('If there\'s no page you can open, they\'re under “Other extensions”.', $general->filter('.site-overview > p.q-meta')->text(), 'The footnote says where they are.');
     }
 
     public function testTheSitesOwnSettingsAreNoExtensions(): void

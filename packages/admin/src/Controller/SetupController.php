@@ -34,7 +34,7 @@ use Twig\Environment;
 
 /**
  * The site's setup that whoever runs it decides, shown to the owner: its address, whether it can send
- * e-mails (with a test e-mail to oneself), and its Content-Security-Policy, with every host it allows
+ * emails (with a test email to oneself), and its Content-Security-Policy, with every host it allows
  * and why. Read-only: these are changed where the site is deployed, and the page says where.
  *
  * @internal
@@ -46,7 +46,7 @@ final readonly class SetupController
 
     private const string CSRF_TOKEN = 'quire_admin_setup';
 
-    /** Test e-mails an hour, per user: never a way to send many */
+    /** Test emails an hour, per user: never a way to send many */
     public const int TEST_MAILS = 5;
 
     private RateLimiterFactory $tests;
@@ -114,19 +114,19 @@ final readonly class SetupController
         $user = $this->security->getUser();
 
         if (!$this->mail->configured()) {
-            $session->getFlashBag()->add('error', $this->translator->trans('The site sends no e-mails: no mail server is set. Invitations and password resets don\'t arrive.', [], 'quire-admin'));
+            $session->getFlashBag()->add('error', $this->translator->trans('The site sends no emails: no mail server is set. Invitations and password resets don\'t arrive.', [], 'quire-admin'));
         } elseif (!$user instanceof User || !$user->hasVerifiedEmail()) {
-            $session->getFlashBag()->add('error', $this->translator->trans('A test e-mail goes only to your own confirmed address: confirm your e-mail address first.', [], 'quire-admin'));
+            $session->getFlashBag()->add('error', $this->translator->trans('A test email goes only to your own confirmed address: confirm your email address first.', [], 'quire-admin'));
         } elseif (!$this->tests->create($user->id)->consume()->isAccepted()) {
-            $session->getFlashBag()->add('error', $this->translator->trans('You sent {count} test e-mails in the last hour: try again later.', ['count' => self::TEST_MAILS], 'quire-admin'));
+            $session->getFlashBag()->add('error', $this->translator->trans('You sent {count} test emails in the last hour: try again later.', ['count' => self::TEST_MAILS], 'quire-admin'));
         } else {
             try {
                 $this->mail->sendTest($user);
                 $this->audit->record('mail.tested', 'user', $user->id, $user->displayName);
-                $session->getFlashBag()->add('success', $this->translator->trans('A test e-mail is on its way to {email}.', ['email' => (string) $user->email], 'quire-admin'));
+                $session->getFlashBag()->add('success', $this->translator->trans('A test email is on its way to {email}.', ['email' => (string) $user->email], 'quire-admin'));
             } catch (TransportExceptionInterface $e) {
                 // Its message can name the mail server or its user: the log has it, the page doesn't.
-                $this->logger?->error('The test e-mail couldn\'t be sent: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
+                $this->logger?->error('The test email couldn\'t be sent: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
                 $this->audit->record('mail.tested', 'user', $user->id, $user->displayName, ['failed' => true]);
                 $session->getFlashBag()->add('error', $this->translator->trans('The site couldn\'t send it. Whoever runs the site finds the reason in its log.', [], 'quire-admin'));
             }

@@ -1038,6 +1038,15 @@ application.register('shortcuts', class extends Controller {
         }
 
         const typing = event.target.closest?.('input, textarea, select, [contenteditable], .cm-editor');
+        const undo = document.querySelector('form[data-undo] button');
+
+        // Ctrl/⌘+Z outside a field: the undo of what was just changed, on this page only
+        if (command && !event.altKey && !event.shiftKey && key === 'z' && !typing && undo && !event.defaultPrevented) {
+            event.preventDefault();
+            undo.click();
+
+            return;
+        }
 
         if (!this.singleValue || command || event.altKey || typing || event.defaultPrevented) {
             return;
@@ -1111,6 +1120,28 @@ application.register('shortcuts', class extends Controller {
     }
 });
 
+// A link that opens the bar with words in it, e.g. "Find a setting"; without JavaScript it's the bar's page.
+document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('[data-find-words]');
+
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent('quire:find', { detail: { words: link.dataset.findWords } }));
+    }
+});
+
+// After a change from the bar or its undo, the focus is on the changed value, when it's on the page. Its ID comes
+// with the notice, not from the address: Turbo follows the redirect with fetch, which drops the fragment.
+document.addEventListener('turbo:load', () => {
+    const id = document.querySelector('form[data-undo]')?.dataset.undoValue;
+    const value = id ? document.getElementById(id) : null;
+
+    if (value) {
+        value.closest('details:not([open])')?.setAttribute('open', '');
+        value.focus();
+    }
+});
+
 // The intent bar: Ctrl/⌘+K, or the search box at the top, opens it; what's typed is understood as it's
 // typed, as what to do (a plan, done with Enter) and what it names (opened with the arrows and Enter).
 application.register('intent', class extends Controller {
@@ -1141,6 +1172,13 @@ application.register('intent', class extends Controller {
 
         this.inputTarget.focus();
         this.inputTarget.select();
+        this.search();
+    }
+
+    // From a button elsewhere on the page, e.g. "Find a setting": the bar, with the words it starts from.
+    openWith(event) {
+        this.open();
+        this.inputTarget.value = event.detail.words;
         this.search();
     }
 
@@ -1187,9 +1225,30 @@ application.register('intent', class extends Controller {
         } else if (event.key === 'Enter' && event.target === this.inputTarget) {
             event.preventDefault();
             clearTimeout(this.timer);
-            // What's on screen may be for an earlier text: understand the latest first.
-            this.fetch().then(() => this.choices()[0]?.click());
+            // What's on screen may be for an earlier text: understand the latest first. A value to choose among others
+            // is chosen with the arrows, never by a guess.
+            this.fetch().then(() => {
+                const first = this.choices()[0];
+
+                if (first && !first.matches('button.intent-option')) {
+                    first.click();
+                }
+            });
         }
+    }
+
+    // "set time zone to ": the words of a setting the person picked, to go on typing its value.
+    fill(event) {
+        const words = event.target.closest('[data-intent-fill]')?.dataset.intentFill;
+
+        if (words === undefined || event.ctrlKey || event.metaKey || event.shiftKey || event.button > 0) {
+            return;
+        }
+
+        event.preventDefault();
+        this.inputTarget.value = words;
+        this.inputTarget.focus();
+        this.search();
     }
 });
 

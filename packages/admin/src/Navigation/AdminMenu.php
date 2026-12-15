@@ -22,7 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @api
  *
- * @phpstan-type Entry array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int, group: ?string, owner: string}
+ * @phpstan-type Entry array{id: string, label: string, route: string, parameters: array<string, string>, ability: ?string, section: string, order: int, group: ?string, owner: string, synonyms?: list<string>}
  */
 final readonly class AdminMenu
 {
@@ -59,6 +59,7 @@ final readonly class AdminMenu
             'section' => 'content',
             'order' => $position - 1000,
             'group' => null,
+            'synonyms' => [],
             // Named already (Labels), not a text of its owner's to translate again
             'owner' => '',
         ], $this->contentLists->listableTypes(), array_keys($this->contentLists->listableTypes())), ...$this->entries];
@@ -149,6 +150,7 @@ final readonly class AdminMenu
             $entry['id'] === $current,
             $entry['group'],
             !$this->mayOpen($entry),
+            '' === $entry['owner'] ? [] : array_map(fn (string $synonym): string => $this->translator->trans($synonym, [], Labels::domainOf($entry['owner'])), $entry['synonyms'] ?? []),
         )], $entries);
     }
 }

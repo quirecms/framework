@@ -71,7 +71,7 @@ export function stop() {
 }
 
 // An address without its fragment, and without query parameters other than campaigns (utm_*) and those
-// the site keeps: sign-in, reset and other links carry tokens and e-mail addresses.
+// the site keeps: sign-in, reset and other links carry tokens and email addresses.
 export function clean(address, keep) {
     if (!address) {
         return '';

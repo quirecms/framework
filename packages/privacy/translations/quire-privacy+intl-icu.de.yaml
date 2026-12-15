@@ -152,3 +152,6 @@ settings.group.quire-privacy: 'Datenschutz und Cookies'
 "Visitors see **no cookie banner**: nothing on the site needs their consent.": "Besucher sehen **kein Cookie-Banner**: Nichts auf der Website braucht ihre Einwilligung."
 "Visitors see **a cookie banner**: {count, plural, one {# service needs} other {# services need}} their consent.": "Besucher sehen **ein Cookie-Banner**: {count, plural, one {# Dienst braucht} other {# Dienste brauchen}} ihre Einwilligung."
 "See it": "Ansehen"
+"cookie banner": "Cookie-Banner"
+"cookies": "Cookies"
+"consent": "Einwilligung"

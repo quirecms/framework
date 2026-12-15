@@ -13,6 +13,9 @@ use Quire\Admin\Extend\Admin;
  */
 final readonly class MenuItem
 {
+    /**
+     * @param list<string> $synonyms
+     */
     public function __construct(
         public string $id,
         /** Translated */
@@ -24,6 +27,8 @@ final readonly class MenuItem
         public ?string $group = null,
         /** Whether it takes a protected permission the user doesn't have: its page says how to get it */
         public bool $locked = false,
+        /** Other words that find it, translated like the label */
+        public array $synonyms = [],
     ) {
     }
 }

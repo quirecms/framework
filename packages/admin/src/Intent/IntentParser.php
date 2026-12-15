@@ -8,6 +8,8 @@ use Psr\Clock\ClockInterface;
 use Quire\Action\Actions;
 use Quire\Action\Exception\InvalidArgumentsException;
 use Quire\Admin\Content\ContentLists;
+use Quire\Admin\Site\LoweringQuestion;
+use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Admin\Twig\RelativeTime;
 use Quire\Content\Content;
@@ -50,8 +52,11 @@ final readonly class IntentParser
         'suspend' => '/^(?:suspend|block|sperre(?:n)?)\s+/u',
         'invite' => '/^(?:invite|lade(?:n)?(?: ein)?|einladen)\s+/u',
         'theme' => '/^(?:use (?:the )?theme|switch (?:the )?theme to|use the look|nutze (?:das )?theme)\s+/u',
-        'set' => '/^(?:set|change|setze(?:n)?|ändere(?:n)?)\s+/u',
+        'set' => '/^(?:set|change|make|setze(?:n)?|ändere(?:n)?)\s+/u',
     ];
+
+    /** The most values offered to choose from */
+    private const int OPTIONS = 12;
 
     /** Words around a name that aren't part of it */
     private const array FILLERS = ['/^(?:the|a|an|my|das|den|die|der|post|page|item|beitrag|seite)\s+/u', '/\s+(?:in again|again|wieder|now|jetzt)$/u'];
@@ -71,6 +76,9 @@ final readonly class IntentParser
         private TranslatorInterface $translator,
         private Labels $labels,
         private ClockInterface $clock,
+        private SettingHomes $homes,
+        private LoweringQuestion $lowering,
+        private Finder $finder,
     ) {
     }
 
@@ -221,54 +229,282 @@ final readonly class IntentParser
         );
     }
 
-    private function setting(string $text): ?Intent
+    private function setting(string $text): Intent
     {
-        if (1 !== preg_match('/^(?<name>.+?)\s+(?:to|auf|=)\s+(?<value>.+)$/u', $text, $match)) {
-            return null;
+        $verb = ['label' => $this->trans('intent.verb.set'), 'kind' => 'verb'];
+
+        if ('' === $this->name($text)) {
+            return $this->settingOptions([$verb], $this->changeable(), '');
         }
 
-        $wanted = $this->name(mb_strtolower($match['name']));
-        $definition = $this->schema->has($wanted) ? $this->schema->get($wanted) : array_find($this->schema->all(), fn (SettingDefinition $definition): bool => null !== $definition->label && \in_array($wanted, [mb_strtolower($this->labels->setting($definition)), mb_strtolower($definition->label)], true));
+        // "time zone to Europe/Berlin", "time zone to", or only the name while it's typed. A label may have "to" in it
+        // ("Revisions to keep"): the "to" after which the name fits a setting best.
+        preg_match_all('/\s+(?:to|auf|=)(?=\s|$)/u', $text, $splits, \PREG_OFFSET_CAPTURE);
+        // Named in the words before the first "to", when nothing is
+        [$name, $typed, $settings, $best] = [$this->name(substr($text, 0, $splits[0][0][1] ?? \strlen($text))), '', [], 0];
 
-        if (null === $definition || $definition->sensitive) {
-            return null;
+        foreach ([...$splits[0], ['', \strlen($text)]] as [$to, $at]) {
+            [$candidate, $score] = $this->settingsNamed($this->name(substr($text, 0, $at)));
+
+            if ($score > $best) {
+                [$name, $typed, $settings, $best] = [$this->name(substr($text, 0, $at)), trim(substr($text, $at + \strlen($to)), " \"'“”"), $candidate, $score];
+            }
         }
 
-        $value = $this->value($definition, trim($match['value'], " \"'“”"));
+        if ([] === $settings) {
+            return $this->notDone([$verb, ['label' => $name, 'kind' => 'setting']], $this->trans('No setting is called “{name}”. Try e.g. “set time zone to Europe/Berlin” or “set site title to Tournament News”.', ['name' => $name]));
+        }
+
+        if (\count($settings) > 1) {
+            return $this->settingOptions([$verb], $settings, $typed);
+        }
+
+        $definition = $settings[0];
         $label = $this->labels->setting($definition);
+        $parts = [$verb, ['label' => $label, 'kind' => 'setting']];
+        $home = $this->homes->url($definition);
+        $onItsPage = $this->trans('Change it on its page');
+
+        // Never shown here; longer text, lists and JSON are changed where they're seen whole.
+        if ($definition->sensitive || SettingType::List === $definition->type || SettingType::Json === $definition->type || 'textarea' === $definition->widget) {
+            return $this->notDone($parts, $this->trans('{setting} is changed on its page.', ['setting' => $label]), $home, $onItsPage);
+        }
+
+        if (null !== $this->settings->lockedBy($definition->key)) {
+            return $this->notDone($parts, $this->trans('It’s set by whoever runs the site.'), $home, $onItsPage);
+        }
+
+        $current = $this->settings->get($definition->key);
+
+        if ('' === $typed) {
+            $choices = array_values(array_filter($this->choicesOf($definition), static fn (mixed $choice): bool => $choice !== $current));
+
+            return [] === $choices
+                ? $this->notDone($parts, $this->trans('Say what to set it to, e.g. “set {setting} to …”.', ['setting' => mb_strtolower($label)]), $home, $onItsPage)
+                : $this->notDone($parts, null, $home, $onItsPage, $this->valueOptions($definition, $choices), $this->trans('Set it to'));
+        }
+
+        $value = $this->value($definition, $typed);
+
+        if ($value instanceof Ambiguous) {
+            return $this->notDone([...$parts, ['label' => $typed, 'kind' => 'value']], null, $home, $onItsPage, $this->valueOptions($definition, $value->values), $this->trans('Which one?'));
+        }
+
+        $shown = $this->settingsForm->shown($definition, $value, short: true);
+        $parts[] = ['label' => $shown, 'kind' => 'value'];
+        $problem = $value === $current ? $this->trans('It’s {value} already.', ['value' => $shown]) : $this->settingsForm->problem($definition, $value);
 
         return $this->intent(
             'setting.set',
             ['setting' => $definition->key, 'value' => $value],
-            [['label' => $this->trans('intent.verb.set'), 'kind' => 'verb'], ['label' => $label, 'kind' => 'setting'], ['label' => $this->settingsForm->shown($definition, $value, short: true), 'kind' => 'value']],
-            [$this->trans('{setting}: {from} → {to}.', ['setting' => $label, 'from' => $this->settingsForm->shown($definition, $this->settings->get($definition->key), short: true), 'to' => $this->settingsForm->shown($definition, $value, short: true)])],
-            match (true) {
-                'environment' === $this->settings->source($definition->key) => $this->trans('It’s set by whoever runs the site.'),
-                null !== $definition->validate($value) => $this->trans('That doesn’t fit the setting: {problem}.', ['problem' => $definition->validate($value)]),
-                default => null,
-            },
-            $this->urls->generate('quire_admin_settings'),
+            $parts,
+            [
+                $this->trans('{setting}: {from} → {to}.', ['setting' => $label, 'from' => $this->settingsForm->shown($definition, $current, short: true), 'to' => $shown]),
+                null === $problem ? (string) $this->lowering->deletes($definition->key, $value) : '',
+            ],
+            null === $problem || $value === $current ? $problem : $this->trans('Can’t set {setting}: {problem}', ['setting' => mb_strtolower($label), 'problem' => $problem]),
+            $home,
         );
     }
 
     /**
-     * A value as the setting's type takes it: "on" for a switch, a choice by its label, a number.
+     * The settings the words name best, which the person may see: by key, then by label or other words; and how well,
+     * as {@see Words} scores it (4 for a key).
+     *
+     * @return array{list<SettingDefinition>, int}
+     */
+    private function settingsNamed(string $name): array
+    {
+        if ($this->schema->has($name)) {
+            return [[$this->schema->get($name)], Words::SAME + 1];
+        }
+
+        $best = 0;
+        $found = [];
+
+        foreach ($this->changeable() as $definition) {
+            $score = Words::best([$this->labels->setting($definition), (string) $definition->label, ...$this->finder->synonyms($definition)], $name);
+
+            if ($score > $best) {
+                [$best, $found] = [$score, []];
+            }
+
+            if ($score > 0 && $score === $best) {
+                $found[] = $definition;
+            }
+        }
+
+        return [$found, $best];
+    }
+
+    /**
+     * The settings people may be offered here: those the admin shows, none that are sensitive.
+     *
+     * @return list<SettingDefinition>
+     */
+    private function changeable(): array
+    {
+        return array_values(array_filter(array_map(static fn (array $sentence): SettingDefinition => $sentence['entry']['definition'], $this->settingsForm->all()), static fn (SettingDefinition $definition): bool => !$definition->sensitive));
+    }
+
+    /**
+     * Which setting the words mean, when they could mean several: each one with the value typed, or to be said.
+     *
+     * @param list<array{label: string, kind: string}> $parts
+     * @param list<SettingDefinition>                  $settings
+     */
+    private function settingOptions(array $parts, array $settings, string $typed): Intent
+    {
+        $options = array_map(fn (SettingDefinition $definition): array => [
+            'label' => $this->labels->setting($definition),
+            'q' => 'set '.$this->labels->setting($definition).' to '.$typed,
+            'runs' => false,
+        ], $settings);
+
+        return $this->notDone($parts, null, null, null, $options, $this->trans('Which setting?'));
+    }
+
+    /**
+     * @param list<mixed> $values
+     *
+     * @return list<array{label: string, q: string, runs: bool}>
+     */
+    private function valueOptions(SettingDefinition $definition, array $values): array
+    {
+        // A few to choose from; more words find the rest.
+        return array_map(fn (mixed $value): array => [
+            'label' => $this->settingsForm->shown($definition, $value, short: true),
+            'q' => 'set '.$definition->key.' to '.match (true) {
+                \is_bool($value) => $value ? 'on' : 'off',
+                null === $value => 'none',
+                default => (string) (\is_scalar($value) ? $value : ''),
+            },
+            'runs' => true,
+        ], \array_slice($values, 0, self::OPTIONS));
+    }
+
+    /**
+     * What can be chosen for a setting: an enum's choices, on and off.
+     *
+     * @return list<mixed>
+     */
+    private function choicesOf(SettingDefinition $definition): array
+    {
+        return match ($definition->type) {
+            SettingType::Bool => [true, false],
+            SettingType::Enum => [...$definition->choices, ...$definition->nullable ? [null] : []],
+            default => [],
+        };
+    }
+
+    /**
+     * The words understood, without an action to do: why not, where to do it instead, or what they may mean.
+     *
+     * @param list<array{label: string, kind: string}>          $parts
+     * @param list<array{label: string, q: string, runs: bool}> $options
+     */
+    private function notDone(array $parts, ?string $denied, ?string $change = null, ?string $changeLabel = null, array $options = [], ?string $question = null): Intent
+    {
+        return new Intent('', [], $parts, [], null, $denied, $change, $options, $question, $changeLabel);
+    }
+
+    /**
+     * A value as the setting's type takes it, from whole words: "on" for a switch, a choice by its label, a number in
+     * digits. Where the words fit more than one choice: {@see Ambiguous}. Where they fit none: the text, which
+     * the setting's check then refuses.
      */
     private function value(SettingDefinition $definition, string $text): mixed
     {
         $lower = mb_strtolower($text);
+        $empty = \in_array($lower, ['none', 'empty', 'clear', 'nothing', 'not set', 'leer', 'nichts', 'keine'], true);
 
-        return match ($definition->type) {
-            SettingType::Bool => match (true) {
-                \in_array($lower, ['on', 'yes', 'true', 'an', 'ja'], true) => true,
-                \in_array($lower, ['off', 'no', 'false', 'aus', 'nein'], true) => false,
-                default => $text,
-            },
-            SettingType::Int => is_numeric($text) ? (int) $text : $text,
-            SettingType::Float => is_numeric($text) ? (float) $text : $text,
-            SettingType::Enum => array_find($definition->choices, fn (string|int $choice): bool => mb_strtolower((string) $choice) === $lower || mb_strtolower($this->settingsForm->shown($definition, $choice)) === $lower) ?? $text,
+        return match (true) {
+            $empty && $definition->nullable => null,
+            $empty && SettingType::String === $definition->type && '' === $definition->default => '',
+            // Refused: it always needs a value
+            $empty => null,
+            SettingType::Int === $definition->type && null !== $definition->unlimited && \in_array($lower, ['all', 'everything', 'forever', 'keep all', 'unlimited', 'alle', 'alles', 'immer'], true) => 0,
+            SettingType::Int === $definition->type => 1 === preg_match('/^\d{1,18}$/', $text) ? (int) $text : $text,
+            SettingType::Float === $definition->type => 1 === preg_match('/^\d{1,15}(?:[.,]\d{1,15})?$/', $text) ? (float) str_replace(',', '.', $text) : $text,
+            SettingType::Bool === $definition->type, SettingType::Enum === $definition->type => $this->choice($definition, $text),
+            'site.locale' === $definition->key => $this->language($text) ?? $text,
             default => $text,
         };
+    }
+
+    /**
+     * The choice the words say: one of them by its value or its label, as whole words; a negation in the words must
+     * agree with the choice's ("don't allow" never picks "allow"). Yes and no, on and off, for a switch and for two
+     * choices of which one says no.
+     */
+    private function choice(SettingDefinition $definition, string $text): mixed
+    {
+        $choices = $this->choicesOf($definition);
+        $names = fn (mixed $choice): array => array_values(array_unique(array_filter([
+            \is_bool($choice) ? ($choice ? 'on' : 'off') : (string) (\is_scalar($choice) ? $choice : ''),
+            $this->settingsForm->shown($definition, $choice),
+            $this->settingsForm->shown($definition, $choice, short: true),
+            $definition->valueLabel($choice) ?? '',
+        ], static fn (string $name): bool => '' !== $name)));
+        $lower = mb_strtolower($text);
+
+        $same = array_values(array_filter($choices, static fn (mixed $choice): bool => \in_array($lower, array_map(mb_strtolower(...), $names($choice)), true)));
+
+        if (1 === \count($same)) {
+            return $same[0];
+        }
+
+        $yes = \in_array($lower, ['on', 'yes', 'true', 'an', 'ja', 'enable', 'enabled', 'allow', 'allowed'], true);
+        $no = \in_array($lower, ['off', 'no', 'false', 'aus', 'nein', 'disable', 'disabled'], true);
+
+        if (($yes || $no) && 2 === \count($choices)) {
+            $negative = array_values(array_filter($choices, static fn (mixed $choice): bool => false === $choice || array_any($names($choice), self::negated(...))));
+
+            if (1 === \count($negative)) {
+                return $no ? $negative[0] : array_find($choices, static fn (mixed $choice): bool => $choice !== $negative[0]);
+            }
+        }
+
+        $words = Words::of($text);
+        $fits = [] === $words ? [] : array_values(array_filter($choices, static fn (mixed $choice): bool => array_any($names($choice), static fn (string $name): bool => self::negated($name) === self::negated($text) && [] === array_diff($words, Words::of($name)))));
+
+        return match (\count($fits)) {
+            0 => $text,
+            1 => $fits[0],
+            default => new Ambiguous($fits),
+        };
+    }
+
+    /**
+     * Whether the words say no: "don't", "not", "never", "stay away".
+     */
+    private static function negated(string $words): bool
+    {
+        return 1 === preg_match('/\b(?:not|never|no|don[’\']?t|doesn[’\']?t|can[’\']?t|cannot|won[’\']?t|isn[’\']?t|aren[’\']?t|nicht|nie|kein\w*)\b|stay away/iu', $words);
+    }
+
+    /**
+     * A language's tag by its name: in English, in the admin's language or in its own ("german", "Deutsch").
+     */
+    private function language(string $text): ?string
+    {
+        $lower = mb_strtolower($text);
+
+        $tags = \ResourceBundle::getLocales('');
+
+        foreach (\is_array($tags) ? $tags : [] as $tag) {
+            if (!\is_string($tag) || str_contains($tag, '_')) {
+                continue;
+            }
+
+            foreach (['en', $this->translator->getLocale(), $tag] as $in) {
+                if (mb_strtolower((string) \Locale::getDisplayLanguage($tag, $in)) === $lower) {
+                    return $tag;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

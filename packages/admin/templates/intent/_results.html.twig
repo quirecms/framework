@@ -1,6 +1,7 @@
 {#
     What the intent bar understood: the plan of what the words ask to do, then what they name. Variables:
-    q, intent (Intent, or null), found (by kind: label, detail, url, status?).
+    q, intent (Intent, or null), found (by kind: label, detail, url, status?). An intent without an action says why
+    not, where to do it instead, or asks which of its options the words mean.
 #}
 {% import '@quire_admin/_ui.html.twig' as ui %}
 <div class="intent-results" data-intent-target="results">
@@ -21,11 +22,30 @@
 {{ intent.command }}</code></pre>
             {% endif %}
             {% if intent.denied %}<p class="q-notice q-notice--warning intent-denied">{{ intent.denied }}</p>{% endif %}
+            {% if intent.options is not empty %}
+                <h3 class="intent-plan__title" id="intent-options-heading">{{ intent.question }}</h3>
+                <ul class="intent-options" aria-labelledby="intent-options-heading">
+                    {% for option in intent.options %}
+                        <li>
+                            {% if option.runs %}
+                                <form method="post" action="{{ path('quire_admin_intent') }}" class="intent-actions">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_intent') }}">
+                                    <input type="hidden" name="q" value="{{ option.q }}">
+                                    <button type="submit" class="q-btn q-btn--ghost intent-option">{{ option.label }}</button>
+                                </form>
+                            {% else %}
+                                {# Fills in the words, to go on typing what to set it to (see admin.js) #}
+                                <span class="intent-actions"><a class="q-btn q-btn--ghost intent-option" href="{{ path('quire_admin_find', {q: option.q}) }}" data-intent-fill="{{ option.q }}">{{ option.label }}</a></span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
             <form method="post" action="{{ path('quire_admin_intent') }}" class="intent-actions" data-intent-target="doForm">
                 <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_intent') }}">
                 <input type="hidden" name="q" value="{{ q }}">
-                {% if not intent.denied %}<button type="submit" class="q-btn">{{ 'Do it'|trans({}, 'quire-admin') }}</button>{% endif %}
-                {% if intent.change %}<a class="q-btn q-btn--ghost" href="{{ intent.change }}">{{ 'Change something'|trans({}, 'quire-admin') }}</a>{% endif %}
+                {% if intent.action and not intent.denied %}<button type="submit" class="q-btn">{{ 'Do it'|trans({}, 'quire-admin') }}</button>{% endif %}
+                {% if intent.change %}<a class="q-btn q-btn--ghost" href="{{ intent.change }}">{{ intent.changeLabel ?? 'Change something'|trans({}, 'quire-admin') }}</a>{% endif %}
             </form>
         </section>
     {% endif %}

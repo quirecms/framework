@@ -24,7 +24,7 @@ use Twig\TwigTest;
  *
  * Read from Twig's own parse of every HTML template (packages, the project's templates/ and the
  * skeleton's), so a print over several lines or a translation kept in a variable (`{% set t = …|trans %}`
- * then `{{ t|raw }}`) is found too. Plain-text templates (e-mails' .txt.twig) aren't HTML.
+ * then `{{ t|raw }}`) is found too. Plain-text templates (emails' .txt.twig) aren't HTML.
  */
 final class TranslatedHtmlTest extends KernelTestCase
 {

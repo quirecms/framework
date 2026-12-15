@@ -104,7 +104,7 @@ final readonly class ThemeLinter
                 }
             }
 
-            // E-mails are no page: their mail client applies no Content-Security-Policy or quire_head(),
+            // Emails are no page: their mail client applies no Content-Security-Policy or quire_head(),
             // and they must be styled inline.
             $page = !$this->isEmail($name);
 
@@ -388,7 +388,7 @@ final readonly class ThemeLinter
     }
 
     /**
-     * Whether a template is an e-mail's (see UserMailer): "email/…", in any namespace.
+     * Whether a template is an email's (see UserMailer): "email/…", in any namespace.
      */
     private function isEmail(string $name): bool
     {

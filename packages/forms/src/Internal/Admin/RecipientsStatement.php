@@ -14,8 +14,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Forms whose messages nobody is e-mailed, as the e-mails are addressed. Nothing to say while someone is; nor when
- * the site can't send e-mail, which is said once, for all of them.
+ * Forms whose messages nobody is emailed, as the emails are addressed. Nothing to say while someone is; nor when
+ * the site can't send email, which is said once, for all of them.
  *
  * @internal
  */

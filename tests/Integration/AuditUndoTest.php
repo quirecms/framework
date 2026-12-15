@@ -101,6 +101,22 @@ final class AuditUndoTest extends KernelTestCase
         self::assertSame($before, self::getContainer()->get(Settings::class)->getString('site.title'));
     }
 
+    public function testASettingOnlyBackToAValueItMayBeSetTo(): void
+    {
+        // Kept from before a range was declared: in force, but not one to set again
+        $this->actions->run('setting.set', ['setting' => 'quire.content.per_page', 'value' => 20]);
+        $log = self::getContainer()->get(AuditLog::class);
+        $entry = $log->record('setting.changed', 'setting', 'quire.content.per_page', 'Items per page', ['from' => 500, 'to' => 20]);
+        self::assertInstanceOf(AuditEntry::class, $entry);
+
+        self::assertNull($this->undo->plan($entry));
+        self::assertSame([], $this->undo->undoable([$entry]));
+
+        $fits = $log->record('setting.changed', 'setting', 'quire.content.per_page', 'Items per page', ['from' => 30, 'to' => 20]);
+        self::assertInstanceOf(AuditEntry::class, $fits);
+        self::assertSame(['setting.set', 30], [$this->undo->plan($fits)?->action, $this->undo->plan($fits)?->arguments['value'] ?? null]);
+    }
+
     public function testWhatCantBeTakenBackAndWhoMayNot(): void
     {
         $post = self::getContainer()->get(ContentWriter::class)->create(new CreateContent('post', 'Gone'));

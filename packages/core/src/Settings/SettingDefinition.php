@@ -31,6 +31,7 @@ final readonly class SettingDefinition
      * @param array<string, list<string|int|bool>|null> $onlyWhen    The settings it depends on, and the values of each it says something with; null for any value at all
      * @param string|null                               $lowering    What lowering a number deletes for good, with {value} for the new one: the admin asks first
      * @param string|null                               $unlimited   The sentence when the number is 0 and that means no limit, its value in square brackets, e.g. "Entries are kept [forever]."
+     * @param list<string>                              $synonyms    Other words that find it, untranslated like the label, e.g. "noindex", "hide my site from google"
      */
     public function __construct(
         public string $key,
@@ -56,6 +57,7 @@ final readonly class SettingDefinition
         public array $onlyWhen = [],
         public ?string $lowering = null,
         public ?string $unlimited = null,
+        public array $synonyms = [],
     ) {
     }
 
@@ -166,6 +168,7 @@ final readonly class SettingDefinition
             'only_when' => $this->onlyWhen,
             'lowering' => $this->lowering,
             'unlimited' => $this->unlimited,
+            'synonyms' => $this->synonyms,
         ];
     }
 
@@ -176,7 +179,7 @@ final readonly class SettingDefinition
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{key: string, type: string, default: mixed, owner: string, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed?: bool, phrase?: ?string, value_labels?: array<string, string>, ability?: ?string, content_type?: ?string, type_label?: ?string, min?: int|float|null, max?: int|float|null, format?: ?string, only_when?: array<string, list<string|int|bool>|null>, lowering?: ?string, unlimited?: ?string} $definition */
+        /** @var array{key: string, type: string, default: mixed, owner: string, label: ?string, help: ?string, group: ?string, widget: ?string, choices: list<string|int>, nullable: bool, sensitive: bool, exposed?: bool, phrase?: ?string, value_labels?: array<string, string>, ability?: ?string, content_type?: ?string, type_label?: ?string, min?: int|float|null, max?: int|float|null, format?: ?string, only_when?: array<string, list<string|int|bool>|null>, lowering?: ?string, unlimited?: ?string, synonyms?: list<string>} $definition */
         $definition = $data;
 
         return new self(
@@ -203,6 +206,7 @@ final readonly class SettingDefinition
             onlyWhen: $definition['only_when'] ?? [],
             lowering: $definition['lowering'] ?? null,
             unlimited: $definition['unlimited'] ?? null,
+            synonyms: $definition['synonyms'] ?? [],
         );
     }
 }

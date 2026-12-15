@@ -15,8 +15,11 @@ use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\State\ExtensionStateStoreInterface;
+use Quire\Mail\Internal\Transports;
 use Quire\Permission\Permissions;
 use Quire\Testing\AdminTestCase;
+use Quire\User\Mail\MailSetup;
+use Quire\User\Mail\UserMailer;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -46,6 +49,9 @@ final class SiteTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/settings');
 
         self::assertSelectorTextSame('h1', 'Overview');
+        self::assertSame('/admin/find?q=set', $crawler->filter('.site-find')->attr('href'), 'One search: the bar, for settings.');
+        self::assertSame('Settings of a feature, e.g. forms or privacy, are on that feature\'s page. The search at the top finds every setting.', $crawler->filter('.site-overview > p.q-meta')->text(), 'Without "Other extensions" on the page.');
+        self::assertSame('Tournament News', $crawler->filter('#value-site-title .settings-doc__said')->text(), 'The mark is on the value\'s words, the full stop after them.');
         self::assertSame('page', $crawler->filter('.q-site__nav a')->first()->attr('aria-current'));
         $part = fn (string $id): string => $this->readable($crawler->filter('#general section[aria-labelledby=part-'.$id.'], #more section[aria-labelledby=part-'.$id.']')->filter('.settings-doc__text'));
         self::assertSame(['Name', 'Time and homepage', 'Contact', 'Security contacts'], $crawler->filter('#general h3')->each(static fn (Crawler $h): string => $h->text()));
@@ -156,6 +162,20 @@ final class SiteTest extends AdminTestCase
         $this->client->submit($crawler->selectButton('Back to the default (Site title)')->form());
         self::assertSame('Quire', $this->settings()->get('site.title'));
         self::assertSame('database', $this->settings()->source('site.homepage'), 'Only that one.');
+    }
+
+    public function testConfirmingEmailsSaysWhenTheSiteSendsNone(): void
+    {
+        $this->signIn('admin');
+        self::assertSame('Email isn\'t set up on this site, so people can\'t confirm their address yet.', $this->client->request('GET', '/admin/settings/users')->filter('#setting-quire-auth-email_verification-warning')->text(), 'Tests send with null://.');
+    }
+
+    public function testConfirmingEmailsSaysNothingWhenTheSiteSendsThem(): void
+    {
+        $this->signIn('admin');
+        $this->client->disableReboot();
+        self::getContainer()->set(MailSetup::class, new MailSetup($this->service(UserMailer::class), new Transports(['smtp://smtp.example.com:587'])));
+        self::assertCount(0, $this->client->request('GET', '/admin/settings/users')->filter('#setting-quire-auth-email_verification-warning'));
     }
 
     public function testInvalidValuesAreShownWithTheProblem(): void

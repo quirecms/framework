@@ -25,7 +25,7 @@ final class HomepageWarningTest extends AdminTestCase
 
         $crawler = $this->client->request('GET', '/admin/settings');
         self::assertStringContainsString('The homepage is a plain list: the theme in use draws no edition.', $crawler->filter('.site-now')->text());
-        self::assertSame([self::WARNING], $crawler->filter('.q-notice--warning')->each(static fn (Crawler $p): string => $p->text()), 'Once more, in the setting\'s own small form.');
+        self::assertSame([self::WARNING], $crawler->filter('.q-notice--warning[id$="site-homepage-warning"]')->each(static fn (Crawler $p): string => $p->text()), 'Once more, in the setting\'s own small form.');
 
         $crawler = $this->client->request('GET', '/admin/settings/site');
         self::assertSame(self::WARNING, $crawler->filter('#setting-site-homepage-warning')->text());
@@ -33,7 +33,7 @@ final class HomepageWarningTest extends AdminTestCase
 
         $this->settings()->set('site.homepage', 'listing');
         $crawler = $this->client->request('GET', '/admin/settings');
-        self::assertCount(0, $crawler->filter('.q-notice--warning'), 'The list as the homepage is what the site serves.');
+        self::assertCount(0, $crawler->filter('.q-notice--warning[id$="site-homepage-warning"]'), 'The list as the homepage is what the site serves.');
         self::assertStringNotContainsString('homepage', $crawler->filter('.site-now')->text());
     }
 

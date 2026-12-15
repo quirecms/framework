@@ -89,7 +89,7 @@ final class ThemeLintTest extends KernelTestCase
         self::assertStringContainsString($prefix.'17: a javascript: link', $output);
         self::assertStringNotContainsString($prefix.'8:', $output, 'Structured data isn\'t code.');
         self::assertStringNotContainsString($prefix.'9:', $output, 'A script from a file is fine.');
-        self::assertStringNotContainsString('email/', $output, 'E-mails are styled inline, under no policy.');
+        self::assertStringNotContainsString('email/', $output, 'Emails are styled inline, under no policy.');
     }
 
     public function testThemesThatCantBeUsedFail(): void
