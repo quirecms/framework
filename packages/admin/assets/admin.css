@@ -313,7 +313,7 @@
         .q-admin--task .q-main { padding: 0 0 var(--q-space-8, 4rem); }
         .q-admin--task .editor-page { gap: 0; }
 
-        .editor-bar { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--q-space-2) var(--q-space-3); border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+        .editor-bar { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--q-space-2) var(--q-space-3); border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
         .editor-bar .q-thread { display: none; }
         /* The short state on a line of its own, whole: never "Published · you…" */
         .editor-bar__headline, .editor-bar__detail, .editor-bar__meaning { display: none; }
@@ -321,7 +321,8 @@
         .editor-bar__actions { grid-column: 1 / -1; }
         .editor-page.has-steps .editor-bar__step { display: inline-flex; }
         .editor-page.has-steps:not(.is-details) :is(.editor-versions, .editor__side) { display: none; }
-        /* While writing, of the actions only More… */
+        /* While writing, of the actions only More…, beside "Next" */
+        .editor-page.has-steps:not(.is-details) .editor-bar__actions { grid-column: auto; }
         .editor-page.has-steps:not(.is-details) .editor-bar__actions > :not(.editor-more) { display: none; }
         .editor-page.has-steps.is-details .editor__main { display: none; }
         .editor-page.has-steps.is-details .editor__side { padding: var(--q-space-4); }

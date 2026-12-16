@@ -679,3 +679,20 @@ test('a publish says so, and typing then taking it back leaves nothing new to pu
     await expect(page.locator('#publish-popover [data-content-editor-target=nothingNew]')).toHaveText('Nothing new to publish');
     await expect(page.locator('#publish-popover [data-content-editor-target=publishable]')).toBeHidden();
 });
+
+test('a copy is made from More…, and its Undo takes it back to the trash', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Venue+update', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Venue update' }).click();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    const original = page.url();
+
+    await page.getByRole('button', { name: 'More…' }).click();
+    await page.locator('#more-popover').getByRole('button', { name: 'Duplicate' }).click();
+    await page.waitForURL((url) => url.href !== original && /\/admin\/content\/post\/[0-9a-f-]{36}$/.test(url.pathname));
+    await expect(page.locator('#title')).toHaveValue('Venue update (copy)');
+    await expect(page.locator('.q-undo')).toContainText('Duplicated: this is the copy.');
+
+    await page.locator('.q-undo').getByRole('button', { name: 'Undo' }).click();
+    await page.waitForURL(original);
+    await expect(page.locator('.q-notice--success')).toHaveText('Undone.');
+});
