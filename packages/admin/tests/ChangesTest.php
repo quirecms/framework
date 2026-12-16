@@ -33,7 +33,7 @@ final class ChangesTest extends AdminTestCase
         $post = $this->published();
 
         $crawler = $this->client->request('GET', $this->editor($post));
-        self::assertSelectorTextSame('.editor-bar__headline', 'Published · your edits are saved as a draft as you write');
+        self::assertSelectorTextSame('.editor-bar__headline', 'Published just now · visitors see this version', 'Published a moment ago.');
         $this->client->submit($this->button($crawler, 'save'), ['title' => 'Opening times']);
         $crawler = $this->client->followRedirect();
 

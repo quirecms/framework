@@ -6,6 +6,7 @@ namespace Quire\Admin\Controller;
 
 use Psr\Clock\ClockInterface;
 use Quire\Admin\Content\ContentLists;
+use Quire\Admin\Content\EditorState;
 use Quire\Admin\Content\Form\ContentForm;
 use Quire\Admin\Content\ItemVersions;
 use Quire\Admin\Content\PendingChanges;
@@ -27,6 +28,7 @@ use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Permalink\Permalinks;
 use Quire\Content\Revision\Comment;
 use Quire\Content\Revision\CommentThread;
+use Quire\Content\Revision\Diff;
 use Quire\Content\Revision\PendingRevision;
 use Quire\Content\Revision\PendingRevisionComments;
 use Quire\Content\Revision\PendingRevisionRepository;
@@ -35,6 +37,7 @@ use Quire\Content\Revision\PublicChangeKind;
 use Quire\Content\Revision\PublicNote;
 use Quire\Content\Revision\Revision;
 use Quire\Content\Revision\RevisionRepository;
+use Quire\Content\Revision\Snapshot;
 use Quire\Content\Status;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
@@ -442,6 +445,13 @@ final readonly class ContentEditController
             return $this->page($type, $item, $values, $errors, status: Response::HTTP_UNPROCESSABLE_ENTITY, version: $opened, pending: $own, pendingVersion: $pendingVersion);
         }
 
+        // Publishing what visitors see already, with no changes of the user's: none are made for it
+        if ('publish_changes' === $intent && !$own instanceof PendingRevision && Diff::between(Snapshot::of($item), Snapshot::of($this->form->preview($type, $item, $values)))->isEmpty()) {
+            $session->getFlashBag()->add('success', $this->translator->trans('Nothing new to publish', [], 'quire-admin'));
+
+            return $this->toEditor($type, $item);
+        }
+
         try {
             // The user's first save: their changes start from the version the editor was opened at, so
             // what was published since is kept when they're published, not taken back. Also when
@@ -467,6 +477,8 @@ final readonly class ContentEditController
                 'saved_at' => $pending->updatedAt->setTimezone($this->timezone())->format('H:i'),
                 // Published since the changes started: kept, and the editor says so (VERIFY-NEW-04).
                 'live_changed' => $this->changes->liveChanged($item, $pending),
+                // Typed and taken back: what visitors see already, so nothing to publish
+                'nothing_new' => EditorState::nothingNew($item, $pending),
             ]);
         }
 
@@ -518,6 +530,11 @@ final readonly class ContentEditController
 
     private function publishChanges(Content $item, PendingRevision $pending, ?string $actor, ?PublicNote $note = null): string
     {
+        // Visitors see these already: publishing them would change nothing, and log a change that isn't one
+        if (EditorState::nothingNew($item, $pending)) {
+            return $this->translator->trans('Nothing new to publish', [], 'quire-admin');
+        }
+
         $can = $this->changes->canPublish($item, $pending);
 
         if (true !== $can) {
@@ -681,6 +698,8 @@ final readonly class ContentEditController
         // Choosing the author is editing any item: for this one when it exists
         $editAny = $item instanceof Content ? $this->access->may($type->id, 'edit_any', $item) : $this->access->may($type->id, 'edit_any');
         $changes = $item instanceof Content && $this->changes->applies($item);
+        $liveChanged = $changes && ($pending instanceof PendingRevision ? $this->changes->liveChanged($item, $pending) : ($version ?? $item->version) !== $item->version);
+        $state = EditorState::of($item, $pending, $changes, $liveChanged, $this->clock->now());
         $threads = $pending instanceof PendingRevision ? $this->comments->threads($pending) : [];
         $others = $changes ? $this->changes->others($item) : [];
 
@@ -719,6 +738,7 @@ final readonly class ContentEditController
             'threads' => $threads,
             'thread_names' => $this->changes->names(array_merge([], ...array_map(static fn (CommentThread $thread): array => array_map(static fn (Comment $comment): ?string => $comment->authorId, [$thread->comment, ...$thread->replies]), $threads))),
             'timezone' => $this->settings->getString('site.timezone'),
+            'state' => $state,
             'changes' => $changes ? [
                 'pending' => $pending,
                 'version' => $pendingVersion ?? $pending?->version,
@@ -728,7 +748,7 @@ final readonly class ContentEditController
                 'approval' => $this->changes->approvalRequired(),
                 'merge_conflicts' => $mergeConflicts,
                 // Published since the user's changes started, or since this editor was opened
-                'live_changed' => $pending instanceof PendingRevision ? $this->changes->liveChanged($item, $pending) : ($version ?? $item->version) !== $item->version,
+                'live_changed' => $liveChanged,
                 'earlier' => $this->changes->earlier($item),
                 'others' => $others,
                 'names' => $this->changes->names([$pending?->scheduledBy, ...array_map(static fn (PendingRevision $other): ?string => $other->authorId, $others)]),

@@ -227,7 +227,6 @@
 'review.done.comment': 'Dein Kommentar ist gespeichert.'
 'Text format': 'Textformat'
 'Checks': 'Prüfungen'
-'The checks found nothing.': 'Die Prüfungen haben nichts gefunden.'
 '{errors, plural, =0 {No errors} one {# error} other {# errors}}, {warnings, plural, =0 {no warnings} one {# warning} other {# warnings}}.': '{errors, plural, =0 {Keine Fehler} one {# Fehler} other {# Fehler}}, {warnings, plural, =0 {keine Warnungen} one {# Warnung} other {# Warnungen}}.'
 'Errors block publishing.': 'Fehler verhindern das Veröffentlichen.'
 'check.error': 'Fehler'
@@ -1387,3 +1386,16 @@
 "Removed {value}": "{value} entfernt"
 "No match": "Kein Treffer"
 "At most {max}: remove one to add another": "Höchstens {max}: entfernen Sie eines, um ein anderes hinzuzufügen"
+"Published just now · visitors see this version": "Gerade veröffentlicht · Besucher sehen diese Fassung"
+"Changes not published": "Änderungen nicht veröffentlicht"
+"Published again since you opened it": "Seit dem Öffnen erneut veröffentlicht"
+"All changes live": "Alle Änderungen sind live"
+"What this means": "Was das bedeutet"
+"Nothing new to publish": "Nichts Neues zu veröffentlichen"
+"Nothing is kept until you save it. Once saved, only those who edit content see it until it's published.": "Nichts wird behalten, bis du speicherst. Danach sehen es nur die, die Inhalte bearbeiten, bis es veröffentlicht ist."
+"Visitors don't see it. Restore it to edit it again.": "Besucher sehen es nicht. Stelle es wieder her, um es wieder zu bearbeiten."
+"Visitors see it from the time it goes live. Until then, only those who edit content do.": "Besucher sehen es ab dem Zeitpunkt, an dem es live geht. Bis dahin nur die, die Inhalte bearbeiten."
+"Visitors see the published version, without your changes. “Publish changes” shows them; “Discard changes” goes back to what visitors see.": "Besucher sehen die veröffentlichte Fassung, ohne deine Änderungen. „Änderungen veröffentlichen“ zeigt sie; „Änderungen verwerfen“ kehrt zu dem zurück, was Besucher sehen."
+"Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish.": "Jemand hat diesen Eintrag veröffentlicht, nachdem du ihn geöffnet hast, und Besucher sehen diese Fassung. Was du jetzt änderst, wird beim Veröffentlichen damit zusammengeführt."
+"Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”.": "Besucher sehen die veröffentlichte Fassung. Was du jetzt schreibst, wird laufend als dein Entwurf gespeichert, und Besucher sehen es erst, wenn du „Änderungen veröffentlichen“ wählst."
+"Visitors don't see it: only those who edit content do. Publish it to put it on the site.": "Besucher sehen es nicht, nur die, die Inhalte bearbeiten. Veröffentliche es, um es auf die Website zu bringen."

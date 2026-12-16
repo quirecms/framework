@@ -1,13 +1,12 @@
 {#
     What the content checks found (a CheckReport): errors, which block publishing, then warnings, each
-    linking to where it is. Variables: checks.
+    linking to where it is. Nothing at all when they found nothing: its count stays for the editor's badge.
+    Variables: checks.
 #}
 {% set errors = checks.errors|length %}
 {% set warnings = checks.warnings|length %}
-<p class="checks__summary" data-findings="{{ errors + warnings }}" data-level="{{ errors > 0 ? 'err' : 'warn' }}">
-    {%- if errors == 0 and warnings == 0 -%}
-        {{ 'The checks found nothing.'|trans({}, 'quire-admin') }}
-    {%- else -%}
+<p class="checks__summary" data-findings="{{ errors + warnings }}" data-level="{{ errors > 0 ? 'err' : 'warn' }}"{% if errors + warnings == 0 %} hidden{% endif %}>
+    {%- if errors + warnings > 0 -%}
         {{ '{errors, plural, =0 {No errors} one {# error} other {# errors}}, {warnings, plural, =0 {no warnings} one {# warning} other {# warnings}}.'|trans({errors: errors, warnings: warnings}, 'quire-admin') }}
         {% if errors > 0 %}{{ 'Errors block publishing.'|trans({}, 'quire-admin') }}{% endif %}
     {%- endif -%}
