@@ -17,7 +17,7 @@ use Quire\User\UserRepository;
 
 /**
  * Undoes what an entry of the audit log records, through the action that does the opposite: publishing
- * through the transition back, moving to the trash through restoring, suspending through letting in
+ * through the transition back, moving to the trash through restoring, a copy through moving it to the trash, suspending through letting in
  * again, roles, abilities and settings back to what they were. Only while what the entry changed is
  * still as it left it, so undoing never overwrites what someone did since; and never what can't be
  * taken back: deletions, purges, emails, sign-ins, extensions.
@@ -33,7 +33,7 @@ final readonly class AuditUndo
     /** What doesn't count as coming after an entry: signing in changes nothing */
     private const array NOT_COUNTED = ['user.signed_in'];
 
-    private const array UNDOABLE = ['content.transitioned', 'content.trashed', 'content.restored', 'user.suspended', 'user.activated', 'user.roles_changed', 'role.abilities_changed', 'role.renamed', 'setting.changed', 'theme.changed'];
+    private const array UNDOABLE = ['content.transitioned', 'content.duplicated', 'content.trashed', 'content.restored', 'user.suspended', 'user.activated', 'user.roles_changed', 'role.abilities_changed', 'role.renamed', 'setting.changed', 'theme.changed'];
 
     public function __construct(
         private Actions $actions,
@@ -119,6 +119,8 @@ final readonly class AuditUndo
             'content.transitioned' => $item instanceof Content && !$item->isTrashed() && null !== $from && $item->status === $to
                 ? $this->transitionBack($item, $from)
                 : null,
+            // The copy goes to the trash, where it can be restored from: nothing is deleted
+            'content.duplicated' => $item instanceof Content && !$item->isTrashed() ? new UndoPlan('content.trash', ['content' => $item->id]) : null,
             'content.trashed' => $item instanceof Content && $item->isTrashed() ? new UndoPlan('content.restore', ['content' => $item->id]) : null,
             'content.restored' => $item instanceof Content && !$item->isTrashed() ? new UndoPlan('content.trash', ['content' => $item->id]) : null,
             'user.suspended' => $user instanceof User && !$user->isActive() ? new UndoPlan('user.activate', ['user' => $user->id]) : null,

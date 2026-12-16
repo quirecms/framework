@@ -23,6 +23,7 @@ final class CreateContent
      * @param string|null          $translationOf ID of the item this one translates
      * @param string|null          $actorId       Who makes the change, recorded in the revision
      * @param bool|null            $hasPage       Whether the item has a page of its own; null follows its type
+     * @param string|null          $copyOf        ID of the item this one was made as a copy of, for the record
      */
     public function __construct(
         public string $type,
@@ -40,6 +41,7 @@ final class CreateContent
         public ?string $revisionMessage = null,
         public ?string $actorId = null,
         public ?bool $hasPage = null,
+        public ?string $copyOf = null,
     ) {
     }
 }
