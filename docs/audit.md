@@ -49,7 +49,7 @@ bin/console quire:audit:list --format jsonl --limit 0 > audit.jsonl   # everythi
 
 ## Undoing
 
-Much of what's recorded can be undone, through the action that does the opposite: publishing (through the transition back, e.g. "unpublish"), moving to the trash and restoring, suspending and letting in again, a user's roles, a role's abilities and name, settings and the theme. Only while nothing changed it since: the entry must be the latest about what it changed, and that must still be as it left it. Deletions, purges, emails, sign-ins and extensions can't be undone.
+Much of what's recorded can be undone, through the action that does the opposite: publishing (through the transition back, e.g. "unpublish"), moving to the trash and restoring, a duplicate (`content.duplicated`, by moving the copy to the trash), suspending and letting in again, a user's roles, a role's abilities and name, settings and the theme. Only while nothing changed it since: the entry must be the latest about what it changed, and that must still be as it left it. Deletions, purges, emails, sign-ins and extensions can't be undone.
 
 ```bash
 bin/console quire:audit:undo 0192b6a0-…            # the entry's ID, from quire:audit:list

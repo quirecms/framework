@@ -1171,6 +1171,8 @@ Each change dispatches events from `Quire\Content\Event`:
 | | `PendingRevisionSaved`, `PendingRevisionSubmitted`, `PendingRevisionReviewed`, `PendingRevisionCommented`, `PendingRevisionCommentResolved`, `PendingRevisionDiscarded` |
 | `ContentUpdating` (publishing a pending revision) | `ContentUpdated` (its `publishedPendingRevision` set), `PendingRevisionPublished` |
 
+An item made as a copy of another (the admin's "Duplicate", or `new CreateContent(…, copyOf: $source->id)`) has `ContentCreated::$copyOf` set to the source's ID, and the audit log records it as `content.duplicated` rather than `content.created`.
+
 `ContentViewing` is dispatched before an item's page is rendered. Its listeners can add template variables with `$event->set('related', $items)`, or call `$event->deny()` to respond with "404 Not Found".
 
 The "before" events are dispatched inside the change's database transaction, so what their listeners write is saved or rolled back together with it. Call `$event->cancel('Reason')` to stop the change. The "after" events are dispatched once the transaction has committed, so their listeners never act on a change that was rolled back. That makes them the place for side effects such as clearing caches or sending notifications.
