@@ -62,7 +62,7 @@ test('what one editor publishes, another editor\'s older tab keeps', async ({ br
 
         // Bob opens it and leaves the tab; Alice corrects line two and publishes.
         await bob.goto(editor, { waitUntil: 'networkidle' });
-        await expect(bob.locator('.editor-bar__headline')).toContainText('your edits are saved as a draft as you write');
+        await expect(bob.locator('.editor-bar__headline')).toHaveText('Published just now · visitors see this version');
         await alice.goto(editor, { waitUntil: 'networkidle' });
         await typeAtTheEndOf(alice, 'Line two.', ' Corrected by Alice.');
         await expect(alice.locator('[data-content-editor-target="status"]')).toHaveText(/^saved /, { timeout: 10_000 });
