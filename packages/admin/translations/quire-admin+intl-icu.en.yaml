@@ -229,7 +229,6 @@
 'review.done.comment': 'Your comment is saved.'
 'Text format': 'Text format'
 'Checks': 'Checks'
-'The checks found nothing.': 'The checks found nothing.'
 '{errors, plural, =0 {No errors} one {# error} other {# errors}}, {warnings, plural, =0 {no warnings} one {# warning} other {# warnings}}.': '{errors, plural, =0 {No errors} one {# error} other {# errors}}, {warnings, plural, =0 {no warnings} one {# warning} other {# warnings}}.'
 'Errors block publishing.': 'Errors block publishing.'
 'check.error': 'Error'
@@ -1389,3 +1388,16 @@
 "Removed {value}": "Removed {value}"
 "No match": "No match"
 "At most {max}: remove one to add another": "At most {max}: remove one to add another"
+"Published just now · visitors see this version": "Published just now · visitors see this version"
+"Changes not published": "Changes not published"
+"Published again since you opened it": "Published again since you opened it"
+"All changes live": "All changes live"
+"What this means": "What this means"
+"Nothing new to publish": "Nothing new to publish"
+"Nothing is kept until you save it. Once saved, only those who edit content see it until it's published.": "Nothing is kept until you save it. Once saved, only those who edit content see it until it's published."
+"Visitors don't see it. Restore it to edit it again.": "Visitors don't see it. Restore it to edit it again."
+"Visitors see it from the time it goes live. Until then, only those who edit content do.": "Visitors see it from the time it goes live. Until then, only those who edit content do."
+"Visitors see the published version, without your changes. “Publish changes” shows them; “Discard changes” goes back to what visitors see.": "Visitors see the published version, without your changes. “Publish changes” shows them; “Discard changes” goes back to what visitors see."
+"Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish.": "Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish."
+"Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”.": "Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”."
+"Visitors don't see it: only those who edit content do. Publish it to put it on the site.": "Visitors don't see it: only those who edit content do. Publish it to put it on the site."

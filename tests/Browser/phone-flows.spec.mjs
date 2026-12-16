@@ -83,3 +83,23 @@ test('nothing on a touch screen asks for keys', async ({ page }) => {
     await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
     await expect(page.locator('.content-list__keys')).toBeHidden();
 });
+
+test('the editor\'s short state is whole on a phone, however narrow', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Draw+ceremony', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).tap();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    const editor = page.url();
+
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(editor, { waitUntil: 'networkidle' });
+        const short = page.locator('.editor-bar__short');
+        await expect(short).toBeVisible();
+        await expect(page.locator('.editor-bar__headline')).toBeHidden();
+        // The longest of the short forms, in place of the state's own
+        await short.evaluate((element) => { element.textContent = 'Published again since you opened it'; });
+        const whole = await short.evaluate((element) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight + 1);
+        expect(whole, `the short state at ${width}px`).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `the page at ${width}px`).toBeLessThanOrEqual(width);
+    }
+});

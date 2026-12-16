@@ -1,0 +1,67 @@
+{#
+    Where the item stands, in words, from its EditorState: the sentence of the editor's bar (headline),
+    its short form for phones (short), and what it means (meaning). Every one comes from the same state, so
+    they never disagree. Macros take the state's name, so the editor can render the one it may switch to
+    after autosaving too (changes, or published when they were taken back).
+#}
+
+{% macro headline(state, type, item) -%}
+    {%- set name = state.state ?? state -%}
+    {%- if name == 'new' -%}
+        {{ '{new} · not saved yet'|trans({new: quire_type_phrase(type, 'new')}, 'quire-admin') }}
+    {%- elseif name == 'trashed' -%}
+        {{ 'In the trash'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'scheduled' and item.publishedAt -%}
+        {{ 'Scheduled · goes live {when}'|quire_trans_html({when: item.publishedAt|quire_admin_when}, 'quire-admin') }}
+    {%- elseif name == 'scheduled' -%}
+        {{ 'status.scheduled'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'changes' -%}
+        {{ 'Published · your changes aren\'t published yet'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'conflict' -%}
+        {{ 'Published · someone published again since you opened it'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'published' and state.justNow ?? false -%}
+        {{ 'Published just now · visitors see this version'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'published' -%}
+        {{ 'Published · your edits are saved as a draft as you write'|trans({}, 'quire-admin') }}
+    {%- else -%}
+        {{ ('status.' ~ item.status)|trans({}, 'quire-admin') }} · {{ 'only those who edit content see it'|trans({}, 'quire-admin') }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro short(state, item) -%}
+    {%- set name = state.state ?? state -%}
+    {%- if name == 'new' -%}
+        {{ 'Not saved yet'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'trashed' -%}
+        {{ 'In the trash'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'scheduled' -%}
+        {{ 'status.scheduled'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'changes' -%}
+        {{ 'Changes not published'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'conflict' -%}
+        {{ 'Published again since you opened it'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'published' -%}
+        {{ 'All changes live'|trans({}, 'quire-admin') }}
+    {%- else -%}
+        {{ ('status.' ~ item.status)|trans({}, 'quire-admin') }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro meaning(state) -%}
+    {%- set name = state.state ?? state -%}
+    {%- if name == 'new' -%}
+        {{ 'Nothing is kept until you save it. Once saved, only those who edit content see it until it\'s published.'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'trashed' -%}
+        {{ 'Visitors don\'t see it. Restore it to edit it again.'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'scheduled' -%}
+        {{ 'Visitors see it from the time it goes live. Until then, only those who edit content do.'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'changes' -%}
+        {{ 'Visitors see the published version, without your changes. “Publish changes” shows them; “Discard changes” goes back to what visitors see.'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'conflict' -%}
+        {{ 'Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish.'|trans({}, 'quire-admin') }}
+    {%- elseif name == 'published' -%}
+        {{ 'Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”.'|trans({}, 'quire-admin') }}
+    {%- else -%}
+        {{ 'Visitors don\'t see it: only those who edit content do. Publish it to put it on the site.'|trans({}, 'quire-admin') }}
+    {%- endif -%}
+{%- endmacro %}

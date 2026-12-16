@@ -164,6 +164,11 @@
     .editor-bar__state { flex: 1 1 18rem; min-width: 0; }
     .editor-bar__headline { margin: 0; font-weight: 700; }
     .editor-bar__detail { margin: 0; }
+    .editor-bar__short { display: none; margin: 0; font-weight: 700; }
+    .editor-bar__meaning { margin: 0; }
+    .editor-bar__meaning > summary { cursor: pointer; }
+    .editor-bar__meaning > p { margin: var(--q-space-1) 0 0; max-width: 60ch; }
+    .editor-bar__publish[aria-disabled="true"] { opacity: 0.6; }
     .editor-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); }
     .editor-bar__publish { gap: var(--q-space-2); }
     .editor-bar__badge { font-size: 0.75rem; }
@@ -307,8 +312,9 @@
 
         .editor-bar { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--q-space-2) var(--q-space-3); border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
         .editor-bar .q-thread { display: none; }
-        .editor-bar__headline { overflow: hidden; font-size: var(--q-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-        .editor-bar__detail { display: none; }
+        /* The short state on a line of its own, whole: never "Published · you…" */
+        .editor-bar__headline, .editor-bar__detail, .editor-bar__meaning { display: none; }
+        .editor-bar__short { display: block; font-size: var(--q-text-sm); overflow-wrap: anywhere; }
         .editor-bar__actions { grid-column: 1 / -1; }
         .editor-page.has-steps .editor-bar__step { display: inline-flex; }
         .editor-page.has-steps:not(.is-details) :is(.editor-bar__actions, .editor-versions, .editor__side) { display: none; }

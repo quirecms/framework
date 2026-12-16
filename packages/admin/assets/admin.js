@@ -535,7 +535,7 @@ application.register('manuscript', class extends Controller {
 // The editor: checks, where the item will appear and the preview, as it's written; autosave of changes
 // to published items; focus mode; a new item's slug, made from its title.
 application.register('content-editor', class extends Controller {
-    static targets = ['form', 'body', 'preview', 'previewBody', 'previewButton', 'id', 'pendingVersion', 'status', 'checks', 'badge', 'placement', 'focusButton', 'stepButton', 'slug', 'address'];
+    static targets = ['form', 'body', 'preview', 'previewBody', 'previewButton', 'id', 'pendingVersion', 'status', 'checks', 'badge', 'placement', 'focusButton', 'stepButton', 'slug', 'address', 'headline', 'short', 'meaning', 'stateWords', 'publishButton', 'publishable', 'nothingNew'];
 
     // autosave: changes to a published item are saved as the editor types (as a pending revision).
     // slugFromTitle: a new item's slug follows its title (as the server makes it) until one is written.
@@ -700,6 +700,42 @@ application.register('content-editor', class extends Controller {
         }
     }
 
+    // The bar's words and the publish button for a state the server rendered (changes, published): the
+    // same words a reload would show.
+    showState(name) {
+        const words = this.stateWordsTargets.find((template) => template.dataset.state === name)?.content;
+
+        if (!words) {
+            return;
+        }
+
+        for (const [part, target] of [['headline', 'headlineTarget'], ['short', 'shortTarget'], ['meaning', 'meaningTarget']]) {
+            const text = words.querySelector(`[data-part="${part}"]`)?.textContent;
+
+            if (text !== undefined && this[`has${part[0].toUpperCase()}${part.slice(1)}Target`]) {
+                this[target].textContent = text;
+            }
+        }
+
+        const something = name === 'changes';
+
+        if (this.hasPublishButtonTarget) {
+            if (something) {
+                this.publishButtonTarget.removeAttribute('aria-disabled');
+            } else {
+                this.publishButtonTarget.setAttribute('aria-disabled', 'true');
+            }
+        }
+
+        if (this.hasPublishableTarget) {
+            this.publishableTarget.hidden = !something;
+        }
+
+        if (this.hasNothingNewTarget) {
+            this.nothingNewTarget.hidden = something;
+        }
+    }
+
     stopSaving = () => {
         this.stopped = true;
     };
@@ -724,6 +760,9 @@ application.register('content-editor', class extends Controller {
                     // Published since the changes started: kept, and said in the live region
                     this.statusTarget.textContent = (saved.live_changed && this.liveChangedValue ? this.liveChangedValue : this.savedValue).replace('{time}', saved.saved_at);
                 }
+
+                // Typed and taken back is what visitors see already: nothing to publish
+                this.showState(saved.nothing_new ? 'published' : 'changes');
             } else if (this.hasStatusTarget) {
                 this.statusTarget.textContent = response.status === 409 ? this.conflictValue : this.unsavedValue.replace('{problem}', `HTTP ${response.status}`);
             }

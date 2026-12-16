@@ -37,6 +37,30 @@ final class ChecksTest extends AdminTestCase
         self::assertStringContainsString('There\'s no excerpt', $crawler->filter('.checks')->text());
     }
 
+    /**
+     * Content the checks find nothing in shows no summary and no badge: nothing to read, and no "found
+     * nothing" line. The summary stays in the page, hidden, with its count of 0 for the badge.
+     */
+    public function testNothingFoundShowsNothing(): void
+    {
+        $this->signIn('editor');
+        $post = $this->service(ContentWriter::class)->create(new CreateContent('post', 'Hours', body: "Intro.\n\n![The front door](/door.png)\n", excerpt: 'Short.'));
+
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$post->id);
+
+        $summary = $crawler->filter('.checks__summary');
+        self::assertCount(1, $summary);
+        self::assertSame('', $summary->attr('hidden'));
+        self::assertSame('0', $summary->attr('data-findings'));
+        self::assertSame('', $summary->text());
+        self::assertCount(0, $crawler->filter('.checks, .editor-bar__badge'));
+
+        $token = (string) $crawler->filter('main input[name=_token]')->attr('value');
+        $crawler = $this->client->request('POST', '/admin/content/post/check', ['_token' => $token, 'id' => $post->id, 'title' => 'Hours', 'body' => 'Open daily.', 'excerpt' => 'Short.']);
+        self::assertSame('', $crawler->filter('.checks__summary')->attr('hidden'), 'As the editor types too.');
+        self::assertSame('', $crawler->filter('.checks__summary')->text());
+    }
+
     public function testAnImageFromAnotherSiteIsAWarningWithTheWayOut(): void
     {
         $this->signIn('editor');

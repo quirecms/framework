@@ -19,6 +19,7 @@
 {% extends '@quire_admin/layout.html.twig' %}
 {% import '@quire_admin/_ui.html.twig' as ui %}
 {% import '@quire_admin/content/widgets.html.twig' as widgets %}
+{% import '@quire_admin/content/_state.html.twig' as words %}
 
 {% set plural = quire_type_label(type, true) %}
 {% set ids = {title: 'title', slug: 'slug', body: 'body', excerpt: 'excerpt', parent_id: 'parent_id', position: 'position', author_id: 'author_id', published_at: 'publish_at'} %}
@@ -49,36 +50,30 @@
         {{ ui.thread(pending and pending.state.value == 'in_review' ? 'review' : stage, true) }}
         <div class="editor-bar__state">
             <h1 class="q-sr">{{ item ? 'Editing “{title}”'|trans({title: item.title}, 'quire-admin') : quire_type_phrase(type, 'new') }}</h1>
-            <p class="editor-bar__headline">
-                {%- if not item -%}
-                    {{ '{new} · not saved yet'|trans({new: quire_type_phrase(type, 'new')}, 'quire-admin') }}
-                {%- elseif item.deletedAt -%}
-                    {{ 'In the trash'|trans({}, 'quire-admin') }}
-                {%- elseif changes and pending -%}
-                    {{ 'Published · your changes aren\'t published yet'|trans({}, 'quire-admin') }}
-                {%- elseif item.status == 'published' and changes and changes.live_changed -%}
-                    {{ 'Published · someone published again since you opened it'|trans({}, 'quire-admin') }}
-                {%- elseif item.status == 'published' and changes -%}
-                    {{ 'Published · your edits are saved as a draft as you write'|trans({}, 'quire-admin') }}
-                {%- elseif item.status == 'published' -%}
-                    {{ 'Published · what you save is what visitors see'|trans({}, 'quire-admin') }}
-                {%- elseif item.status == 'scheduled' and item.publishedAt -%}
-                    {{ 'Scheduled · goes live {when}'|quire_trans_html({when: item.publishedAt|quire_admin_when}, 'quire-admin') }}
-                {%- else -%}
-                    {{ ('status.' ~ item.status)|trans({}, 'quire-admin') }} · {{ 'only those who edit content see it'|trans({}, 'quire-admin') }}
-                {%- endif -%}
-            </p>
+            <p class="editor-bar__headline" data-content-editor-target="headline">{{ words.headline(state, type, item) }}</p>
+            {# On phones, in place of the sentence: never cut #}
+            <p class="editor-bar__short" data-content-editor-target="short">{{ words.short(state, item) }}</p>
             <p class="editor-bar__detail q-meta">
-                {% if changes and pending %}
+                {% if state.state == 'changes' %}
                     {{ 'Visitors see the published version until you publish these'|trans({}, 'quire-admin') }}
                     {%- if pending.state.value == 'in_review' %} · {{ 'waiting for a review'|trans({}, 'quire-admin') }}{% elseif pending.state.value == 'changes_requested' %} · {{ 'changes were asked for'|trans({}, 'quire-admin') }}{% elseif pending.state.value == 'approved' %} · {{ 'approved'|trans({}, 'quire-admin') }}{% endif %}
                     {%- if pending.publishAt %} · {{ 'to be published {when}'|quire_trans_html({when: pending.publishAt|quire_admin_when}, 'quire-admin') }}{% endif %}
                     · <span data-content-editor-target="status" role="status">{{ 'saved {when}'|quire_trans_html({when: pending.updatedAt|quire_admin_when}, 'quire-admin') }}</span>
                 {% elseif item %}
-                    {{ 'saved {when}'|quire_trans_html({when: item.updatedAt|quire_admin_when}, 'quire-admin') }}
-                    {% if changes %}· <span data-content-editor-target="status" role="status">{{ 'visitors see the published version until you choose “Publish changes”'|trans({}, 'quire-admin') }}</span>{% endif %}
+                    {{ 'saved {when}'|quire_trans_html({when: (pending ?? item).updatedAt|quire_admin_when}, 'quire-admin') }}
+                    {% if state.isLive %}· <span data-content-editor-target="status" role="status">{{ 'visitors see the published version until you choose “Publish changes”'|trans({}, 'quire-admin') }}</span>{% endif %}
                 {% endif %}
             </p>
+            {% if changes %}
+                {# What the bar says once autosaving has changes visitors don't see, or once they're taken back #}
+                {% for name in ['changes', 'published'] %}
+                    <template data-content-editor-target="stateWords" data-state="{{ name }}"><span data-part="headline">{{ words.headline(name, type, item) }}</span><span data-part="short">{{ words.short(name, item) }}</span><span data-part="meaning">{{ words.meaning(name) }}</span></template>
+                {% endfor %}
+            {% endif %}
+            <details class="editor-bar__meaning">
+                <summary class="q-meta">{{ 'What this means'|trans({}, 'quire-admin') }}</summary>
+                <p class="q-help" data-content-editor-target="meaning">{{ words.meaning(state) }}</p>
+            </details>
         </div>
 
         {% if not readonly %}
@@ -96,8 +91,9 @@
                 {% else %}
                     <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="save">{{ 'Save'|trans({}, 'quire-admin') }}</button>
                 {% endif %}
-                {% set publish_label = changes ? 'Publish changes'|trans({}, 'quire-admin') : (item and item.status == 'published' ? 'Status'|trans({}, 'quire-admin') : 'Publish'|trans({}, 'quire-admin')) %}
-                <button type="button" class="q-btn editor-bar__publish" popovertarget="publish-popover">
+                {% set publish_label = state.isLive ? 'Publish changes'|trans({}, 'quire-admin') : 'Publish'|trans({}, 'quire-admin') %}
+                {# Marked, not disabled: it still opens, and says why there's nothing to do #}
+                <button type="button" class="q-btn editor-bar__publish" popovertarget="publish-popover" data-content-editor-target="publishButton"{% if state.isLive and not state.hasSomethingToPublish %} aria-disabled="true"{% endif %}>
                     {{ publish_label }}
                     {% if findings is not empty %}<span class="q-tag q-tag--{{ checks.hasErrors ? 'err' : 'warn' }} editor-bar__badge" data-content-editor-target="badge">{{ '{count} to check'|trans({count: findings|length}, 'quire-admin') }}</span>{% endif %}
                 </button>
@@ -105,6 +101,8 @@
                     <h2 class="editor-popover__title">{{ publish_label }}</h2>
                     <div data-content-editor-target="checks">{{ include('@quire_admin/content/_checks.html.twig') }}</div>
                     {% if changes %}
+                        <p class="q-help" data-content-editor-target="nothingNew"{% if state.hasSomethingToPublish %} hidden{% endif %}>{{ 'Nothing new to publish'|trans({}, 'quire-admin') }}</p>
+                        <div data-content-editor-target="publishable"{% if not state.hasSomethingToPublish %} hidden{% endif %}>
                         {% if changes.can_publish is same as(true) %}
                             {{ include('@quire_admin/content/_reader_note.html.twig', {form: 'editor-form'}) }}
                             <button type="submit" form="editor-form" class="q-btn" name="intent" value="publish_changes">{{ 'Publish changes now'|trans({}, 'quire-admin') }}</button>
@@ -122,6 +120,7 @@
                                 <button type="submit" form="editor-form" class="q-link-btn" name="intent" value="unschedule_changes" formnovalidate>{{ 'Don\'t publish them at that time'|trans({}, 'quire-admin') }}</button>
                             {% endif %}
                         {% endif %}
+                        </div>
                         {% if pending %}
                             <button type="submit" form="editor-form" class="q-link-btn q-link-btn--danger" name="intent" value="discard" formnovalidate data-turbo-confirm="{{ 'Discard your changes? They can\'t be restored.'|trans({}, 'quire-admin') }}">{{ 'Discard changes'|trans({}, 'quire-admin') }}</button>
                         {% endif %}
