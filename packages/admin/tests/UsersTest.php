@@ -127,7 +127,8 @@ final class UsersTest extends AdminTestCase
         self::assertStringContainsString('Admin invited you to', (string) $email->getTextBody());
 
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--success:nth-of-type(2), .q-notice--success', 'Added Grace Hopper.');
+        $notices = $this->client->getCrawler()->filter('.q-notice--success')->each(static fn (Crawler $notice): string => $notice->text());
+        self::assertContains('Added Grace Hopper.', $notices, 'Among the notices: '.implode(' | ', $notices));
     }
 
     public function testMistakesAreShownWithTheForm(): void
