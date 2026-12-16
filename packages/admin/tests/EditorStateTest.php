@@ -122,7 +122,7 @@ final class EditorStateTest extends AdminTestCase
         self::assertSame($headline, $crawler->filter('.editor-bar__headline')->text(), $message);
         self::assertSame($short, $crawler->filter('.editor-bar__short')->text(), $message);
         self::assertSame($somethingToPublish ? null : 'true', $crawler->filter('.editor-bar__publish')->attr('aria-disabled'), $message);
-        self::assertSame('Publish changes', trim($crawler->filter('.editor-bar__publish')->getNode(0)?->firstChild?->textContent ?? ''), $message);
+        self::assertSame('Publish changes', trim($crawler->filter('.editor-bar__publish')->getNode(0)?->firstChild->textContent ?? ''), $message);
     }
 
     /**
@@ -134,12 +134,18 @@ final class EditorStateTest extends AdminTestCase
      */
     private function formValues(Crawler $crawler, array $with): array
     {
-        return array_replace($crawler->filter('#editor-form')->form()->getPhpValues(), $with);
+        /** @var array<string, mixed> $values */
+        $values = $crawler->filter('#editor-form')->form()->getPhpValues();
+
+        return array_replace($values, $with);
     }
 
     private function auditCount(): int
     {
-        return (int) $this->service(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT count(*) FROM quire.audit_entry');
+        $count = $this->service(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT count(*) FROM quire.audit_entry');
+        \assert(\is_int($count));
+
+        return $count;
     }
 
     private function published(?User $author = null): Content

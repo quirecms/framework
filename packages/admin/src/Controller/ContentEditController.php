@@ -446,6 +446,7 @@ final readonly class ContentEditController
         }
 
         // Publishing what visitors see already, with no changes of the user's: none are made for it
+        /** @var array{title: string, slug: string, body: string, excerpt: ?string, parent_id: ?string, position: ?int, author_id?: ?string, fields: array<string, mixed>} $values */
         if ('publish_changes' === $intent && !$own instanceof PendingRevision && Diff::between(Snapshot::of($item), Snapshot::of($this->form->preview($type, $item, $values)))->isEmpty()) {
             $session->getFlashBag()->add('success', $this->translator->trans('Nothing new to publish', [], 'quire-admin'));
 

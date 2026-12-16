@@ -649,3 +649,35 @@ test('a protected permission is given in a dialog, with the password, and taken 
     await expect(page.locator('#protected-done')).toHaveText(/^Done: you don't have “.+” any more$/);
     expect((await page.goto('/admin/personal-data')).status()).toBe(403);
 });
+
+test('a publish says so, and typing then taking it back leaves nothing new to publish', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Group+stage+recap', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Group stage recap' }).click();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    const editor = page.url();
+    const headline = page.locator('.editor-bar__headline');
+    const publish = page.locator('.editor-bar__publish');
+
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Final next week.');
+    await expect(headline).toHaveText('Published · your changes aren\'t published yet', { timeout: 10_000 });
+    await expect(publish).not.toHaveAttribute('aria-disabled', 'true');
+    await publish.click();
+    await page.locator('#publish-popover button[name=intent][value=publish_changes]').click();
+    await page.waitForURL(editor);
+    await expect(headline).toHaveText('Published just now · visitors see this version');
+
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Maybe.');
+    await expect(headline).toHaveText('Published · your changes aren\'t published yet', { timeout: 10_000 });
+    for (let i = 0; i < ' Maybe.'.length; i++) {
+        await page.keyboard.press('Backspace');
+    }
+    await expect(headline).toHaveText('Published · your edits are saved as a draft as you write', { timeout: 10_000 });
+    await expect(publish).toHaveAttribute('aria-disabled', 'true');
+    await publish.click();
+    await expect(page.locator('#publish-popover [data-content-editor-target=nothingNew]')).toHaveText('Nothing new to publish');
+    await expect(page.locator('#publish-popover [data-content-editor-target=publishable]')).toBeHidden();
+});
