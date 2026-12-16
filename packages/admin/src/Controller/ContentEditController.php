@@ -740,6 +740,11 @@ final readonly class ContentEditController
             'thread_names' => $this->changes->names(array_merge([], ...array_map(static fn (CommentThread $thread): array => array_map(static fn (Comment $comment): ?string => $comment->authorId, [$thread->comment, ...$thread->replies]), $threads))),
             'timezone' => $this->settings->getString('site.timezone'),
             'state' => $state,
+            // More…: what the person may do there (each action checks again)
+            'more' => $item instanceof Content && !$item->isTrashed() ? [
+                'unpublish' => $state->isLive() && $this->access->mayPublish($item),
+                'duplicate' => $this->security->isGranted(ContentLists::ability($type, 'create')),
+            ] : [],
             'changes' => $changes ? [
                 'pending' => $pending,
                 'version' => $pendingVersion ?? $pending?->version,

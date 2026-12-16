@@ -487,6 +487,7 @@
 'audit.detail.reassigned_to': 'Content given to'
 'audit.detail.value': 'Value'
 'audit.content.created': 'Created “{subject}”'
+'audit.content.duplicated': 'Made “{subject}” as a copy'
 'audit.content.updated': 'Edited “{subject}”'
 'audit.content.transitioned': '{transition, select, publish {Published “{subject}”} schedule {Scheduled “{subject}”} unpublish {Unpublished “{subject}”} archive {Archived “{subject}”} other {Moved “{subject}” to {to}}}'
 'audit.content.trashed': 'Moved “{subject}” to the trash'
@@ -1401,3 +1402,9 @@
 "Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish.": "Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish."
 "Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”.": "Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”."
 "Visitors don't see it: only those who edit content do. Publish it to put it on the site.": "Visitors don't see it: only those who edit content do. Publish it to put it on the site."
+"{title} (copy)": "{title} (copy)"
+"Duplicated: this is the copy.": "Duplicated: this is the copy."
+"More…": "More…"
+"Takes it off the site. Your changes stay.": "Takes it off the site. Your changes stay."
+"Duplicate": "Duplicate"
+"A new draft of what you see here.": "A new draft of what you see here."

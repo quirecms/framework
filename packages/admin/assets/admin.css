@@ -177,6 +177,9 @@
     .editor-popover { position: fixed; inset: auto; margin: 0; width: min(26rem, calc(100vw - 2rem)); max-height: 80vh; overflow: auto; padding: var(--q-space-4); border: 1px solid var(--q-line); box-shadow: var(--shadow-4, 0 12px 32px rgb(0 0 0 / 0.18)); }
     .editor-popover:popover-open { position-area: bottom span-left; margin-top: var(--q-space-2); display: grid; gap: var(--q-space-3); }
     .editor-popover__title { margin: 0; font-size: 1rem; }
+    .editor-more__menu { width: min(20rem, calc(100vw - 2rem)); }
+    .editor-more__menu form { display: grid; gap: var(--q-space-1); }
+    .editor-more__menu .q-help { margin: 0; }
 
     /* The versions, along a line: the live one, and the user's changes */
     .editor-versions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3) var(--q-space-4); padding: var(--q-space-3) var(--q-space-5); }
@@ -317,7 +320,9 @@
         .editor-bar__short { display: block; font-size: var(--q-text-sm); overflow-wrap: anywhere; }
         .editor-bar__actions { grid-column: 1 / -1; }
         .editor-page.has-steps .editor-bar__step { display: inline-flex; }
-        .editor-page.has-steps:not(.is-details) :is(.editor-bar__actions, .editor-versions, .editor__side) { display: none; }
+        .editor-page.has-steps:not(.is-details) :is(.editor-versions, .editor__side) { display: none; }
+        /* While writing, of the actions only More… */
+        .editor-page.has-steps:not(.is-details) .editor-bar__actions > :not(.editor-more) { display: none; }
         .editor-page.has-steps.is-details .editor__main { display: none; }
         .editor-page.has-steps.is-details .editor__side { padding: var(--q-space-4); }
         .editor-sheet { min-height: calc(100dvh - 4rem); border: 0; border-radius: 0; box-shadow: none; }

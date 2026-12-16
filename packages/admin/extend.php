@@ -7,6 +7,7 @@ use Quire\Admin\Controller\ConfirmController;
 use Quire\Admin\Controller\ContentChangesController;
 use Quire\Admin\Controller\ContentEditController;
 use Quire\Admin\Controller\ContentListController;
+use Quire\Admin\Controller\ContentMoreController;
 use Quire\Admin\Controller\DashboardController;
 use Quire\Admin\Controller\ExtensionsController;
 use Quire\Admin\Controller\IntentController;
@@ -59,12 +60,15 @@ return [
         ->post('/content/{type}/placement', 'quire_admin_content_placement', [ContentEditController::class, 'placementFragment'])
         ->get('/content/{type}/{id}', 'quire_admin_content_edit', [ContentEditController::class, 'edit'], requirements: ['id' => Requirement::UUID])
         ->post('/content/{type}/{id}', 'quire_admin_content_save', [ContentEditController::class, 'save'], requirements: ['id' => Requirement::UUID])
+        ->post('/content/{type}/{id}/unpublish', 'quire_admin_content_unpublish', [ContentMoreController::class, 'unpublish'], requirements: ['id' => Requirement::UUID])
+        ->post('/content/{type}/{id}/duplicate', 'quire_admin_content_duplicate', [ContentMoreController::class, 'duplicate'], requirements: ['id' => Requirement::UUID])
         ->get('/content/{type}/{id}/changes/{pending}', 'quire_admin_content_changes', [ContentChangesController::class, 'changes'], requirements: ['id' => Requirement::UUID, 'pending' => Requirement::UUID])
         ->post('/content/{type}/{id}/changes/{pending}', 'quire_admin_content_changes_action', [ContentChangesController::class, 'act'], requirements: ['id' => Requirement::UUID, 'pending' => Requirement::UUID])
         ->post('/content/{type}/{id}/changes/{pending}/comments', 'quire_admin_content_comment', [ContentChangesController::class, 'comment'], requirements: ['id' => Requirement::UUID, 'pending' => Requirement::UUID])
         ->get('/content/{type}/{id}/history', 'quire_admin_content_history', [ContentChangesController::class, 'history'], requirements: ['id' => Requirement::UUID])
         ->post('/content/{type}/{id}/restore', 'quire_admin_content_restore', [ContentChangesController::class, 'restore'], requirements: ['id' => Requirement::UUID])
         ->post('/content/{type}/{id}/place', 'quire_admin_content_place', [ContentChangesController::class, 'place'], requirements: ['id' => Requirement::UUID])
+        ->post('/content-undo', 'quire_admin_content_undo', [ContentMoreController::class, 'undo'])
         ->get('/content-search', 'quire_admin_content_search', [ContentEditController::class, 'search'])
         ->get('/settings/export', 'quire_admin_settings_export', [SettingsController::class, 'export'])
         ->post('/settings/import', 'quire_admin_settings_import', [SettingsController::class, 'import'])
