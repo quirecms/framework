@@ -67,8 +67,17 @@ final readonly class EditorState
             Status::PUBLISHED !== $item->status || !$changesApply => new self(self::OFF, status: $item->status),
             $pending instanceof PendingRevision && !self::nothingNew($item, $pending) => new self(self::CHANGES),
             $liveChanged && !$pending instanceof PendingRevision => new self(self::CONFLICT),
-            default => new self(self::PUBLISHED, justNow: $now->getTimestamp() - $item->updatedAt->getTimestamp() <= self::JUST_NOW_SECONDS && $item->updatedAt <= $now),
+            default => new self(self::PUBLISHED, justNow: self::isJustNow($now->getTimestamp() - $item->updatedAt->getTimestamp())),
         };
+    }
+
+    /**
+     * Whether a change this many seconds ago is "just now". Up to a second ahead is too: the database keeps
+     * whole seconds, rounded, so a change made half a second ago can read as half a second from now.
+     */
+    private static function isJustNow(int $seconds): bool
+    {
+        return $seconds >= -1 && $seconds <= self::JUST_NOW_SECONDS;
     }
 
     /**

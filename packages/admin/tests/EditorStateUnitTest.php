@@ -71,7 +71,8 @@ final class EditorStateUnitTest extends TestCase
         self::assertTrue($justNow('-0 seconds'));
         self::assertTrue($justNow('-120 seconds'));
         self::assertFalse($justNow('-121 seconds'));
-        self::assertFalse($justNow('+5 seconds'), 'A clock behind the database\'s is not "just now".');
+        self::assertTrue($justNow('+1 second'), 'The database rounds to whole seconds: a change half a second ago can read as a second ahead.');
+        self::assertFalse($justNow('+2 seconds'), 'Further ahead is a clock behind the database\'s, not "just now".');
         self::assertFalse(EditorState::of($this->item(updatedAt: '-10 seconds'), $this->pending(title: 'Opening times'), true, false, $now)->justNow, 'Only a state with nothing new to publish says it.');
     }
 
