@@ -164,7 +164,7 @@
 "Homepage list": "Homepage list"
 "The content type whose list, or edition, the homepage shows, e.g. \"post\".": "The content type whose list, or edition, the homepage shows, e.g. \"post\"."
 "Homepage page": "Homepage page"
-"The page the homepage shows: its ID or its path, e.g. \"home\".": "The page the homepage shows: its ID or its path, e.g. \"home\"."
+"The page the homepage shows. Choose it by its title; on the console, give its ID or its path, e.g. \"home\".": "The page the homepage shows. Choose it by its title; on the console, give its ID or its path, e.g. \"home\"."
 "Homepage route": "Homepage route"
 "The name of the extension route the homepage shows. It must not need parameters.": "The name of the extension route the homepage shows. It must not need parameters."
 "Permission changes": "Permission changes"

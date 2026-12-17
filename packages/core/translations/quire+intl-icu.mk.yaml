@@ -163,7 +163,7 @@
 "Homepage list": "Список на почетната"
 "The content type whose list, or edition, the homepage shows, e.g. \"post\".": "Типот содржина чиј список или издание го прикажува почетната страница, на пр. \"post\"."
 "Homepage page": "Страница на почетната"
-"The page the homepage shows: its ID or its path, e.g. \"home\".": "Страницата што ја прикажува почетната: нејзиниот ID или патека, на пр. \"home\"."
+"The page the homepage shows. Choose it by its title; on the console, give its ID or its path, e.g. \"home\".": "Страницата што ја прикажува почетната. Изберете ја по нејзиниот наслов; во конзолата, внесете нејзин ID или патека, на пр. \"home\"."
 "Homepage route": "Рута на почетната"
 "The name of the extension route the homepage shows. It must not need parameters.": "Името на рутата на проширување што ја прикажува почетната. Не смее да бара параметри."
 "Permission changes": "Промени на дозволите"

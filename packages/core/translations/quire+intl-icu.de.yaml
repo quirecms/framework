@@ -162,7 +162,7 @@
 "Homepage list": "Liste der Startseite"
 "The content type whose list, or edition, the homepage shows, e.g. \"post\".": "Der Inhaltstyp, dessen Liste oder Ausgabe die Startseite zeigt, z. B. \"post\"."
 "Homepage page": "Seite der Startseite"
-"The page the homepage shows: its ID or its path, e.g. \"home\".": "Die Seite, die die Startseite zeigt: ihre ID oder ihr Pfad, z. B. \"home\"."
+"The page the homepage shows. Choose it by its title; on the console, give its ID or its path, e.g. \"home\".": "Die Seite, die die Startseite zeigt. Wählen Sie sie nach ihrem Titel; auf der Konsole geben Sie ihre ID oder ihren Pfad an, z. B. \"home\"."
 "Homepage route": "Route der Startseite"
 "The name of the extension route the homepage shows. It must not need parameters.": "Der Name der Erweiterungsroute, die die Startseite zeigt. Sie darf keine Parameter brauchen."
 "Permission changes": "Geänderte Berechtigungen"
