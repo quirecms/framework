@@ -15,7 +15,6 @@ use Quire\Content\ContentRepository;
 use Quire\Content\Exception\ContentOperationCancelledException;
 use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\TransitionNotAllowedException;
-use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Status;
 use Quire\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -39,12 +38,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class ContentMoreController
 {
-    /** What the editor's undo takes back: the person's own, from More… */
+    /** What the editor's undo takes back: the person's own status change or copy of an item, while it's the latest about it */
     private const array UNDONE_HERE = ['content.transitioned', 'content.duplicated'];
 
     public function __construct(
         private ContentRepository $content,
-        private PendingRevisionRepository $pending,
         private Actions $actions,
         private AuditLog $log,
         private AuditUndo $undo,
@@ -83,10 +81,8 @@ final readonly class ContentMoreController
         $item = $this->item($request, $type, $id);
 
         try {
-            // Its title from what the editor shows: the person's own changes when they have some
-            $user = $this->users->get();
-            $title = ($user instanceof \Quire\User\User ? $this->pending->forContent($item->id, $user->id)[0] ?? null : (null))?->proposed->title ?? $item->title;
-            $copy = $this->run('content.duplicate', ['content' => $item->id, 'title' => $this->translator->trans('{title} (copy)', ['title' => $title], 'quire-admin')]);
+            // The action takes the title from what the editor shows; only its form is the admin's language
+            $copy = $this->run('content.duplicate', ['content' => $item->id, 'title_format' => $this->translator->trans('{title} (copy)', ['title' => '{title}'], 'quire-admin')]);
         } catch (InvalidContentException|ContentOperationCancelledException $e) {
             $this->flash($request, 'error', $e instanceof InvalidContentException ? implode(' ', $e->violations) : $e->getMessage());
 
@@ -100,7 +96,8 @@ final readonly class ContentMoreController
     }
 
     /**
-     * Takes back what the person just did from More…: only their own, while it's still the latest about the item.
+     * Takes back the person's own status change or copy of an item, such as those More… makes, while it's still
+     * the latest about the item.
      */
     public function undo(Request $request): RedirectResponse
     {
@@ -109,7 +106,7 @@ final readonly class ContentMoreController
         $user = $this->users->get();
 
         if (!$entry instanceof AuditEntry || !\in_array($entry->action, self::UNDONE_HERE, true) || 'content' !== $entry->subjectType || !$user instanceof \Quire\User\User || $user->id !== $entry->actorId) {
-            throw new AccessDeniedHttpException('Only what you just did from "More…" is undone here.');
+            throw new AccessDeniedHttpException('Only your own change of an item\'s status, or copy of it, is undone here.');
         }
 
         // After a copy is taken back, the item it was made from; else the item itself
@@ -158,7 +155,8 @@ final readonly class ContentMoreController
     {
         $entry = array_find(array_reverse($this->log->recordedNow()), static fn (AuditEntry $entry): bool => $action === $entry->action && $id === $entry->subjectId);
 
-        if (!$entry instanceof AuditEntry) {
+        // No undo offered that would then be refused
+        if (!$entry instanceof AuditEntry || !$this->undo->canUndo($entry)) {
             $this->flash($request, 'success', $done);
 
             return;
