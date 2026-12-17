@@ -88,6 +88,15 @@ final class FieldGroupsTest extends ExtenderTestCase
         $this->assertPassFails($this->publication()->group('Case study'), 'No field of the type is in it.');
     }
 
+    public function testOneFieldDecidesWhichGroupsApply(): void
+    {
+        $this->assertPassFails(
+            $this->publication()->field('format', 'enum', choices: ['Print', 'PDF'])->field('pages', 'int', group: 'Print')
+                ->group('Paper', onlyWhen: ['kind' => ['Paper']])->group('Print', onlyWhen: ['format' => ['Print']]),
+            'Extend\ContentType("publication")::group("Print"): field groups of "publication" depend on "kind" (group "Paper") and "format": one field decides which groups apply.',
+        );
+    }
+
     public function testTheConditionsFieldMayComeFromAnotherExtension(): void
     {
         $this->apply(new ContentType('publication')->field('doi', 'string', group: 'Paper')->group('Paper', onlyWhen: ['kind' => ['Paper']]));
