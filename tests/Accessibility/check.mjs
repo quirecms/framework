@@ -47,7 +47,8 @@ for (const colorScheme of ['light', 'dark']) {
 
             if (expected === 'preview' && response?.ok()) {
                 const posted = context.waitForEvent('response', (answer) => answer.request().method() === 'POST' && answer.request().isNavigationRequest());
-                [checked] = await Promise.all([context.waitForEvent('page'), page.locator('.editor-bar__actions button[formaction]').click()]);
+                // Pressed from the script: on a phone it's in the details' step, not the writing one
+                [checked] = await Promise.all([context.waitForEvent('page'), page.locator('.editor-bar__actions button[formaction]').evaluate((button) => button.click())]);
                 response = await posted;
                 await checked.waitForLoadState('networkidle');
             }
