@@ -7,6 +7,9 @@
  *
  * With QUIRE_CHECK_LOGIN="username:password", it signs in first, e.g. to check the admin's pages.
  *
+ * "<path> 403" is a page that's meant to refuse; "<path> preview" is the editor at <path>, and what its
+ * Preview opens in a new tab is checked instead (that page is only ever posted to).
+ *
  * With QUIRE_CHECK_SERVER="php", it reaches the site at that host, e.g. a Compose service, while the
  * URLs keep the site's name. The browser can then run on the Compose network instead of the host's,
  * where interfaces that come and go, e.g. when a container restarts, abort its page loads.
@@ -39,24 +42,34 @@ for (const colorScheme of ['light', 'dark']) {
 
         // "<path> 403": a page that's meant to refuse, e.g. the admin's refusal page
         for (const [path, expected] of pages.map((entry) => entry.split(' '))) {
-            const response = await page.goto(base + path, { waitUntil: 'networkidle' });
+            let response = await page.goto(base + path, { waitUntil: 'networkidle' });
+            let checked = page;
 
-            if (!response || (expected ? response.status() !== Number(expected) : !response.ok())) {
-                console.log(`✗ ${path}: HTTP ${response?.status()}`);
+            if (expected === 'preview' && response?.ok()) {
+                const posted = context.waitForEvent('response', (answer) => answer.request().method() === 'POST' && answer.request().isNavigationRequest());
+                // Pressed from the script: on a phone it's in the details' step, not the writing one
+                [checked] = await Promise.all([context.waitForEvent('page'), page.locator('.editor-bar__actions button[formaction]').evaluate((button) => button.click())]);
+                response = await posted;
+                await checked.waitForLoadState('networkidle');
+            }
+
+            if (!response || (expected && expected !== 'preview' ? response.status() !== Number(expected) : !response.ok())) {
+                console.log(`✗ ${path}${expected === 'preview' ? ' (preview)' : ''}: HTTP ${response?.status()}`);
                 violations++;
+                await (checked === page ? Promise.resolve() : checked.close());
                 continue;
             }
 
             // What the site's overview folds away is checked too, as opened
-            await page.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold').forEach((fold) => { fold.open = true; }));
+            await checked.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold').forEach((fold) => { fold.open = true; }));
             // And the editor's More…, as opened
-            await page.evaluate(() => document.querySelector('#more-popover')?.showPopover());
+            await checked.evaluate(() => document.querySelector('#more-popover')?.showPopover());
 
             // Label in name (WCAG 2.5.3) is experimental in axe, so off unless asked for. options() replaces
             // what's set before it, so it comes before withTags().
             // Frames that may run no scripts, e.g. the editor's preview of the theme's card, can't be
             // checked from inside (axe waits for them in vain); the site's own pages are checked for that.
-            const results = await new AxeBuilder({ page }).options({ rules: { 'label-content-name-mismatch': { enabled: true } } }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('iframe[sandbox=""]').analyze();
+            const results = await new AxeBuilder({ page: checked }).options({ rules: { 'label-content-name-mismatch': { enabled: true } } }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('iframe[sandbox=""]').analyze();
 
             for (const violation of results.violations) {
                 violations++;
@@ -65,7 +78,7 @@ for (const colorScheme of ['light', 'dark']) {
             }
 
             // Content may scroll inside its own box (e.g. a wide table), never the whole page.
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            const overflow = await checked.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
             if (overflow > 1) {
                 violations++;
@@ -74,6 +87,10 @@ for (const colorScheme of ['light', 'dark']) {
 
             if (results.violations.length === 0 && overflow <= 1) {
                 console.log(`✓ ${path} (${colorScheme}, ${width}px): ${results.passes.length} rules passed`);
+            }
+
+            if (checked !== page) {
+                await checked.close();
             }
         }
 

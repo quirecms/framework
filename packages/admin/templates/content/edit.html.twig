@@ -4,14 +4,15 @@
     (what the checks found, and comments on the changes), and beside it where the item will appear and
     its details.
 
-    One form; its buttons say what to do (intent): save, preview, or save and take a transition. Comments
+    One form; its buttons say what to do (intent): save, or save and take a transition. Preview sends it
+    to a page of its own, in a new tab, and saves nothing. Comments
     are forms of their own, outside it. Everything works without JavaScript: the manuscript is then a
     textarea, and the notes a list under it.
 
     Variables: type, item (null when new), version, values, errors, fields (the groups shown, by name: field,
     label, control, html, error, filled), other_kinds (the groups of other kinds, alike), groups (by name:
     label, position, and the field and choices of its condition), kind (its entry, for a type whose items
-    come in kinds) and kind_label (the item's kind), transitions, can_save, authors, parents, preview, conflict, stale, checks,
+    come in kinds) and kind_label (the item's kind), transitions, can_save, authors, parents, conflict, stale, checks,
     timezone, placement, scrubber (count, versions), live_body, threads, thread_names, and for published
     items, changes: the user's pending revision (pending, version, state, can_publish, may_publish,
     approval, merge_conflicts, live_changed, earlier) and others' (others, names).
@@ -39,7 +40,6 @@
 
 {% block content %}
 <div class="editor-page" data-controller="content-editor"
-          data-content-editor-preview-url-value="{{ path('quire_admin_content_preview', {type: type.id}) }}"
           data-content-editor-check-url-value="{{ path('quire_admin_content_check', {type: type.id}) }}"
           data-content-editor-placement-url-value="{{ path('quire_admin_content_placement', {type: type.id}) }}"
           {% if not item %}data-content-editor-slug-from-title-value="true"{% endif %}
@@ -81,7 +81,8 @@
             <button type="button" class="q-btn q-btn--sm editor-bar__step" data-content-editor-target="stepButton" data-action="content-editor#step" data-next="{{ 'Next'|trans({}, 'quire-admin') }}" data-back="{{ 'Back to the text'|trans({}, 'quire-admin') }}">{{ 'Next'|trans({}, 'quire-admin') }}</button>
             <div class="editor-bar__actions">
                 <button type="button" class="q-btn q-btn--ghost q-btn--sm editor-bar__focus" data-action="content-editor#focus" data-content-editor-target="focusButton" aria-pressed="false" hidden>{{ 'Focus'|trans({}, 'quire-admin') }}</button>
-                <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="preview" formnovalidate data-content-editor-target="previewButton">{{ 'Preview'|trans({}, 'quire-admin') }}</button>
+                {# What's on screen, saved or not, in a new tab; files stay behind (only their names go). #}
+                <button type="submit" form="editor-form" class="q-btn q-btn--ghost" formaction="{{ path('quire_admin_content_preview_page', {type: type.id}) }}" formmethod="post" formtarget="_blank" formenctype="application/x-www-form-urlencoded" formnovalidate data-turbo="false">{{ 'Preview'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ 'opens in a new tab'|trans({}, 'quire-admin') }})</span></button>
                 {% if changes %}
                     {# Changes are saved as they're written; without JavaScript, with this. #}
                     <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="save">{{ 'Save changes'|trans({}, 'quire-admin') }}</button>
@@ -261,9 +262,10 @@
                 {% if placement.url %}
                     <p class="editor-sheet__address">
                         <span class="q-sr">{{ 'Address'|trans({}, 'quire-admin') }}: </span>
-                        <span data-content-editor-target="address">{{ placement.url|replace({'https://': '', 'http://': ''}) }}</span>
-                        {#- Goes to the slug, without leaving the page (and what's written on it). -#}
-                        <a href="#slug" class="q-link-btn" data-turbo="false" data-action="content-editor#editSlug">{{ 'change'|trans({}, 'quire-admin') }}</a>
+                        <span data-content-editor-target="address">{{ placement.address }}</span>
+                        {%- if placement.from_title %}<span data-content-editor-target="fromTitle"> · {{ 'from the title'|trans({}, 'quire-admin') }}</span>{% endif %}
+                        {#- Goes to the slug, without leaving the page (and what's written on it). Before a title, there's nothing to change yet. -#}
+                        <span data-content-editor-target="changeAddress"{% if placement.from_title and values.title|trim is empty %} hidden{% endif %}> · <a href="#slug" class="q-link-btn" data-turbo="false" data-action="content-editor#editSlug">{{ 'Change address'|trans({}, 'quire-admin') }}</a></span>
                     </p>
                 {% endif %}
             </div>
@@ -272,7 +274,7 @@
                 {% if errors.body is defined %}<p class="q-error" id="body-error">{{ errors.body }}</p>{% endif %}
                 <div class="markdown-field" data-controller="markdown-editor" data-markdown-editor-label-value="{{ 'Text'|trans({}, 'quire-admin') }}" data-markdown-editor-labels-value="{{ widgets.toolbar_labels() }}" data-markdown-editor-placeholder-value="{{ 'Write, or type / to add a heading, image, link to another item…'|trans({}, 'quire-admin') }}"{% if live_body is not null %} data-markdown-editor-original-value="{{ live_body }}"{% endif %}>
                     <label for="body" class="q-sr">{{ 'Text'|trans({}, 'quire-admin') }} ({{ 'Markdown'|trans({}, 'quire-admin') }})</label>
-                    <textarea id="body" name="body" rows="18" class="markdown-field__source" data-markdown-editor-target="source" data-content-editor-target="body"{{ _self.described('body', errors.body ?? null) }}>{{ values.body }}</textarea>
+                    <textarea id="body" name="body" rows="18" class="markdown-field__source" data-markdown-editor-target="source" {{ _self.described('body', errors.body ?? null) }}>{{ values.body }}</textarea>
                 </div>
 
                 {# Notes in the margin, at their lines: what the checks found (those about other parts first), and comments on the changes. #}
@@ -311,11 +313,6 @@
                     </div>
                 {% endif %}
             </div>
-
-            <section class="preview" aria-labelledby="preview-heading" data-content-editor-target="preview"{% if preview is null %} hidden{% endif %}>
-                <h2 id="preview-heading">{{ 'Preview'|trans({}, 'quire-admin') }}</h2>
-                <div class="preview__body q-prose" data-content-editor-target="previewBody">{{ preview|raw }}</div>
-            </section>
         </fieldset>
 
         <div class="editor__side editor-aside">
@@ -323,7 +320,7 @@
             <details class="q-card editor-panel editor-fold">
                 <summary class="editor-fold__summary">
                     <h2 id="placement-heading" class="editor-panel__title"><span class="editor-fold__chevron" aria-hidden="true">▸</span>{{ 'Where it will appear'|trans({}, 'quire-admin') }}</h2>
-                    <span class="q-meta editor-fold__line">{% if placement.has_page and placement.url %}<span data-content-editor-target="address">{{ placement.url|replace({'https://': '', 'http://': ''}) }}</span>{% else %}{{ 'No page of its own'|trans({}, 'quire-admin') }}{% endif %}</span>
+                    <span class="q-meta editor-fold__line">{% if placement.has_page and placement.url %}<span data-content-editor-target="address">{{ placement.address }}</span>{% else %}{{ 'No page of its own'|trans({}, 'quire-admin') }}{% endif %}</span>
                 </summary>
                 <div data-content-editor-target="placement">{{ include('@quire_admin/content/_placement.html.twig') }}</div>
                 {% if type.has('excerpt') %}<a class="q-link-btn" href="#excerpt">{{ 'Edit the summary'|trans({}, 'quire-admin') }}</a>{% endif %}
@@ -341,7 +338,8 @@
                      data-field-kinds-add-value="{{ 'Add details · {count} empty'|trans({count: '{count}'}, 'quire-admin') }}"
                      data-field-kinds-add-field-value="{{ 'Add {field}'|trans({field: '{field}'}, 'quire-admin') }}"
                      data-field-kinds-others-value="{{ 'Fields of other kinds with values: {groups}'|trans({groups: '{groups}'}, 'quire-admin') }}"{% endif %}>
-                <h2 id="details-heading" class="editor-panel__title"{% if kind %} data-field-kinds-target="heading"{% endif %}>{{ kind_label ? '{kind} details'|trans({kind: kind_label}, 'quire-admin') : 'Details'|trans({}, 'quire-admin') }}</h2>
+                {% set panel_heading = kind_label ? '{kind} details'|trans({kind: kind_label}, 'quire-admin') : 'Details'|trans({}, 'quire-admin') %}
+                <h2 id="details-heading" class="editor-panel__title"{% if kind %} data-field-kinds-target="heading"{% endif %}>{{ panel_heading }}</h2>
                 {% if kind %}<p class="q-sr" role="status" data-field-kinds-target="status"></p>{% endif %}
                 <fieldset class="editor-panel__group"{% if readonly %} disabled{% endif %}>
                     <legend class="q-sr">{{ 'Summary and fields'|trans({}, 'quire-admin') }}</legend>
@@ -360,7 +358,7 @@
 
                     <div{% if kind %} data-field-kinds-target="shown"{% endif %}>
                         {% for group, list in fields %}
-                            {{ _self.group(group, list, groups[group], kind) }}
+                            {{ _self.group(group, list, groups[group], kind, panel_heading) }}
                         {% endfor %}
                     </div>
                     {% if kind %}
@@ -377,7 +375,7 @@
                             </summary>
                             <div data-field-kinds-target="other">
                                 {% for group, list in other_kinds %}
-                                    {{ _self.group(group, list, groups[group], kind) }}
+                                    {{ _self.group(group, list, groups[group], kind, panel_heading) }}
                                 {% endfor %}
                             </div>
                         </details>
@@ -534,7 +532,9 @@
     </form>
 {% endmacro %}
 
-{% macro group(name, list, group, kind) %}
+{# A group whose label says what the panel's heading says already ("Paper details" under "Paper details") is
+   named for screen readers only: its fields aren't announced as a group of their own twice on screen. #}
+{% macro group(name, list, group, kind, heading = null) %}
     {% if name and not group.field %}
         {# A group without a condition: folded, with how much of it is filled; open when it has an error #}
         <details class="editor-fold editor-fold--group" data-position="{{ group.position }}"{% if list|filter(e => e.error)|length %} open{% endif %}>
@@ -551,7 +551,8 @@
         </details>
     {% else %}
         <fieldset class="q-fieldset" data-position="{{ group.position }}"{% if group.field %} data-only-when-field="{{ group.field }}" data-only-when="{{ group.choices|json_encode }}"{% endif %}>
-            <legend>{{ group.label ?? 'Fields'|trans({}, 'quire-admin') }}</legend>
+            {% set legend = group.label ?? 'Fields'|trans({}, 'quire-admin') %}
+            <legend{% if heading and legend|trim|lower == heading|trim|lower %} class="q-sr"{% endif %}>{{ legend }}</legend>
             {% for entry in list %}
                 {{ _self.entry(entry, kind and group.field and not entry.field.required) }}
             {% endfor %}

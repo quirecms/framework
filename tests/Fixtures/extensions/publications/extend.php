@@ -30,7 +30,7 @@ return [
         ->field('related', 'relation', label: 'Related publications', options: ['types' => ['publication'], 'limit' => 2])
         ->field('accent', 'string', label: 'Accent colour', group: 'Cover')
         ->field('cover_note', 'string', label: 'Cover note', group: 'Cover')
-        ->group('Paper', label: 'Paper details', onlyWhen: ['kind' => ['Paper']])
+        ->group('Paper', label: 'Paper', onlyWhen: ['kind' => ['Paper']])
         ->group('Whitepaper', onlyWhen: ['kind' => ['Whitepaper']])
         ->group('Technical note', onlyWhen: ['kind' => ['Technical note']])
         ->group('Case study', onlyWhen: ['kind' => ['Case study']]),

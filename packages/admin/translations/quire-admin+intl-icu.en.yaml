@@ -650,7 +650,6 @@
 'Write, or type / to add a heading, image, link to another item…': 'Write, or type / to add a heading, image, link to another item…'
 'Your changes, not published yet': 'Your changes, not published yet'
 'approved': 'approved'
-'change': 'change'
 'changes were asked for': 'changes were asked for'
 'line {line}': 'line {line}'
 'live version': 'live version'
@@ -1408,3 +1407,9 @@
 "Takes it off the site. Your changes stay.": "Takes it off the site. Your changes stay."
 "Duplicate": "Duplicate"
 "A new draft of what you see here.": "A new draft of what you see here."
+"Preview: {title}": "Preview: {title}"
+"Preview of your draft · not published": "Preview of your draft · not published"
+"opens in a new tab": "opens in a new tab"
+"from the title": "from the title"
+"Change address": "Change address"
+"This page is out of date: reload it. Nothing was saved.": "This page is out of date: reload it. Nothing was saved."

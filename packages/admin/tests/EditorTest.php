@@ -15,6 +15,7 @@ use Quire\Testing\AdminTestCase;
 use Quire\User\User;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Twig\Environment;
 
 final class EditorTest extends AdminTestCase
 {
@@ -68,26 +69,105 @@ final class EditorTest extends AdminTestCase
         self::assertSame('Which check runs first?', $this->client->getCrawler()->filter('#title')->text(null, false), 'Nothing added around it.');
     }
 
-    public function testPreviewWithoutSaving(): void
+    public function testPreviewOpensWhatIsOnScreenInANewTab(): void
     {
         $this->signIn('editor');
         $crawler = $this->client->request('GET', '/admin/content/post/new');
-        self::assertSelectorExists('section.preview[hidden]');
+        $button = $crawler->filter('.editor-bar__actions button[formaction]');
+        self::assertSame(['/admin/content/post/preview/page', '_blank', 'post', 'Preview (opens in a new tab)'], [$button->attr('formaction'), $button->attr('formtarget'), $button->attr('formmethod'), $button->text()]);
+        self::assertSelectorNotExists('section.preview', 'One way to preview: the inline one is gone.');
 
-        $crawler = $this->client->submit($crawler->filter('button[name=intent][value="preview"]')->form(['title' => 'Draft', 'body' => 'Some **bold** text.']));
+        $crawler = $this->client->submit($button->form(['title' => "Unsaved\r\n draft", 'body' => '# Part one'."\n\n".'Some **bold** text.']));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('<p>Some <strong>bold</strong> text.</p>', trim($crawler->filter('.preview__body')->html()));
-        self::assertSelectorNotExists('section.preview[hidden]');
-        self::assertNull($this->latest());
+        self::assertSame('Unsaved draft', $crawler->filter('main h1')->text(), 'The title as it is on screen, unsaved.');
+        self::assertSame('Preview of your draft · not published', $crawler->filter('main .preview-page__banner')->text());
+        self::assertSame('<h1 id="h-part-one">Part one</h1>'."\n".'<p>Some <strong>bold</strong> text.</p>', trim($crawler->filter('main .preview-page .q-prose')->html()));
+        self::assertSelectorNotExists('.q-rail', 'A page of its own, without the admin around it.');
+        $response = $this->client->getResponse();
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
+        self::assertTrue($response->headers->has('Content-Security-Policy') || $response->headers->has('Content-Security-Policy-Report-Only'), 'The admin\'s policy applies.');
+        self::assertNull($this->latest(), 'Nothing is saved.');
 
-        // The live preview, as the editor's script asks for it.
+        // A saved item: what's on screen, not what's saved
+        $item = $this->post('Saved title');
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        $this->client->submit($crawler->filter('.editor-bar__actions button[formaction]')->form(['title' => 'Typed, not saved']));
+        self::assertSame('Typed, not saved', $this->client->getCrawler()->filter('main h1')->text());
+        self::assertSame('Saved title', $this->service(ContentRepository::class)->get($item->id)->title);
+
+        $this->client->request('POST', '/admin/content/post/preview/page', ['_token' => 'forged', 'title' => 'T', 'body' => '']);
+        self::assertResponseStatusCodeSame(403, 'Only with the form\'s token.');
+    }
+
+    public function testTheAddressAndChangingIt(): void
+    {
+        $this->signIn('editor');
+        $crawler = $this->client->request('GET', '/admin/content/post/new');
+        $line = $crawler->filter('.editor-sheet__address');
+        self::assertMatchesRegularExpression('~^Address: \S+/… · from the title · Change address$~u', $line->text(), 'Before a title, its end is "…", from the title.');
+        self::assertNotNull($line->filter('[data-content-editor-target="changeAddress"]')->attr('hidden'), 'Nothing to change before there is a title.');
+
         $token = (string) $crawler->filter('main input[name=_token]')->attr('value');
-        $this->client->request('POST', '/admin/content/post/preview', ['_token' => $token, 'body' => '# Title']);
-        self::assertSame('<h1 id="preview-h-title">Title</h1>', trim((string) $this->client->getResponse()->getContent()), 'Its IDs aren\'t the form\'s, e.g. "title".');
+        $crawler = $this->client->request('POST', '/admin/content/post/placement', ['_token' => $token, 'title' => 'Spring draw', 'slug' => '']);
+        self::assertMatchesRegularExpression('~/spring-draw$~', (string) $crawler->filter('.placement')->attr('data-url'), 'With a title, the address the server makes from it.');
 
-        $this->client->request('POST', '/admin/content/post/preview', ['_token' => 'forged', 'body' => '# Title']);
-        self::assertResponseStatusCodeSame(403);
+        $item = $this->post('Spring draw');
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        $line = $crawler->filter('.editor-sheet__address');
+        self::assertMatchesRegularExpression('~^Address: \S+/spring-draw · Change address$~u', $line->text(), 'Saved: its own slug, the separator, and a link named for what it does.');
+        self::assertSame('Change address', $line->filter('a[href="#slug"]')->text());
+        self::assertNull($line->filter('[data-content-editor-target="changeAddress"]')->attr('hidden'));
+    }
+
+    public function testAGroupNamedAsTheHeadingIsForScreenReadersOnly(): void
+    {
+        $twig = $this->service(Environment::class);
+        $render = static fn (string $label, string $heading): string => $twig->createTemplate("{% import '@quire_admin/content/edit.html.twig' as editor %}{{ editor.group('Paper', [], group, true, heading) }}")->render(['group' => ['label' => $label, 'position' => 0, 'field' => 'kind', 'choices' => ['Paper']], 'heading' => $heading]);
+
+        self::assertSame('q-sr', new Crawler($render('Paper details', 'Paper details'))->filter('legend')->attr('class'));
+        self::assertSame('q-sr', new Crawler($render('Детали за трудот ', 'ДЕТАЛИ ЗА ТРУДОТ'))->filter('legend')->attr('class'), 'Compared without case, in any script, and trimmed.');
+        self::assertNull(new Crawler($render('Paper', 'Paper details'))->filter('legend')->attr('class'), 'Another label shows.');
+    }
+
+    public function testAnIntentTheEditorDoesNotSendSavesNothing(): void
+    {
+        $this->signIn('editor');
+        $item = $this->post('Kept');
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        $token = (string) $crawler->filter('main input[name=_token]')->attr('value');
+
+        // E.g. the inline preview's, from an editor opened before an update
+        $this->client->request('POST', '/admin/content/post/'.$item->id, ['_token' => $token, 'intent' => 'preview', 'title' => 'Changed', 'version' => $item->version]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSelectorTextContains('main', 'This page is out of date: reload it. Nothing was saved.');
+        self::assertSame('Kept', $this->service(ContentRepository::class)->get($item->id)->title);
+
+        $this->client->request('POST', '/admin/content/post/new', ['_token' => $token, 'intent' => 'preview', 'title' => 'New']);
+        self::assertResponseStatusCodeSame(400);
+        $this->client->request('POST', '/admin/content/post/new', ['_token' => $token, 'intent' => 'discard', 'title' => 'New']);
+        self::assertResponseStatusCodeSame(400, 'A new item has nothing to discard.');
+        self::assertSame($item->id, $this->latest()?->id, 'Nothing was created.');
+    }
+
+    public function testOnlyWhoMayEditOrCreateSeesAPreview(): void
+    {
+        $member = $this->signIn('member');
+        $theirs = $this->post('Theirs', author: $member);
+        $others = $this->post('Others');
+        $this->service(Permissions::class)->grant('member', ['quire.admin.access', 'content.post.edit_own']);
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$theirs->id);
+        $token = (string) $crawler->filter('main input[name=_token]')->attr('value');
+
+        $this->client->request('POST', '/admin/content/post/preview/page', ['_token' => $token, 'id' => $theirs->id, 'title' => 'Mine']);
+        self::assertResponseIsSuccessful('Their own item: they may edit it.');
+
+        $this->client->request('POST', '/admin/content/post/preview/page', ['_token' => $token, 'id' => $others->id, 'title' => 'Not mine']);
+        self::assertResponseStatusCodeSame(404, 'Others\' items aren\'t in their reach.');
+
+        $this->client->request('POST', '/admin/content/post/preview/page', ['_token' => $token, 'title' => 'New']);
+        self::assertResponseStatusCodeSame(403, 'A new one takes "create".');
     }
 
     public function testSavingAndTakingATransition(): void
@@ -96,7 +176,7 @@ final class EditorTest extends AdminTestCase
         $item = $this->post('Draft');
         $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
 
-        self::assertSame(['preview', 'save', 'transition:publish', 'transition:schedule'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
+        self::assertSame(['save', 'transition:publish', 'transition:schedule'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
         $this->client->submit($crawler->filter('button[name=intent][value="transition:publish"]')->form(['title' => 'Published now']));
         $this->client->followRedirect();
 
@@ -180,7 +260,7 @@ final class EditorTest extends AdminTestCase
 
         $crawler = $this->client->request('GET', '/admin/content/post/'.$theirs->id);
         self::assertResponseIsSuccessful();
-        self::assertSame(['preview', 'save'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')), 'Publishing takes "publish".');
+        self::assertSame(['save'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')), 'Publishing takes "publish".');
         self::assertCount(0, $crawler->filter('#author_id'), 'Only those who may edit anyone\'s choose the author.');
 
         $this->client->submit($crawler->filter('button[name=intent][value="save"]')->form(['title' => 'Renamed']));
@@ -189,7 +269,7 @@ final class EditorTest extends AdminTestCase
         // Once published, they write changes, which someone who may publish publishes.
         $published = $this->service(ContentWriter::class)->transition($theirs->id, $this->service(ContentRepository::class)->get($theirs->id)->version, Status::PUBLISH);
         $crawler = $this->client->request('GET', '/admin/content/post/'.$published->id);
-        self::assertSame(['preview', 'save', 'submit'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
+        self::assertSame(['save', 'submit'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
         self::assertSelectorNotExists('fieldset.editor__main[disabled]');
     }
 

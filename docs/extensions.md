@@ -525,14 +525,15 @@ new Extend\ContentType('publication')
     ->field('kind', 'enum', required: true, choices: ['Paper', 'Technical note'], label: 'Kind')
     ->field('doi', 'string', required: true, label: 'DOI', group: 'Paper')
     ->field('verified_against', 'string', label: 'Verified against', group: 'Technical note')
-    ->group('Paper', label: 'Paper details', onlyWhen: ['kind' => ['Paper']])
+    ->group('Paper', onlyWhen: ['kind' => ['Paper']])
     ->group('Technical note', onlyWhen: ['kind' => ['Technical note']]);
 ```
 
 - Admin forms show a group with a condition only for items of those kinds. It's presentation: values of every group are kept, checked and returned, whatever the item's kind, and changing the kind never deletes them.
 - A required field of such a group is required only of items of its kinds, decided from the item as it's saved. Changing an item to a kind whose group has a required field needs a value for it; a note doesn't need a paper's DOI, and may drop it.
 - An item whose kind is empty gets no group with a condition. Make the kind field required to always have one.
-- `onlyWhen` names one `enum` field of the type and one or more of its choices. That field can't be in a group with a condition itself, another extension may declare it (Quire checks once every extension has declared its fields), and every declared group must be used by a field. A group is declared once: the same declaration again changes nothing, a different one is refused.
+- `onlyWhen` names one `enum` field of the type and one or more of its choices. All of a type's groups with a condition name the same field: one field decides an item's kind, and Quire refuses to start, naming the type and both fields, when they name two. That field can't be in a group with a condition itself, another extension may declare it (Quire checks once every extension has declared its fields), and every declared group must be used by a field. A group is declared once: the same declaration again changes nothing, a different one is refused.
+- The editor's details are headed by the item's kind ("Paper details"), so a group's label needn't repeat it: "Paper" says it. A group whose label is the heading's text anyway is named for screen readers only, so it isn't shown twice.
 - A group nobody declares stays what it always was: a name that admin forms show its fields under.
 - Groups and their conditions are declared in code only: content types made in the admin (their schema documents) have no groups for now. `bin/console quire:content-type:show <type>` names each field's group and when it applies, and `ContentTypeDefinition::$groups`, `group()` and `applies()` give them to code.
 

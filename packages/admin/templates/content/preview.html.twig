@@ -1,0 +1,21 @@
+{#
+    The editor's Preview, in a tab of its own: what the form has, saved or not. Its title, and its text as
+    the site formats it, without the theme. Variables: type (the content type), title, body (formatted
+    HTML).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% set bare = true %}
+{% set outside_menu = true %}
+{% set heading = title is empty ? 'Untitled'|trans({}, 'quire-admin') : title %}
+
+{% block title %}{{ 'Preview: {title}'|trans({title: heading}, 'quire-admin') }}{% endblock %}
+{% block page_head %}{% endblock %}
+
+{% block content %}
+    <p class="q-notice preview-page__banner" role="status">{{ 'Preview of your draft · not published'|trans({}, 'quire-admin') }}</p>
+    <article class="q-card preview-page">
+        <h1>{{ heading }}</h1>
+        <div class="q-prose">{{ body|raw }}</div>
+    </article>
+{% endblock %}

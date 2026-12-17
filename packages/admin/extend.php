@@ -55,7 +55,7 @@ return [
         ->post('/content/{type}', 'quire_admin_content_action', [ContentListController::class, 'act'])
         ->get('/content/{type}/new', 'quire_admin_content_new', [ContentEditController::class, 'new'])
         ->post('/content/{type}/new', 'quire_admin_content_create', [ContentEditController::class, 'create'])
-        ->post('/content/{type}/preview', 'quire_admin_content_preview', [ContentEditController::class, 'previewFragment'])
+        ->post('/content/{type}/preview/page', 'quire_admin_content_preview_page', [ContentEditController::class, 'previewPage'])
         ->post('/content/{type}/check', 'quire_admin_content_check', [ContentEditController::class, 'checksFragment'])
         ->post('/content/{type}/placement', 'quire_admin_content_placement', [ContentEditController::class, 'placementFragment'])
         ->get('/content/{type}/{id}', 'quire_admin_content_edit', [ContentEditController::class, 'edit'], requirements: ['id' => Requirement::UUID])
