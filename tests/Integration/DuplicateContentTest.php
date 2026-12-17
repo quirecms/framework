@@ -89,6 +89,37 @@ final class DuplicateContentTest extends KernelTestCase
         self::assertSame('Opening hours (copy)', $this->duplicate($source)->title);
     }
 
+    public function testChangesKeptOverAnUnpublishAreNotWhatACopyOfTheDraftShows(): void
+    {
+        $ada = $this->user('Ada', Role::EDITOR);
+        $this->signIn($ada);
+        $source = $this->published('Opening hours');
+        $pendingWriter = self::getContainer()->get(PendingRevisionWriter::class);
+        $pending = $pendingWriter->create($source->id, $ada->id);
+        $pendingWriter->update(new UpdatePendingRevision($pending->id, $pending->version)->title('Opening times')->body('Daily, 9 to 5.', 'html'));
+        $writer = self::getContainer()->get(ContentWriter::class);
+        $draft = $writer->transition($source->id, $this->find($source->id)->version, Status::UNPUBLISH);
+        $writer->update(new UpdateContent($draft->id, $draft->version)->title('Winter hours')->body("Closed on Mondays.\n", 'markdown'));
+
+        $copy = $this->duplicate($this->find($source->id));
+
+        self::assertSame(['Winter hours (copy)', "Closed on Mondays.\n"], [$copy->title, $copy->body], 'The draft as the editor shows it, not the changes kept from when it was published.');
+        self::assertSame('Winter hours, again', $this->actions->run('content.duplicate', ['content' => $source->id, 'title_format' => '{title}, again'])->title ?? null, 'Only the title\'s form can be given.');
+    }
+
+    public function testNotFromTheTrash(): void
+    {
+        $this->signIn($this->user('Ada', Role::EDITOR));
+        $source = $this->published('Opening hours');
+        $this->actions->run('content.trash', ['content' => $source->id]);
+
+        self::assertSame('This item is in the trash; restore it first to copy it.', $this->actions->denied('content.duplicate', ['content' => $source->id]));
+
+        $this->signIn($this->user('Mo', Role::MEMBER));
+        self::getContainer()->get(Permissions::class)->grant(Role::MEMBER, ['content.post.create']);
+        self::assertSame('You may not see this item.', $this->actions->denied('content.duplicate', ['content' => $source->id]), 'Where it is isn\'t told to those who may not see it.');
+    }
+
     public function testItTakesTheRightToCreateAndToSeeTheItem(): void
     {
         $draft = self::getContainer()->get(ContentWriter::class)->create(new CreateContent('post', 'Plans', body: 'Not yet.'));

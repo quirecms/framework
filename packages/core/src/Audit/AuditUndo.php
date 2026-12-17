@@ -7,6 +7,7 @@ namespace Quire\Audit;
 use Quire\Action\Actions;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
+use Quire\Content\Status;
 use Quire\Content\Workflow\ContentWorkflow;
 use Quire\Permission\Permissions;
 use Quire\Settings\Settings;
@@ -160,7 +161,19 @@ final readonly class AuditUndo
     {
         $transition = $this->workflow->transitionBetween($item->status, $from);
 
-        return null === $transition ? null : new UndoPlan('content.transition', ['content' => $item->id, 'transition' => $transition]);
+        if (null === $transition) {
+            return null;
+        }
+
+        $arguments = ['content' => $item->id, 'transition' => $transition];
+
+        // Taken back to published, it keeps the date it had: unpublishing keeps it, and publishing anew
+        // would date it now, as if it were new.
+        if (Status::PUBLISHED === $from && $item->publishedAt instanceof \DateTimeImmutable) {
+            $arguments['at'] = $item->publishedAt->format('Y-m-d\TH:i:s.uP');
+        }
+
+        return new UndoPlan('content.transition', $arguments);
     }
 
     /**

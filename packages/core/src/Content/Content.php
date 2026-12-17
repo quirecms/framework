@@ -111,6 +111,16 @@ final readonly class Content
     }
 
     /**
+     * Whether changes to it are written as pending revisions, to be published, rather than to the item
+     * itself: while it's published and not in the trash. Its editor shows them only then, and so does
+     * what's made from what the editor shows, such as a copy.
+     */
+    public function takesPendingChanges(): bool
+    {
+        return Status::PUBLISHED === $this->status && !$this->isTrashed();
+    }
+
+    /**
      * Whether visitors can see the item at a time: published (or scheduled and due), and not in the trash.
      *
      * @param \DateTimeImmutable $now Usually the clock's (Psr\Clock\ClockInterface)

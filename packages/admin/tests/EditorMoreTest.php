@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Tests;
 
+use Quire\Action\Actions;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Revision\PendingRevisionRepository;
@@ -97,6 +98,21 @@ final class EditorMoreTest extends AdminTestCase
 
         self::assertSelectorTextContains('.q-notice--error', 'It couldn’t be undone');
         self::assertFalse($this->copyOf($post)->isTrashed(), 'What was written in it stays.');
+    }
+
+    public function testNoUndoIsOfferedThatWouldBeRefused(): void
+    {
+        $this->signIn('editor');
+        $post = $this->content('post', 'Opening hours')->published()->create();
+        $this->service(Permissions::class)->revoke(Role::EDITOR, ['content.post.delete']);
+
+        $this->client->submit($this->form($this->client->request('GET', $this->editor($post)), 'Duplicate'));
+        $crawler = $this->client->followRedirect();
+
+        $this->assertAudited('content.duplicated', $this->copyOf($post)->id);
+        self::assertSame('You may not delete items of this type.', $this->service(Actions::class)->denied('content.trash', ['content' => $this->copyOf($post)->id]));
+        self::assertCount(0, $crawler->filter('.q-undo'), 'Taking the copy back moves it to the trash, which they may not.');
+        self::assertSelectorTextSame('.q-notice--success', 'Duplicated: this is the copy.');
     }
 
     public function testTheActionsDecideNotTheMenu(): void
