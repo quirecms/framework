@@ -56,6 +56,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
@@ -85,6 +86,9 @@ final readonly class ContentEditController
 
     /** Items a relation search returns */
     private const int SEARCH_RESULTS = 20;
+
+    /** What the editor's form may ask for, besides taking a transition ("transition:<name>") */
+    private const array INTENTS = ['save', 'autosave', 'discard', 'publish_changes', 'submit', 'schedule_changes', 'unschedule_changes', 'keep_mine'];
 
     /** Versions the scrubber shows: the latest */
     private const int SCRUBBER_VERSIONS = 30;
@@ -138,7 +142,7 @@ final readonly class ContentEditController
         }
 
         $this->assertToken($request);
-        $intent = $request->request->getString('intent', 'save');
+        $intent = $this->intent($request, ['save']);
         ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, null, files: true);
 
         // Whether it has a page decides what's on the site: only those who may publish choose it.
@@ -186,7 +190,7 @@ final readonly class ContentEditController
         }
 
         $this->assertToken($request);
-        $intent = $request->request->getString('intent', 'save');
+        $intent = $this->intent($request, self::INTENTS);
         // Files are stored only on an explicit save: never for an autosave.
         ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, $item, files: 'autosave' !== $intent);
 
@@ -926,6 +930,23 @@ final readonly class ContentEditController
         $session->getFlashBag()->add('error', $this->translator->trans('The files were larger than the server accepts ({size}), so nothing was saved. Choose smaller files.', ['size' => \ini_get('post_max_size')], 'quire-admin'));
 
         return true;
+    }
+
+    /**
+     * What the form asks for, if it's something the editor asks: anything else (e.g. from a page loaded
+     * before an update that changed its buttons) saves nothing.
+     *
+     * @param list<string> $known
+     */
+    private function intent(Request $request, array $known): string
+    {
+        $intent = $request->request->getString('intent', 'save');
+
+        if (!\in_array($intent, $known, true) && !str_starts_with($intent, 'transition:')) {
+            throw new BadRequestHttpException($this->translator->trans('This page is out of date: reload it. Nothing was saved.', [], 'quire-admin'));
+        }
+
+        return $intent;
     }
 
     private function assertToken(Request $request): void

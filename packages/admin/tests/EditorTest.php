@@ -131,6 +131,26 @@ final class EditorTest extends AdminTestCase
         self::assertNull(new Crawler($render('Paper', 'Paper details'))->filter('legend')->attr('class'), 'Another label shows.');
     }
 
+    public function testAnIntentTheEditorDoesNotSendSavesNothing(): void
+    {
+        $this->signIn('editor');
+        $item = $this->post('Kept');
+        $crawler = $this->client->request('GET', '/admin/content/post/'.$item->id);
+        $token = (string) $crawler->filter('main input[name=_token]')->attr('value');
+
+        // E.g. the inline preview's, from an editor opened before an update
+        $this->client->request('POST', '/admin/content/post/'.$item->id, ['_token' => $token, 'intent' => 'preview', 'title' => 'Changed', 'version' => $item->version]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSelectorTextContains('main', 'This page is out of date: reload it. Nothing was saved.');
+        self::assertSame('Kept', $this->service(ContentRepository::class)->get($item->id)->title);
+
+        $this->client->request('POST', '/admin/content/post/new', ['_token' => $token, 'intent' => 'preview', 'title' => 'New']);
+        self::assertResponseStatusCodeSame(400);
+        $this->client->request('POST', '/admin/content/post/new', ['_token' => $token, 'intent' => 'discard', 'title' => 'New']);
+        self::assertResponseStatusCodeSame(400, 'A new item has nothing to discard.');
+        self::assertSame($item->id, $this->latest()?->id, 'Nothing was created.');
+    }
+
     public function testOnlyWhoMayEditOrCreateSeesAPreview(): void
     {
         $member = $this->signIn('member');

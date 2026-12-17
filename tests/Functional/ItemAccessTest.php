@@ -51,6 +51,9 @@ final class ItemAccessTest extends AdminTestCase
         self::assertResponseStatusCodeSame(403);
         $this->client->request('POST', $base, ['_token' => $editor, 'title' => 'Mine now', 'version' => $locked->version]);
         self::assertResponseStatusCodeSame(403);
+        // Nor its preview: in reach, but nobody may edit it
+        $this->client->request('POST', '/admin/content/post/preview/page', ['_token' => $editor, 'id' => $locked->id, 'title' => 'Mine now', 'body' => 'Kept as it is.']);
+        self::assertResponseStatusCodeSame(403);
 
         // The changes: reviewed, published or discarded
         foreach (['approve', 'request_changes', 'publish', 'discard'] as $intent) {

@@ -845,7 +845,7 @@ application.register('field-kinds', class extends Controller {
         // A group named as the heading is now (e.g. "Paper details") is named for screen readers only, as the
         // server does it
         const heading = this.headingTarget.textContent.trim().toLocaleLowerCase();
-        this.element.querySelectorAll('fieldset[data-only-when-field] > legend').forEach((legend) => {
+        this.element.querySelectorAll('fieldset.q-fieldset[data-position] > legend').forEach((legend) => {
             legend.classList.toggle('q-sr', legend.textContent.trim().toLocaleLowerCase() === heading);
         });
 
