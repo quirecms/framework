@@ -46,7 +46,7 @@ final readonly class PendingChanges
      */
     public function applies(Content $item): bool
     {
-        return Status::PUBLISHED === $item->status && !$item->deletedAt instanceof \DateTimeImmutable;
+        return $item->takesPendingChanges();
     }
 
     /**
