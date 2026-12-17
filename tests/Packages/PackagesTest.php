@@ -74,8 +74,14 @@ final class PackagesTest extends TestCase
                 self::assertIsArray($requirements);
 
                 foreach ($requirements as $package => $requirement) {
-                    // Not this repository's test extensions, which it installs for its development only
-                    if (str_starts_with((string) $package, 'quire/') && !str_starts_with((string) $package, 'quire/fixture-')) {
+                    // This repository's test extensions: only its own development installs them, never a package
+                    if (str_starts_with((string) $package, 'quire/fixture-')) {
+                        self::assertSame(['composer.json', 'require-dev'], [$file, $key], \sprintf('%s requires %s under "%s": only the repository\'s "require-dev" may, for its tests.', $file, $package, $key));
+
+                        continue;
+                    }
+
+                    if (str_starts_with((string) $package, 'quire/')) {
                         self::assertSame($constraint, $requirement, \sprintf('%s must require %s in the version that is being developed.', $file, $package));
                     }
                 }
