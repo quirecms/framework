@@ -11,6 +11,7 @@ use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
 use Quire\Theme\Exception\ThemeException;
 use Quire\Theme\Internal\ThemeChain;
+use Quire\Theme\Navigation\ThemeMenu;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -119,6 +120,56 @@ final readonly class Themes
         $themes = $this->installed->themes();
 
         return array_any($this->chain(), static fn (string $id): bool => \in_array($feature, $themes[$id]->supports ?? [], true));
+    }
+
+    /**
+     * The menus a theme draws, by name, its main menu first: declared in "extra.quire.theme.menus" by it or,
+     * when it declares none, the nearest theme it inherits from that does. Empty for a theme that draws
+     * none, and for Quire's built-in templates.
+     *
+     * @param string|null $theme The theme's ID; null for the active theme
+     *
+     * @return array<string, ThemeMenu>
+     */
+    public function menus(?string $theme = null): array
+    {
+        $themes = $this->installed->themes();
+
+        foreach (null === $theme ? $this->chain() : $this->lineage($theme) as $id) {
+            $declared = $themes[$id]->menus ?? [];
+
+            if ([] === $declared) {
+                continue;
+            }
+
+            $menus = [];
+
+            foreach ($declared as $name => $menu) {
+                $menus[$name] = new ThemeMenu($name, $menu['label'], $menu['description'], $menu['depth']);
+            }
+
+            return $menus;
+        }
+
+        return [];
+    }
+
+    /**
+     * The theme and the installed themes it inherits from, as far as they go: a parent that is missing, or
+     * one already met, ends it.
+     *
+     * @return list<string>
+     */
+    private function lineage(string $id): array
+    {
+        $themes = $this->installed->themes();
+        $lineage = [];
+
+        for ($current = $id; null !== $current && isset($themes[$current]) && !\in_array($current, $lineage, true); $current = $themes[$current]->parent) {
+            $lineage[] = $current;
+        }
+
+        return $lineage;
     }
 
     /**

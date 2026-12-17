@@ -12,6 +12,9 @@ use Quire\Content\Workflow\ContentWorkflow;
 use Quire\Permission\Permissions;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
+use Quire\Theme\Navigation\Menu\InvalidMenuException;
+use Quire\Theme\Navigation\Menu\Menus;
+use Quire\Theme\Navigation\Menu\MenuTree;
 use Quire\Theme\Themes;
 use Quire\User\User;
 use Quire\User\UserRepository;
@@ -19,7 +22,7 @@ use Quire\User\UserRepository;
 /**
  * Undoes what an entry of the audit log records, through the action that does the opposite: publishing
  * through the transition back, moving to the trash through restoring, a copy through moving it to the trash, suspending through letting in
- * again, roles, abilities and settings back to what they were. Only while what the entry changed is
+ * again, roles, abilities, settings and menus back to what they were. Only while what the entry changed is
  * still as it left it, so undoing never overwrites what someone did since; and never what can't be
  * taken back: deletions, purges, emails, sign-ins, extensions.
  *
@@ -34,7 +37,7 @@ final readonly class AuditUndo
     /** What doesn't count as coming after an entry: signing in changes nothing */
     private const array NOT_COUNTED = ['user.signed_in'];
 
-    private const array UNDOABLE = ['content.transitioned', 'content.duplicated', 'content.trashed', 'content.restored', 'user.suspended', 'user.activated', 'user.roles_changed', 'role.abilities_changed', 'role.renamed', 'setting.changed', 'theme.changed'];
+    private const array UNDOABLE = ['content.transitioned', 'content.duplicated', 'content.trashed', 'content.restored', 'user.suspended', 'user.activated', 'user.roles_changed', 'role.abilities_changed', 'role.renamed', 'setting.changed', 'theme.changed', 'navigation.published'];
 
     public function __construct(
         private Actions $actions,
@@ -45,6 +48,7 @@ final readonly class AuditUndo
         private Settings $settings,
         private SettingsSchema $schema,
         private AuditLog $log,
+        private Menus $menus,
     ) {
     }
 
@@ -130,6 +134,7 @@ final readonly class AuditUndo
             'role.abilities_changed' => null !== $role && $this->permissions->hasRole($role) ? $this->abilitiesBack($role, $this->strings($details['granted'] ?? []), $this->strings($details['revoked'] ?? [])) : null,
             'role.renamed' => null !== $role && null !== $from && ($this->permissions->roles()[$role] ?? null) === $to ? new UndoPlan('role.rename', ['role' => $role, 'label' => $from]) : null,
             'setting.changed' => $this->settingBack($entry),
+            'navigation.published' => $this->menuBack($entry),
             // The theme.
             default => $this->settings->get(Themes::SETTING) === ($details['to'] ?? null) ? new UndoPlan('theme.use', ['theme' => $from]) : null,
         };
@@ -155,6 +160,29 @@ final readonly class AuditUndo
         $this->actions->run($plan->action, $plan->arguments);
 
         return $plan;
+    }
+
+    /**
+     * A menu back to what visitors saw before, while they still see what it published.
+     */
+    private function menuBack(AuditEntry $entry): ?UndoPlan
+    {
+        $menu = null === $entry->subjectId ? null : $this->menus->find($entry->subjectId);
+        $from = $entry->details['from'] ?? null;
+        $to = $entry->details['to'] ?? null;
+
+        try {
+            // As stored, the log's JSON has its keys in another order.
+            $to = \is_array($to) ? MenuTree::fromArray($to)->toArray() : null;
+        } catch (InvalidMenuException) {
+            return null;
+        }
+
+        if (null === $entry->subjectId || $menu?->published?->toArray() !== $to) {
+            return null;
+        }
+
+        return new UndoPlan('navigation.publish', ['menu' => $entry->subjectId, ...\is_array($from) ? ['tree' => $from] : []]);
     }
 
     private function transitionBack(Content $item, string $from): ?UndoPlan

@@ -10,6 +10,7 @@ use Quire\Csp\PolicyKind;
 use Quire\Http\Controller\ContentController;
 use Quire\Http\Controller\EmptyModuleController;
 use Quire\Http\Controller\LoginController;
+use Quire\Http\Controller\NavigationPreviewController;
 use Quire\Http\Controller\PasswordResetController;
 use Quire\Http\Controller\PersonalDataController;
 use Quire\Http\Controller\RegistrationController;
@@ -122,6 +123,18 @@ final class ContentRouteLoader extends Loader
         $collection->add(ThemePreviewController::STOP_ROUTE, new Route(
             path: $this->prefix.'/_quire/theme-preview/stop',
             defaults: ['_controller' => ThemePreviewController::class.'::stop', ExtensionRouteLoader::QUIRE_ROUTE => true],
+            methods: ['POST'],
+        ), self::PRIORITY + 1);
+
+        // Previewing the menus' drafts, only for who looks.
+        $collection->add(NavigationPreviewController::START_ROUTE, new Route(
+            path: $this->prefix.'/_quire/navigation-preview',
+            defaults: ['_controller' => NavigationPreviewController::class.'::start', ExtensionRouteLoader::QUIRE_ROUTE => true],
+            methods: ['POST'],
+        ), self::PRIORITY + 1);
+        $collection->add(NavigationPreviewController::STOP_ROUTE, new Route(
+            path: $this->prefix.'/_quire/navigation-preview/stop',
+            defaults: ['_controller' => NavigationPreviewController::class.'::stop', ExtensionRouteLoader::QUIRE_ROUTE => true],
             methods: ['POST'],
         ), self::PRIORITY + 1);
 

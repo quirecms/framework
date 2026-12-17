@@ -7,6 +7,7 @@ namespace Quire\Theme;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Theme\Exception\ThemeException;
+use Quire\Theme\Navigation\Menu\Menus;
 
 /**
  * Changes the site's theme and rebuilds the application for it: what quire:theme:use does, for admin
@@ -19,12 +20,13 @@ final readonly class ThemeSwitcher
     public function __construct(
         private Themes $themes,
         private AppRebuilderInterface $rebuilder,
+        private ?Menus $menus = null,
     ) {
     }
 
     /**
      * @param string|null            $id     The theme's ID; null for Quire's built-in templates
-     * @param \Closure(string): void $output What the rebuild prints
+     * @param \Closure(string): void $output What the rebuild prints, then the stored menus the theme doesn't draw
      *
      * @return bool Whether anything changed: false when the site uses the theme already
      *
@@ -56,6 +58,10 @@ final readonly class ThemeSwitcher
             $this->rebuilder->rebuild(false, $output);
 
             throw new RebuildFailedException(\sprintf('%s The previous theme is back in use.', $e->getMessage()), $e->getCode(), previous: $e);
+        }
+
+        foreach ($this->menus?->notShownBy($id) ?? [] as $menu) {
+            $output(\sprintf("The theme doesn't draw the menu \"%s\": it's kept, and shows again with a theme that draws a menu of that name.\n", $menu->name));
         }
 
         return true;

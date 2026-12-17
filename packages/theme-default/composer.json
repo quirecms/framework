@@ -34,7 +34,11 @@
             "description": "Accessible, responsive, light and dark. Use it as it is, or as the parent of your own theme.",
             "theme": {
                 "screenshot": "screenshot.png",
-                "supports": ["edition"]
+                "supports": ["edition"],
+                "menus": {
+                    "header": {"label": "Header", "description": "At the top of every page", "depth": 2},
+                    "footer": {"label": "Footer", "description": "At the bottom of every page"}
+                }
             }
         },
         "branch-alias": {

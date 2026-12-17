@@ -521,6 +521,7 @@
 'audit.role.abilities_changed': 'Changed what {subject} may do'
 'audit.setting.changed': 'Changed the setting “{subject}”'
 'audit.theme.changed': 'Changed the theme'
+'audit.navigation.published': 'Published the menu “{subject}”'
 'audit.extension.enabled': 'Enabled {subject}'
 'audit.extension.disabled': 'Disabled {subject}'
 'audit.extension.purged': 'Disabled {subject} and deleted its data'

@@ -32,12 +32,15 @@ final readonly class Access
 
     public const string EXTENSIONS = 'quire.extensions.manage';
 
+    public const string NAVIGATION = 'quire.navigation.manage';
+
     private const array REASONS = [
         self::USERS => 'Managing users takes the right to manage them; ask an admin.',
         self::PERMISSIONS => 'Changing roles takes the right to manage permissions; ask an admin.',
         self::SETTINGS => 'Changing settings takes the right to manage them; ask an admin.',
         self::THEMES => 'Changing the theme takes the right to manage themes; ask an admin.',
         self::EXTENSIONS => 'Enabling and disabling extensions takes the right to manage them; ask an admin.',
+        self::NAVIGATION => 'Changing the site\'s menus takes the right to manage them; ask an admin.',
     ];
 
     public function __construct(

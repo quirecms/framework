@@ -278,7 +278,11 @@
                 "quire": {
                     "title": "Default",
                     "theme": {
-                        "screenshot": "screenshot.png"
+                        "screenshot": "screenshot.png",
+                        "menus": {
+                            "header": {"label": "Header", "description": "At the top of every page", "depth": 2},
+                            "footer": {"label": "Footer", "description": "At the bottom of every page"}
+                        }
                     }
                 }
             }

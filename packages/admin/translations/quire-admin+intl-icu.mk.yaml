@@ -518,6 +518,7 @@
 "audit.role.abilities_changed": "Промени што смее {subject}"
 "audit.setting.changed": "Ја промени поставката „{subject}“"
 "audit.theme.changed": "Ја промени темата"
+"audit.navigation.published": "Го објави менито „{subject}“"
 "audit.extension.enabled": "Вклучи {subject}"
 "audit.extension.disabled": "Исклучи {subject}"
 "audit.extension.purged": "Исклучи {subject} и ги избриша неговите податоци"

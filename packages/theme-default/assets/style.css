@@ -559,6 +559,15 @@ ins { text-decoration: none; background: color-mix(in oklab, #1a7f37 16%, var(--
 .qd-nav-more[open] summary { background: var(--paper-2); }
 .qd-nav-more ul { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 0.4rem); z-index: 20; display: grid; min-inline-size: 13rem; padding: 0.4rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(0 0 0 / 0.14); }
 .qd-nav-more ul a { border-radius: 0.35rem; inline-size: 100%; }
+/* A link with links under it: they open from the button beside it */
+.qd-nav-parent { position: relative; display: flex; align-items: center; }
+.qd-nav-sub summary { list-style: none; display: inline-grid; place-items: center; min-block-size: 44px; min-inline-size: 44px; border-radius: 999px; cursor: pointer; }
+.qd-nav-sub summary::-webkit-details-marker { display: none; }
+.qd-nav-sub summary:hover, .qd-nav-sub[open] summary { background: var(--paper-2); }
+.qd-site-nav .qd-nav-sub ul { position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + 0.4rem); z-index: 20; display: grid; min-inline-size: 13rem; padding: 0.4rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(0 0 0 / 0.14); }
+.qd-nav-sub ul a { border-radius: 0.35rem; inline-size: 100%; }
+/* In "More", the links under one follow it, indented */
+.qd-site-nav .qd-nav-more .qd-nav-more__under { position: static; display: grid; min-inline-size: 0; padding: 0 0 0 1rem; border: 0; box-shadow: none; }
 /* sidebar slot */
 
 /* dark tuning: art reads stronger */
@@ -600,6 +609,7 @@ ins { text-decoration: none; background: color-mix(in oklab, #1a7f37 16%, var(--
 @media (max-width: 60rem) { .qd-pager--numbers { grid-template-columns: minmax(0, 1fr) auto; } .qd-pager--numbers .qd-newer { display: none; } .qd-pager--numbers .qd-numbers { justify-content: flex-start; } }
 
 @media (max-width: 30rem) { .qd-nav-more { inline-size: 100%; } .qd-nav-more ul { position: static; box-shadow: none; min-inline-size: 0; margin-block-start: 0.25rem; } }
+@media (max-width: 30rem) { .qd-nav-parent { flex-wrap: wrap; } .qd-site-nav .qd-nav-sub ul { position: static; box-shadow: none; min-inline-size: 0; margin-block-start: 0.25rem; } }
 .qd-cover .qd-glyph { inset-block-end: -0.06em; }
 
 /* ===== v5 ===== */

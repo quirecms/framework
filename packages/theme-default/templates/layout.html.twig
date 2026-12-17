@@ -16,6 +16,7 @@
     Slots: head, body_start, header.nav, sidebar, footer, body_end
 #}
 {% import 'partials/identity.html.twig' as identity %}
+{% import 'partials/navigation.html.twig' as menus %}
 {% set minimal = minimal|default(false) %}
 {% set domain = 'quire-theme-default' %}
 {% set color_scheme = (color_scheme ?? null) == 'light' ? 'light' : 'light dark' %}
@@ -44,8 +45,10 @@
     <a class="skip-link" href="#content">{{ 'Skip to content'|quire_trans({}, domain) }}</a>
     {% block ribbon %}{% endblock %}
     {{ quire_slot('body_start') }}
-    {# Read once, for the header and the footer (a block's own variables don't reach the other) #}
+    {# Read once, for the header and the footer (a block's own variables don't reach the other): the theme's
+       header menu, its main one, and its footer menu #}
     {% set navigation = minimal ? [] : quire_navigation() %}
+    {% set footer_navigation = minimal ? [] : quire_navigation('footer') %}
 
     {% block header %}
     <header class="qd-masthead">
@@ -62,10 +65,10 @@
                     <nav class="qd-site-nav" aria-label="{{ 'Main'|trans({}, domain) }}">
                         {% if navigation|length > 0 %}
                             {% set shown = navigation|length > 5 ? navigation|slice(0, 4) : navigation %}
-                            <ul>{% for item in shown %}<li><a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current == 'page' ? 'page' : 'true' }}"{% endif %}>{{ item.title }}</a></li>{% endfor %}</ul>
+                            <ul>{% for item in shown %}{{ menus.entry(item, domain) }}{% endfor %}</ul>
                             {% if navigation|length > 5 %}
                                 <details class="qd-nav-more"><summary>{{ 'More'|quire_trans({}, domain) }} <span aria-hidden="true">▾</span></summary>
-                                    <ul>{% for item in navigation|slice(4) %}<li><a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current == 'page' ? 'page' : 'true' }}"{% endif %}>{{ item.title }}</a></li>{% endfor %}</ul>
+                                    <ul>{% for item in navigation|slice(4) %}{{ menus.more(item, domain) }}{% endfor %}</ul>
                                 </details>
                             {% endif %}
                         {% endif %}
@@ -93,8 +96,8 @@
         <p class="qd-print-source qd-container">{{ 'From {site} · {url}'|quire_trans({site: site.title, url: site.url}, domain) }}</p>
         <div class="qd-container qd-grid">
             <div class="qd-foot-brand">{{ identity.monogram(site.title) }}<div><b>{{ site.title }}</b>{% if site.description %}<p>{{ site.description }}</p>{% endif %}</div></div>
-            {% if navigation|length > 0 %}
-                <div><h2>{{ 'Pages'|quire_trans({}, domain) }}</h2><ul>{% for item in navigation %}<li><a href="{{ item.url }}">{{ item.title }}</a></li>{% endfor %}</ul></div>
+            {% if footer_navigation|length > 0 %}
+                <div><h2>{{ 'Pages'|quire_trans({}, domain) }}</h2><ul>{% for item in footer_navigation %}<li>{{ menus.link(item, domain, false) }}</li>{% endfor %}</ul></div>
             {% endif %}
             {% if not minimal %}
             <div class="qd-foot-site"><h2>{{ 'This site'|quire_trans({}, domain) }}</h2>

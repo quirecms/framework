@@ -14,8 +14,8 @@ use Quire\Theme\Navigation\NavigationItem;
 use Quire\Theme\Navigation\NavigationProviderInterface;
 
 /**
- * Core's navigation: the top-level items of the hierarchical types (pages) visitors can see, in the
- * order editors gave them (their position). A header's worth.
+ * Core's navigation, for every menu until someone publishes it: the top-level items of the hierarchical
+ * types (pages) visitors can see, in the order editors gave them (their position). A header's worth.
  *
  * @internal
  */
@@ -31,7 +31,7 @@ final readonly class TopLevelPages implements NavigationProviderInterface
     ) {
     }
 
-    public function items(): array
+    public function items(string $menu, string $locale): array
     {
         $types = array_values(array_map(static fn (ContentTypeDefinition $type): string => $type->id, $this->types->withCapability(Capability::HIERARCHICAL)));
 
