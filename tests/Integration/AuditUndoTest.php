@@ -69,6 +69,21 @@ final class AuditUndoTest extends KernelTestCase
         self::assertNull($this->undo->plan($published), 'Once: it isn\'t as it left it any more.');
     }
 
+    public function testUnpublishingIsUndoneWithTheDateItWasPublished(): void
+    {
+        $writer = self::getContainer()->get(ContentWriter::class);
+        $post = $writer->create(new CreateContent('post', 'Spring draw'));
+        $march = new \DateTimeImmutable('2026-03-02T10:15:00+00:00');
+        $this->actions->run('content.transition', ['content' => $post->id, 'transition' => 'publish', 'at' => $march->format(\DATE_ATOM)]);
+        $this->actions->run('content.transition', ['content' => $post->id, 'transition' => 'unpublish']);
+
+        $plan = $this->undo->undo($this->latest('content.transitioned'));
+
+        self::assertSame('publish', $plan->arguments['transition']);
+        $after = self::getContainer()->get(ContentRepository::class)->find($post->id);
+        self::assertSame([Status::PUBLISHED, $march->getTimestamp()], [$after?->status, $after?->publishedAt?->getTimestamp()], 'Not dated now, as if it were new.');
+    }
+
     public function testOnlyWhileNothingChangedItSince(): void
     {
         $post = self::getContainer()->get(ContentWriter::class)->create(new CreateContent('post', 'Venue'));
