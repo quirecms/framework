@@ -52,20 +52,21 @@ final readonly class DuplicateContent implements ActionInterface
         $item = $this->repository->get($arguments->string('content'));
 
         return match (true) {
-            $item->isTrashed() => 'This item is in the trash; restore it first to copy it.',
             !$this->access->may($item->type, 'create') => 'You may not create items of this type.',
             !$this->maySee($item) => 'You may not see this item.',
+            // Only to those who may see it: the refusal says where it is
+            $item->isTrashed() => 'This item is in the trash; restore it first to copy it.',
             default => null,
         };
     }
 
     /**
-     * As the site shows it: what's published to those who may view the type, the rest to those who may
-     * preview it or edit it.
+     * As the site shows it: what's published to those who may view the type, the rest (the trash too)
+     * to those who may preview it or edit it.
      */
     private function maySee(Content $item): bool
     {
-        return Status::PUBLISHED === $item->status
+        return Status::PUBLISHED === $item->status && !$item->isTrashed()
             ? $this->access->may($item->type, 'view', $item)
             : $this->access->may($item->type, 'view_drafts', $item) || $this->access->mayEdit($item);
     }

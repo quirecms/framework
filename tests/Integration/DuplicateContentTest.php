@@ -114,6 +114,10 @@ final class DuplicateContentTest extends KernelTestCase
         $this->actions->run('content.trash', ['content' => $source->id]);
 
         self::assertSame('This item is in the trash; restore it first to copy it.', $this->actions->denied('content.duplicate', ['content' => $source->id]));
+
+        $this->signIn($this->user('Mo', Role::MEMBER));
+        self::getContainer()->get(Permissions::class)->grant(Role::MEMBER, ['content.post.create']);
+        self::assertSame('You may not see this item.', $this->actions->denied('content.duplicate', ['content' => $source->id]), 'Where it is isn\'t told to those who may not see it.');
     }
 
     public function testItTakesTheRightToCreateAndToSeeTheItem(): void
