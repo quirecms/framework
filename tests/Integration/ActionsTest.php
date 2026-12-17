@@ -56,6 +56,9 @@ final class ActionsTest extends KernelTestCase
         parent::tearDown();
     }
 
+    /** Core's actions with no console command yet: the admin offers them, and the console gets them when asked */
+    private const array WITHOUT_COMMAND = ['content.duplicate'];
+
     /**
      * Arguments for each of core's actions: a new action needs its own here.
      *
@@ -116,7 +119,17 @@ final class ActionsTest extends KernelTestCase
     {
         $core = array_values(array_filter($this->actions->ids(), fn (string $id): bool => 'core' === $this->actions->owner($id)));
 
-        self::assertEqualsCanonicalizing($core, array_keys(self::samples()));
+        self::assertEqualsCanonicalizing($core, [...array_keys(self::samples()), ...self::WITHOUT_COMMAND]);
+    }
+
+    public function testTheActionsWithoutACommandSayNone(): void
+    {
+        $post = self::getContainer()->get(ContentWriter::class)->create(new CreateContent('post', 'Actions'));
+
+        foreach (self::WITHOUT_COMMAND as $id) {
+            self::assertNull($this->actions->definition($id)->command, $id);
+            self::assertNull($this->actions->commandLine($id, ['content' => $post->id]), $id);
+        }
     }
 
     /**

@@ -485,6 +485,7 @@
 'audit.detail.reassigned_to': 'Inhalte gingen an'
 'audit.detail.value': 'Wert'
 'audit.content.created': '„{subject}“ erstellt'
+'audit.content.duplicated': '„{subject}“ als Kopie erstellt'
 'audit.content.updated': '„{subject}“ bearbeitet'
 'audit.content.transitioned': '{transition, select, publish {„{subject}“ veröffentlicht} schedule {„{subject}“ geplant} unpublish {„{subject}“ zurückgezogen} archive {„{subject}“ archiviert} other {„{subject}“ nach {to} verschoben}}'
 'audit.content.trashed': '„{subject}“ in den Papierkorb gelegt'
@@ -1399,3 +1400,9 @@
 "Someone published this item after you opened it, and visitors see their version. What you change now is combined with theirs when you publish.": "Jemand hat diesen Eintrag veröffentlicht, nachdem du ihn geöffnet hast, und Besucher sehen diese Fassung. Was du jetzt änderst, wird beim Veröffentlichen damit zusammengeführt."
 "Visitors see the published version. What you write now is saved as your draft as you go, and visitors see it only once you choose “Publish changes”.": "Besucher sehen die veröffentlichte Fassung. Was du jetzt schreibst, wird laufend als dein Entwurf gespeichert, und Besucher sehen es erst, wenn du „Änderungen veröffentlichen“ wählst."
 "Visitors don't see it: only those who edit content do. Publish it to put it on the site.": "Besucher sehen es nicht, nur die, die Inhalte bearbeiten. Veröffentliche es, um es auf die Website zu bringen."
+"{title} (copy)": "{title} (Kopie)"
+"Duplicated: this is the copy.": "Dupliziert: Das ist die Kopie."
+"More…": "Mehr …"
+"Takes it off the site. Your changes stay.": "Nimmt es von der Website. Deine Änderungen bleiben."
+"Duplicate": "Duplizieren"
+"A new draft of what you see here.": "Ein neuer Entwurf von dem, was du hier siehst."

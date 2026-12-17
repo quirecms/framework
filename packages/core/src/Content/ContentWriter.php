@@ -196,7 +196,7 @@ final readonly class ContentWriter
             }
 
             $this->assertReachable($content);
-            $events->append(new ContentCreated($content));
+            $events->append(new ContentCreated($content, $command->copyOf));
 
             return $content;
         });

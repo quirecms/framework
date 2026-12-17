@@ -72,6 +72,13 @@ final readonly class AuditRecorder
     public function onContentCreated(ContentCreated $event): void
     {
         $content = $event->content;
+
+        if (null !== $event->copyOf) {
+            $this->content('content.duplicated', $content, ['type' => $content->type, 'status' => $content->status, 'locale' => $content->locale, 'from' => $event->copyOf]);
+
+            return;
+        }
+
         // The command creates an empty draft: items created with text or published at once have none.
         $command = Status::DRAFT === $content->status && '' === $content->body && $content->fields === Fields::withDefaults($this->types->get($content->type), [])
             ? $this->command('content.create', ['type' => $content->type, 'title' => $content->title, 'slug' => $content->slug, 'locale' => $content->locale, 'parent' => $content->parentId, 'author' => $content->authorId])

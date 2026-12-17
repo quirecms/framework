@@ -49,6 +49,8 @@ for (const colorScheme of ['light', 'dark']) {
 
             // What the site's overview folds away is checked too, as opened
             await page.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold').forEach((fold) => { fold.open = true; }));
+            // And the editor's More…, as opened
+            await page.evaluate(() => document.querySelector('#more-popover')?.showPopover());
 
             // Label in name (WCAG 2.5.3) is experimental in axe, so off unless asked for. options() replaces
             // what's set before it, so it comes before withTags().

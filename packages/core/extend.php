@@ -145,6 +145,7 @@ return [
         ->action('content.create', ContentAction\CreateContent::class)
         ->action('content.update', ContentAction\UpdateContent::class)
         ->action('content.transition', ContentAction\TransitionContent::class)
+        ->action('content.duplicate', ContentAction\DuplicateContent::class)
         ->action('content.trash', ContentAction\TrashContent::class)
         ->action('content.restore', ContentAction\RestoreContent::class)
         ->action('content.purge', ContentAction\PurgeContent::class)

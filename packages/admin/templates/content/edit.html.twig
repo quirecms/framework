@@ -139,6 +139,28 @@
                         {% endfor %}
                     {% endif %}
                 </div>
+                {% if more is not empty and (more.unpublish or more.duplicate) %}
+                    {# Stays in reach on phones while writing too #}
+                    <div class="editor-more">
+                        <button type="button" class="q-btn q-btn--ghost editor-more__button" popovertarget="more-popover">{{ 'More…'|trans({}, 'quire-admin') }}</button>
+                        <div class="editor-popover q-card editor-more__menu" id="more-popover" popover>
+                            {% if more.unpublish %}
+                                <form method="post" action="{{ path('quire_admin_content_unpublish', {type: type.id, id: item.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
+                                    <button type="submit" class="q-link-btn">{{ 'transition.unpublish'|trans({}, 'quire-admin') }}</button>
+                                    <p class="q-help">{{ 'Takes it off the site. Your changes stay.'|trans({}, 'quire-admin') }}</p>
+                                </form>
+                            {% endif %}
+                            {% if more.duplicate %}
+                                <form method="post" action="{{ path('quire_admin_content_duplicate', {type: type.id, id: item.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
+                                    <button type="submit" class="q-link-btn">{{ 'Duplicate'|trans({}, 'quire-admin') }}</button>
+                                    <p class="q-help">{{ 'A new draft of what you see here.'|trans({}, 'quire-admin') }}</p>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
             </div>
         {% endif %}
     </div>

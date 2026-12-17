@@ -103,3 +103,26 @@ test('the editor\'s short state is whole on a phone, however narrow', async ({ p
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `the page at ${width}px`).toBeLessThanOrEqual(width);
     }
 });
+
+test('More… is in reach on a phone, while writing and after Next, by keyboard', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Draw+ceremony', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).tap();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    const more = page.getByRole('button', { name: 'More…' });
+    const menu = page.locator('#more-popover');
+
+    for (const step of ['writing', 'the rest']) {
+        await expect(more, step).toBeVisible();
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await expect(menu, step).toBeVisible();
+        await expect(menu.getByRole('button', { name: 'Duplicate' }), step).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu, step).toBeHidden();
+
+        if ('writing' === step) {
+            await page.locator('.editor-bar__step').tap();
+            await expect(page.locator('.editor__main')).toBeHidden();
+        }
+    }
+});
