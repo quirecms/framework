@@ -381,8 +381,10 @@
     .markdown-field .cm-cursor { border-left-color: var(--q-ink); }
     .markdown-field .cm-selectionBackground, .markdown-field .cm-focused .cm-selectionBackground { background: var(--q-accent-soft) !important; }
 
-    .preview { padding: var(--q-space-4); background: var(--q-surface); border: 1px solid var(--q-line); border-radius: var(--q-radius); }
-    .preview h2 { margin: 0 0 var(--q-space-3); color: var(--q-muted); font: 600 var(--q-text-sm) var(--q-font); text-transform: uppercase; letter-spacing: 0.05em; }
+    /* The editor's Preview, in a tab of its own: the draft at a reading width */
+    .preview-page__banner { max-width: 44rem; margin-inline: auto; }
+    .preview-page { max-width: 44rem; margin-inline: auto; padding: var(--q-space-6); }
+    .preview-page h1 { margin-top: 0; }
 
     /* A select typed into (the combobox controller): chips, then the text; the results below */
     .combobox { position: relative; display: grid; gap: var(--q-space-1); }

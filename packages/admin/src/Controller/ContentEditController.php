@@ -67,9 +67,9 @@ use Twig\Environment;
 /**
  * The editor: a form for a new item or an existing one, generated from its content type.
  *
- * One form, whose buttons say what to do: save, save and take a transition (e.g. publish), or show a
- * preview without saving. It works without JavaScript; with it, the body gets a Markdown editor with a
- * live preview, and relations a search. Saving an item that someone else saved since it was opened
+ * One form, whose buttons say what to do: save, or save and take a transition (e.g. publish). Its
+ * Preview opens what's on screen, saved or not, as a page of its own in a new tab. It works without
+ * JavaScript; with it, the body gets a Markdown editor, and relations a search. Saving an item that someone else saved since it was opened
  * shows the form again, with what was entered, and saves nothing (CNT-024).
  *
  * Changes to a published item are the editor's own pending revision (see {@see PendingChanges}): saved
@@ -139,16 +139,11 @@ final readonly class ContentEditController
 
         $this->assertToken($request);
         $intent = $request->request->getString('intent', 'save');
-        // Files are stored only on an explicit save, never for a preview.
-        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, null, files: 'preview' !== $intent);
+        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, null, files: true);
 
         // Whether it has a page decides what's on the site: only those who may publish choose it.
         if (!$this->changes->mayPublishType($definition)) {
             unset($values['has_page']);
-        }
-
-        if ('preview' === $intent) {
-            return $this->page($definition, null, $values, $errors, preview: $this->preview($values['body'], null));
         }
 
         if ([] !== $errors) {
@@ -192,8 +187,8 @@ final readonly class ContentEditController
 
         $this->assertToken($request);
         $intent = $request->request->getString('intent', 'save');
-        // Files are stored only on an explicit save: never for an autosave or a preview.
-        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, $item, files: !\in_array($intent, ['autosave', 'preview'], true));
+        // Files are stored only on an explicit save: never for an autosave.
+        ['values' => $values, 'errors' => $errors] = $this->form->read($definition, $request, $item, files: 'autosave' !== $intent);
 
         // Whether it has a page decides what's on the site: only those who may publish choose it.
         if (!$this->changes->mayPublish($item)) {
@@ -205,10 +200,6 @@ final readonly class ContentEditController
 
         if ($this->changes->applies($item)) {
             return $this->saveChanges($request, $definition, $item, $values, $errors, $intent);
-        }
-
-        if ('preview' === $intent) {
-            return $this->page($definition, $item, $values, $errors, preview: $this->preview($values['body'], $item), version: $opened);
         }
 
         if (!$this->changes->maySave($item)) {
@@ -236,16 +227,30 @@ final readonly class ContentEditController
     }
 
     /**
-     * The body as the site shows it, for the live preview.
+     * What the editor's form has, saved or not, as a page of its own: its title, and its text as the
+     * site formats it. The editor's Preview sends its form here, to a new tab. Only who may edit the
+     * item (or, for a new one, create one of its type) sees it; it's never cached or indexed.
      */
-    public function previewFragment(Request $request, string $type): Response
+    public function previewPage(Request $request, string $type): Response
     {
         $definition = $this->type($type);
         $this->assertToken($request);
         $id = $request->request->getString('id');
         $item = '' === $id ? null : $this->item($definition, $id);
 
-        return new Response($this->preview(str_replace("\r\n", "\n", $request->request->getString('body')), $item));
+        if (!$item instanceof Content) {
+            $this->assertCanCreate($definition);
+        }
+
+        $response = new Response($this->twig->render('@quire_admin/content/preview.html.twig', [
+            'type' => $definition,
+            'title' => trim((string) preg_replace('/\s+/', ' ', $request->request->getString('title'))),
+            'body' => $this->preview(str_replace("\r\n", "\n", $request->request->getString('body')), $item),
+        ]));
+        $response->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
     }
 
     /**
@@ -281,7 +286,7 @@ final readonly class ContentEditController
     /**
      * @param array<string, mixed> $values
      *
-     * @return array{has_page: bool, card: string, title: string, site: string, description: ?string, url: string, slug: string, breadcrumb: list<string>, image: ?string, domain: string}
+     * @return array{has_page: bool, card: string, title: string, site: string, description: ?string, url: string, address: string, from_title: bool, slug: string, breadcrumb: list<string>, image: ?string, domain: string}
      */
     private function placement(ContentTypeDefinition $type, ?Content $item, array $values): array
     {
@@ -301,6 +306,13 @@ final readonly class ContentEditController
         $url = $tags->canonicalUrl ?? '';
         $host = (string) parse_url($url, \PHP_URL_HOST);
         $segments = array_values(array_filter(explode('/', (string) parse_url($url, \PHP_URL_PATH)), static fn (string $segment): bool => '' !== $segment));
+        // A new item's address follows its title until a slug is written; before either, its end is "…".
+        $fromTitle = !$item instanceof Content && '' === ($values['slug'] ?? '');
+        $address = (string) preg_replace('~^https?://~', '', $url);
+
+        if ($fromTitle && '' === trim(\is_string($values['title'] ?? null) ? $values['title'] : '')) {
+            $address = (string) preg_replace('~/'.preg_quote($preview->slug, '~').'(/?)$~', '/…$1', $address);
+        }
 
         return [
             'has_page' => $hasPage,
@@ -309,6 +321,9 @@ final readonly class ContentEditController
             'site' => $tags->siteName ?? $this->settings->getString('site.title'),
             'description' => $tags?->description,
             'url' => $url,
+            // The address as the editor shows it: without the scheme.
+            'address' => $address,
+            'from_title' => $fromTitle,
             // The slug saving would give it: for a new item, made from the title until one is written.
             'slug' => $preview->slug,
             // As search engines show where a page is: the site, then the path without the page itself.
@@ -426,10 +441,6 @@ final readonly class ContentEditController
         // knowingly: the conflict page says so, and its form has them.
         if ($own instanceof PendingRevision && $pendingVersion !== $own->version) {
             return $this->page($type, $item, $values, [], status: Response::HTTP_CONFLICT, conflict: true, version: $opened, pending: $own);
-        }
-
-        if ('preview' === $intent) {
-            return $this->page($type, $item, $values, $errors, preview: $this->preview(\is_string($values['body'] ?? null) ? $values['body'] : '', $item), version: $opened, pending: $own, pendingVersion: $pendingVersion);
         }
 
         if ('discard' === $intent) {
@@ -653,7 +664,7 @@ final readonly class ContentEditController
      * @param array<string, string>      $errors
      * @param array<string, string>|null $mergeConflicts Why publishing the changes conflicted, by property
      */
-    private function page(ContentTypeDefinition $type, ?Content $item, array $values, array $errors, int $status = Response::HTTP_OK, ?string $preview = null, bool $conflict = false, ?int $version = null, ?PendingRevision $pending = null, ?int $pendingVersion = null, ?array $mergeConflicts = null, bool $stale = false): Response
+    private function page(ContentTypeDefinition $type, ?Content $item, array $values, array $errors, int $status = Response::HTTP_OK, bool $conflict = false, ?int $version = null, ?PendingRevision $pending = null, ?int $pendingVersion = null, ?array $mergeConflicts = null, bool $stale = false): Response
     {
         /** @var array<string, mixed> $fieldValues */
         $fieldValues = \is_array($values['fields'] ?? null) ? $values['fields'] : [];
@@ -727,7 +738,6 @@ final readonly class ContentEditController
                 'on' => \array_key_exists('has_page', $values) ? $values['has_page'] ?? $type->pages : ($item instanceof Content ? $item->hasPage : null) ?? $type->pages,
                 'default' => $type->pages,
             ],
-            'preview' => $preview,
             'conflict' => $conflict,
             'stale' => $stale,
             'checks' => $this->checks($type, $item, $values),
@@ -835,10 +845,7 @@ final readonly class ContentEditController
     private function preview(string $body, ?Content $item): string
     {
         try {
-            $html = $this->formatter->render($body, $item->bodyFormat ?? 'markdown', 'content', $item);
-
-            // The preview is part of the editor's page: its IDs (e.g. of headings) mustn't be the form's.
-            return (string) preg_replace('/\b(id="|href="#|aria-labelledby=")/', '$1preview-', $html);
+            return $this->formatter->render($body, $item->bodyFormat ?? 'markdown', 'content', $item);
         } catch (\Throwable $e) {
             return \sprintf('<p class="q-notice q-notice--error">%s</p>', htmlspecialchars($this->translator->trans('The preview failed: {problem}', ['problem' => $e->getMessage()], 'quire-admin')));
         }

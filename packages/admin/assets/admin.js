@@ -532,23 +532,20 @@ application.register('manuscript', class extends Controller {
     }
 });
 
-// The editor: checks, where the item will appear and the preview, as it's written; autosave of changes
+// The editor: checks and where the item will appear, as it's written; autosave of changes
 // to published items; focus mode; a new item's slug, made from its title.
 application.register('content-editor', class extends Controller {
-    static targets = ['form', 'body', 'preview', 'previewBody', 'previewButton', 'id', 'pendingVersion', 'status', 'checks', 'badge', 'placement', 'focusButton', 'stepButton', 'slug', 'address', 'headline', 'short', 'meaning', 'stateWords', 'publishButton', 'publishable', 'nothingNew'];
+    static targets = ['form', 'id', 'pendingVersion', 'status', 'checks', 'badge', 'placement', 'focusButton', 'stepButton', 'slug', 'address', 'fromTitle', 'changeAddress', 'headline', 'short', 'meaning', 'stateWords', 'publishButton', 'publishable', 'nothingNew'];
 
     // autosave: changes to a published item are saved as the editor types (as a pending revision).
     // slugFromTitle: a new item's slug follows its title (as the server makes it) until one is written.
-    static values = { previewUrl: String, checkUrl: String, placementUrl: String, autosave: Boolean, saved: String, unsaved: String, conflict: String, liveChanged: String, toCheck: String, slugFromTitle: Boolean };
+    static values = { checkUrl: String, placementUrl: String, autosave: Boolean, saved: String, unsaved: String, conflict: String, liveChanged: String, toCheck: String, slugFromTitle: Boolean };
 
     get form() {
         return this.hasFormTarget ? this.formTarget : this.element;
     }
 
     connect() {
-        this.update = this.debounce(() => this.render(), 500);
-        this.bodyTarget.addEventListener('input', this.update);
-
         // The content checks and where it will appear, for what's in the form.
         this.refresh = this.debounce(() => this.check(), 1000);
         this.form.addEventListener('input', this.refresh);
@@ -560,12 +557,6 @@ application.register('content-editor', class extends Controller {
             this.form.addEventListener('change', this.scheduleSave);
             // A button saves anyway: no autosave races it.
             this.form.addEventListener('submit', this.stopSaving);
-        }
-
-        if (this.hasPreviewButtonTarget) {
-            this.previewButtonTarget.addEventListener('click', this.toggle);
-            this.previewButtonTarget.setAttribute('aria-expanded', String(!this.previewTarget.hidden));
-            this.previewButtonTarget.setAttribute('aria-controls', this.previewTarget.id || (this.previewTarget.id = 'editor-preview'));
         }
 
         if (this.hasFocusButtonTarget) {
@@ -603,6 +594,8 @@ application.register('content-editor', class extends Controller {
     // Once someone writes the slug, it's theirs: the title doesn't change it any more.
     slugWritten() {
         this.slugFromTitleValue = false;
+        this.fromTitleTargets.forEach((part) => { part.hidden = true; });
+        this.changeAddressTargets.forEach((part) => { part.hidden = false; });
     }
 
     // From writing to what else there is to say and do (details, checks, publishing), and back.
@@ -614,10 +607,8 @@ application.register('content-editor', class extends Controller {
     }
 
     disconnect() {
-        this.bodyTarget.removeEventListener('input', this.update);
         this.form.removeEventListener('input', this.refresh);
         this.form.removeEventListener('change', this.refresh);
-        this.previewButtonTarget?.removeEventListener('click', this.toggle);
 
         if (this.scheduleSave) {
             this.form.removeEventListener('input', this.scheduleSave);
@@ -693,6 +684,10 @@ application.register('content-editor', class extends Controller {
                 this.addressTargets.forEach((address) => { address.textContent = url; });
             }
 
+            // With a title (or a slug of one's own), there's an address to change
+            const titled = this.form.querySelector('[name="title"]')?.value.trim() !== '' || !this.slugFromTitleValue;
+            this.changeAddressTargets.forEach((part) => { part.hidden = !titled; });
+
             if (this.slugFromTitleValue && this.hasSlugTarget && slug !== undefined && document.activeElement !== this.slugTarget) {
                 // Nothing to make it from yet: empty, as the server would make it on saving.
                 this.slugTarget.value = this.form.querySelector('[name="title"]')?.value.trim() ? slug : '';
@@ -736,7 +731,12 @@ application.register('content-editor', class extends Controller {
         }
     }
 
-    stopSaving = () => {
+    // Preview saves nothing and opens a new tab: this page goes on as it was.
+    stopSaving = (event) => {
+        if (event.submitter?.formTarget === '_blank') {
+            return;
+        }
+
         this.stopped = true;
     };
 
@@ -772,37 +772,6 @@ application.register('content-editor', class extends Controller {
             }
         } finally {
             this.saving = false;
-        }
-    }
-
-    toggle = (event) => {
-        event.preventDefault();
-        this.previewTarget.hidden = !this.previewTarget.hidden;
-        event.currentTarget.setAttribute('aria-expanded', String(!this.previewTarget.hidden));
-
-        if (!this.previewTarget.hidden) {
-            this.render();
-            this.previewTarget.scrollIntoView({ block: 'nearest' });
-        }
-    };
-
-    async render() {
-        if (this.previewTarget.hidden) {
-            return;
-        }
-
-        const form = new FormData();
-        form.append('_token', this.form.querySelector('input[name="_token"]').value);
-        form.append('body', this.bodyTarget.value);
-
-        if (this.hasIdTarget) {
-            form.append('id', this.idTarget.value);
-        }
-
-        const response = await fetch(this.previewUrlValue, { method: 'POST', body: form, headers: { Accept: 'text/html' } });
-
-        if (response.ok) {
-            this.previewBodyTarget.innerHTML = await response.text();
         }
     }
 
@@ -872,6 +841,14 @@ application.register('field-kinds', class extends Controller {
         }
 
         this.headingTarget.textContent = kind === '' ? this.plainValue : this.detailsValue.replace('{kind}', kind);
+
+        // A group named as the heading is now (e.g. "Paper details") is named for screen readers only, as the
+        // server does it
+        const heading = this.headingTarget.textContent.trim().toLocaleLowerCase();
+        this.element.querySelectorAll('fieldset[data-only-when-field] > legend').forEach((legend) => {
+            legend.classList.toggle('q-sr', legend.textContent.trim().toLocaleLowerCase() === heading);
+        });
+
         this.statusTarget.textContent = kind === '' ? this.showingNoneValue : this.showingValue.replace('{kind}', kind);
         this.summarize();
     }

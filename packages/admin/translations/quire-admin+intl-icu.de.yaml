@@ -648,7 +648,6 @@
 'Write, or type / to add a heading, image, link to another item…': 'Schreib, oder tippe / für eine Überschrift, ein Bild, einen Link zu einem anderen Eintrag …'
 'Your changes, not published yet': 'Deine Änderungen, noch nicht veröffentlicht'
 'approved': 'freigegeben'
-'change': 'ändern'
 'changes were asked for': 'Änderungen wurden erbeten'
 'line {line}': 'Zeile {line}'
 'live version': 'Live-Fassung'
@@ -1406,3 +1405,8 @@
 "Takes it off the site. Your changes stay.": "Nimmt es von der Website. Deine Änderungen bleiben."
 "Duplicate": "Duplizieren"
 "A new draft of what you see here.": "Ein neuer Entwurf von dem, was du hier siehst."
+"Preview: {title}": "Vorschau: {title}"
+"Preview of your draft · not published": "Vorschau deines Entwurfs · nicht veröffentlicht"
+"opens in a new tab": "öffnet sich in einem neuen Tab"
+"from the title": "aus dem Titel"
+"Change address": "Adresse ändern"

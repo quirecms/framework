@@ -276,9 +276,12 @@ test('menus and the intent bar close as they are expected to, and stay closed', 
 
 test('a new post: its slug follows the title, changing it keeps what is written, and bold toggles', async ({ page }) => {
     await page.goto('/admin/content/post/new', { waitUntil: 'networkidle' });
+    // Before a title, the address ends in "…", from the title, with nothing to change yet
+    const address = page.locator('.editor-sheet__address');
+    await expect(address).toHaveText(/\/… · from the title$/, { useInnerText: true });
     await page.locator('#title').fill('Spring Draw: All Groups');
     await expect(page.locator('#slug')).toHaveValue('spring-draw-all-groups');
-    await expect(page.locator('.editor-sheet__address')).toContainText('spring-draw-all-groups');
+    await expect(address).toHaveText(/\/spring-draw-all-groups · from the title · Change address$/, { useInnerText: true });
 
     // Bold reads as bold: its marks show only while the cursor is in it, and B again takes it off.
     await page.locator('.cm-content').click();
@@ -298,8 +301,18 @@ test('a new post: its slug follows the title, changing it keeps what is written,
     await bold.click();
     await expect(page.locator('#body')).toHaveValue('Groups are drawn today.');
 
-    // "change": to the slug, with the title and text still there.
-    await page.locator('.editor-sheet__address a').click();
+    // Preview: what's on screen, unsaved, in one new tab; the editor stays as it was
+    const [preview] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('button', { name: 'Preview (opens in a new tab)' }).click()]);
+    await preview.waitForLoadState();
+    await expect(preview.locator('main h1')).toHaveText('Spring Draw: All Groups');
+    await expect(preview.locator('.preview-page__banner')).toHaveText('Preview of your draft · not published');
+    await expect(preview.locator('.preview-page .q-prose')).toHaveText('Groups are drawn today.');
+    expect(page.context().pages()).toHaveLength(2);
+    await preview.close();
+    await expect(page).toHaveURL(/\/new$/);
+
+    // "Change address": to the slug, with the title and text still there.
+    await page.getByRole('link', { name: 'Change address' }).click();
     await expect(page.locator('#slug')).toBeFocused();
     await expect(page).toHaveURL(/\/new$/);
     await expect(page.locator('#title')).toHaveValue('Spring Draw: All Groups');
@@ -310,6 +323,7 @@ test('a new post: its slug follows the title, changing it keeps what is written,
     await page.locator('#title').fill('Spring draw, again');
     await page.waitForTimeout(1500);
     await expect(page.locator('#slug')).toHaveValue('draw');
+    await expect(address).not.toContainText('from the title', { useInnerText: true });
 });
 
 test('an item of one kind shows its own fields, and keeps the other kinds\' values when its kind changes', async ({ page }) => {
