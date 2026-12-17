@@ -208,6 +208,8 @@ acme-dark/
 
 `screenshot` is a picture of a page of a site with the theme, 1200 × 900 pixels (PNG, JPEG or WebP), which admin interfaces show when people choose a theme.
 
+`menus` lists the menus the theme draws, by name, its main menu first (see [menus](#menus)).
+
 `supports` lists what the theme draws beyond the templates every theme has. Today that's one thing, `"edition"`: its `content/list.html.twig` lays out a front page when `edition` is true (`site.homepage` = `edition`), unlike the list at its own address. A child theme inherits it from its parent. A site can only choose an edition with a theme that declares it. If a site with an edition switches to a theme that doesn't, the homepage is served as the list (as with `listing`), so the same list never has two addresses.
 
 `extra.quire` takes the same keys as an extension's (see [extensions](extensions.md#the-extraquire-manifest)), with `requires` listing extensions the theme needs, plus a `theme` section:
@@ -215,6 +217,7 @@ acme-dark/
 | Key | Meaning |
 |-----|---------|
 | `theme.parent` | ID of the theme this one inherits from. Templates the theme doesn't have come from the parent. |
+| `theme.menus` | The menus the theme draws, by name, e.g. `{"header": {"label": "Header", "description": "At the top of every page", "depth": 2}, "footer": {"label": "Footer"}}`: what the admin calls each, where it appears, and how many levels the theme draws (1 to 3, 1 by default). Names are up to 32 lowercase letters, digits and underscores. Needs `quire/core` 0.7 or later: earlier versions refuse the key. |
 | `theme.parent_stylesheets` | `false` for a theme with a look of its own: the stylesheets of the themes it inherits from don't load, while their templates, settings and files are still used. Defaults to `true`, so a child theme's stylesheet adds to its parent's. |
 
 The theme's ID comes from the package name (`acme/dark` becomes `acme-dark`) unless `extra.quire.id` sets one. IDs of themes and extensions share one namespace.
@@ -306,7 +309,7 @@ Every template, of a theme, an extension or the site, has:
 | `date\|quire_date(style)` | A date written the way the page's language writes it, e.g. "March 4, 2025" or "4. März 2025"; styles `long` (default), `medium`, `short`, `full`, with the time `long-time`, or parts in the language's own order: `month-year` ("November 2026"), `month` ("Nov"), `day-month` ("November 13"), `day-month-short` ("Nov 13"), `weekday-day` ("Wed, Nov 11"), `day` ("03") |
 | `app.request.locale` | The page's language: the site's, or a content item's own, e.g. for `<html lang="…">` |
 | `quire_content()`, `quire_url()`, `quire_listing_url()`, `quire_home_url()`, `quire_body()`, `quire_excerpt()` | Content and URLs (see [content](content.md)). Queries also read around an item, with the visitor's visibility: `quire_content('page').ancestorsOf(page)` (a breadcrumb, the top one first), `.siblingsOf(page)`, `quire_content('post').newerThan(post).first()` and `.olderThan(post).first()` (the neighbors; equal dates are broken by the id, so none is skipped) |
-| `quire_navigation()` | The site's navigation: by default the visible top-level pages in their order (a menus extension can give another), each `item.title`, `item.url`, `item.content` and `item.current` (`'page'`, `'section'` when the page shown is below it, or false). Read once per request |
+| `quire_navigation(menu)` | One of the site's [menus](#menus): the theme's main menu without a name, or one it declares, e.g. `quire_navigation('footer')`. Each `item.title`, `item.url`, `item.content` (the item it goes to, in the page's language, or null), `item.current` (`'page'`, `'section'` when the page shown is below it or under one of its `children`, or false), `item.children` (the links under it) and `item.external` (it leaves the site). Read once per request |
 | `quire_history(item)` | A published item's public history, newest first: each `change.kind` (`update` or `correction`, `change.isCorrection()`), `change.note` (what its author told readers) and `change.publishedAt`. Only what was published with a note for readers, never the editors' own revision messages; add the item's own "Published" date as its first entry. Show "Corrected …" in the byline from the latest correction |
 | `quire_headings(item)` | The item's sections for an "On this page" list: each heading (h2 to h4) of its text with `id`, `text` and `level`, read from the very HTML `quire_body()` prints |
 | `quire_latest(limit)` | The latest published items of the listable types, from a cache dropped when an item is published, changed or trashed: for pages bots hit most, such as "page not found" |
@@ -318,6 +321,26 @@ Every template, of a theme, an extension or the site, has:
 | `quire_type_label(type, plural = false)` | A content type's name in the page's language, e.g. "Posts" |
 | `quire_type_phrase(type, phrase, parameters)` | A sentence that names the type, worded whole: `'new'`, `'all'`, `'count'` (with `{count: n}`), `'search'`, `'empty'` |
 | `quire_role_label(name)`, `quire_setting_label(definition)` | A role's or setting's name in the page's language |
+
+## Menus
+
+A theme declares the menus it draws in its `composer.json` (`extra.quire.theme.menus`, see [writing a theme](#writing-a-theme)); a child theme that declares none draws its parent's. The default theme draws two: `header`, its main menu, two levels deep, and `footer`.
+
+Site owners edit them in the admin, and publish them when they're ready. Until a menu is published it shows the visible top-level pages in their order, as a theme without menus does; a menu published empty stays empty. Each menu is stored by its name, not the theme's, so another theme that draws a menu of the same name shows it, and switching to a theme that doesn't keeps it ("quire:theme:use" says which).
+
+```twig
+<nav aria-label="{{ 'Main'|quire_trans({}, domain) }}"><ul>
+    {% for item in quire_navigation() %}
+        <li><a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current == 'page' ? 'page' : 'true' }}"{% endif %}>{{ item.title }}</a>
+        {% if item.children|length > 0 %}<ul>{% for child in item.children %}<li><a href="{{ child.url }}">{{ child.title }}</a></li>{% endfor %}</ul>{% endif %}
+        </li>
+    {% endfor %}
+</ul></nav>
+```
+
+A menu's entries go to an item (it follows the item's renames and moves, and shows its translation in the page's language when visitors can see one), a content type's list, or a link. What visitors can't see isn't shown: an entry whose item is a draft, in the trash, deleted or without a page of its own, or whose list is gone, makes way for the entries under it. A name the theme doesn't declare gives an empty menu, and logs a warning.
+
+From the console, `quire:navigation:show` lists the menus and prints one as JSON, and `quire:navigation:publish header --file=header.json` publishes one (`--draft` the draft edited in the admin, `--default` the top-level pages again). Publishing is recorded in the [audit log](audit.md), where it can be undone. Where a menu's items come from is `Quire\Theme\Navigation\NavigationProviderInterface`: an extension can decorate it, as Quire's stored menus decorate the top-level pages.
 
 ## Class names
 
