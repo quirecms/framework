@@ -288,6 +288,19 @@ final class MenuEditorTest extends AdminTestCase
         self::assertLessThanOrEqual($few, $queries('/admin/navigation/header?item=new'), 'As many queries for ten times the entries.');
     }
 
+    public function testWhilePreviewingTheEditorStillComparesWithWhatVisitorsSee(): void
+    {
+        $this->signIn('admin');
+        $this->content('page', 'About')->published()->create();
+        $this->client->submit($this->editor()->selectButton('Remove About')->form());
+        $this->client->submit($this->editor()->selectButton('Preview on the site')->form());
+        self::assertSame([], $this->siteHeader(), 'The draft, on the site.');
+
+        $page = $this->editor();
+        self::assertSame('draft: 1 change', $page->filter('#menu-heading .q-tag')->text(), 'Never published: compared with the top-level pages, not the draft.');
+        self::assertStringContainsString('Until this menu is first published', $page->filter('.menu-editor__tree')->text());
+    }
+
     public function testOnlyWhoMayChangeTheMenusSeesOrChangesThem(): void
     {
         $this->publishLinks(['A']);

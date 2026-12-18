@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quire\Theme\Navigation;
 
+use Quire\Extend\Routes;
+use Quire\Routing\ExtensionRouteLoader;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -46,12 +48,15 @@ final readonly class NavigationPreview
     }
 
     /**
-     * Whether this request shows the drafts.
+     * Whether this request shows the drafts: a page of the site, not of the admin, where the menus are
+     * edited against what visitors see.
      */
     public function active(): bool
     {
         $request = $this->requests->getMainRequest();
 
-        return $request instanceof Request && $request->hasPreviousSession() && true === $request->getSession()->get(self::SESSION_KEY) && $this->security->isGranted(self::ABILITY);
+        return $request instanceof Request
+            && Routes::ADMIN !== $request->attributes->get(ExtensionRouteLoader::GROUP)
+            && $request->hasPreviousSession() && true === $request->getSession()->get(self::SESSION_KEY) && $this->security->isGranted(self::ABILITY);
     }
 }
