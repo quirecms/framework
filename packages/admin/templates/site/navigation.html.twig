@@ -29,12 +29,13 @@
 {% macro row(row, theme_menu, version, focus) %}
     {% set target_id = 'entry-' ~ row.id %}
     <li>
-        <div class="menu-row{% if row.flag %} menu-row--flagged{% endif %}" id="{{ target_id }}" role="group" aria-label="{{ row.name }}, {{ row.target }}" tabindex="-1"{% if focus == row.id %} autofocus{% endif %} aria-describedby="menu-move-help">
+        <div class="menu-row{% if row.flag %} menu-row--flagged{% endif %}" id="{{ target_id }}" role="group" aria-label="{{ row.name }}, {{ row.target }}" tabindex="-1"{% if focus == row.id %} autofocus{% endif %} aria-describedby="menu-move-help" data-menu-editor-target="row" data-refused="{{ row.refused|json_encode }}" data-action="keydown->menu-editor#key">
+            <span class="menu-row__grip" aria-hidden="true" hidden data-action="pointerdown->menu-editor#grab">⠿</span>
             <span class="menu-row__name">{{ row.name }}</span>
             <span class="menu-row__target">{{ row.target }}{% if row.external %} <span aria-hidden="true">↗</span><span class="q-sr"> ({{ 'leaves the site'|trans({}, 'quire-admin') }})</span>{% endif %}</span>
             <span class="menu-row__actions">
                 <a class="q-btn q-btn--ghost q-btn--sm" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: row.id}) }}#menu-form">{{ 'Edit'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></a>
-                <details class="menu-row__move">
+                <details class="menu-row__move" data-action="keydown->menu-editor#closeMove focusout->menu-editor#leaveMove">
                     <summary class="q-btn q-btn--ghost q-btn--sm">{{ 'Move'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></summary>
                     <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-row__moves">
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
@@ -93,7 +94,8 @@
                 <p class="q-help">{{ 'Which menus there are comes from the theme. An entry whose page is unpublished or deleted is flagged here; visitors don’t see it until it’s back.'|trans({}, 'quire-admin') }}</p>
             </aside>
 
-            <section class="q-card menu-editor__tree" aria-labelledby="menu-heading">
+            <section class="q-card menu-editor__tree" aria-labelledby="menu-heading" data-controller="menu-editor">
+                <p class="q-sr" aria-live="polite" data-menu-editor-target="status"></p>
                 <h2 id="menu-heading" tabindex="-1"{% if focus == 'heading' %} autofocus{% endif %}>
                     {{ '{menu} menu'|trans({menu: theme_menu.label}, 'quire-admin') }}
                     {% if changes > 0 %}<span class="q-tag q-tag--warn">{{ 'draft: {count, plural, one {# change} other {# changes}}'|trans({count: changes}, 'quire-admin') }}</span>
@@ -104,7 +106,10 @@
                     {{ 'Changes are a draft until you publish them; the site keeps the old menu until then.'|trans({}, 'quire-admin') }}
                     {% if never_published %}{{ 'Until this menu is first published, the site shows its top-level pages here, as listed below.'|trans({}, 'quire-admin') }}{% endif %}
                 </p>
-                <p class="q-help" id="menu-move-help">{{ 'Use a row’s Move button to move it up or down, under the row above, or out a level.'|trans({}, 'quire-admin') }}</p>
+                <p class="q-help" id="menu-move-help">
+                    {{ 'Use a row’s Move button to move it up or down, under the row above, or out a level.'|trans({}, 'quire-admin') }}
+                    <span hidden data-menu-editor-target="keys">{{ 'On a row, Alt and an arrow key move it too, and Ctrl+Z takes back your last change.'|trans({}, 'quire-admin') }}</span>
+                </p>
 
                 {% if rows is empty %}
                     <p class="menu-editor__empty">{{ 'This menu is empty. Add a page or a link.'|trans({}, 'quire-admin') }}</p>
@@ -118,16 +123,17 @@
                     <a class="q-btn q-btn--ghost" id="menu-add" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: 'new'}) }}#menu-form"{% if focus == 'add' %} autofocus{% endif %}>{{ '+ Add a page or item'|trans({}, 'quire-admin') }}</a>
                     <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: 'new', goes: 'url'}) }}#menu-form">{{ '+ Add a link'|trans({}, 'quire-admin') }}</a>
                     {% if can_undo %}
-                        <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}">
+                        <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" data-undo>
                             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
-                            <button type="submit" name="do" value="undo" class="q-btn q-btn--ghost">{{ 'Undo my last change'|trans({}, 'quire-admin') }}</button>
+                            <button type="submit" name="do" value="undo" class="q-btn q-btn--ghost" aria-keyshortcuts="Control+Z">{{ 'Undo my last change'|trans({}, 'quire-admin') }}</button>
                         </form>
                     {% endif %}
                 </p>
 
                 {% if form %}
                     {% set field_ids = {content: 'menu-content', list: 'menu-list', url: 'menu-url', title: 'menu-title'} %}
-                    <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-form q-stack" id="menu-form" novalidate>
+                    {% set chosen = form.goes == 'content' ? form.choices|filter(c => c.id == form.content)|first : (form.goes == 'list' ? form.lists|filter(c => c.id == form.list)|first : null) %}
+                    <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-form q-stack" id="menu-form" novalidate data-action="change->menu-editor#name">
                         <h3>{{ form.id ? 'Change “{name}”'|trans({name: form.name}, 'quire-admin') : 'Add to the {menu} menu'|trans({menu: theme_menu.label}, 'quire-admin') }}</h3>
                         {% if form.errors is not empty %}
                             <div class="q-error-summary" role="alert" tabindex="-1" data-controller="focus">
@@ -147,7 +153,7 @@
                                     <div class="combobox" data-controller="combobox" data-combobox-url-value="{{ path('quire_admin_content_search', {types: search_types}) }}" data-combobox-labels-value="{{ combobox|json_encode }}">
                                         <select id="menu-content" name="content" data-combobox-target="select">
                                             <option value="">—</option>
-                                            {% for choice in form.choices %}<option value="{{ choice.id }}"{% if choice.id == form.content %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                                            {% for choice in form.choices %}<option value="{{ choice.id }}" data-title="{{ choice.title }}"{% if choice.id == form.content %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
                                         </select>
                                     </div>
                                 </div>
@@ -157,7 +163,7 @@
                                         <label for="menu-list">{{ 'List'|trans({}, 'quire-admin') }}</label>
                                         <select id="menu-list" name="list">
                                             <option value="">—</option>
-                                            {% for choice in form.lists %}<option value="{{ choice.id }}"{% if choice.id == form.list %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                                            {% for choice in form.lists %}<option value="{{ choice.id }}" data-title="{{ choice.label }}"{% if choice.id == form.list %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
                                         </select>
                                     </div>
                                 {% endif %}
@@ -171,7 +177,7 @@
                         </fieldset>
                         <div class="q-field">
                             <label for="menu-title">{{ 'Name in the menu'|trans({}, 'quire-admin') }}</label>
-                            <input type="text" id="menu-title" name="title" value="{{ form.title }}" maxlength="200" aria-describedby="menu-title-help"{% if form.errors|filter(e => e.field == 'title') is not empty %} aria-invalid="true"{% endif %}>
+                            <input type="text" id="menu-title" name="title" value="{{ form.title }}" maxlength="200" aria-describedby="menu-title-help"{% if chosen %} placeholder="{{ chosen.title ?? chosen.label }}"{% endif %} data-menu-editor-target="title"{% if form.errors|filter(e => e.field == 'title') is not empty %} aria-invalid="true"{% endif %}>
                             <p class="q-help" id="menu-title-help">{{ 'Leave it empty to use the page’s title, which the menu then follows. A link needs one.'|trans({}, 'quire-admin') }}</p>
                         </div>
                         {% if not form.id and form.parents is not empty %}

@@ -163,7 +163,7 @@ final class AdminEditorTest extends WebTestCase
         self::assertEqualsCanonicalizing([$markdown->id, $draft->id], $card->fields['posts'] ?? null);
 
         $this->client->request('GET', '/admin/content-search?types=post&q=mark');
-        self::assertSame([['id' => $markdown->id, 'label' => 'Markdown tips (Post)']], json_decode((string) $this->client->getResponse()->getContent(), true));
+        self::assertSame([['id' => $markdown->id, 'label' => 'Markdown tips (Post)', 'title' => 'Markdown tips']], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
     public function testTheSideColumnShowsTheItemsKindFirstAndOtherKindsInAFold(): void

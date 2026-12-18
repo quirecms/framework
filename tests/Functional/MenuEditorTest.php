@@ -301,6 +301,86 @@ final class MenuEditorTest extends AdminTestCase
         self::assertStringContainsString('Until this menu is first published', $page->filter('.menu-editor__tree')->text());
     }
 
+    public function testSeveralMovesAtOnceAreOneChangeAndRefusedWhole(): void
+    {
+        $this->signIn('admin');
+        $this->publishLinks(['A', 'B', 'C']);
+        $send = function (string $directions): void {
+            $page = $this->editor();
+            $this->client->request('POST', '/admin/navigation/header', ['_token' => $this->token($page), 'version' => $this->version(), 'do' => 'move', 'id' => $this->rowId($page, 'C'), 'direction' => $directions]);
+        };
+
+        $send('up,up');
+        $this->client->followRedirect();
+        self::assertNotice('success', 'C: position 1 of 3, top level. Not published yet.');
+        self::assertSame(['C', 'A', 'B'], $this->names($this->editor()));
+        $this->client->submit($this->editor()->selectButton('Undo my last change')->form());
+        self::assertSame(['A', 'B', 'C'], $this->names($this->editor()), 'One undo takes back the whole drag.');
+
+        $send('up,up,up');
+        $this->client->followRedirect();
+        self::assertNotice('error', 'C can’t move up: it’s the first.');
+        self::assertSame(['A', 'B', 'C'], $this->names($this->editor()), 'Nothing of it is saved.');
+
+        $send('up,sideways');
+        self::assertResponseStatusCodeSame(404);
+        $send(implode(',', array_fill(0, 101, 'up')));
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(['A', 'B', 'C'], $this->names($this->editor()));
+    }
+
+    public function testEachRowSaysTheMovesItCantMakeAsTheFormWould(): void
+    {
+        $this->signIn('admin');
+        $this->publish('header', [['target' => ['url' => '/a'], 'title' => 'A', 'children' => [['target' => ['url' => '/b'], 'title' => 'B']]]]);
+        $page = $this->editor();
+        $refused = function (string $name) use ($page): array {
+            $refused = json_decode((string) $page->filter('#entry-'.$this->rowId($page, $name))->attr('data-refused'), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($refused);
+
+            return $refused;
+        };
+
+        self::assertSame([
+            'up' => 'A can’t move up: it’s the first.',
+            'down' => 'A can’t move down: it’s the last.',
+            'in' => 'A can’t go under the entry above: there’s none.',
+            'out' => 'A can’t move out a level: it’s at the top level.',
+        ], $refused('A'));
+        self::assertSame([
+            'up' => 'B can’t move up: it’s the first.',
+            'down' => 'B can’t move down: it’s the last.',
+            'in' => 'B can’t go under the entry above: there’s none.',
+        ], $refused('B'), 'Out a level it can.');
+        self::assertCount(0, $page->filter('form[data-undo]'), 'Nothing to undo yet.');
+
+        $this->move('B', 'Out a level');
+        self::assertCount(1, $this->editor()->filter('form[data-undo] button[aria-keyshortcuts="Control+Z"]'), 'Ctrl+Z presses Undo.');
+    }
+
+    public function testAPageChosenShowsItsTitleAsTheNameUntilOneIsWritten(): void
+    {
+        $this->signIn('admin');
+        $about = $this->content('page', 'About us')->published()->create();
+        $this->client->request('GET', '/admin/navigation/header?item=new');
+        self::assertSelectorNotExists('#menu-title[placeholder]', 'Nothing chosen yet.');
+        self::assertSame('About us', $this->client->getCrawler()->filter('#menu-content option[value="'.$about->id.'"]')->attr('data-title'));
+
+        $page = $this->client->request('GET', '/admin/navigation/header');
+        $this->client->submit($page->selectButton('Remove About us')->form());
+        $this->client->request('GET', '/admin/navigation/header?item=new');
+        $this->client->submit($this->client->getCrawler()->selectButton('Add')->form(['goes' => 'content', 'content' => $about->id, 'title' => '']));
+        $this->client->request('GET', '/admin/navigation/header?item='.$this->rowId($this->editor(), 'About us'));
+        self::assertSame('About us', $this->client->getCrawler()->filter('#menu-title')->attr('placeholder'), 'Its own page, when it has no name of its own.');
+        self::assertSame('', $this->client->getCrawler()->filter('#menu-title')->attr('value'));
+
+        $this->client->request('GET', '/admin/content-search?types=page&q=about', server: ['HTTP_ACCEPT' => 'application/json']);
+        $found = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($found);
+        self::assertIsArray($found[0] ?? null);
+        self::assertSame('About us', $found[0]['title'] ?? null, 'A page found by typing has its title too.');
+    }
+
     public function testOnlyWhoMayChangeTheMenusSeesOrChangesThem(): void
     {
         $this->publishLinks(['A']);

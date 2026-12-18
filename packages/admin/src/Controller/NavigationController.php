@@ -67,6 +67,9 @@ final readonly class NavigationController
     /** How many recent items "Goes to" offers without a script (one types to find the others) */
     private const int CHOICES = 30;
 
+    /** The most moves one request makes, e.g. a row dragged far in a long menu */
+    private const int MOVES = 100;
+
     public function __construct(
         private Themes $themes,
         private Menus $menus,
@@ -210,7 +213,7 @@ final readonly class NavigationController
             'stored' => $stored,
             'never_published' => !$stored?->published instanceof MenuTree,
             'version' => $stored->version ?? 0,
-            'rows' => $this->rows->rows($current, $theme->depth),
+            'rows' => $this->refusals($this->rows->rows($current, $theme->depth), $current, $theme),
             'changes' => $draft instanceof MenuTree ? MenuChanges::count($published, $draft) : 0,
             'has_draft' => $draft instanceof MenuTree,
             'can_undo' => ($stored->undoable ?? 0) > 0,
@@ -289,13 +292,29 @@ final readonly class NavigationController
         return $this->back($theme->name, $entry);
     }
 
-    private function move(Request $request, ThemeMenu $theme, MenuTree $draft, int $version, string $id, string $direction): RedirectResponse
+    /**
+     * One move, or several in a row given as "up,up" (a drag): saved as one change, so one undo takes it back,
+     * and refused whole when one of them can't be made.
+     */
+    private function move(Request $request, ThemeMenu $theme, MenuTree $draft, int $version, string $id, string $directions): RedirectResponse
     {
-        if (!\in_array($direction, MenuEdit::MOVES, true)) {
-            throw new NotFoundHttpException(\sprintf('An entry doesn\'t move "%s".', $direction));
+        $moves = explode(',', $directions, self::MOVES + 1);
+
+        if (\count($moves) > self::MOVES) {
+            throw new NotFoundHttpException(\sprintf('An entry moves at most %d times at once.', self::MOVES));
         }
 
-        $saved = $this->menus->saveDraft($theme->name, MenuEdit::move($draft, $id, $direction, $theme->depth), $version, $this->users->get()?->id);
+        $moved = $draft;
+
+        foreach ($moves as $direction) {
+            if (!\in_array($direction, MenuEdit::MOVES, true)) {
+                throw new NotFoundHttpException(\sprintf('An entry doesn\'t move "%s".', $direction));
+            }
+
+            $moved = MenuEdit::move($moved, $id, $direction, $theme->depth);
+        }
+
+        $saved = $this->menus->saveDraft($theme->name, $moved, $version, $this->users->get()?->id);
         $this->announce($request, $saved->current(), $id);
 
         return $this->back($theme->name, $id);
@@ -396,10 +415,44 @@ final readonly class NavigationController
         ], 'quire-admin'));
     }
 
-    private function refusal(MenuEditRefusedException $e, MenuTree $draft, ThemeMenu $theme): string
+    /**
+     * Each row's moves it can't make, said as a refused form says them, for the keys to say without asking.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function refusals(array $rows, MenuTree $tree, ThemeMenu $theme): array
     {
-        $at = MenuEdit::locate($draft, $e->id);
-        $name = null === $at ? '' : $this->rows->name($at['item']);
+        foreach ($rows as $i => $row) {
+            $refused = [];
+            \assert(\is_string($row['id']) && \is_string($row['name']) && \is_array($row['moves']) && \is_array($row['children']));
+
+            foreach (MenuEdit::MOVES as $direction) {
+                if (true !== ($row['moves'][$direction] ?? false)) {
+                    try {
+                        MenuEdit::move($tree, $row['id'], $direction, $theme->depth);
+                    } catch (MenuEditRefusedException $e) {
+                        $refused[$direction] = $this->refusal($e, $tree, $theme, $row['name']);
+                    }
+                }
+            }
+
+            /** @var list<array<string, mixed>> $children */
+            $children = $row['children'];
+            $rows[$i]['refused'] = $refused;
+            $rows[$i]['children'] = $this->refusals($children, $tree, $theme);
+        }
+
+        return $rows;
+    }
+
+    private function refusal(MenuEditRefusedException $e, MenuTree $draft, ThemeMenu $theme, ?string $name = null): string
+    {
+        if (null === $name) {
+            $at = MenuEdit::locate($draft, $e->id);
+            $name = null === $at ? '' : $this->rows->name($at['item']);
+        }
 
         return match ($e->reason) {
             MenuEditRefusedException::FIRST => $this->translator->trans('{name} can’t move up: it’s the first.', ['name' => $name], 'quire-admin'),
@@ -457,27 +510,32 @@ final readonly class NavigationController
     }
 
     /**
-     * The items "Goes to" offers without a script: the one the entry goes to, then the latest changed.
+     * The items "Goes to" offers without a script: the one the entry goes to, then the latest changed. The title
+     * is what an entry without a name of its own shows.
      *
-     * @return list<array{id: string, label: string}>
+     * @return list<array{id: string, label: string, title: string}>
      */
     private function contentChoices(?string $current): array
     {
         $choices = [];
         $types = array_keys($this->pageTypes());
-        $label = fn (Content $item): string => \sprintf('%s (%s%s)', $item->title, $this->types->has($item->type) ? $this->labels->type($this->types->get($item->type)) : $item->type, $item->isPublic($this->clock->now()) ? '' : ', '.$this->translator->trans('not published', [], 'quire-admin'));
+        $choice = fn (Content $item): array => [
+            'id' => $item->id,
+            'label' => \sprintf('%s (%s%s)', $item->title, $this->types->has($item->type) ? $this->labels->type($this->types->get($item->type)) : $item->type, $item->isPublic($this->clock->now()) ? '' : ', '.$this->translator->trans('not published', [], 'quire-admin')),
+            'title' => $item->title,
+        ];
 
         if (null !== $current && ($item = $this->content->find($current)) instanceof Content) {
-            $choices[$item->id] = $label($item);
+            $choices[$item->id] = $choice($item);
         }
 
         if ([] !== $types) {
             foreach ($this->content->query(...$types)->orderBy('updated_at', 'desc')->limit(self::CHOICES)->get() as $item) {
-                $choices[$item->id] ??= $label($item);
+                $choices[$item->id] ??= $choice($item);
             }
         }
 
-        return array_map(static fn (string $id, string $label): array => ['id' => $id, 'label' => $label], array_keys($choices), $choices);
+        return array_values($choices);
     }
 
     /**

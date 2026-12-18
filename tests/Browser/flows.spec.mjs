@@ -710,3 +710,92 @@ test('a copy is made from More…, and its Undo takes it back to the trash', asy
     await page.waitForURL(original);
     await expect(page.locator('.q-notice--success')).toHaveText('Undone.');
 });
+
+test('a menu\'s rows move with Alt and the arrows as with their Move menu, and Ctrl+Z takes each move back', async ({ page }) => {
+    await page.goto('/admin/navigation/header', { waitUntil: 'networkidle' });
+    const rows = page.locator('.menu-tree .menu-row__name');
+    const row = (name) => page.locator('.menu-row', { has: page.locator('.menu-row__name', { hasText: new RegExp(`^${name}$`) }) }).first();
+    const notice = page.locator('.q-notice--success');
+    await expect(rows).toHaveText(['About', 'Venues']);
+    await expect(page.locator('#menu-move-help')).toContainText('Alt and an arrow key');
+
+    // A move it can't make is said, as the form says it, and changes nothing
+    await row('About').focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(page.locator('[data-menu-editor-target="status"]')).toHaveText('About can’t move up: it’s the first.');
+    await expect(rows).toHaveText(['About', 'Venues']);
+
+    // Each arrow is the Move menu's move; the row keeps the focus, so the next arrow moves it again
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(notice).toHaveText('About: position 2 of 2, top level. Not published yet.');
+    await expect(row('About')).toBeFocused();
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(notice).toHaveText('About: position 1 of 1, under Venues. Not published yet.');
+    await expect(row('About')).toBeFocused();
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(notice).toHaveText('About: position 2 of 2, top level. Not published yet.');
+
+    // Ctrl+Z is "Undo my last change", one move at a time, back to what visitors see
+    for (const [order, after] of [[['Venues', 'About'], 'under'], [['Venues', 'About'], 'top'], [['About', 'Venues'], 'none']]) {
+        await page.keyboard.press('Control+z');
+        await expect(notice).toHaveText('Your last change is undone. Not published yet.');
+        await expect(rows).toHaveText(order);
+        await expect(page.locator('.menu-tree .menu-tree__level .menu-row')).toHaveCount(after === 'under' ? 1 : 0);
+    }
+
+    await expect(page.locator('#menu-heading .q-tag')).toHaveCount(0);
+});
+
+test('a menu row\'s Move menu closes on Esc and elsewhere, and a row dragged is the same moves in one change', async ({ page }) => {
+    await page.goto('/admin/navigation/header', { waitUntil: 'networkidle' });
+    const rows = page.locator('.menu-tree .menu-row__name');
+    const row = (name) => page.locator('.menu-row', { has: page.locator('.menu-row__name', { hasText: new RegExp(`^${name}$`) }) }).first();
+    const move = row('About').locator('.menu-row__move');
+
+    await move.locator('summary').click();
+    await expect(move).toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(move).not.toHaveAttribute('open');
+    await expect(move.locator('summary')).toBeFocused();
+
+    await move.locator('summary').click();
+    await page.locator('#menu-heading').click();
+    await expect(move).not.toHaveAttribute('open');
+
+    // Dragged by its grip above the row before it: one move up, undone by one undo
+    const grip = row('Venues').locator('.menu-row__grip');
+    await expect(grip).toBeVisible();
+    const from = await grip.boundingBox();
+    const to = await row('About').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, to.y + 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator('.q-notice--success')).toHaveText('Venues: position 1 of 2, top level. Not published yet.');
+    await expect(rows).toHaveText(['Venues', 'About']);
+
+    await page.keyboard.press('Control+z');
+    await expect(rows).toHaveText(['About', 'Venues']);
+    await expect(page.locator('#menu-heading .q-tag')).toHaveCount(0);
+});
+
+test('the page or list an entry goes to shows its title as the name, until one is written', async ({ page }) => {
+    await page.goto('/admin/navigation/header?item=new#menu-form', { waitUntil: 'networkidle' });
+    const input = page.getByRole('combobox', { name: 'Page or item' });
+    const name = page.locator('#menu-title');
+    await expect(name).not.toHaveAttribute('placeholder');
+
+    await input.fill('venues');
+    await expect(page.locator('.combobox').getByRole('listbox').getByRole('option').first()).toHaveText(/^Venues/);
+    await input.press('Enter');
+    await expect(name).toHaveAttribute('placeholder', 'Venues');
+
+    // A second choice: the name follows it, as the menu does while none is written
+    await input.fill('about');
+    await expect(page.locator('.combobox').getByRole('listbox').getByRole('option').first()).toHaveText(/^About/);
+    await input.press('Enter');
+    await expect(name).toHaveAttribute('placeholder', 'About');
+
+    await page.getByLabel('A link…').check();
+    await expect(name).toHaveAttribute('placeholder', '');
+});

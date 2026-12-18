@@ -1458,6 +1458,7 @@
 "Someone changed this menu’s draft since you opened it. Nothing was saved: see their change, then make yours again.": "Некој го промени нацртот на ова мени откако го отворивте. Ништо не е зачувано: погледнете ја нивната промена, па направете ја вашата повторно."
 "{name} is removed. Not published yet.": "{name} е отстранета. Сè уште не е објавено."
 "Nothing to undo.": "Нема што да се врати."
+"On a row, Alt and an arrow key move it too, and Ctrl+Z takes back your last change.": "Во ред, Alt и стрелка исто така го поместуваат, а Ctrl+Z ја враќа Вашата последна промена."
 "Someone changed this menu after you, so your last change can’t be undone here.": "Некој го смени ова мени по Вас, па Вашата последна промена не може да се врати тука."
 "Your last change is undone. Not published yet.": "Вашата последна промена е вратена. Сè уште не е објавено."
 "Nothing to publish: visitors see this menu already.": "Нема што да се објави: посетителите веќе го гледаат ова мени."
