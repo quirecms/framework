@@ -340,7 +340,7 @@ Site owners edit them in the admin, and publish them when they're ready. Until a
 
 A menu's entries go to an item (it follows the item's renames and moves, and shows its translation in the page's language when visitors can see one), a content type's list, or a link. What visitors can't see isn't shown: an entry whose item is a draft, in the trash, deleted or without a page of its own, or whose list is gone, makes way for the entries under it. A name the theme doesn't declare gives an empty menu, and logs a warning.
 
-From the console, `quire:navigation:show` lists the menus and prints one as JSON, and `quire:navigation:publish header --file=header.json` publishes one (`--draft` the draft edited in the admin, `--default` the top-level pages again). Publishing is recorded in the [audit log](audit.md), where it can be undone. Where a menu's items come from is `Quire\Theme\Navigation\NavigationProviderInterface`: an extension can decorate it, as Quire's stored menus decorate the top-level pages.
+From the console, `quire:navigation:show` lists the menus and prints one as JSON, and `quire:navigation:publish header --file=header.json` publishes one (`--draft` the draft edited in the admin, `--default` the top-level pages again). Publishing is recorded in the [audit log](audit.md), and undone from the admin's Activity page. Where a menu's items come from is `Quire\Theme\Navigation\NavigationProviderInterface`: an extension can decorate it, as Quire's stored menus decorate the top-level pages.
 
 ## Class names
 

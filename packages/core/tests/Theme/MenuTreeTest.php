@@ -134,4 +134,13 @@ final class MenuTreeTest extends TestCase
 
         self::assertSame(2, $tree->count());
     }
+
+    public function testHowDeepItGoes(): void
+    {
+        $link = static fn (string $title, array $children = []): array => ['target' => ['url' => '/'.strtolower($title)], 'title' => $title, 'children' => $children];
+
+        self::assertSame(0, new MenuTree()->depth());
+        self::assertSame(1, MenuTree::fromArray([$link('A'), $link('B')])->depth());
+        self::assertSame(3, MenuTree::fromArray([$link('A'), $link('B', [$link('C'), $link('D', [$link('E')])])])->depth());
+    }
 }
