@@ -60,8 +60,8 @@ for (const colorScheme of ['light', 'dark']) {
                 continue;
             }
 
-            // What the site's overview folds away is checked too, as opened, and the links under a menu's link
-            await checked.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold, .qd-nav-sub').forEach((fold) => { fold.open = true; }));
+            // What the site's overview folds away is checked too, as opened, the links under a menu's link, and the menu editor's Move
+            await checked.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold, .qd-nav-sub, .menu-row__move').forEach((fold) => { fold.open = true; }));
             // And the editor's More…, as opened
             await checked.evaluate(() => document.querySelector('#more-popover')?.showPopover());
 

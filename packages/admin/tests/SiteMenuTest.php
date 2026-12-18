@@ -42,7 +42,7 @@ final class SiteMenuTest extends AdminTestCase
             self::assertCount(1, $crawler->filter('h1'), $page);
         }
 
-        self::assertSame(['Overview /admin/settings', 'General /admin/settings#general', 'Look /admin/themes', 'Content types /admin/schema', 'Extensions /admin/extensions', 'Server setup /admin/setup'], $lists['/admin/settings']);
+        self::assertSame(['Overview /admin/settings', 'General /admin/settings#general', 'Look /admin/themes', 'Navigation menu /admin/navigation', 'Content types /admin/schema', 'Extensions /admin/extensions', 'Server setup /admin/setup'], $lists['/admin/settings']);
         self::assertCount(1, array_unique($lists, \SORT_REGULAR), 'On every page.');
         self::assertSame([['Overview'], ['Overview'], ['Look'], ['Content types'], ['Content types'], ['Extensions'], ['Extensions'], ['Server setup']], array_values($current));
         $crawler = $this->client->request('GET', '/admin/setup');

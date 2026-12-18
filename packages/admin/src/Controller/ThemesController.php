@@ -9,6 +9,9 @@ use Quire\Extension\ExtensionManifest;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Theme\Exception\ThemeException;
+use Quire\Theme\Navigation\Menu\Menus;
+use Quire\Theme\Navigation\Menu\MenuTree;
+use Quire\Theme\Navigation\Menu\StoredMenu;
 use Quire\Theme\ThemeChecks;
 use Quire\Theme\ThemePreview;
 use Quire\Theme\Themes;
@@ -49,6 +52,7 @@ final readonly class ThemesController
         private ThemePreview $preview,
         private ConfirmGuard $confirm,
         private ThemeChecks $checks,
+        private Menus $menus,
     ) {
     }
 
@@ -56,6 +60,7 @@ final readonly class ThemesController
     {
         $this->assertAllowed();
         $installed = $this->themes->installed();
+        $stored = $this->stored();
         $themes = [];
 
         foreach ($installed as $id => $theme) {
@@ -77,6 +82,8 @@ final readonly class ThemesController
                 'screenshot' => null !== $this->screenshotFile($theme),
                 // Already the site's look: nothing to preview.
                 'preview' => $id === $this->themes->active()?->id ? null : $this->preview->reason($id),
+                // The site's menus it doesn't draw: kept, for a theme that does
+                'menus_not_shown' => $id === $this->themes->active()?->id ? [] : $this->menusNotShownBy($id, $stored),
             ];
         }
 
@@ -85,6 +92,7 @@ final readonly class ThemesController
         return new Response($this->twig->render('@quire_admin/site/themes.html.twig', [
             'themes' => $themes,
             'builtin' => !$this->themes->active() instanceof ExtensionManifest,
+            'builtin_menus_not_shown' => $this->themes->active() instanceof ExtensionManifest ? $this->menusNotShownBy(null, $stored) : [],
             'problem' => $this->themes->problem(),
             'read_only' => $this->themes->readOnlyReason(),
         ]));
@@ -112,7 +120,13 @@ final readonly class ThemesController
         $title = null === $id ? null : ($this->themes->installed()[$id] ?? null)?->title;
 
         try {
+            $hidden = $this->menusNotShownBy($id, $this->stored());
             $this->switcher->use($id, static function (): void {});
+
+            if ([] !== $hidden) {
+                $session->getFlashBag()->add('warning', $this->translator->trans('{menus} {count, plural, one {isn’t} other {aren’t}} shown by this theme: kept, and shown again with a theme that has {count, plural, one {that menu} other {those menus}}.', ['menus' => implode(', ', $hidden), 'count' => \count($hidden)], 'quire-admin'));
+            }
+
             $session->getFlashBag()->add('success', null === $id
                 ? $this->translator->trans('The site uses Quire\'s built-in templates now.', [], 'quire-admin')
                 : $this->translator->trans('The site uses “{theme}” now.', ['theme' => $title ?? $id], 'quire-admin'));
@@ -147,6 +161,29 @@ final readonly class ThemesController
         $root = realpath($theme->path);
 
         return false !== $real && false !== $root && str_starts_with($real, $root.\DIRECTORY_SEPARATOR) && 1 === preg_match('/\.(png|jpe?g|webp)$/i', $real) ? $real : null;
+    }
+
+    /**
+     * @param string|null               $id     The theme's ID; null for the built-in templates, which draw no menus
+     * @param array<string, StoredMenu> $stored The menus someone made
+     *
+     * @return list<string> What the site's menus it doesn't draw are called, by the theme in use where it draws them
+     */
+    private function menusNotShownBy(?string $id, array $stored): array
+    {
+        $drawn = null === $id ? [] : $this->themes->menus($id);
+        $labels = $this->themes->menus();
+        $stored = array_filter($stored, static fn (StoredMenu $menu): bool => !isset($drawn[$menu->name]));
+
+        return array_values(array_map(static fn (StoredMenu $menu): string => $labels[$menu->name]->label ?? $menu->name, $stored));
+    }
+
+    /**
+     * @return array<string, StoredMenu> The menus someone made
+     */
+    private function stored(): array
+    {
+        return array_filter($this->menus->all(), static fn (StoredMenu $menu): bool => $menu->published instanceof MenuTree || $menu->draft instanceof MenuTree);
     }
 
     private function assertAllowed(): void

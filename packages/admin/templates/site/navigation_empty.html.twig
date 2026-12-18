@@ -1,0 +1,20 @@
+{#
+    Asked before publishing an empty menu: visitors then see no menu there at all. Variables: theme_menu (the
+    theme's declaration), version.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Publish an empty {menu}?'|trans({menu: theme_menu.label}, 'quire-admin') }}{% endblock %}
+
+{% block content %}
+    <div class="q-card q-stack">
+        <p>{{ 'Visitors will see no menu.'|trans({}, 'quire-admin') }} {{ 'To show the theme’s default again (the top-level pages), add them back instead.'|trans({}, 'quire-admin') }}</p>
+        <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="q-inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+            <input type="hidden" name="version" value="{{ version }}">
+            <input type="hidden" name="empty" value="1">
+            <button type="submit" name="do" value="publish" class="q-btn q-btn--danger">{{ 'Publish the empty menu'|trans({}, 'quire-admin') }}</button>
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name}) }}" autofocus>{{ 'Keep the published menu'|trans({}, 'quire-admin') }}</a>
+        </form>
+    </div>
+{% endblock %}

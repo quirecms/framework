@@ -112,6 +112,22 @@ final readonly class MenuTree
     }
 
     /**
+     * How many levels deep it goes: 0 when it's empty.
+     */
+    public function depth(): int
+    {
+        return self::deepest($this->items);
+    }
+
+    /**
+     * @param list<MenuItem> $items
+     */
+    private static function deepest(array $items): int
+    {
+        return [] === $items ? 0 : 1 + max(array_map(static fn (MenuItem $item): int => self::deepest($item->children), $items));
+    }
+
+    /**
      * @return list<MenuItem> Every entry, each before those under it
      */
     public function all(): array

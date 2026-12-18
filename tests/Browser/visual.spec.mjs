@@ -57,6 +57,15 @@ const screens = {
         await page.locator('#edit-setting-quire-audit-retention_days button', { hasText: 'Save' }).click();
         await page.locator('.protected-dialog', { hasText: 'Keep less, and delete the rest?' }).waitFor();
     },
+    // The site's menus: the header, which the site shows as its top-level pages until it's published
+    navigation: '/admin/navigation',
+    // Adding an entry, with a row's Move open
+    'navigation-add': async (page) => {
+        await page.goto('/admin/navigation/header?item=new', { waitUntil: 'networkidle' });
+        await page.locator('.menu-row__move > summary').first().click();
+        // From the top, where the phone's fixed bars stay put between the two shots
+        await page.evaluate(() => window.scrollTo(0, 0));
+    },
     preferences: '/admin/preferences',
     extensions: '/admin/extensions',
     components: '/admin/ui',

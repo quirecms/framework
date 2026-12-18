@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\DriverException;
 use Quire\Action\Actions;
 use Quire\Action\Exception\ActionDeniedException;
 use Quire\Audit\AuditUndo;
@@ -180,7 +183,7 @@ final class NavigationMenusTest extends ExtensionTestCase
         $link = static fn (string $title, array $children = []): array => ['target' => ['url' => '/'.strtolower($title)], 'title' => $title, 'children' => $children];
 
         foreach ([
-            'deeper than the theme draws it' => ['footer', [$link('A', [$link('B')])], 'the theme draws this menu 1 level deep'],
+            'deeper than the theme draws it' => ['footer', [$link('A', [$link('B')])], 'The theme in use draws the Footer menu 1 level deep, and this one is 2 levels deep.'],
             'an item that doesn\'t exist' => ['header', [['target' => ['content' => '7c0e2b8a-1d3f-4e5a-9b6c-8d7e6f5a4b3c']]], 'No item has the ID'],
             'a type that doesn\'t exist' => ['header', [['target' => ['list' => 'recipe']]], 'No content type is called "recipe".'],
             'a name that isn\'t one' => ['Header', [], 'isn\'t a menu\'s name'],
@@ -285,6 +288,73 @@ final class NavigationMenusTest extends ExtensionTestCase
         self::assertSame([], $this->items('sidebar'));
     }
 
+    public function testTheFirstChangesOfAMenuWaitForEachOther(): void
+    {
+        /** @var array{driver: 'pdo_pgsql', host: string, port: int, user: string, password: string, dbname: string} $params */
+        $params = $this->service(Connection::class)->getParams();
+        $other = DriverManager::getConnection($params);
+        $menus = $this->service(Menus::class);
+        $header = MenuTree::fromArray([['target' => ['url' => '/a'], 'title' => 'A']]);
+
+        foreach (['a draft' => fn () => $menus->saveDraft('header', $header, 0, $this->ada->id), 'a publish' => fn () => $menus->publish('header', $header, $this->ada->id)] as $change => $first) {
+            // Someone else's first change, not committed yet: a first change from here waits for it
+            $other->beginTransaction();
+            $other->executeStatement("SET LOCAL lock_timeout = '100ms'");
+            $this->service(Connection::class)->beginTransaction();
+
+            try {
+                $first();
+
+                try {
+                    $other->executeStatement('INSERT INTO quire.navigation_menu (name) VALUES (?) ON CONFLICT (name) DO NOTHING', ['header']);
+                    self::fail('Didn\'t wait: '.$change);
+                } catch (DriverException $e) {
+                    self::assertSame('55P03', $e->getSQLState(), $change);
+                }
+            } finally {
+                $other->rollBack();
+                $this->service(Connection::class)->rollBack();
+            }
+        }
+
+        // And the row is there to lock before its version is read
+        $statements = $this->statementsOf(fn () => $menus->saveDraft('header', $header, 0, $this->ada->id));
+        $claim = array_find_key($statements, static fn (string $sql): bool => str_contains($sql, 'ON CONFLICT (name) DO NOTHING'));
+        $lock = array_find_key($statements, static fn (string $sql): bool => str_contains($sql, 'FOR UPDATE'));
+        self::assertNotNull($claim);
+        self::assertNotNull($lock);
+        self::assertLessThan($lock, $claim);
+
+        $menus->saveDraft('header', $header, 0, $this->ada->id);
+        $this->expectException(StaleMenuException::class);
+        $menus->saveDraft('header', $header, 0, $this->ada->id);
+    }
+
+    public function testUndoingAPublishTheThemeDrawsLessDeepSaysWhy(): void
+    {
+        // Published under a theme that drew the footer two levels deep
+        $this->service(Connection::class)->executeStatement("INSERT INTO quire.navigation_menu (name, published) VALUES ('footer', ?)", [json_encode(['v' => 1, 'items' => [['id' => 'a', 'target' => ['url' => '/a'], 'title' => 'A', 'children' => [['id' => 'b', 'target' => ['url' => '/b'], 'title' => 'B']]]]], \JSON_THROW_ON_ERROR)]);
+        $this->publish('footer', [['target' => ['url' => '/c'], 'title' => 'C']]);
+
+        $this->expectException(InvalidMenuException::class);
+        $this->expectExceptionMessageIsOrContains('The theme in use draws the Footer menu 1 level deep, and this one is 2 levels deep.');
+        $this->service(AuditUndo::class)->undo($this->assertAudited('navigation.published', 'footer'));
+    }
+
+    public function testAPublishIsUndoneFromTheAdminNotTheConsole(): void
+    {
+        $this->publish('header', [['target' => ['url' => '/a'], 'title' => 'A']]);
+        $entry = $this->assertAudited('navigation.published', 'header');
+        $this->service(TokenStorageInterface::class)->setToken(null);
+        $application = new Application(self::$kernel ?? throw new \LogicException('No kernel.'));
+        $undo = new CommandTester($application->find('quire:audit:undo'));
+
+        // Nobody is signed in at the console, and changing the menus takes the right to
+        self::assertSame(1, $undo->execute(['entry' => $entry->id]));
+        self::assertStringContainsString('Changing the site\'s menus takes the right to manage them', $undo->getDisplay());
+        self::assertStringContainsString('A publish is undone from the admin\'s Activity page', $application->find('quire:navigation:publish')->getHelp());
+    }
+
     public function testTheConsolePublishesAMenuFromAFileOrTheDraft(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'menu');
@@ -294,7 +364,7 @@ final class NavigationMenusTest extends ExtensionTestCase
         $command = new CommandTester(new Application(self::$kernel ?? throw new \LogicException('No kernel.'))->find('quire:navigation:publish'));
 
         self::assertSame(0, $command->execute(['menu' => 'header', '--file' => $file]));
-        self::assertStringContainsString('The menu "header" is published, with 1 entries.', $command->getDisplay());
+        self::assertStringContainsString('The menu "header" is published, with 1 entry.', $command->getDisplay());
         self::assertNull($this->assertAudited('navigation.published', 'header')->actorId, 'Recorded, by nobody signed in.');
         self::assertSame(0, $command->execute(['menu' => 'header', '--file' => $file]));
         self::assertStringContainsString('Nothing to publish', $command->getDisplay());
@@ -358,6 +428,32 @@ final class NavigationMenusTest extends ExtensionTestCase
     private function titles(array $items): array
     {
         return array_map(static fn (NavigationItem $item): string => $item->title, $items);
+    }
+
+    /**
+     * What a change runs on the database, then undone.
+     *
+     * @return list<string>
+     */
+    private function statementsOf(\Closure $write): array
+    {
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+        $this->service(Connection::class)->beginTransaction();
+
+        try {
+            $write();
+        } finally {
+            $this->service(Connection::class)->rollBack();
+        }
+
+        $statements = [];
+
+        foreach ($holder->getData()['default'] ?? [] as $query) {
+            $statements[] = \is_string($query['sql'] ?? null) ? ltrim($query['sql']) : '';
+        }
+
+        return $statements;
     }
 
     private function actAs(User $user): void

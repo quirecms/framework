@@ -326,7 +326,7 @@ Every template, of a theme, an extension or the site, has:
 
 A theme declares the menus it draws in its `composer.json` (`extra.quire.theme.menus`, see [writing a theme](#writing-a-theme)); a child theme that declares none draws its parent's. The default theme draws two: `header`, its main menu, two levels deep, and `footer`.
 
-Site owners edit them in the admin, and publish them when they're ready. Until a menu is published it shows the visible top-level pages in their order, as a theme without menus does; a menu published empty stays empty. Each menu is stored by its name, not the theme's, so another theme that draws a menu of the same name shows it, and switching to a theme that doesn't keeps it ("quire:theme:use" says which).
+Site owners edit them in the admin (Site › Navigation menu, see [admin](admin.md#managing-the-site)), and publish them when they're ready. Until a menu is published it shows the visible top-level pages in their order, as a theme without menus does; a menu published empty stays empty. Each menu is stored by its name, not the theme's, so another theme that draws a menu of the same name shows it, and switching to a theme that doesn't keeps it ("quire:theme:use" says which).
 
 ```twig
 <nav aria-label="{{ 'Main'|quire_trans({}, domain) }}"><ul>
@@ -340,7 +340,7 @@ Site owners edit them in the admin, and publish them when they're ready. Until a
 
 A menu's entries go to an item (it follows the item's renames and moves, and shows its translation in the page's language when visitors can see one), a content type's list, or a link. What visitors can't see isn't shown: an entry whose item is a draft, in the trash, deleted or without a page of its own, or whose list is gone, makes way for the entries under it. A name the theme doesn't declare gives an empty menu, and logs a warning.
 
-From the console, `quire:navigation:show` lists the menus and prints one as JSON, and `quire:navigation:publish header --file=header.json` publishes one (`--draft` the draft edited in the admin, `--default` the top-level pages again). Publishing is recorded in the [audit log](audit.md), where it can be undone. Where a menu's items come from is `Quire\Theme\Navigation\NavigationProviderInterface`: an extension can decorate it, as Quire's stored menus decorate the top-level pages.
+From the console, `quire:navigation:show` lists the menus and prints one as JSON, and `quire:navigation:publish header --file=header.json` publishes one (`--draft` the draft edited in the admin, `--default` the top-level pages again). Publishing is recorded in the [audit log](audit.md), and undone from the admin's Activity page. Where a menu's items come from is `Quire\Theme\Navigation\NavigationProviderInterface`: an extension can decorate it, as Quire's stored menus decorate the top-level pages.
 
 ## Class names
 

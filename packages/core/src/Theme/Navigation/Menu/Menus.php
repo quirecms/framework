@@ -12,6 +12,7 @@ use Quire\Content\ContentRepository;
 use Quire\Content\Internal\Row;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Theme\Event\MenuPublished;
+use Quire\Theme\Navigation\ThemeMenu;
 use Quire\Theme\Themes;
 
 /**
@@ -91,7 +92,14 @@ final readonly class Menus
             throw new InvalidMenuException(\sprintf('"%s" isn\'t a menu\'s name: up to 32 lowercase letters, digits and underscores, starting with a letter.', $name));
         }
 
-        $depth = $this->themes->menus()[$name]->depth ?? MenuTree::MAX_DEPTH;
+        $declared = $this->themes->menus()[$name] ?? null;
+        $depth = $declared->depth ?? MenuTree::MAX_DEPTH;
+
+        // Said as what it is, e.g. when undoing a publish made under a theme that drew the menu deeper
+        if ($declared instanceof ThemeMenu && $tree->depth() > $depth) {
+            throw new InvalidMenuException(\sprintf('The theme in use draws the %s menu %d level%s deep, and this one is %d levels deep. Move its entries up a level first, or use a theme that draws it deeper.', $declared->label, $depth, 1 === $depth ? '' : 's', $tree->depth()));
+        }
+
         $items = $this->content->findMany(array_map(static fn (MenuItem $item): string => $item->target, array_filter($tree->all(), static fn (MenuItem $item): bool => MenuItem::CONTENT === $item->kind)));
 
         return MenuTree::fromArray(new MenuTree($this->noted($tree->items, $items))->toArray(), $depth);
@@ -142,6 +150,7 @@ final readonly class Menus
         $tree = $this->checked($name, $tree);
 
         return $this->connection->transactional(function () use ($name, $tree, $version, $actorId): StoredMenu {
+            $this->claim($name);
             $menu = $this->locked($name);
 
             if (($menu->version ?? 0) !== $version) {
@@ -212,6 +221,7 @@ final readonly class Menus
         $tree = $tree instanceof MenuTree ? $this->checked($name, $tree) : null;
 
         $before = $this->connection->transactional(function () use ($name, $tree, $actorId): false|MenuTree|null {
+            $this->claim($name);
             $menu = $this->locked($name);
             $before = $menu?->published;
 
@@ -237,6 +247,16 @@ final readonly class Menus
         $this->events->dispatch(new MenuPublished($name, $before?->toArray(), $tree?->toArray(), $actorId));
 
         return true;
+    }
+
+    /**
+     * Makes sure the menu has a row to lock, as one never stored (version 0) until the transaction commits:
+     * a second first change waits for it, then finds the version moved on, rather than both passing as the
+     * first and the later overwriting the earlier.
+     */
+    private function claim(string $name): void
+    {
+        $this->connection->executeStatement('INSERT INTO quire.navigation_menu (name) VALUES (?) ON CONFLICT (name) DO NOTHING', [$name]);
     }
 
     /**

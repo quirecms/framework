@@ -17,7 +17,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
     name: 'quire:navigation:publish',
     description: 'Publish one of the site\'s menus',
     help: <<<'HELP'
-        Makes a menu what visitors see, and records it in the audit log, where it can be undone.
+        Makes a menu what visitors see, and records it in the audit log.
+        A publish is undone from the admin's Activity page, by someone who may change the menus;
+        from here, publish the earlier menu again.
 
           <info>%command.full_name% header --file=header.json</info>   (a menu written as JSON; "-" reads it from the input)
           <info>%command.full_name% header --draft</info>              (the draft edited in the admin)
@@ -79,7 +81,7 @@ final readonly class PublishMenuCommand
             return Command::FAILURE;
         }
 
-        $io->success($tree instanceof MenuTree ? \sprintf('The menu "%s" is published, with %d entries.', $menu, $tree->count()) : \sprintf('The menu "%s" is the theme\'s default again.', $menu));
+        $io->success($tree instanceof MenuTree ? \sprintf('The menu "%s" is published, with %d %s.', $menu, $tree->count(), 1 === $tree->count() ? 'entry' : 'entries') : \sprintf('The menu "%s" is the theme\'s default again.', $menu));
 
         return Command::SUCCESS;
     }
