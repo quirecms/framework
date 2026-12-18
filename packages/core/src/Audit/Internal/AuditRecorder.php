@@ -35,6 +35,7 @@ use Quire\Permission\Permissions;
 use Quire\Settings\Event\SettingChanged;
 use Quire\Settings\SettingDefinition;
 use Quire\Settings\SettingsSchema;
+use Quire\Theme\Event\MenuPublished;
 use Quire\Theme\Themes;
 use Quire\User\Event\PasswordChangeAsked;
 use Quire\User\Event\UserCreated;
@@ -362,6 +363,16 @@ final readonly class AuditRecorder
         }
 
         $this->log->record('extension.disabled', 'extension', $event->id, $event->extension->title ?? $event->id, [], $this->command('extension.disable', ['extensions' => [$event->id]]));
+    }
+
+    #[AsEventListener]
+    public function onMenuPublished(MenuPublished $event): void
+    {
+        // What visitors saw and see: undoing it publishes "from" again.
+        $this->log->record('navigation.published', 'menu', $event->menu, $event->menu, [
+            'from' => $event->before,
+            'to' => $event->after,
+        ], $this->command('navigation.publish', ['menu' => $event->menu, ...null === $event->after ? [] : ['tree' => $event->after]]));
     }
 
     #[AsEventListener]

@@ -99,6 +99,20 @@ final class ManifestParserTest extends TestCase
         self::assertFalse($ownLook?->parentStylesheets);
     }
 
+    public function testReadsTheMenusAThemeDraws(): void
+    {
+        $manifest = $this->parse($this->package('acme/reviews', ['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => [
+            'header' => ['label' => ' Header ', 'description' => 'At the top of every page', 'depth' => 2],
+            'footer' => ['label' => 'Footer'],
+        ]]]]]));
+
+        self::assertSame([
+            'header' => ['label' => 'Header', 'description' => 'At the top of every page', 'depth' => 2],
+            'footer' => ['label' => 'Footer', 'description' => null, 'depth' => 1],
+        ], $manifest?->menus, 'In their order, the first the main menu; one level unless it says more.');
+        self::assertSame([], $this->parse($this->package('acme/reviews', ['type' => 'quire-theme']))?->menus);
+    }
+
     public function testReadsTheNpmPackagesItsScriptsImport(): void
     {
         $manifest = $this->parse($this->package('acme/reviews', ['extra' => ['quire' => ['importmap' => [
@@ -157,7 +171,12 @@ final class ManifestParserTest extends TestCase
         yield 'both required and optional' => [['extra' => ['quire' => ['requires' => ['quire-tags'], 'optional' => ['quire-tags']]]], '"quire-tags" is listed in both'];
         yield 'theme section in an extension' => [['extra' => ['quire' => ['theme' => ['parent' => 'acme-base']]]], '"extra.quire.theme" is only for packages of type "quire-theme"'];
         yield 'theme section is a list' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['acme-base']]]], '"extra.quire.theme" must be a JSON object'];
-        yield 'unknown theme key' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parnet' => 'acme-base']]]], '"extra.quire.theme.parnet" is not a known key. Known keys: parent, parent_stylesheets, screenshot, supports.'];
+        yield 'unknown theme key' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parnet' => 'acme-base']]]], '"extra.quire.theme.parnet" is not a known key. Known keys: parent, parent_stylesheets, screenshot, supports, menus.'];
+        yield 'menus that are a list' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => ['header']]]]], '"extra.quire.theme.menus" must be a JSON object of the menus the theme draws'];
+        yield 'a menu name with capitals' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => ['Header' => ['label' => 'Header']]]]]], '"extra.quire.theme.menus.Header": a menu\'s name is up to 32 lowercase letters'];
+        yield 'a menu without a label' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => ['header' => ['depth' => 2]]]]]], '"extra.quire.theme.menus.header.label" must be the menu\'s name for people'];
+        yield 'a menu too deep' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => ['header' => ['label' => 'Header', 'depth' => 4]]]]]], '"extra.quire.theme.menus.header.depth" must be how many levels the theme draws, from 1 to 3; got 4.'];
+        yield 'a menu key it doesn\'t know' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['menus' => ['header' => ['label' => 'Header', 'levels' => 2]]]]]], '"extra.quire.theme.menus.header.levels" is not a known key. Known keys: label, description, depth.'];
         yield 'parent_stylesheets that isn\'t true or false' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parent' => 'acme-base', 'parent_stylesheets' => 'no']]]], '"extra.quire.theme.parent_stylesheets" must be true or false; got "no".'];
         yield 'parent_stylesheets without a parent' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['parent_stylesheets' => false]]]], '"extra.quire.theme.parent_stylesheets" is only for a theme with a parent.'];
         yield 'something a theme can\'t say it draws' => [['type' => 'quire-theme', 'extra' => ['quire' => ['theme' => ['supports' => ['editions']]]]], '"extra.quire.theme.supports" must be a list of what the theme draws, of: "edition"'];

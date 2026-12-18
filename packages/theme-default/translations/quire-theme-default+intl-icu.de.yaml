@@ -44,6 +44,8 @@
 ", home page": ", Startseite"
 "Main": "Hauptnavigation"
 "More": "Mehr"
+"Pages under {title}": "Seiten unter {title}"
+" (another site)": " (andere Website)"
 "Sidebar": "Seitenleiste"
 "From {site} · {url}": "Von {site} · {url}"
 "Pages": "Seiten"

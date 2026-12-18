@@ -156,6 +156,9 @@ jobs:
           for setting in quire.auth.registration quire.auth.email_verification quire.auth.password_reset; do
             docker compose exec -T php bin/console quire:settings:set "$setting" true
           done
+          # A header with links under one, a list and a link to another site (after the screenshots, which show the pages).
+          printf '%s' '[{"target": {"url": "/about"}, "title": "About", "children": [{"target": {"url": "/blog/hello-world"}, "title": "Hello world"}, {"target": {"url": "/venues/harbour-arena"}, "title": "Harbour Arena"}]}, {"target": {"list": "post"}, "title": "Blog"}, {"target": {"url": "https://example.com"}, "title": "Example"}]' \
+            | docker compose exec -T php bin/console quire:navigation:publish header --file=-
           # The image's browsers must match the playwright package, so its version comes from package.json
           # (and Dependabot's updates of the package update the image too). The browser runs on the
           # Compose network, not the host's: there, containers that restart (e.g. the worker, after

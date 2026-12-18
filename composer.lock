@@ -2473,7 +2473,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "9051a91aeaa7af7c01dc8d27e0c6a508dd2de327"
+                "reference": "c4d40a3cefd925c48f4a36c012157f4bdb79a943"
             },
             "require": {
                 "php": ">=8.5",
@@ -2491,7 +2491,18 @@
                         "screenshot": "screenshot.png",
                         "supports": [
                             "edition"
-                        ]
+                        ],
+                        "menus": {
+                            "header": {
+                                "label": "Header",
+                                "description": "At the top of every page",
+                                "depth": 2
+                            },
+                            "footer": {
+                                "label": "Footer",
+                                "description": "At the bottom of every page"
+                            }
+                        }
                     }
                 },
                 "branch-alias": {
@@ -11812,5 +11823,5 @@
         "ext-iconv": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

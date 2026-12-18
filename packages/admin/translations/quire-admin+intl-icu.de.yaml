@@ -519,6 +519,7 @@
 'audit.role.abilities_changed': 'Geändert, was {subject} darf'
 'audit.setting.changed': 'Einstellung „{subject}“ geändert'
 'audit.theme.changed': 'Theme gewechselt'
+'audit.navigation.published': 'Menü „{subject}“ veröffentlicht'
 'audit.extension.enabled': '{subject} aktiviert'
 'audit.extension.disabled': '{subject} deaktiviert'
 'audit.extension.purged': '{subject} deaktiviert und seine Daten gelöscht'

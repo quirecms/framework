@@ -32,6 +32,7 @@ use Quire\Settings\SettingsTransfer;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Theme\ContentPreviews;
+use Quire\Theme\Navigation\Internal\StoredMenus;
 use Quire\Theme\Navigation\Internal\TopLevelPages;
 use Quire\Theme\Navigation\NavigationProviderInterface;
 use Quire\User\Preference\UserPreferences;
@@ -66,7 +67,8 @@ return static function (ContainerConfigurator $container): void {
             // Values, not services.
             '../src/Csp/{Policy,PolicyKind}.php',
             '../src/Theme/{ThemeProblem,TemplateUrls}.php',
-            '../src/Theme/Navigation/NavigationItem.php',
+            '../src/Theme/Navigation/{NavigationItem,ThemeMenu}.php',
+            '../src/Theme/Navigation/Menu/{InvalidMenuException,MenuItem,MenuTree,StaleMenuException,StoredMenu}.php',
             '../src/Setup/SetupStep.php',
             '../src/Extension/ExtensionManifest.php',
             // Language packages: values, and what's used while the container is built
@@ -151,9 +153,10 @@ return static function (ContainerConfigurator $container): void {
     $services->alias(ThirdPartySourcesInterface::class, NoThirdPartySources::class);
     // Trusted shortcodes' embeds as they are, until quire/privacy replaces this with click-to-load.
     // The structure the renderer gives every theme (headings' links, notes, tables, code), after the sanitiser
-    // The site's navigation: core's provider, which a menus extension decorates
+    // The site's menus: the ones people published, around core's top-level pages for those they haven't
     $services->set(TopLevelPages::class);
     $services->alias(NavigationProviderInterface::class, TopLevelPages::class);
+    $services->set(StoredMenus::class)->decorate(NavigationProviderInterface::class)->args(['$inner' => service('.inner')]);
     // One per process: the renderer's mark for its own ids, which MarkdownFormat and DocumentStructure share
     $services->set(StructureMark::class);
     $services->set(DocumentStructure::class);

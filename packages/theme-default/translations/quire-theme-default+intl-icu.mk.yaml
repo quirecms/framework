@@ -44,6 +44,8 @@
 ", home page": ", почетна страница"
 "Main": "Главна"
 "More": "Повеќе"
+"Pages under {title}": "Страници под {title}"
+" (another site)": " (друг сајт)"
 "Sidebar": "Странична лента"
 "From {site} · {url}": "Од {site} · {url}"
 "Pages": "Страници"

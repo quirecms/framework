@@ -1,0 +1,32 @@
+{#
+    The site's menus: a link, marked when it's the page shown or leads to it, and a link with links under it.
+    The header draws two levels: the links under one open from a button beside it (a disclosure, which
+    works without scripts), and in "More" they follow it, indented.
+#}
+
+{# mark: false where the page shown isn't marked, e.g. in the footer #}
+{% macro link(item, domain, mark = true) -%}
+    <a href="{{ item.url }}"{% if mark and item.current %} aria-current="{{ item.current == 'page' ? 'page' : 'true' }}"{% endif %}>{{ item.title }}{% if item.external %}<span aria-hidden="true"> ↗</span><span class="visually-hidden">{{ ' (another site)'|quire_trans({}, domain) }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{# An entry of the header's first level: its link, and its links under it behind a button #}
+{% macro entry(item, domain) -%}
+    {%- import _self as navigation -%}
+    <li{% if item.children|length > 0 %} class="qd-nav-parent"{% endif %}>{{ navigation.link(item, domain) }}
+    {%- if item.children|length > 0 -%}
+        <details class="qd-nav-sub"><summary><span aria-hidden="true">▾</span><span class="visually-hidden">{{ 'Pages under {title}'|quire_trans({title: item.title}, domain) }}</span></summary>
+            <ul>{% for child in item.children %}<li>{{ navigation.link(child, domain) }}</li>{% endfor %}</ul>
+        </details>
+    {%- endif -%}
+    </li>
+{%- endmacro %}
+
+{# An entry of "More": its link, and its links under it, indented #}
+{% macro more(item, domain) -%}
+    {%- import _self as navigation -%}
+    <li>{{ navigation.link(item, domain) }}
+    {%- if item.children|length > 0 -%}
+        <ul class="qd-nav-more__under">{% for child in item.children %}<li>{{ navigation.link(child, domain) }}</li>{% endfor %}</ul>
+    {%- endif -%}
+    </li>
+{%- endmacro %}

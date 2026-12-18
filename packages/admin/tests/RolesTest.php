@@ -29,9 +29,9 @@ final class RolesTest extends AdminTestCase
 
         $rows = $crawler->filter('tbody tr')->each(static fn (Crawler $row): string => trim((string) preg_replace('/\s+/', ' ', $row->text())));
         self::assertSame([
-            'Everyone everyone 2 of 27 Quire',
-            'Member 1 change from the defaults No users 1 of 27 Quire',
-            'Editor 1 user 15 of 27 Quire',
+            'Everyone everyone 2 of 28 Quire',
+            'Member 1 change from the defaults No users 1 of 28 Quire',
+            'Editor 1 user 15 of 28 Quire',
             'Admin 1 user everything except protected permissions Quire',
         ], $rows);
     }

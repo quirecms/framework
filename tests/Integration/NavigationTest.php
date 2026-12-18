@@ -71,7 +71,7 @@ final class NavigationTest extends KernelTestCase
     {
         $stack = new RequestStack([$request]);
 
-        return new Navigation(self::getContainer()->get(\Quire\Theme\Navigation\NavigationProviderInterface::class), $stack);
+        return new Navigation(self::getContainer()->get(\Quire\Theme\Navigation\NavigationProviderInterface::class), $stack, self::getContainer()->get(\Quire\Theme\Themes::class), self::getContainer()->get(\Quire\Settings\Settings::class));
     }
 
     private function published(string $title, int $position, ?Content $parent = null): Content

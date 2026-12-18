@@ -27,7 +27,7 @@ final class ManifestParser
      * texts ("user.created", "audit.origin.web") and the groups of settings ("site"). An extension's own
      * actions and group are described from its own texts, so one named like these would word core's.
      */
-    public const array CORE_NAMESPACES = ['appearance', 'area', 'content', 'detail', 'extension', 'mail', 'origin', 'permalinks', 'role', 'setting', 'site', 'storage', 'theme', 'user', 'users', 'via'];
+    public const array CORE_NAMESPACES = ['appearance', 'area', 'content', 'detail', 'extension', 'mail', 'navigation', 'origin', 'permalinks', 'role', 'setting', 'site', 'storage', 'theme', 'user', 'users', 'via'];
 
     private const array KNOWN_KEYS = ['id', 'title', 'description', 'category', 'icon', 'requires', 'optional', 'theme', 'importmap', 'translations'];
 
@@ -39,7 +39,13 @@ final class ManifestParser
     /** An exact version, so that every site downloads the same file: "8.0.23", "1.0.0-beta.2" */
     private const string VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/';
 
-    private const array KNOWN_THEME_KEYS = ['parent', 'parent_stylesheets', 'screenshot', 'supports'];
+    private const array KNOWN_THEME_KEYS = ['parent', 'parent_stylesheets', 'screenshot', 'supports', 'menus'];
+
+    /** A menu's name in "extra.quire.theme.menus": what themes ask for and menus are stored by, e.g. "header" */
+    public const string MENU_NAME_PATTERN = '/^[a-z][a-z0-9_]{0,31}$/';
+
+    /** How deep a theme may say it draws a menu */
+    public const int MENU_MAX_DEPTH = 3;
 
     /** What a theme may say it draws ("extra.quire.theme.supports"): "edition", a front page for site.homepage = edition */
     public const array THEME_FEATURES = ['edition'];
@@ -88,7 +94,7 @@ final class ManifestParser
             throw InvalidManifestException::forPackage($name, \sprintf('"%s" is listed in both "extra.quire.requires" and "extra.quire.optional". Keep it in only one of them.', $overlap[0]));
         }
 
-        [$parent, $screenshot, $supports, $parentStylesheets] = $this->theme($name, $type, $manifest, $id);
+        [$parent, $screenshot, $supports, $parentStylesheets, $menus] = $this->theme($name, $type, $manifest, $id);
 
         return new ExtensionManifest(
             id: $id,
@@ -109,6 +115,7 @@ final class ManifestParser
             supports: $supports,
             translations: $this->translations($name, $manifest, $id),
             parentStylesheets: $parentStylesheets,
+            menus: $menus,
         );
     }
 
@@ -183,14 +190,15 @@ final class ManifestParser
      *
      * @param array<string, mixed> $manifest
      *
-     * @return array{0: ?string, 1: ?string, 2: list<string>, 3: bool} The parent's ID, the screenshot's path in the
-     *                                                                 package, what it says it draws ("supports"),
-     *                                                                 and whether its parents' stylesheets load
+     * @return array{0: ?string, 1: ?string, 2: list<string>, 3: bool, 4: array<string, array{label: string, description: ?string, depth: int}>}
+     *                                                                                                                                           The parent's ID, the screenshot's path in the package, what it
+     *                                                                                                                                           says it draws ("supports"), whether its parents' stylesheets
+     *                                                                                                                                           load, and the menus it draws
      */
     private function theme(string $name, ExtensionType $type, array $manifest, string $ownId): array
     {
         if (!\array_key_exists('theme', $manifest)) {
-            return [null, null, [], true];
+            return [null, null, [], true, []];
         }
 
         if (ExtensionType::Theme !== $type) {
@@ -243,7 +251,61 @@ final class ManifestParser
             throw InvalidManifestException::forPackage($name, \sprintf('"extra.quire.theme.supports" must be a list of what the theme draws, of: "%s"; got %s.', implode('", "', self::THEME_FEATURES), json_encode($supports)));
         }
 
-        return [$parent, $screenshot, array_values(array_unique($features)), $parentStylesheets];
+        return [$parent, $screenshot, array_values(array_unique($features)), $parentStylesheets, $this->menus($name, $theme['menus'] ?? [])];
+    }
+
+    /**
+     * Reads "extra.quire.theme.menus": the menus the theme draws, by name, the first one its main menu, e.g.
+     * {"header": {"label": "Header", "description": "At the top of every page", "depth": 2}}.
+     *
+     * @return array<string, array{label: string, description: ?string, depth: int}>
+     */
+    private function menus(string $name, mixed $menus): array
+    {
+        if (!\is_array($menus) || ([] !== $menus && array_is_list($menus))) {
+            throw InvalidManifestException::forPackage($name, '"extra.quire.theme.menus" must be a JSON object of the menus the theme draws, by name, e.g. {"header": {"label": "Header"}}.');
+        }
+
+        $read = [];
+
+        foreach ($menus as $menu => $declaration) {
+            $menu = (string) $menu;
+            $at = 'extra.quire.theme.menus.'.$menu;
+
+            if (1 !== preg_match(self::MENU_NAME_PATTERN, $menu)) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s": a menu\'s name is up to 32 lowercase letters, digits and underscores, starting with a letter, e.g. "header".', $at));
+            }
+
+            if (!\is_array($declaration) || ([] !== $declaration && array_is_list($declaration))) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s" must be a JSON object, e.g. {"label": "Header"}.', $at));
+            }
+
+            $unknown = array_diff(array_map(strval(...), array_keys($declaration)), ['label', 'description', 'depth']);
+
+            if ([] !== $unknown) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s.%s" is not a known key. Known keys: label, description, depth.', $at, reset($unknown)));
+            }
+
+            $label = $declaration['label'] ?? null;
+            $description = $declaration['description'] ?? null;
+            $depth = $declaration['depth'] ?? 1;
+
+            if (!\is_string($label) || '' === trim($label)) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s.label" must be the menu\'s name for people, e.g. "Header".', $at));
+            }
+
+            if (null !== $description && (!\is_string($description) || '' === trim($description))) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s.description" must say where the menu appears, e.g. "At the top of every page".', $at));
+            }
+
+            if (!\is_int($depth) || $depth < 1 || $depth > self::MENU_MAX_DEPTH) {
+                throw InvalidManifestException::forPackage($name, \sprintf('"%s.depth" must be how many levels the theme draws, from 1 to %d; got %s.', $at, self::MENU_MAX_DEPTH, json_encode($depth)));
+            }
+
+            $read[$menu] = ['label' => trim($label), 'description' => null === $description ? null : trim($description), 'depth' => $depth];
+        }
+
+        return $read;
     }
 
     /**

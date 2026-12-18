@@ -10,7 +10,7 @@ Quire keeps a log of who did what, and when: in the admin, on the command line, 
 | Users | added, registered, profile changed, roles changed, suspended, activated, password set or removed, invited, deleted, signed in |
 | Roles and permissions | role added, renamed, deleted; abilities granted or revoked, per role |
 | Settings | each setting changed, with its old and new value |
-| Themes and extensions | theme changed; extensions enabled, disabled, and deleted with their data |
+| Themes and extensions | theme changed; menus published; extensions enabled, disabled, and deleted with their data |
 
 Each entry has:
 
@@ -49,7 +49,7 @@ bin/console quire:audit:list --format jsonl --limit 0 > audit.jsonl   # everythi
 
 ## Undoing
 
-Much of what's recorded can be undone, through the action that does the opposite: publishing (through the transition back, e.g. "unpublish"; an unpublished item goes back with the publication date it had), moving to the trash and restoring, a duplicate (`content.duplicated`, by moving the copy to the trash), suspending and letting in again, a user's roles, a role's abilities and name, settings and the theme. Only while nothing changed it since: the entry must be the latest about what it changed, and that must still be as it left it. Deletions, purges, emails, sign-ins and extensions can't be undone.
+Much of what's recorded can be undone, through the action that does the opposite: publishing (through the transition back, e.g. "unpublish"; an unpublished item goes back with the publication date it had), moving to the trash and restoring, a duplicate (`content.duplicated`, by moving the copy to the trash), suspending and letting in again, a user's roles, a role's abilities and name, settings, the theme, and a published menu (by publishing the one before it, or the theme's default). Only while nothing changed it since: the entry must be the latest about what it changed, and that must still be as it left it. Deletions, purges, emails, sign-ins and extensions can't be undone.
 
 ```bash
 bin/console quire:audit:undo 0192b6a0-…            # the entry's ID, from quire:audit:list

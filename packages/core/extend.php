@@ -39,6 +39,7 @@ use Quire\SecurityTxt\SecurityTxt;
 use Quire\Settings\Action\SetSetting;
 use Quire\Storage\Job\CollectGarbage;
 use Quire\Storage\Job\CollectGarbageHandler;
+use Quire\Theme\Action\PublishMenu;
 use Quire\Theme\Action\UseTheme;
 use Quire\Theme\Internal\AdminAssetsSlot;
 use Quire\Theme\Internal\AssetsSlot;
@@ -127,6 +128,7 @@ return [
         // Site management: admins only (they have every ability), unless granted to other roles.
         ->ability('quire.settings.manage', 'Change the site\'s settings', roles: [], group: 'admin')
         ->ability('quire.themes.manage', 'Change the site\'s theme', roles: [], group: 'admin')
+        ->ability('quire.navigation.manage', 'Change the site\'s menus', roles: [], group: 'admin')
         ->ability('quire.extensions.manage', 'Enable, disable and purge extensions', roles: [], group: 'admin')
         ->ability('quire.users.manage', 'Add, change, suspend and delete users', roles: [], group: 'admin')
         ->ability('quire.permissions.manage', 'Change roles and what they may do', roles: [], group: 'admin')
@@ -172,6 +174,7 @@ return [
         ->action('role.revoke', PermissionAction\RevokeAbilities::class)
         ->action('setting.set', SetSetting::class)
         ->action('theme.use', UseTheme::class)
+        ->action('navigation.publish', PublishMenu::class)
         ->action('extension.enable', ExtensionAction\EnableExtensions::class)
         ->action('extension.disable', ExtensionAction\DisableExtensions::class)
         ->action('extension.purge', ExtensionAction\PurgeExtensions::class),

@@ -45,6 +45,8 @@
 ", home page": ", home page"
 "Main": "Main"
 "More": "More"
+"Pages under {title}": "Pages under {title}"
+" (another site)": " (another site)"
 "Sidebar": "Sidebar"
 "From {site} · {url}": "From {site} · {url}"
 "Pages": "Pages"

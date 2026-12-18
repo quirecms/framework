@@ -101,6 +101,7 @@ final class ActionsTest extends KernelTestCase
             'role.revoke' => [...$translator, 'abilities' => ['content.post.edit_any']],
             'setting.set' => ['setting' => 'site.title', 'value' => 'It\'s news'],
             'theme.use' => ['theme' => 'acme-dark'],
+            'navigation.publish' => ['menu' => 'header'],
             'extension.enable' => $extensions,
             'extension.disable' => $extensions,
             'extension.purge' => $extensions,
