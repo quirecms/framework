@@ -1422,7 +1422,7 @@ application.register('shortcuts', class extends Controller {
 
         if (command && !event.altKey && (key === 's' || (key === 'p' && event.shiftKey))) {
             const button = key === 's'
-                ? document.querySelector('button[name=intent][value=save], button[name=intent][value=save_changes]')
+                ? document.querySelector('button[name=intent][value=save]')
                 : document.querySelector('.editor-bar__publish');
 
             if (button) {
