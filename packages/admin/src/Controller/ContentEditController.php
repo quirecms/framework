@@ -414,13 +414,13 @@ final readonly class ContentEditController
 
             foreach ($query->search($terms, prefix: true)->limit(self::SEARCH_RESULTS)->get() as $item) {
                 $rank = $item->attributes['search_rank'] ?? 0.0;
-                $results[] = ['id' => $item->id, 'label' => \sprintf('%s (%s%s)', $item->title, $definition->label, Status::PUBLISHED === $item->status ? '' : ', '.$this->lists->statusLabel($item->status)), 'rank' => is_numeric($rank) ? (float) $rank : 0.0];
+                $results[] = ['id' => $item->id, 'title' => $item->title, 'label' => \sprintf('%s (%s%s)', $item->title, $definition->label, Status::PUBLISHED === $item->status ? '' : ', '.$this->lists->statusLabel($item->status)), 'rank' => is_numeric($rank) ? (float) $rank : 0.0];
             }
         }
 
         usort($results, static fn (array $a, array $b): int => $b['rank'] <=> $a['rank']);
 
-        return new JsonResponse(array_map(static fn (array $result): array => ['id' => $result['id'], 'label' => $result['label']], \array_slice($results, 0, self::SEARCH_RESULTS)));
+        return new JsonResponse(array_map(static fn (array $result): array => ['id' => $result['id'], 'label' => $result['label'], 'title' => $result['title']], \array_slice($results, 0, self::SEARCH_RESULTS)));
     }
 
     /**

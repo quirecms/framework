@@ -1099,7 +1099,9 @@ application.register('combobox', class extends Controller {
 
         for (const result of await response.json()) {
             if (!present.has(result.id)) {
-                this.selectTarget.add(new Option(result.label, result.id));
+                const option = new Option(result.label, result.id);
+                option.dataset.title = result.title ?? '';
+                this.selectTarget.add(option);
             }
         }
 
@@ -1228,6 +1230,154 @@ application.register('combobox', class extends Controller {
         this.selectTarget.dispatchEvent(new Event('change', { bubbles: true }));
         this.render();
         this.say(this.label('removed', { value: option.textContent.trim() }));
+    }
+});
+
+// The menu editor (Site › Navigation menu). Without JavaScript every change is a form: each row's Move menu and
+// Remove, and Undo. With it, Alt and an arrow key on a row send the same move as its Move menu, and say so when
+// the row can't go there; Ctrl+Z is Undo (see the shortcuts, which press the page's [data-undo] button); the
+// Move menu closes on Esc and when the focus or a click goes elsewhere; a row's grip drags it among the rows
+// beside it, sent as the same moves in one change; and the page or list chosen shows its title as the name the
+// entry gets while none is written.
+application.register('menu-editor', class extends Controller {
+    static targets = ['row', 'status', 'keys', 'title'];
+
+    static arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 'out' };
+
+    connect() {
+        this.keysTargets.forEach((keys) => keys.removeAttribute('hidden'));
+        this.element.querySelectorAll('.menu-row__grip').forEach((grip) => grip.removeAttribute('hidden'));
+        this.outside = (event) => this.element.querySelectorAll('.menu-row__move[open]').forEach((move) => move.contains(event.target) || move.removeAttribute('open'));
+        document.addEventListener('click', this.outside);
+    }
+
+    disconnect() {
+        document.removeEventListener('click', this.outside);
+        this.drop?.(false);
+    }
+
+    key(event) {
+        const direction = this.constructor.arrows[event.key];
+
+        if (!direction || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) {
+            return;
+        }
+
+        event.preventDefault();
+        const row = event.currentTarget;
+        const button = row.querySelector(`.menu-row__moves button[value="${direction}"]`);
+
+        if (button) {
+            button.form.requestSubmit(button);
+        } else {
+            // What the form would answer, worked out with the page
+            this.say(JSON.parse(row.dataset.refused || '{}')[direction] ?? '');
+        }
+    }
+
+    say(text) {
+        if (!this.hasStatusTarget) {
+            return;
+        }
+
+        // Emptied first, so the same words said twice are heard twice
+        this.statusTarget.textContent = '';
+        setTimeout(() => (this.statusTarget.textContent = text), 50);
+    }
+
+    closeMove(event) {
+        const move = event.currentTarget;
+
+        if (event.key === 'Escape' && move.open) {
+            event.preventDefault();
+            event.stopPropagation();
+            move.removeAttribute('open');
+            move.querySelector('summary').focus();
+        }
+    }
+
+    leaveMove(event) {
+        const move = event.currentTarget;
+
+        // Only when the focus went somewhere: a click on a button that takes no focus (Safari) leaves it nowhere
+        if (event.relatedTarget && !move.contains(event.relatedTarget)) {
+            move.removeAttribute('open');
+        }
+    }
+
+    name() {
+        if (!this.hasTitleTarget) {
+            return;
+        }
+
+        const goes = this.element.querySelector('input[name="goes"]:checked')?.value;
+        const select = { content: '#menu-content', list: '#menu-list' }[goes];
+        const option = select ? this.element.querySelector(select)?.selectedOptions[0] : null;
+
+        this.titleTarget.placeholder = option?.value ? (option.dataset.title || option.text) : '';
+    }
+
+    grab(event) {
+        if (event.button !== 0 || this.drop) {
+            return;
+        }
+
+        event.preventDefault();
+        const row = event.currentTarget.closest('.menu-row');
+        const item = row.parentElement;
+        const list = item.parentElement;
+        const from = [...list.children].indexOf(item);
+        const middle = (other) => {
+            const box = other.querySelector(':scope > .menu-row').getBoundingClientRect();
+
+            return box.top + box.height / 2;
+        };
+        // The rows beside it move, never the row itself: a moved element loses the pointer
+        const move = (moved) => {
+            const before = item.previousElementSibling;
+            const after = item.nextElementSibling;
+
+            if (before && moved.clientY < middle(before)) {
+                list.insertBefore(before, after);
+            } else if (after && moved.clientY > middle(after)) {
+                list.insertBefore(after, item);
+            }
+        };
+        const up = () => this.drop(true);
+        const stop = () => this.drop(false);
+        const cancel = (key) => key.key === 'Escape' && this.drop(false);
+
+        row.classList.add('menu-row--dragged');
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', stop);
+        document.addEventListener('keydown', cancel);
+
+        this.drop = (send) => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', stop);
+            document.removeEventListener('keydown', cancel);
+            row.classList.remove('menu-row--dragged');
+            this.drop = null;
+            const to = [...list.children].indexOf(item);
+
+            if (!send || to === from) {
+                list.insertBefore(item, list.children[from + (to < from ? 1 : 0)] ?? null);
+
+                return;
+            }
+
+            const form = row.querySelector('.menu-row__moves');
+            const directions = document.createElement('input');
+            directions.type = 'hidden';
+            directions.name = 'direction';
+            directions.value = Array(Math.abs(to - from)).fill(to < from ? 'up' : 'down').join(',');
+            form.append(directions);
+            form.requestSubmit();
+            // Its data is taken as it's submitted: gone after, so a later Move button sends only its own
+            directions.remove();
+        };
     }
 });
 

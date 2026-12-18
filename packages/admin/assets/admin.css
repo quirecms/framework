@@ -1061,6 +1061,11 @@
     /* In the flow, never over the next row */
     .menu-row__moves { display: flex; flex-wrap: wrap; gap: var(--q-space-1); margin-top: var(--q-space-1); }
     .menu-row__flag { flex-basis: 100%; margin: 0; color: var(--q-warn); font-size: var(--q-text-sm); }
+    /* The grip shows with a script, which drags the row among the rows beside it; keys and the Move menu do the same */
+    .menu-row__grip { display: grid; place-items: center; min-width: var(--q-target); min-height: var(--q-target); margin-inline-start: calc(-1 * var(--q-space-1)); color: var(--q-muted); cursor: grab; touch-action: none; user-select: none; }
+    .menu-row__grip[hidden] { display: none; }
+    .menu-row--dragged { position: relative; z-index: 1; box-shadow: var(--q-shadow); }
+    .menu-row--dragged .menu-row__grip { cursor: grabbing; }
     .menu-form { margin-top: var(--q-space-2); padding-top: var(--q-space-4); border-top: 1px solid var(--q-line); }
     .menu-form h3 { margin: 0; }
     .menu-form__choice { margin-left: calc(var(--q-target) * 0.75); }

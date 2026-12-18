@@ -1462,6 +1462,7 @@
 "Someone changed this menu’s draft since you opened it. Nothing was saved: see their change, then make yours again.": "Someone changed this menu’s draft since you opened it. Nothing was saved: see their change, then make yours again."
 "{name} is removed. Not published yet.": "{name} is removed. Not published yet."
 "Nothing to undo.": "Nothing to undo."
+"On a row, Alt and an arrow key move it too, and Ctrl+Z takes back your last change.": "On a row, Alt and an arrow key move it too, and Ctrl+Z takes back your last change."
 "Someone changed this menu after you, so your last change can’t be undone here.": "Someone changed this menu after you, so your last change can’t be undone here."
 "Your last change is undone. Not published yet.": "Your last change is undone. Not published yet."
 "Nothing to publish: visitors see this menu already.": "Nothing to publish: visitors see this menu already."

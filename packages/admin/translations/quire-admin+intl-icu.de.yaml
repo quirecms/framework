@@ -1460,6 +1460,7 @@
 "Someone changed this menu’s draft since you opened it. Nothing was saved: see their change, then make yours again.": "Jemand hat den Entwurf dieses Menüs geändert, seit du ihn geöffnet hast. Nichts wurde gespeichert: Sieh dir die Änderung an und mach deine dann erneut."
 "{name} is removed. Not published yet.": "{name} ist entfernt. Noch nicht veröffentlicht."
 "Nothing to undo.": "Nichts rückgängig zu machen."
+"On a row, Alt and an arrow key move it too, and Ctrl+Z takes back your last change.": "In einer Zeile verschieben Alt und eine Pfeiltaste sie ebenfalls, und Strg+Z nimmt deine letzte Änderung zurück."
 "Someone changed this menu after you, so your last change can’t be undone here.": "Jemand hat dieses Menü nach dir geändert, daher kann deine letzte Änderung hier nicht rückgängig gemacht werden."
 "Your last change is undone. Not published yet.": "Deine letzte Änderung ist rückgängig gemacht. Noch nicht veröffentlicht."
 "Nothing to publish: visitors see this menu already.": "Nichts zu veröffentlichen: Besucher sehen dieses Menü bereits."
