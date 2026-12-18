@@ -11,6 +11,7 @@ use Quire\Admin\Controller\ContentMoreController;
 use Quire\Admin\Controller\DashboardController;
 use Quire\Admin\Controller\ExtensionsController;
 use Quire\Admin\Controller\IntentController;
+use Quire\Admin\Controller\NavigationController;
 use Quire\Admin\Controller\PersonalDataController;
 use Quire\Admin\Controller\PreferencesController;
 use Quire\Admin\Controller\ProtectedPermissionsController;
@@ -81,6 +82,10 @@ return [
         ->get('/themes', 'quire_admin_themes', ThemesController::class)
         ->get('/themes/{id}/screenshot', 'quire_admin_theme_screenshot', [ThemesController::class, 'screenshot'], requirements: ['id' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
         ->post('/themes', 'quire_admin_themes_use', [ThemesController::class, 'use'])
+        ->get('/navigation', 'quire_admin_navigation', NavigationController::class)
+        ->get('/navigation/{menu}', 'quire_admin_navigation_menu', NavigationController::class, requirements: ['menu' => '[a-z][a-z0-9_]{0,31}'])
+        ->post('/navigation/{menu}', 'quire_admin_navigation_change', [NavigationController::class, 'change'], requirements: ['menu' => '[a-z][a-z0-9_]{0,31}'])
+        ->post('/navigation-undo', 'quire_admin_navigation_undo', [NavigationController::class, 'undoPublish'])
         ->get('/users', 'quire_admin_users', UsersController::class)
         ->add('/users/new', 'quire_admin_user_new', [UsersController::class, 'create'], ['GET', 'HEAD', 'POST'])
         ->post('/users/invite', 'quire_admin_users_invite', [UsersController::class, 'inviteMany'])
@@ -148,6 +153,7 @@ return [
         // Further down the same page
         ->menu('quire-admin.general', 'General', 'quire_admin_settings', ['_fragment' => 'general'], ability: SettingsController::ABILITY, section: 'site', order: 15, synonyms: ['settings', 'site settings'])
         ->menu('quire-admin.themes', 'Look', 'quire_admin_themes', ability: ThemesController::ABILITY, section: 'site', order: 20, synonyms: ['themes', 'appearance', 'design', 'colors'])
+        ->menu('quire-admin.navigation', 'Navigation menu', 'quire_admin_navigation', ability: NavigationController::ABILITY, section: 'site', order: 25, synonyms: ['menus', 'menu', 'navigation', 'header', 'footer', 'links'])
         ->menu('quire-admin.extensions', 'Extensions', 'quire_admin_extensions', ability: ExtensionsController::ABILITY, section: 'site', order: 20, group: 'operator', synonyms: ['plugins', 'add-ons'])
         ->menu('quire-admin.schema', 'Content types', 'quire_admin_schema', ability: SchemaController::ABILITY, section: 'site', order: 10, group: 'operator')
         ->menu('quire-admin.setup', 'Server setup', SetupController::ROUTE, ability: SetupController::ABILITY, section: 'site', order: 30, group: 'operator')

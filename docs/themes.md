@@ -326,7 +326,7 @@ Every template, of a theme, an extension or the site, has:
 
 A theme declares the menus it draws in its `composer.json` (`extra.quire.theme.menus`, see [writing a theme](#writing-a-theme)); a child theme that declares none draws its parent's. The default theme draws two: `header`, its main menu, two levels deep, and `footer`.
 
-Site owners edit them in the admin, and publish them when they're ready. Until a menu is published it shows the visible top-level pages in their order, as a theme without menus does; a menu published empty stays empty. Each menu is stored by its name, not the theme's, so another theme that draws a menu of the same name shows it, and switching to a theme that doesn't keeps it ("quire:theme:use" says which).
+Site owners edit them in the admin (Site › Navigation menu, see [admin](admin.md#managing-the-site)), and publish them when they're ready. Until a menu is published it shows the visible top-level pages in their order, as a theme without menus does; a menu published empty stays empty. Each menu is stored by its name, not the theme's, so another theme that draws a menu of the same name shows it, and switching to a theme that doesn't keeps it ("quire:theme:use" says which).
 
 ```twig
 <nav aria-label="{{ 'Main'|quire_trans({}, domain) }}"><ul>

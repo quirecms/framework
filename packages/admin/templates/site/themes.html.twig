@@ -2,7 +2,8 @@
     The site's look: the installed themes, the one in use first, each with its screenshot, a preview of
     the site in it, and using it. Variables: themes (manifest, parent, active, problem, screenshot,
     preview: why it can't be previewed, or null, checks: what quire:theme:lint finds, as errors and
-    warnings; for themes not in use, without the checks that run their code), builtin (no theme is used), problem (why the theme
+    warnings; for themes not in use, without the checks that run their code; menus_not_shown: the site's menus it
+    doesn't draw), builtin (no theme is used), builtin_menus_not_shown, problem (why the theme
     that's set can't be used), read_only (why it can't change).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -43,6 +44,9 @@
                             <ul>{% for warning in theme.checks.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
                         </details>
                     {% endif %}
+                    {% if theme.menus_not_shown is not empty %}
+                        <p class="q-help">{{ '{menus} {count, plural, one {isn’t} other {aren’t}} shown by {theme}: kept, and shown again with a theme that has {count, plural, one {that menu} other {those menus}}.'|trans({menus: theme.menus_not_shown|join(', '), count: theme.menus_not_shown|length, theme: theme.manifest.title}, 'quire-admin') }}</p>
+                    {% endif %}
                     {% if not theme.active and not theme.problem %}
                         <p class="look__actions">
                             {% if theme.preview is null %}
@@ -70,6 +74,9 @@
             <div class="look__body">
                 <h2 class="look__title">{{ 'Quire\'s built-in templates'|trans({}, 'quire-admin') }}{% if builtin %} <span class="q-tag q-tag--ok">{{ 'in use'|trans({}, 'quire-admin') }}</span>{% endif %}</h2>
                 <p>{{ 'Plain pages without a theme, e.g. while you write your own.'|trans({}, 'quire-admin') }}</p>
+                {% if builtin_menus_not_shown is not empty %}
+                    <p class="q-help">{{ '{menus} {count, plural, one {isn’t} other {aren’t}} shown by {theme}: kept, and shown again with a theme that has {count, plural, one {that menu} other {those menus}}.'|trans({menus: builtin_menus_not_shown|join(', '), count: builtin_menus_not_shown|length, theme: 'Quire\'s built-in templates'|trans({}, 'quire-admin')}, 'quire-admin') }}</p>
+                {% endif %}
                 {% if not builtin and not read_only %}
                     <form method="post" action="{{ path('quire_admin_themes_use') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">

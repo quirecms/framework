@@ -1,0 +1,195 @@
+{#
+    Site › Navigation menu: the menus the theme draws, one edited at a time. Every change is a form post,
+    so all of it works without a script. Variables: theme_menus (name, label, description, count,
+    changes, current), theme_menu (the theme's declaration, or null when it draws none), stored, never_published,
+    version, rows (see MenuRows), changes, has_draft, can_undo, form (the entry being added or changed,
+    or null), combobox, search_types, focus (an entry's ID, "heading" or "add"), preview_token.
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Navigation menu'|trans({}, 'quire-admin') }}{% endblock %}
+
+{% block actions %}
+    {% if theme_menu %}
+        <div class="q-inline">
+            <form method="post" action="{{ path('quire_navigation_preview') }}" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token(preview_token) }}">
+                <input type="hidden" name="back" value="/">
+                <button type="submit" class="q-btn q-btn--ghost">{{ 'Preview on the site'|trans({}, 'quire-admin') }}</button>
+            </form>
+            <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+                <input type="hidden" name="version" value="{{ version }}">
+                <button type="submit" name="do" value="publish" class="q-btn">{{ 'Publish the menu'|trans({}, 'quire-admin') }}</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% macro row(row, theme_menu, version, focus) %}
+    {% set target_id = 'entry-' ~ row.id %}
+    <li>
+        <div class="menu-row{% if row.flag %} menu-row--flagged{% endif %}" id="{{ target_id }}" role="group" aria-label="{{ row.name }}, {{ row.target }}" tabindex="-1"{% if focus == row.id %} autofocus{% endif %} aria-describedby="menu-move-help">
+            <span class="menu-row__name">{{ row.name }}</span>
+            <span class="menu-row__target">{{ row.target }}{% if row.external %} <span aria-hidden="true">↗</span><span class="q-sr"> ({{ 'leaves the site'|trans({}, 'quire-admin') }})</span>{% endif %}</span>
+            <span class="menu-row__actions">
+                <a class="q-btn q-btn--ghost q-btn--sm" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: row.id}) }}#menu-form">{{ 'Edit'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></a>
+                <details class="menu-row__move">
+                    <summary class="q-btn q-btn--ghost q-btn--sm">{{ 'Move'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></summary>
+                    <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-row__moves">
+                        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+                        <input type="hidden" name="version" value="{{ version }}">
+                        <input type="hidden" name="do" value="move">
+                        <input type="hidden" name="id" value="{{ row.id }}">
+                        {% for direction, label in {up: 'Up', down: 'Down', in: 'Under the row above', out: 'Out a level'} %}
+                            {% if row.moves[direction] %}
+                                <button type="submit" name="direction" value="{{ direction }}" class="q-btn q-btn--ghost q-btn--sm">{{ label|trans({}, 'quire-admin') }}</button>
+                            {% endif %}
+                        {% endfor %}
+                    </form>
+                </details>
+                <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+                    <input type="hidden" name="version" value="{{ version }}">
+                    <input type="hidden" name="id" value="{{ row.id }}">
+                    <button type="submit" name="do" value="remove" class="q-btn q-btn--ghost q-btn--sm q-link-btn--danger">{{ 'Remove'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></button>
+                </form>
+            </span>
+            {% if row.flag %}
+                <p class="menu-row__flag">
+                    {{ row.flag }}
+                    {% if row.children is not empty %}{{ '{count, plural, one {The entry under it shows in its place.} other {The # entries under it show in its place.}}'|trans({count: row.children|length}, 'quire-admin') }}{% endif %}
+                </p>
+            {% endif %}
+        </div>
+        {% if row.children is not empty %}
+            <ul class="menu-tree__level">
+                {% for child in row.children %}{{ _self.row(child, theme_menu, version, focus) }}{% endfor %}
+            </ul>
+        {% endif %}
+    </li>
+{% endmacro %}
+
+{% block content %}
+    {% if not theme_menu %}
+        <p class="q-notice q-notice--warning">{{ 'This theme has no menus to edit.'|trans({}, 'quire-admin') }}</p>
+        <p class="q-help">{{ 'Its templates show the site’s top-level pages. A theme that declares menus, such as the default theme’s header and footer, lets you edit them here.'|trans({}, 'quire-admin') }}</p>
+    {% else %}
+        <div class="menu-editor">
+            <aside class="q-card menu-editor__menus" aria-labelledby="menus-heading">
+                <h2 id="menus-heading">{{ 'Menus of this theme'|trans({}, 'quire-admin') }}</h2>
+                <ul class="q-list">
+                    {% for item in theme_menus %}
+                        <li class="menu-editor__menu">
+                            {% if item.current %}<strong aria-current="page">{{ item.label }}</strong>{% else %}<a href="{{ path('quire_admin_navigation_menu', {menu: item.name}) }}">{{ item.label }}</a>{% endif %}
+                            <span class="q-help">
+                                {% if item.description %}{{ item.description }} · {% endif %}
+                                {{- '{count, plural, =0 {empty} one {# entry} other {# entries}}'|trans({count: item.count}, 'quire-admin') -}}
+                                {% if item.changes > 0 %} · <span class="q-tag q-tag--warn">{{ 'draft: {count, plural, one {# change} other {# changes}}'|trans({count: item.changes}, 'quire-admin') }}</span>{% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="q-help">{{ 'Which menus there are comes from the theme. An entry whose page is unpublished or deleted is flagged here; visitors don’t see it until it’s back.'|trans({}, 'quire-admin') }}</p>
+            </aside>
+
+            <section class="q-card menu-editor__tree" aria-labelledby="menu-heading">
+                <h2 id="menu-heading" tabindex="-1"{% if focus == 'heading' %} autofocus{% endif %}>
+                    {{ '{menu} menu'|trans({menu: theme_menu.label}, 'quire-admin') }}
+                    {% if changes > 0 %}<span class="q-tag q-tag--warn">{{ 'draft: {count, plural, one {# change} other {# changes}}'|trans({count: changes}, 'quire-admin') }}</span>
+                    {% elseif not never_published %}<span class="q-tag q-tag--ok">{{ 'published'|trans({}, 'quire-admin') }}</span>{% endif %}
+                </h2>
+                <p class="q-help">
+                    {% if theme_menu.description %}{{ theme_menu.description }}. {% endif %}
+                    {{ 'Changes are a draft until you publish them; the site keeps the old menu until then.'|trans({}, 'quire-admin') }}
+                    {% if never_published %}{{ 'Until this menu is first published, the site shows its top-level pages here, as listed below.'|trans({}, 'quire-admin') }}{% endif %}
+                </p>
+                <p class="q-help" id="menu-move-help">{{ 'Use a row’s Move button to move it up or down, under the row above, or out a level.'|trans({}, 'quire-admin') }}</p>
+
+                {% if rows is empty %}
+                    <p class="menu-editor__empty">{{ 'This menu is empty. Add a page or a link.'|trans({}, 'quire-admin') }}</p>
+                {% else %}
+                    <ul class="menu-tree">
+                        {% for row in rows %}{{ _self.row(row, theme_menu, version, focus) }}{% endfor %}
+                    </ul>
+                {% endif %}
+
+                <p class="q-inline menu-editor__add">
+                    <a class="q-btn q-btn--ghost" id="menu-add" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: 'new'}) }}#menu-form"{% if focus == 'add' %} autofocus{% endif %}>{{ '+ Add a page or item'|trans({}, 'quire-admin') }}</a>
+                    <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: 'new', goes: 'url'}) }}#menu-form">{{ '+ Add a link'|trans({}, 'quire-admin') }}</a>
+                    {% if can_undo %}
+                        <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+                            <button type="submit" name="do" value="undo" class="q-btn q-btn--ghost">{{ 'Undo my last change'|trans({}, 'quire-admin') }}</button>
+                        </form>
+                    {% endif %}
+                </p>
+
+                {% if form %}
+                    {% set field_ids = {content: 'menu-content', list: 'menu-list', url: 'menu-url', title: 'menu-title'} %}
+                    <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-form q-stack" id="menu-form" novalidate>
+                        <h3>{{ form.id ? 'Change “{name}”'|trans({name: form.name}, 'quire-admin') : 'Add to the {menu} menu'|trans({menu: theme_menu.label}, 'quire-admin') }}</h3>
+                        {% if form.errors is not empty %}
+                            <div class="q-error-summary" role="alert" tabindex="-1" data-controller="focus">
+                                <h4>{{ 'There\'s a problem'|trans({}, 'quire-admin') }}</h4>
+                                <ul>{% for error in form.errors %}<li><a href="#{{ field_ids[error.field] }}">{{ error.text }}</a></li>{% endfor %}</ul>
+                            </div>
+                        {% endif %}
+                        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
+                        <input type="hidden" name="version" value="{{ version }}">
+                        {% if form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
+                        <fieldset class="q-fieldset">
+                            <legend>{{ 'Goes to'|trans({}, 'quire-admin') }}</legend>
+                            <div class="q-choices">
+                                <label class="q-field--check"><input type="radio" name="goes" value="content"{% if form.goes == 'content' %} checked{% endif %}> {{ 'A page or item'|trans({}, 'quire-admin') }}</label>
+                                <div class="q-field menu-form__choice">
+                                    <label for="menu-content">{{ 'Page or item'|trans({}, 'quire-admin') }}</label>
+                                    <div class="combobox" data-controller="combobox" data-combobox-url-value="{{ path('quire_admin_content_search', {types: search_types}) }}" data-combobox-labels-value="{{ combobox|json_encode }}">
+                                        <select id="menu-content" name="content" data-combobox-target="select">
+                                            <option value="">—</option>
+                                            {% for choice in form.choices %}<option value="{{ choice.id }}"{% if choice.id == form.content %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                {% if form.lists is not empty %}
+                                    <label class="q-field--check"><input type="radio" name="goes" value="list"{% if form.goes == 'list' %} checked{% endif %}> {{ 'A list'|trans({}, 'quire-admin') }}</label>
+                                    <div class="q-field menu-form__choice">
+                                        <label for="menu-list">{{ 'List'|trans({}, 'quire-admin') }}</label>
+                                        <select id="menu-list" name="list">
+                                            <option value="">—</option>
+                                            {% for choice in form.lists %}<option value="{{ choice.id }}"{% if choice.id == form.list %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                {% endif %}
+                                <label class="q-field--check"><input type="radio" name="goes" value="url"{% if form.goes == 'url' %} checked{% endif %}> {{ 'A link…'|trans({}, 'quire-admin') }}</label>
+                                <div class="q-field menu-form__choice">
+                                    <label for="menu-url">{{ 'Link'|trans({}, 'quire-admin') }}</label>
+                                    <input type="text" id="menu-url" name="url" value="{{ form.url }}" inputmode="url" autocomplete="off" aria-describedby="menu-url-help"{% if form.errors|filter(e => e.field == 'url') is not empty %} aria-invalid="true"{% endif %}>
+                                    <p class="q-help" id="menu-url-help">{{ 'e.g. https://example.com, mailto:hello@example.com, or /visit for a page of this site'|trans({}, 'quire-admin') }}</p>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <div class="q-field">
+                            <label for="menu-title">{{ 'Name in the menu'|trans({}, 'quire-admin') }}</label>
+                            <input type="text" id="menu-title" name="title" value="{{ form.title }}" maxlength="200" aria-describedby="menu-title-help"{% if form.errors|filter(e => e.field == 'title') is not empty %} aria-invalid="true"{% endif %}>
+                            <p class="q-help" id="menu-title-help">{{ 'Leave it empty to use the page’s title, which the menu then follows. A link needs one.'|trans({}, 'quire-admin') }}</p>
+                        </div>
+                        {% if not form.id and form.parents is not empty %}
+                            <div class="q-field">
+                                <label for="menu-under">{{ 'Where'|trans({}, 'quire-admin') }}</label>
+                                <select id="menu-under" name="under">
+                                    <option value="">{{ 'At the end of the menu'|trans({}, 'quire-admin') }}</option>
+                                    {% for parent in form.parents %}<option value="{{ parent.id }}"{% if parent.id == form.under %} selected{% endif %}>{{ 'Under {name}'|trans({name: parent.label}, 'quire-admin') }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        {% endif %}
+                        <p class="q-inline">
+                            <button type="submit" name="do" value="{{ form.id ? 'save' : 'add' }}" class="q-btn">{{ form.id ? 'Save'|trans({}, 'quire-admin') : 'Add'|trans({}, 'quire-admin') }}</button>
+                            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                        </p>
+                    </form>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

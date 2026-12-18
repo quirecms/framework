@@ -192,7 +192,7 @@ final readonly class CoreWidgets
      *
      * @return array<string, string>
      */
-    private function comboboxLabels(): array
+    public function comboboxLabels(): array
     {
         return array_map(fn (string $text): string => $this->translator->trans($text, [], 'quire-admin'), [
             'add' => 'Type to add',
