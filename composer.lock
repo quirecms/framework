@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "74804afa04974c1794d4cf805a579fed",
+    "content-hash": "312ad9d008536f815eaa768b3a46948f",
     "packages": [
         {
             "name": "composer/semver",
@@ -2154,7 +2154,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "5a3515e36f6327c0cbb2ed7c6fcabb2af3dedb10"
+                "reference": "146e48c36a83e5ed522a634a168c71b496a89cb5"
             },
             "require": {
                 "php": ">=8.5",
@@ -2243,7 +2243,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "4ae5555ac8dc5c0a89bd115a7c3fd51e2e242020"
+                "reference": "03eb71df6639a34c8acc4041ba04a96d1aabcf5e"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2356,7 +2356,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/search",
-                "reference": "f5692a3bc357d4042a8d83b79c26a8e2e35ec48b"
+                "reference": "e6633d3d8d32f31cd2d25bfa25ecc48b8ea537ae"
             },
             "require": {
                 "php": ">=8.5",
@@ -2417,7 +2417,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "6bfa2f76fac3c3d003454360e635efb5cc4c5944"
+                "reference": "44dc90b09c65a5201c850fe407ccfeac180d6208"
             },
             "require": {
                 "php": ">=8.5",
@@ -2474,12 +2474,119 @@
             }
         },
         {
+            "name": "quire/site",
+            "version": "0.6.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "packages/site",
+                "reference": "377330167da40553ea47baa6a5187774cd7a891b"
+            },
+            "require": {
+                "doctrine/doctrine-bundle": "^3.3",
+                "doctrine/doctrine-migrations-bundle": "^4.0",
+                "ext-ctype": "*",
+                "ext-iconv": "*",
+                "php": ">=8.5.11",
+                "quire/core": "^0.6",
+                "symfony/asset": "^8.2",
+                "symfony/asset-mapper": "^8.2",
+                "symfony/console": "^8.2",
+                "symfony/dotenv": "^8.2",
+                "symfony/flex": "^2.12",
+                "symfony/framework-bundle": "^8.2",
+                "symfony/rate-limiter": "^8.2",
+                "symfony/runtime": "^8.2",
+                "symfony/security-bundle": "^8.2",
+                "symfony/translation": "^8.2",
+                "symfony/twig-bundle": "^8.2",
+                "symfony/yaml": "^8.2"
+            },
+            "conflict": {
+                "symfony/asset": ">=8.3",
+                "symfony/asset-mapper": ">=8.3",
+                "symfony/browser-kit": ">=8.3",
+                "symfony/cache": ">=8.3",
+                "symfony/clock": ">=8.3",
+                "symfony/config": ">=8.3",
+                "symfony/console": ">=8.3",
+                "symfony/css-selector": ">=8.3",
+                "symfony/dependency-injection": ">=8.3",
+                "symfony/doctrine-bridge": ">=8.3",
+                "symfony/doctrine-messenger": ">=8.3",
+                "symfony/dom-crawler": ">=8.3",
+                "symfony/dotenv": ">=8.3",
+                "symfony/error-handler": ">=8.3",
+                "symfony/event-dispatcher": ">=8.3",
+                "symfony/filesystem": ">=8.3",
+                "symfony/finder": ">=8.3",
+                "symfony/framework-bundle": ">=8.3",
+                "symfony/html-sanitizer": ">=8.3",
+                "symfony/http-client": ">=8.3",
+                "symfony/http-foundation": ">=8.3",
+                "symfony/http-kernel": ">=8.3",
+                "symfony/mailer": ">=8.3",
+                "symfony/messenger": ">=8.3",
+                "symfony/mime": ">=8.3",
+                "symfony/options-resolver": ">=8.3",
+                "symfony/password-hasher": ">=8.3",
+                "symfony/process": ">=8.3",
+                "symfony/property-access": ">=8.3",
+                "symfony/property-info": ">=8.3",
+                "symfony/rate-limiter": ">=8.3",
+                "symfony/routing": ">=8.3",
+                "symfony/runtime": ">=8.3",
+                "symfony/security-bundle": ">=8.3",
+                "symfony/security-core": ">=8.3",
+                "symfony/security-csrf": ">=8.3",
+                "symfony/security-http": ">=8.3",
+                "symfony/stopwatch": ">=8.3",
+                "symfony/string": ">=8.3",
+                "symfony/translation": ">=8.3",
+                "symfony/twig-bridge": ">=8.3",
+                "symfony/twig-bundle": ">=8.3",
+                "symfony/type-info": ">=8.3",
+                "symfony/var-dumper": ">=8.3",
+                "symfony/var-exporter": ">=8.3",
+                "symfony/workflow": ">=8.3",
+                "symfony/yaml": ">=8.3"
+            },
+            "type": "metapackage",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "0.6.x-dev"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "YorvoLabs",
+                    "homepage": "https://quirecms.com"
+                }
+            ],
+            "description": "What a Quire site runs on: PHP, Symfony and the packages Quire is tested with, moved by updating Quire.",
+            "homepage": "https://quirecms.com",
+            "keywords": [
+                "cms",
+                "quire"
+            ],
+            "support": {
+                "email": "hello@quirecms.com",
+                "issues": "https://github.com/quirecms/framework/issues",
+                "security": "https://github.com/quirecms/framework/security/policy"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "quire/theme-default",
             "version": "0.6.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "c4d40a3cefd925c48f4a36c012157f4bdb79a943"
+                "reference": "1f3e532857182f4df55503cfdd2106d0d6d36624"
             },
             "require": {
                 "php": ">=8.5",
@@ -9403,7 +9510,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "c1ac2e5be32bbd0d02ff7775b623a48b20d25ae0"
+                "reference": "a7b400c513775b499ed336d3af5d30f67dde8874"
             },
             "require": {
                 "php": ">=8.5",
@@ -9496,7 +9603,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "7f3955168aff0c59804fa0cae545edf7552b3b75"
+                "reference": "b38086e59ccef1e86a66bf2ccf7f1d75a4b8f5da"
             },
             "require": {
                 "php": ">=8.5",
@@ -9561,7 +9668,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "c52495c2e7651d78c5226c371b55fe4d90f0fd00"
+                "reference": "cb52a3ca2c3eae9f94d377659e40102223a4d338"
             },
             "require": {
                 "ext-fileinfo": "*",
@@ -9628,7 +9735,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/newsletter",
-                "reference": "a2fe76091697010d8b55617132d60184d74d7409"
+                "reference": "7b08475a9f2418b7c9137c5c25fcfe1999ded28c"
             },
             "require": {
                 "php": ">=8.5",
@@ -9695,7 +9802,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "9b644b9e0eb41a3c291202411fdd549b18677625"
+                "reference": "d27abe3eedcaa718fcffc8f9a411c45064003f48"
             },
             "require": {
                 "php": ">=8.5",
@@ -9758,7 +9865,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "dd02f8baf146804d70725580d70bac543d5c2eec"
+                "reference": "d0e0a39fd9b6a528d3fb9baa59519095a8b3c03c"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",
@@ -11759,11 +11866,7 @@
     "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
-    "platform": {
-        "php": ">=8.5.11",
-        "ext-ctype": "*",
-        "ext-iconv": "*"
-    },
+    "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

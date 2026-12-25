@@ -18,6 +18,11 @@ namespace Quire\Runtime;
  * "absent", each file it has no good copy of with why ("unknown_disk", "missing", "damaged"). What the
  * commands print is for people: its wording isn't part of the contract.
  *
+ * Version 3: a site's composer.json names Quire's packages, and quire/site brings what they run on (PHP,
+ * Symfony). An update of a site made before that moves the requirements Quire's skeleton wrote there: it
+ * takes them out, and extra.symfony.require with them, and requires quire/site. Those the site added or
+ * changed stay.
+ *
  * Added within version 2, which a server can ignore (any exit code but 0 is a failure):
  * quire:extension:disable exits with 4 ({@see \Quire\Extension\Console\DisableExtensionCommand::REQUIRED_BY_SITE})
  * when the site requires an extension it was asked to disable ("extra.quire.requires" in the site's
@@ -27,5 +32,5 @@ namespace Quire\Runtime;
  */
 final class ServerContract
 {
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 }

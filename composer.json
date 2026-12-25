@@ -21,6 +21,7 @@
                     "quire/privacy": "0.6.x-dev",
                     "quire/search": "0.6.x-dev",
                     "quire/seo": "0.6.x-dev",
+                    "quire/site": "0.6.x-dev",
                     "quire/testing": "0.6.x-dev",
                     "quire/theme-default": "0.6.x-dev"
                 }
@@ -32,28 +33,12 @@
         }
     ],
     "require": {
-        "php": ">=8.5.11",
-        "ext-ctype": "*",
-        "ext-iconv": "*",
-        "doctrine/doctrine-bundle": "^3.3",
-        "doctrine/doctrine-migrations-bundle": "^4.0",
         "quire/admin": "^0.6",
         "quire/core": "^0.6",
         "quire/search": "^0.6",
         "quire/seo": "^0.6",
-        "quire/theme-default": "^0.6",
-        "symfony/asset": "8.2.*",
-        "symfony/asset-mapper": "8.2.*",
-        "symfony/console": "8.2.*",
-        "symfony/dotenv": "8.2.*",
-        "symfony/flex": "^2.12",
-        "symfony/framework-bundle": "8.2.*",
-        "symfony/rate-limiter": "8.2.*",
-        "symfony/runtime": "8.2.*",
-        "symfony/security-bundle": "8.2.*",
-        "symfony/translation": "8.2.*",
-        "symfony/twig-bundle": "8.2.*",
-        "symfony/yaml": "8.2.*"
+        "quire/site": "^0.6",
+        "quire/theme-default": "^0.6"
     },
     "config": {
         "allow-plugins": {
@@ -145,7 +130,6 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.2.*",
             "docker": true
         }
     },
