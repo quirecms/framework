@@ -70,7 +70,7 @@ final class SecurityTxtTest extends ExtensionTestCase
         $this->settings()->set(SecurityTxt::POLICY, 'https://example.com/security');
         $this->client->request('GET', '/.well-known/security.txt', server: ['HTTP_HOST' => 'attacker.example']);
         self::assertStringContainsString("Policy: https://example.com/security\n", $this->client->getResponse()->getContent());
-        self::assertStringNotContainsString('attacker.example', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('attacker.example', $this->client->getResponse()->getContent());
     }
 
     public function testExpiresDoesntMoveAndTheReportWarnsBeforeIt(): void
