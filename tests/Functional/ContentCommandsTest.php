@@ -69,7 +69,7 @@ final class ContentCommandsTest extends KernelTestCase
         $list->execute(['--trashed' => true]);
         self::assertStringContainsString('Hello again', $list->getDisplay());
         $list->execute(['--trashed' => true, '--search' => 'hello']);
-        self::assertStringContainsString('Hello again', $list->getDisplay());
+        self::assertStringContainsString('Hello again', $this->flat($list));
         $list->execute(['--trashed' => true, '--search' => 'goodbye']);
         self::assertStringNotContainsString('Hello again', $list->getDisplay());
 
