@@ -2238,7 +2238,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "c63b109da83e452d9a71f2b06e89663fdf7e0908"
+                "reference": "f105f792b1212621c9f9bd27bb552837fcb6f9a1"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2247,7 +2247,7 @@
                 "dragonmantank/cron-expression": "^3.4",
                 "ext-intl": "*",
                 "league/commonmark": "^2.12",
-                "league/flysystem": "^3.29",
+                "league/flysystem": "^3.35.3",
                 "league/flysystem-local": "^3.29",
                 "php": ">=8.5",
                 "psr/event-dispatcher": "^1.0",

@@ -1,0 +1,47 @@
+---
+name: Advisories
+
+# Every day: do the lowest versions the newest release allows have known vulnerabilities? A pull request's
+# CI checks those of its own code; this finds the ones published after a release. It keeps one issue open
+# while there are some (.github/floors.php): the fix is a release of Quire that refuses them.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch: ~
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  newest-release:
+    name: Newest release
+    if: github.repository == 'quirecms/framework'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write   # the one issue
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the releases' tags
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer
+          coverage: none
+      - name: Check the newest release, and keep the issue about it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          git worktree add --quiet --detach "$RUNNER_TEMP/release" "$tag"
+          php .github/floors.php --root="$RUNNER_TEMP/release" --issue="${tag#v}"

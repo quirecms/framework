@@ -135,8 +135,9 @@ function notes(string $file): array
             fail($where.': its severity is one of '.implode(', ', SEVERITIES).'.');
         }
 
-        if (1 !== preg_match('#^quire/[a-z0-9-]+$#', $advisory['package'])) {
-            fail($where.': its package is one of Quire\'s (e.g. "quire/core").');
+        // Quire's own, or one it runs on whose vulnerable versions this release refuses
+        if (1 !== preg_match('#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9]([_.-]{0,2}[a-z0-9]+)*$#D', $advisory['package'])) {
+            fail($where.': its package is a Composer package\'s name (e.g. "quire/core", or "symfony/http-kernel").');
         }
 
         $security[] = ['id' => $advisory['id'], 'severity' => $advisory['severity'], 'package' => $advisory['package'], 'summary' => trim($advisory['summary'])];

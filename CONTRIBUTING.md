@@ -59,7 +59,7 @@ Build it to see what new sites get: `.github/skeleton.sh /tmp/skeleton`. A test 
    docker compose exec php composer qa
    ```
 
-   CI runs the same checks, and a pull request can only be merged when they pass. It also runs `composer audit` on the lock: a dependency with a known advisory fails the build. `composer fix` applies coding-standard fixes and automated refactorings for you.
+   CI runs the same checks, and a pull request can only be merged when they pass. It also runs `composer audit` on the lock: a dependency with a known advisory fails the build. So does a requirement that allows such a version (`docker compose exec php php .github/floors.php`): refuse it in `packages/core/composer.json`. `composer fix` applies coding-standard fixes and automated refactorings for you.
 4. Open a pull request against `main`.
 
 ### Code guidelines
@@ -146,7 +146,7 @@ date: 2026-11-19               # the day it's released: CHANGELOG.md's heading
 security:                      # the advisories this release fixes; [] for none
   - id: GHSA-2c3f-4g5h-6j7m    # or a CVE
     severity: high             # low, moderate, high or critical
-    package: quire/core
+    package: quire/core        # or one Quire runs on, e.g. symfony/http-kernel
     summary: A draft could be read by its link.
 upgrade: |                     # what to do when updating to it; null for nothing
   Run `bin/console quire:…` after updating.
@@ -159,6 +159,8 @@ The workflow "Release" then publishes the GitHub release with them, and Quire's 
 The runtime images sites build on (`runtime/Dockerfile`, see [docs/docker.md](docs/docker.md#the-runtime-images)) aren't tied to releases: the workflow "Runtime" builds, signs and publishes them every week, whenever `runtime/` changes on `main`, and by hand. CI builds the site's images on the runtime of the commit it tests (`.github/runtime.hcl`), so a change there is tested before it's published. A new PHP version gets its own tags (`8.6`, `8.6-builder`) next to the current ones.
 
 Between releases, the packages develop the next version, `0.6.x-dev`: their `main` branches are aliased to it, and they require each other in it (`^0.6`). To start the next minor version, change both in every `composer.json`, and the versions of the path repository in the root one; a test checks that they agree. A new package goes into `.github/split.json`, with its repository, and gets the `LICENSE`, `.gitattributes` and `.github/workflows/close-pull-request.yaml` the others have.
+
+A vulnerability in a package Quire runs on is fixed by a release of Quire, so that updating Quire is all a site has to do. The workflow "Advisories" checks every day whether the newest release allows versions with known vulnerabilities, and keeps one issue open while it does (`.github/floors.php`). Refuse them in `packages/core/composer.json`, with a requirement or a "conflict", and release that, with the advisories in its notes' `security`.
 
 ## License
 
