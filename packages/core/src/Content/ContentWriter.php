@@ -227,15 +227,17 @@ final readonly class ContentWriter
      *
      * @param string|null                                                              $partOf    The action they're part of (see {@see ContentUpdated::$partOf})
      * @param \Closure(\Closure(UpdateContent): Content, \ArrayObject<int, object>): T $operation Gets what makes an update, and the events to add others to
+     * @param \Closure(\Closure(): mixed): mixed                                       $attempt   Runs the transaction it gets, as often as needed; events are dispatched after
+     *                                                                                            it, once, so a listener's failure never repeats what's committed
      *
      * @return T
      */
-    public function updateTogether(?string $partOf, \Closure $operation): mixed
+    public function updateTogether(?string $partOf, \Closure $operation, \Closure $attempt): mixed
     {
         return $this->write(fn (\ArrayObject $events, \DateTimeImmutable $now): mixed => $operation(
             fn (UpdateContent $command): Content => $this->applyUpdate($events, $now, $command, partOf: $partOf),
             $events,
-        ));
+        ), $attempt);
     }
 
     /**
@@ -685,14 +687,20 @@ final readonly class ContentWriter
      *
      * @return T
      */
-    private function write(\Closure $operation): mixed
+    private function write(\Closure $operation, ?\Closure $attempt = null): mixed
     {
         /** @var \ArrayObject<int, object> $events */
         $events = new \ArrayObject();
         $now = $this->clock->now();
+        $transaction = function () use ($operation, $events, $now): mixed {
+            // Without those of an attempt that was rolled back
+            $events->exchangeArray([]);
+
+            return $this->connection->transactional(static fn (): mixed => $operation($events, $now));
+        };
 
         try {
-            $result = $this->connection->transactional(static fn (): mixed => $operation($events, $now));
+            $result = $attempt instanceof \Closure ? $attempt($transaction) : $transaction();
         } catch (ForeignKeyConstraintViolationException $e) {
             // An author deleted meanwhile, or who made the change: a user who doesn't exist.
             throw match (true) {

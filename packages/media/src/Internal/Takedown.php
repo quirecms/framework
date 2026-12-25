@@ -72,39 +72,46 @@ final readonly class Takedown
         $thumbnail = null;
         $kept = null;
 
-        $uses = $this->content->erase(
-            $object->id,
-            function () use ($object): void {
-                $this->connection->fetchFirstColumn('SELECT object_id FROM quire.media_file WHERE object_id = :id OR thumbnail_id = :id ORDER BY object_id FOR UPDATE', ['id' => $object->id]);
-            },
-            function (FileReferences $uses) use ($object, $reason, &$thumbnail, &$kept): void {
-                // It may be the small version of other files, or be in the library itself, or both
-                $this->connection->executeStatement('UPDATE quire.media_file SET thumbnail_id = NULL WHERE thumbnail_id = ?', [$object->id]);
-                $small = $this->connection->fetchOne('DELETE FROM quire.media_file WHERE object_id = ? RETURNING thumbnail_id', [$object->id]);
-                $thumbnail = \is_string($small) ? $this->objects->find($small) : null;
-                $this->connection->executeStatement('DELETE FROM quire.media_upload WHERE object_id = ?', [$object->id]);
-                $this->connection->executeStatement('DELETE FROM quire.storage_object WHERE id = ?', [$object->id]);
+        try {
+            $uses = $this->content->erase(
+                $object->id,
+                function () use ($object): void {
+                    $this->connection->fetchFirstColumn('SELECT object_id FROM quire.media_file WHERE object_id = :id OR thumbnail_id = :id ORDER BY object_id FOR UPDATE', ['id' => $object->id]);
+                },
+                function (FileReferences $uses) use ($object, $reason, &$thumbnail, &$kept): void {
+                    // This may be another attempt
+                    $kept = null;
+                    // It may be the small version of other files, or be in the library itself, or both
+                    $this->connection->executeStatement('UPDATE quire.media_file SET thumbnail_id = NULL WHERE thumbnail_id = ?', [$object->id]);
+                    $small = $this->connection->fetchOne('DELETE FROM quire.media_file WHERE object_id = ? RETURNING thumbnail_id', [$object->id]);
+                    $thumbnail = \is_string($small) ? $this->objects->find($small) : null;
+                    $this->connection->executeStatement('DELETE FROM quire.media_upload WHERE object_id = ?', [$object->id]);
+                    $this->connection->executeStatement('DELETE FROM quire.storage_object WHERE id = ?', [$object->id]);
 
-                // Its small version shows the same picture: it goes too, unless something else refers to it
-                if ($thumbnail instanceof StoredObject && !$this->deleteUnused($thumbnail)) {
-                    $kept = $thumbnail->id;
-                    $thumbnail = null;
+                    // Its small version shows the same picture: it goes too, unless something else refers to it
+                    if ($thumbnail instanceof StoredObject && !$this->deleteUnused($thumbnail)) {
+                        $kept = $thumbnail->id;
+                        $thumbnail = null;
+                    }
+
+                    $this->audit->record(self::AUDIT_ACTION, 'storage_object', $object->id, null, [
+                        'reason' => $reason,
+                        'disk' => $object->disk,
+                        'items' => $uses->items,
+                        'revisions' => $uses->revisions,
+                        'pending' => $uses->pending,
+                        ...null === $kept ? [] : ['kept_thumbnail' => $kept],
+                    ]);
+                },
+            );
+        } finally {
+            // After the commit, also when something that hears of it failed: what must go is gone either way.
+            // A file whose row is still there wasn't taken down.
+            foreach (array_filter([$object, $thumbnail]) as $deleted) {
+                if (!$this->objects->find($deleted->id) instanceof StoredObject) {
+                    $this->disks->get($deleted->disk)->files->delete($deleted->key);
                 }
-
-                $this->audit->record(self::AUDIT_ACTION, 'storage_object', $object->id, null, [
-                    'reason' => $reason,
-                    'disk' => $object->disk,
-                    'items' => $uses->items,
-                    'revisions' => $uses->revisions,
-                    'pending' => $uses->pending,
-                    ...null === $kept ? [] : ['kept_thumbnail' => $kept],
-                ]);
-            },
-        );
-
-        // After the commit: a file whose row is gone is only garbage, which the collector would delete anyway.
-        foreach (array_filter([$object, $thumbnail]) as $deleted) {
-            $this->disks->get($deleted->disk)->files->delete($deleted->key);
+            }
         }
 
         return ['uses' => $uses, 'thumbnail' => $kept];

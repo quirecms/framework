@@ -38,6 +38,7 @@ use Quire\Media\Internal\Library\LibraryRefusedException;
 use Quire\Media\Internal\Takedown;
 use Quire\Media\Internal\Twig\MediaRuntime;
 use Quire\Storage\ObjectStore;
+use Quire\Storage\StorageDisks;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
 use Quire\User\Role;
@@ -487,6 +488,19 @@ final class MediaLibraryTest extends ExtensionTestCase
         self::assertSame($old->id, $this->fileIn($this->item($first), 'cover'));
     }
 
+    public function testAFieldTheTypeNoLongerHasStopsAReplacement(): void
+    {
+        [$old, $new] = [$this->inLibrary('photo.png'), $this->inLibrary('photo.webp')];
+        $first = $this->brochure('First', ['cover' => $this->valueOf($old)]);
+        $former = $this->brochure('Former', ['cover' => $this->valueOf($new)]);
+        $this->connection()->executeStatement('UPDATE quire.content SET fields = fields || CAST(? AS jsonb) WHERE id = ?', [json_encode(['former' => $this->valueOf($old)], \JSON_THROW_ON_ERROR), $former->id]);
+        $this->connection()->executeStatement('INSERT INTO quire.content_object (content_id, field, object_id) VALUES (?, \'former\', ?)', [$former->id, $old->id]);
+
+        $this->assertObstacles([[ReplaceObstacle::LOCKED, $former->id]], fn () => $this->service(Library::class)->replace($old->id, $new->id));
+        self::assertSame($old->id, $this->fileIn($this->item($first), 'cover'));
+        self::assertSame([], $this->audited('quire-media.file_replaced'));
+    }
+
     public function testAFileInTooManyPlacesIsntReplaced(): void
     {
         [$old, $new] = [$this->inLibrary('photo.png'), $this->inLibrary('photo.webp')];
@@ -552,6 +566,26 @@ final class MediaLibraryTest extends ExtensionTestCase
         $this->connection()->executeStatement('UPDATE quire.media_file SET thumbnail_id = ? WHERE object_id = ?', [$thumbnail->id, $other->id]);
         self::assertNull($this->service(Takedown::class)->remove($other->id, 'copyright')['thumbnail']);
         self::assertNull($this->service(ObjectStore::class)->find($thumbnail->id));
+    }
+
+    public function testATakedownDeletesTheFileAlsoWhenAListenerFails(): void
+    {
+        $photo = $this->inLibrary('photo.png');
+        $this->brochure('Consent withdrawn', ['cover' => $this->valueOf($photo)]);
+        $object = $this->service(ObjectStore::class)->find($photo->id);
+        self::assertNotNull($object);
+        $files = $this->service(StorageDisks::class)->get($object->disk)->files;
+        self::assertTrue($files->fileExists($object->key));
+        $this->service(EventDispatcherInterface::class)->addListener(ContentUpdated::class, static fn (): never => throw new \RuntimeException('The listener failed.'));
+
+        try {
+            $this->service(Takedown::class)->remove($photo->id, 'consent withdrawn');
+            self::fail('The listener\'s failure was hidden.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('The listener failed.', $e->getMessage());
+        }
+
+        self::assertFalse($files->fileExists($object->key));
     }
 
     public function testTheCommandsDoWhatTheActionsDo(): void

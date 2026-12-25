@@ -15,6 +15,9 @@ use Symfony\Component\Finder\Finder;
 /**
  * A field type that works with stored files says which ones a value uses. Otherwise Quire doesn't know that
  * an item uses the file: it could be deleted from the library, and collected, while the item shows it.
+ *
+ * It goes by what a type's code names. A type that keeps the IDs of files without naming stored objects or
+ * uploads anywhere isn't found.
  */
 final class FileFieldsTest extends TestCase
 {

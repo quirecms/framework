@@ -7,6 +7,8 @@ namespace App\Tests\Functional;
 use App\Tests\Support\LibraryFixtures;
 use App\Tests\Support\OtherSession;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\AbstractException;
+use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\DriverException;
 use Psr\Container\ContainerInterface;
 use Quire\Content\Command\UpdateContent;
@@ -14,6 +16,7 @@ use Quire\Content\Command\UpdatePendingRevision;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
+use Quire\Content\Event\ContentUpdated;
 use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Revision\PendingRevisionRepository;
 use Quire\Content\Revision\PendingRevisionWriter;
@@ -24,11 +27,13 @@ use Quire\Media\Internal\Library\Library;
 use Quire\Media\Internal\Library\LibraryFile;
 use Quire\Media\Internal\Library\LibraryFiles;
 use Quire\Media\Internal\Library\LibraryRefusedException;
+use Quire\Media\Internal\Takedown;
 use Quire\Storage\ObjectStore;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
 use Quire\User\Role;
 use Quire\User\User;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
@@ -215,6 +220,57 @@ final class MediaLibraryRaceTest extends ExtensionTestCase
         self::assertTrue($save->met(), 'The replacement waited for the save.');
         self::assertCount(2, $replaced->places);
         self::assertSame([$new->id, $new->id], [$this->cover($first), $this->cover($second)]);
+    }
+
+    public function testATakedownReachesAnItemThatStartsToUseTheFileMeanwhile(): void
+    {
+        // Not a file of the library, so only its own row can stop the other side
+        $value = $this->uploaded('photo.png', 'cover', $this->grace->id);
+        $first = $this->brochure('Race 1', ['cover' => $value], $this->grace->id);
+        $second = $this->brochure('Race 2', ['cover' => $this->valueOf($this->inLibrary('photo.webp'))]);
+        $id = $value['id'];
+        self::assertIsString($id);
+
+        // The takedown looked at the uses twice when it gets to the revision they hold
+        $save = OtherSession::start($this->connection(), [
+            ['SELECT id FROM quire.content_revision WHERE content_id = ? FOR UPDATE', [$first->id]],
+        ], [
+            ['UPDATE quire.content SET fields = CAST(? AS jsonb), version = version + 1 WHERE id = ?', [json_encode(['cover' => $value], \JSON_THROW_ON_ERROR), $second->id]],
+            ['UPDATE quire.content_object SET object_id = ? WHERE content_id = ?', [$id, $second->id]],
+        ]);
+        $this->service(Takedown::class)->remove($id, 'consent withdrawn');
+
+        try {
+            self::assertTrue($save->met());
+        } catch (\RuntimeException $e) {
+            // The two wait for each other, and the database may end the save instead of the takedown
+            self::assertMatchesRegularExpression('/40P01|23503/', $e->getMessage());
+        }
+
+        self::assertNull($this->service(ObjectStore::class)->find($id));
+        self::assertNull($this->cover($first));
+        self::assertNotSame($id, $this->cover($second), 'It doesn\'t name a file that\'s gone.');
+    }
+
+    public function testAListenersDeadlockAfterTheCommitDoesntReplaceTwice(): void
+    {
+        [$old, $new] = [$this->inLibrary('photo.png'), $this->inLibrary('photo.webp')];
+        $item = $this->brochure('Race', ['cover' => $this->valueOf($old)]);
+        $calls = 0;
+        $this->service(EventDispatcherInterface::class)->addListener(ContentUpdated::class, static function () use (&$calls): never {
+            ++$calls;
+
+            throw new DeadlockException(new class('deadlock detected', '40P01') extends AbstractException {}, null);
+        });
+
+        try {
+            $this->service(Library::class)->replace($old->id, $new->id);
+            self::fail('The listener\'s failure was hidden.');
+        } catch (DeadlockException) {
+        }
+
+        self::assertSame([1, $new->id, $item->version + 1], [$calls, $this->cover($item), $this->service(ContentRepository::class)->get($item->id)->version]);
+        self::assertSame(1, $this->connection()->fetchOne('SELECT count(*) FROM quire.audit_entry WHERE action = \'quire-media.file_replaced\''));
     }
 
     public function testAReplacementIncludesChangesThatWereStartedMeanwhile(): void

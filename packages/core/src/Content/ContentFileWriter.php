@@ -94,7 +94,7 @@ final readonly class ContentFileWriter
      */
     public function replace(StoredObject $old, \Closure $new, string $action, \Closure $done, ?string $actorId = null, ?\Closure $mayChange = null): ReplacedFile
     {
-        return $this->retried(fn (): ReplacedFile => $this->writer->updateTogether($action, function (\Closure $update, \ArrayObject $events) use ($old, $new, $action, $done, $actorId, $mayChange): ReplacedFile {
+        return $this->writer->updateTogether($action, function (\Closure $update, \ArrayObject $events) use ($old, $new, $action, $done, $actorId, $mayChange): ReplacedFile {
             $uses = $this->files->uses([$old->id])[$old->id];
             $live = array_values(array_filter($uses, static fn (FileUse $use): bool => !$use->trashed));
 
@@ -177,6 +177,18 @@ final readonly class ContentFileWriter
                 throw new FileNotReplacedException($obstacles);
             }
 
+            // The old file must be gone from everywhere now, e.g. also from a field the type no longer has
+            $left = array_values(array_filter($this->files->uses([$old->id])[$old->id], static fn (FileUse $use): bool => !$use->trashed));
+
+            if ([] !== array_diff($this->itemIds($left), $items)) {
+                // On an item that isn't locked: saved meanwhile
+                throw new UsesChangedException();
+            }
+
+            if ([] !== $left) {
+                throw new FileNotReplacedException(array_map(static fn (FileUse $use): ReplaceObstacle => new ReplaceObstacle(ReplaceObstacle::LOCKED, $use->contentId, $use->property, 'The file can\'t be replaced in this field from here.'), $left));
+            }
+
             $replaced = new ReplacedFile(
                 array_map(static fn (FileUse $use): FileUse => new FileUse($file->object->id, $use->contentId, $use->property, $use->pendingRevisionId), $live),
                 array_values(array_filter($uses, static fn (FileUse $use): bool => $use->trashed)),
@@ -185,7 +197,7 @@ final readonly class ContentFileWriter
             $done($replaced);
 
             return $replaced;
-        }));
+        }, $this->retried(...));
     }
 
     /**
@@ -202,12 +214,14 @@ final readonly class ContentFileWriter
      */
     public function erase(string $objectId, \Closure $lock, \Closure $done): FileReferences
     {
-        return $this->retried(fn (): FileReferences => $this->writer->updateTogether(null, function (\Closure $update, \ArrayObject $events) use ($objectId, $lock, $done): FileReferences {
+        return $this->writer->updateTogether(null, function (\Closure $update, \ArrayObject $events) use ($objectId, $lock, $done): FileReferences {
             $references = $this->files->rows($objectId);
             $items = array_values(array_unique(array_column($references, 'item')));
             sort($items);
             $changes = $this->lock($items);
             $lock();
+            // Nobody can start to use it from here on: naming a file takes a lock on its row
+            $this->connection->fetchOne('SELECT id FROM quire.storage_object WHERE id = ? FOR UPDATE', [$objectId]);
 
             if ($references !== $this->files->rows($objectId) || $changes !== $this->changesTo($items)) {
                 throw new UsesChangedException();
@@ -249,7 +263,7 @@ final readonly class ContentFileWriter
             }
 
             return $erased;
-        }));
+        }, $this->retried(...));
     }
 
     /**
@@ -369,21 +383,21 @@ final readonly class ContentFileWriter
     }
 
     /**
-     * Runs it, and again when the places changed meanwhile or the database ended it to let another go on.
+     * Runs the transaction, and again when the places changed meanwhile or the database ended it to let another go on.
      * Both can happen in a row, because of the same other person: after a deadlock, the next attempt may
      * start before they commit, and then finds the places changed.
      *
      * @template T
      *
-     * @param \Closure(): T $operation
+     * @param \Closure(): T $transaction
      *
      * @return T
      */
-    private function retried(\Closure $operation): mixed
+    private function retried(\Closure $transaction): mixed
     {
         for ($attempt = 1;; ++$attempt) {
             try {
-                return $operation();
+                return $transaction();
             } catch (UsesChangedException|DeadlockException $e) {
                 if (self::ATTEMPTS === $attempt) {
                     throw new FileInUseElsewhereException($e);
