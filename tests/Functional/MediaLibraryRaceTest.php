@@ -425,7 +425,8 @@ final class MediaLibraryRaceTest extends ExtensionTestCase
     }
 
     /**
-     * Removes what a test committed: only brochures and library files, which only these tests commit.
+     * Removes everything a test committed, also what its writes caused: the jobs they queued and the audit
+     * log's entries. The next tests share this database.
      */
     private function clear(): void
     {
@@ -433,7 +434,9 @@ final class MediaLibraryRaceTest extends ExtensionTestCase
             'DELETE FROM quire.content WHERE type = \'brochure\'',
             'DELETE FROM quire.media_file',
             'DELETE FROM quire.media_upload',
-            'DELETE FROM quire.audit_entry WHERE action LIKE \'quire-media.%\' OR actor_name = \'Grace Race\' OR subject_label LIKE \'Race%\'',
+            'DELETE FROM quire.storage_object WHERE disk IN (\'quire-media\', \'quire-media-private\')',
+            'DELETE FROM quire.job',
+            'DELETE FROM quire.audit_entry WHERE action LIKE \'quire-media.%\' OR actor_name = \'Grace Race\' OR subject_label LIKE \'Race%\' OR subject_label = \'Grace Race\'',
             'DELETE FROM quire.app_user WHERE username = \'grace-race\'',
         ] as $sql) {
             $this->connection()->executeStatement($sql);
