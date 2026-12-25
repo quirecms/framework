@@ -1,17 +1,24 @@
 <?php
 
 /*
- * Checks that the lowest versions Quire's packages allow have no known vulnerabilities (Packagist's
- * advisories). composer.lock says what Quire is tested with; a site can keep any version the packages
- * allow, so one with a vulnerability has to be refused by them: raise the requirement or the "conflict"
- * of packages/core/composer.json, and release it. Then updating Quire brings the fix.
+ * Checks that Quire's packages allow no version with a known vulnerability (Packagist's advisories).
+ * composer.lock says what Quire is tested with; a site can keep any version the packages allow, so one
+ * with a vulnerability has to be refused by them: raise the requirement or the "conflict" of
+ * packages/core/composer.json, and release it. Then updating Quire brings the fix.
  *
- *   php .github/floors.php [--root=<dir>] [--issue=<version>]
+ *   php .github/floors.php [--root=<dir>] [--issue=<version>] [--advisories=<url>]
  *
- * --root   the framework's checkout (this one by default), e.g. a release's
- * --issue  keeps one open GitHub issue about that release instead of failing: opened with the first
- *          vulnerability, changed when the list does, closed once there's none. Needs gh, with GH_TOKEN
- *          and GH_REPO.
+ * --root        the framework's checkout (this one by default), e.g. a release's
+ * --issue       keeps one open GitHub issue about that release instead of failing: opened with the first
+ *               vulnerability, changed when the list does, closed once there's none. Needs gh, with
+ *               GH_TOKEN and GH_REPO.
+ * --advisories  where the advisories are (Packagist's API by default; tests give a file, file://…)
+ *
+ * It resolves the lowest and the newest versions the packages allow, for which packages there are, then
+ * asks Composer for a vulnerable version of each that has advisories: a flaw can start in a later
+ * version than the lowest. What Composer can resolve, a site can have.
+ *
+ * Not checked: a package that only versions between the lowest and the newest bring in.
  *
  * Exits with 0 (none, or the issue says so), 1 (some) or 2 (it can't tell). Plain PHP 8.4 or newer and
  * Composer, which only resolves versions: nothing is installed, no package's code runs.
@@ -20,11 +27,61 @@
 declare(strict_types=1);
 
 const TITLE = 'Quire allows versions with known vulnerabilities';
+const UPDATE = ['composer', 'update', '--no-install', '--no-scripts', '--no-plugins', '--no-audit', '--no-interaction', '--no-progress', '--ignore-platform-req=ext-*'];
+// Composer runs at once
+const PARALLEL = 4;
 
 function fail(string $message): never
 {
     fwrite(\STDERR, 'floors: '.$message."\n");
     exit(2);
+}
+
+/**
+ * Runs commands, a few at once.
+ *
+ * @param array<string, array{list<string>, ?string}> $commands Each one's command and folder
+ *
+ * @return array<string, array{int, string, string}> Each one's exit status, output and errors
+ */
+function runs(array $commands): array
+{
+    $results = [];
+    $running = [];
+
+    while ([] !== $commands || [] !== $running) {
+        while ([] !== $commands && count($running) < PARALLEL) {
+            $key = array_key_first($commands);
+            [$command, $directory] = $commands[$key];
+            unset($commands[$key]);
+            // In files: a full pipe would stop the command
+            $output = tmpfile() ?: fail('Can\'t make a temporary file.');
+            $errors = tmpfile() ?: fail('Can\'t make a temporary file.');
+            $process = proc_open($command, [1 => $output, 2 => $errors], $pipes, $directory);
+
+            if (!is_resource($process)) {
+                fail('Can\'t run '.$command[0].'.');
+            }
+
+            $running[$key] = [$process, $output, $errors];
+        }
+
+        foreach ($running as $key => [$process, $output, $errors]) {
+            $status = proc_get_status($process);
+
+            if (!$status['running']) {
+                proc_close($process);
+                rewind($output);
+                rewind($errors);
+                $results[$key] = [$status['exitcode'], (string) stream_get_contents($output), trim((string) stream_get_contents($errors))];
+                unset($running[$key]);
+            }
+        }
+
+        usleep(20_000);
+    }
+
+    return $results;
 }
 
 /**
@@ -34,19 +91,7 @@ function fail(string $message): never
  */
 function run(array $command, ?string $directory = null): array
 {
-    // The errors in a file: read after the output, a full pipe would stop the command
-    $errors = tmpfile() ?: fail('Can\'t make a temporary file.');
-    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => $errors], $pipes, $directory);
-
-    if (!is_resource($process)) {
-        fail('Can\'t run '.$command[0].'.');
-    }
-
-    $output = (string) stream_get_contents($pipes[1]);
-    $status = proc_close($process);
-    rewind($errors);
-
-    return [$status, $output, trim((string) stream_get_contents($errors))];
+    return runs(['' => [$command, $directory]])[''];
 }
 
 /**
@@ -67,7 +112,7 @@ function read(string $json, string $what): array
  * What a site could require: the application's packages, and those of Quire only its development has
  * (the optional extensions), but not what's for tests.
  *
- * @return array<string, mixed> A composer.json
+ * @return array{require: array<mixed>, repositories: array<mixed>, minimum-stability: string, prefer-stable: bool, config: array<mixed>} A composer.json
  */
 function project(string $root): array
 {
@@ -101,47 +146,137 @@ function project(string $root): array
 }
 
 /**
- * @return list<string> The vulnerabilities, a line of Markdown each
+ * @return array<string, string> The packages of a composer.lock, with their versions
  */
-function vulnerabilities(string $root): array
+function locked(string $file): array
 {
-    $directory = sys_get_temp_dir().'/quire-floors-'.bin2hex(random_bytes(6));
+    $lock = read((string) @file_get_contents($file), $file);
+    $versions = [];
 
-    if (!mkdir($directory, 0o700)) {
-        fail('Can\'t make '.$directory.'.');
+    foreach ((array) ($lock['packages'] ?? []) as $package) {
+        if (is_array($package) && is_string($package['name'] ?? null) && is_string($package['version'] ?? null)) {
+            $versions[$package['name']] = ltrim($package['version'], 'v');
+        }
     }
 
-    try {
-        file_put_contents($directory.'/composer.json', json_encode(project($root), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
-        [$status, , $errors] = run(['composer', 'update', '--prefer-lowest', '--no-install', '--no-scripts', '--no-plugins', '--no-audit', '--no-interaction', '--no-progress', '--ignore-platform-req=ext-*'], $directory);
+    return $versions;
+}
 
+/**
+ * @param list<string> $packages
+ *
+ * @return array<string, string> The packages with advisories, each with the versions all of them affect
+ */
+function affected(array $packages, string $url): array
+{
+    // A test's file takes no query
+    $query = str_starts_with($url, 'file://') ? '' : '?'.http_build_query(['packages' => $packages]);
+    $context = stream_context_create(['http' => ['timeout' => 60, 'user_agent' => 'quirecms-framework']]);
+    $answer = @file_get_contents($url.$query, false, $context);
+    $advisories = read(false === $answer ? fail('Can\'t get the advisories from '.$url.'.') : $answer, 'The advisories')['advisories'] ?? null;
+
+    if (!is_array($advisories)) {
+        fail('The answer of '.$url.' has no advisories.');
+    }
+
+    $affected = [];
+
+    foreach (array_intersect_key($advisories, array_flip($packages)) as $package => $list) {
+        $versions = [];
+
+        foreach ((array) $list as $advisory) {
+            $versions[] = is_array($advisory) && is_string($advisory['affectedVersions'] ?? null) && '' !== $advisory['affectedVersions'] ? $advisory['affectedVersions'] : fail('An advisory of '.$package.' doesn\'t say which versions it affects.');
+        }
+
+        if ([] !== $versions) {
+            $affected[(string) $package] = implode('|', $versions);
+        }
+    }
+
+    ksort($affected);
+
+    return $affected;
+}
+
+/**
+ * @return list<string> The vulnerabilities, a line of Markdown each
+ */
+function vulnerabilities(string $root, string $advisories): array
+{
+    $directory = sys_get_temp_dir().'/quire-floors-'.bin2hex(random_bytes(6));
+    $project = project($root);
+    // With what's required beside the application's own: by a package made up here, since Composer takes
+    // no second constraint for a package the application requires itself
+    $folder = static function (string $name, array $require = []) use ($directory, $project): string {
+        if (!mkdir($directory.'/'.$name, 0o700, true)) {
+            fail('Can\'t make '.$directory.'/'.$name.'.');
+        }
+
+        if ([] !== $require) {
+            $project['repositories'][] = ['type' => 'package', 'package' => ['name' => 'quire/floors-check', 'version' => '1.0.0', 'type' => 'metapackage', 'require' => $require]];
+            $project['require']['quire/floors-check'] = '1.0.0';
+        }
+
+        file_put_contents($directory.'/'.$name.'/composer.json', json_encode($project, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
+
+        return $directory.'/'.$name;
+    };
+
+    // Not "finally": exit() skips it
+    register_shutdown_function(static function () use ($directory): void {
+        array_map(unlink(...), glob($directory.'/*/*') ?: []);
+        array_map(rmdir(...), glob($directory.'/*') ?: []);
+        @rmdir($directory);
+    });
+
+    // Which packages a site has beside Quire's: some come only with older or newer versions of others.
+    // (Not composer.lock's: it has the development's too.)
+    $ends = ['lowest' => [[...UPDATE, '--prefer-lowest'], $folder('lowest')], 'newest' => [UPDATE, $folder('newest')]];
+    $packages = [];
+
+    foreach (runs($ends) as $end => [$status, , $errors]) {
         if (0 !== $status) {
-            fail("Composer can't resolve the lowest versions:\n".$errors);
+            fail("Composer can't resolve the ".$end." versions:\n".$errors);
         }
 
-        [, $output, $errors] = run(['composer', 'audit', '--locked', '--no-plugins', '--format=json', '--abandoned=ignore', '--no-interaction'], $directory);
-        $advisories = read($output, 'Composer\'s audit ('.$errors.')')['advisories'] ?? fail('Composer\'s audit has no advisories.');
-        $locked = [];
+        $packages += locked($ends[$end][1].'/composer.lock');
+    }
 
-        foreach ((array) (read((string) file_get_contents($directory.'/composer.lock'), 'composer.lock')['packages'] ?? []) as $package) {
-            if (is_array($package) && is_string($package['name'] ?? null) && is_string($package['version'] ?? null)) {
-                $locked[$package['name']] = ltrim($package['version'], 'v');
+    $updates = [];
+
+    foreach (affected(array_keys($packages), $advisories) as $package => $versions) {
+        $updates[$package] = [UPDATE, $folder(str_replace('/', '~', $package), [$package => $versions])];
+    }
+
+    $audits = [];
+    $found = [];
+
+    foreach (runs($updates) as $package => [$status, , $errors]) {
+        if (0 !== $status) {
+            // Composer wraps its messages
+            if (!str_contains((string) preg_replace('/\s+/', ' ', $errors), 'could not be resolved to an installable set')) {
+                fail('Composer failed for '.$package.":\n".$errors);
             }
+
+            continue;
         }
-    } finally {
-        array_map(unlink(...), glob($directory.'/*') ?: []);
-        rmdir($directory);
+
+        $folderOf = $updates[$package][1];
+        $found[$package] = locked($folderOf.'/composer.lock')[$package] ?? fail('Composer resolved '.$package.' without it.');
+        $audits[$package] = [['composer', 'audit', '--locked', '--no-plugins', '--format=json', '--abandoned=ignore', '--no-interaction'], $folderOf];
     }
 
     $lines = [];
 
-    foreach ((array) $advisories as $package => $list) {
-        foreach ((array) $list as $advisory) {
+    foreach (runs($audits) as $package => [, $output, $errors]) {
+        $list = (array) (read($output, 'Composer\'s audit ('.$errors.')')['advisories'] ?? fail('Composer\'s audit has no advisories.'));
+
+        foreach ((array) ($list[$package] ?? fail('Composer\'s audit doesn\'t know the advisories of '.$package.' '.$found[$package].'.')) as $advisory) {
             $text = static fn (string $key): string => is_array($advisory) && is_string($advisory[$key] ?? null) ? $advisory[$key] : '';
             $id = '' !== $text('cve') ? $text('cve') : $text('advisoryId');
             // Others write the titles: one line, and none of Markdown's or GitHub's own characters
             $title = trim((string) preg_replace('/[^\p{L}\p{N} .,:;\/()\'-]+/u', ' ', $text('title')));
-            $lines[] = sprintf('- **%s** %s: %s%s, %s', $package, $locked[$package] ?? '?', $id, '' !== $text('severity') ? ' ('.$text('severity').')' : '', $title);
+            $lines[] = sprintf('- **%s** %s: %s%s, %s', $package, $found[$package], $id, '' !== $text('severity') ? ' ('.$text('severity').')' : '', $title);
         }
     }
 
@@ -165,7 +300,7 @@ function gh(array $arguments): string
  */
 function issue(string $version, array $lines): void
 {
-    $body = sprintf("The lowest versions Quire %s allows have known vulnerabilities:\n\n%s\n\nA site gets the fixed versions with its updates, unless something holds them back. To fix it in Quire, refuse these versions in `packages/core/composer.json` and release it. This issue follows the newest release, and closes once there are none.", $version, implode("\n", $lines));
+    $body = sprintf("Quire %s allows versions with known vulnerabilities, for each package the newest such version:\n\n%s\n\nA site gets the fixed versions with its updates, unless something holds them back. To fix it in Quire, refuse these versions in `packages/core/composer.json` and release it. This issue follows the newest release, and closes once there are none.", $version, implode("\n", $lines));
     $open = null;
 
     foreach (read(gh(['issue', 'list', '--state', 'open', '--author', 'app/github-actions', '--limit', '100', '--json', 'number,title,body']), 'gh\'s list of issues') as $issue) {
@@ -176,7 +311,7 @@ function issue(string $version, array $lines): void
 
     match (true) {
         [] === $lines && null === $open => null,
-        [] === $lines => gh(['issue', 'close', $open['number'], '--comment', sprintf('The lowest versions Quire %s allows have no known vulnerabilities.', $version)]),
+        [] === $lines => gh(['issue', 'close', $open['number'], '--comment', sprintf('Quire %s allows no version with a known vulnerability.', $version)]),
         null === $open => gh(['issue', 'create', '--title', TITLE, '--body', $body]),
         // GitHub may give the text back with its own line endings
         $body === trim(str_replace("\r\n", "\n", $open['body'])) => null,
@@ -185,11 +320,18 @@ function issue(string $version, array $lines): void
     };
 }
 
-$options = getopt('', ['root:', 'issue:']);
-$root = realpath(is_string($options['root'] ?? null) ? $options['root'] : dirname(__DIR__)) ?: fail('There\'s no such folder.');
-$lines = vulnerabilities($root);
+$options = getopt('', ['root:', 'issue:', 'advisories:']);
 
-echo [] === $lines ? "The lowest versions Quire's packages allow have no known vulnerabilities.\n" : "Quire's packages allow versions with known vulnerabilities:\n".implode("\n", $lines)."\n";
+foreach ($options as $name => $value) {
+    if (!is_string($value)) {
+        fail('--'.$name.' is given once.');
+    }
+}
+
+$root = realpath(is_string($options['root'] ?? null) ? $options['root'] : dirname(__DIR__)) ?: fail('There\'s no such folder.');
+$lines = vulnerabilities($root, is_string($options['advisories'] ?? null) ? $options['advisories'] : 'https://packagist.org/api/security-advisories/');
+
+echo [] === $lines ? "Quire's packages allow no version with a known vulnerability.\n" : "Quire's packages allow versions with known vulnerabilities:\n".implode("\n", $lines)."\n";
 
 if (is_string($options['issue'] ?? null)) {
     issue($options['issue'], $lines);

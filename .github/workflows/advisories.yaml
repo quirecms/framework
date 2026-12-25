@@ -1,7 +1,7 @@
 ---
 name: Advisories
 
-# Every day: do the lowest versions the newest release allows have known vulnerabilities? A pull request's
+# Every day: does the newest release allow versions with known vulnerabilities? A pull request's
 # CI checks those of its own code; this finds the ones published after a release. It keeps one issue open
 # while there are some (.github/floors.php): the fix is a release of Quire that refuses them.
 on:

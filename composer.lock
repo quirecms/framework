@@ -2238,7 +2238,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "f105f792b1212621c9f9bd27bb552837fcb6f9a1"
+                "reference": "0e000a6f19558349fb084e7636e1ab9e82f97e29"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2295,6 +2295,7 @@
                 "symfony/http-kernel": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/mailer": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/mime": "<8.1.15 || >=8.2.0 <8.2.2",
+                "symfony/polyfill-intl-idn": ">=1.17.1 <1.38.1",
                 "symfony/routing": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/security-bundle": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/security-core": "<8.1.15 || >=8.2.0 <8.2.2",

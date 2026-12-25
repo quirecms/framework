@@ -71,6 +71,7 @@
         "symfony/http-kernel": "<8.1.15 || >=8.2.0 <8.2.2",
         "symfony/mailer": "<8.1.15 || >=8.2.0 <8.2.2",
         "symfony/mime": "<8.1.15 || >=8.2.0 <8.2.2",
+        "symfony/polyfill-intl-idn": ">=1.17.1 <1.38.1",
         "symfony/routing": "<8.1.15 || >=8.2.0 <8.2.2",
         "symfony/security-bundle": "<8.1.15 || >=8.2.0 <8.2.2",
         "symfony/security-core": "<8.1.15 || >=8.2.0 <8.2.2",

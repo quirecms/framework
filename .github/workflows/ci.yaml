@@ -75,7 +75,7 @@ jobs:
         run: docker compose exec -T php composer validate --strict --no-check-publish
       - name: Check the locked packages against the security advisories
         run: docker compose exec -T php composer audit --locked
-      - name: Check the lowest versions the packages allow against them too
+      - name: Check every version the packages allow against them too
         run: docker compose exec -T php php .github/floors.php
       - name: Warm up the dev container (needed by PHPStan's Symfony extension)
         run: docker compose exec -T php bin/console cache:warmup
