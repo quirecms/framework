@@ -44,7 +44,8 @@ final class FeedTest extends TestCase
         $this->git($this->repository, ['init', '-q', '-b', 'main']);
         $this->commit($this->repository, 'v0.1.0', '2026-10-01T12:00:00+00:00');
         $this->files($this->repository, [
-            'composer.json' => '{"require": {"php": ">=8.5.11"}}',
+            'composer.json' => '{"require": {"quire/site": "^0.1"}}',
+            'packages/site/composer.json' => '{"require": {"php": ">=8.5.11"}}',
             'compose.yaml' => "services:\n  database:\n    image: postgres:\${POSTGRES_VERSION:-18}-alpine\n",
             'packages/core/src/Runtime/ServerContract.php' => "<?php\nfinal class ServerContract\n{\n    public const int VERSION = 1;\n}\n",
             'docs/releases/0.1.1.md' => <<<'MD'
@@ -76,7 +77,7 @@ final class FeedTest extends TestCase
         $this->split = $this->tmp.'/split.txt';
         $lines = [];
 
-        foreach (['admin' => 'quire/admin', 'analytics' => 'quire/analytics', 'core' => 'quire/core', 'forms' => 'quire/forms', 'media' => 'quire/media', 'newsletter' => 'quire/newsletter', 'privacy' => 'quire/privacy', 'search' => 'quire/search', 'seo' => 'quire/seo', 'skeleton' => 'quire/skeleton', 'testing' => 'quire/testing', 'theme-default' => 'quire/theme-default'] as $repository => $name) {
+        foreach (['admin' => 'quire/admin', 'analytics' => 'quire/analytics', 'core' => 'quire/core', 'forms' => 'quire/forms', 'media' => 'quire/media', 'newsletter' => 'quire/newsletter', 'privacy' => 'quire/privacy', 'search' => 'quire/search', 'seo' => 'quire/seo', 'site' => 'quire/site', 'skeleton' => 'quire/skeleton', 'testing' => 'quire/testing', 'theme-default' => 'quire/theme-default'] as $repository => $name) {
             $directory = $this->remote.'/quirecms/'.$repository.'.git';
             $this->files($directory, ['README.md' => $repository]);
             $this->git($directory, ['init', '-q', '-b', 'main']);
@@ -110,11 +111,11 @@ final class FeedTest extends TestCase
         self::assertSame("Drafts stay drafts.\n\n- And a list.", $latest['notes']);
         self::assertSame('Run `composer update "quire/*"`.', $latest['upgrade']);
         self::assertSame([['id' => 'GHSA-2c3f-4g5h-6j7m', 'severity' => 'high', 'package' => 'quire/core', 'summary' => 'A draft could be read by its link.']], $latest['security']);
-        self::assertSame(['php' => '>=8.5.11', 'postgresql' => 18, 'server_contract' => 1], $latest['requires']);
+        self::assertSame(['php' => '>=8.5.11', 'postgresql' => 18, 'server_contract' => 1], $latest['requires'], 'PHP from quire/site.');
 
         self::assertSame([], $first['security']);
         self::assertNull($first['upgrade']);
-        self::assertSame(['php' => '>=8.5.0', 'postgresql' => 17, 'server_contract' => null], $first['requires'], 'Before 0.1.1, no contract.');
+        self::assertSame(['php' => '>=8.5.0', 'postgresql' => 17, 'server_contract' => null], $first['requires'], 'Before 0.1.1, no contract; before quire/site, the application\'s PHP.');
     }
 
     public function testItSaysTheSkeletonsFilesAndWhichChanged(): void
@@ -131,7 +132,7 @@ final class FeedTest extends TestCase
     {
         [$latest, $first] = $this->feed()['releases'];
 
-        self::assertSame(['quire/admin' => hash('sha1', 'quire/admin'), 'quire/analytics' => hash('sha1', 'quire/analytics'), 'quire/core' => hash('sha1', 'quire/core'), 'quire/forms' => hash('sha1', 'quire/forms'), 'quire/media' => hash('sha1', 'quire/media'), 'quire/newsletter' => hash('sha1', 'quire/newsletter'), 'quire/privacy' => hash('sha1', 'quire/privacy'), 'quire/search' => hash('sha1', 'quire/search'), 'quire/seo' => hash('sha1', 'quire/seo'), 'quire/testing' => hash('sha1', 'quire/testing'), 'quire/theme-default' => hash('sha1', 'quire/theme-default')], $latest['packages'], 'This version\'s, as the split makes them; not the skeleton\'s (its files vouch for it).');
+        self::assertSame(['quire/admin' => hash('sha1', 'quire/admin'), 'quire/analytics' => hash('sha1', 'quire/analytics'), 'quire/core' => hash('sha1', 'quire/core'), 'quire/forms' => hash('sha1', 'quire/forms'), 'quire/media' => hash('sha1', 'quire/media'), 'quire/newsletter' => hash('sha1', 'quire/newsletter'), 'quire/privacy' => hash('sha1', 'quire/privacy'), 'quire/search' => hash('sha1', 'quire/search'), 'quire/seo' => hash('sha1', 'quire/seo'), 'quire/site' => hash('sha1', 'quire/site'), 'quire/testing' => hash('sha1', 'quire/testing'), 'quire/theme-default' => hash('sha1', 'quire/theme-default')], $latest['packages'], 'This version\'s, as the split makes them; not the skeleton\'s (its files vouch for it).');
         unset($this->tagged['quire/skeleton']);
         ksort($this->tagged);
         self::assertSame($this->tagged, $first['packages'], 'Earlier ones\' from their tags (annotated: the commit, not the tag); one without the tag is left out.');
@@ -141,7 +142,7 @@ final class FeedTest extends TestCase
     {
         // admin, analytics, core, forms and media
         $this->files($this->tmp, ['split.txt' => implode("\n", \array_slice(explode("\n", (string) file_get_contents($this->split)), 0, 5))."\n"]);
-        $this->refused('lacks quire/newsletter, quire/privacy, quire/search, quire/seo, quire/testing, quire/theme-default');
+        $this->refused('lacks quire/newsletter, quire/privacy, quire/search, quire/seo, quire/site, quire/testing, quire/theme-default');
     }
 
     public function testALineThatIsntTheSplitsIsRefused(): void

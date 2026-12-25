@@ -203,8 +203,9 @@ function changelog(string $root): string
  */
 function requirements(string $root, string $version): array
 {
-    $composer = json_decode((string) at($root, $version, 'composer.json'), true);
-    $php = is_array($composer) && is_string($composer['require']['php'] ?? null) ? $composer['require']['php'] : fail('v'.$version.' has no PHP requirement in composer.json.');
+    // Before 0.7, the application required PHP itself.
+    $composer = json_decode((string) (at($root, $version, 'packages/site/composer.json') ?? at($root, $version, 'composer.json')), true);
+    $php = is_array($composer) && is_string($composer['require']['php'] ?? null) ? $composer['require']['php'] : fail('v'.$version.' has no PHP requirement in packages/site/composer.json, nor in composer.json.');
     $postgresql = preg_match('/image:\s*postgres:(?:\$\{POSTGRES_VERSION:-)?(\d+)/', (string) at($root, $version, 'compose.yaml'), $match) ? (int) $match[1] : null;
     // Before 0.1.1, sites kept no contract with tools that manage them.
     $contract = preg_match('/const int VERSION = (\d+);/', (string) at($root, $version, 'packages/core/src/Runtime/ServerContract.php'), $match) ? (int) $match[1] : null;

@@ -26,6 +26,6 @@ return RectorConfig::configure()
         Rector\Php82\Rector\Class_\ReadOnlyClassRector::class => [__DIR__.'/packages/core/src/Extension/Boot/ExtensionStateResource.php'],
         Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector::class => [__DIR__.'/packages/core/src/Extension/Boot/ExtensionStateResource.php'],
     ])
-    ->withPhpSets()
+    ->withPhpSets(php85: true)
     ->withComposerBased(twig: true, doctrine: true, phpunit: true, symfony: true)
     ->withPreparedSets(deadCode: true, codeQuality: true, typeDeclarations: true);

@@ -241,6 +241,7 @@ See [docs/security.md](docs/security.md).
 | `packages/seo/` | `quire/seo`, search and sharing: the sitemap and robots.txt |
 | `packages/forms/` | `quire/forms`, forms on the site: submissions mailed to the site and kept as long as visitors were told |
 | `packages/newsletter/` | `quire/newsletter`, a newsletter list visitors join and confirm by email, from the site or a form's opt-in box |
+| `packages/site/` | `quire/site`, what a site runs on: PHP, Symfony and the other packages Quire is tested with |
 | `packages/testing/` | `quire/testing`, for testing extensions and themes |
 | `skeleton/` | What only `quire/skeleton`, the starter project of new sites, has (it's built from the application) |
 | `config/`, `src/`, `templates/`, `public/` | The application that develops and tests Quire, and that new sites start from |
