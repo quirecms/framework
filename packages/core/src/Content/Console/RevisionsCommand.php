@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Quire\Content\Console;
 
+use Quire\Content\ContentFiles;
 use Quire\Content\ContentRepository;
 use Quire\Content\ContentWriter;
+use Quire\Content\Revision\Revision;
 use Quire\Content\Revision\RevisionRepository;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -29,6 +31,7 @@ final readonly class RevisionsCommand
         private ContentRepository $repository,
         private RevisionRepository $revisions,
         private ContentWriter $writer,
+        private ContentFiles $files,
     ) {
     }
 
@@ -43,8 +46,14 @@ final readonly class RevisionsCommand
             $content = $this->repository->get($id);
 
             if (null !== $restore) {
+                $revision = $this->revisions->find($restore);
+                $gone = $revision instanceof Revision && $revision->contentId === $content->id ? $this->files->gone($revision) : [];
                 $after = $this->writer->restoreRevision($content->id, $restore, $content->version);
                 $io->success(\sprintf('Restored the revision. "%s" is now at version %d.', $after->title, $after->version));
+
+                foreach ($gone as $label) {
+                    $io->note(\sprintf('The file in "%s" was deleted, so it\'s empty.', $label));
+                }
 
                 return Command::SUCCESS;
             }

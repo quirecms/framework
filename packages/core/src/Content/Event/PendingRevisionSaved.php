@@ -17,6 +17,8 @@ final readonly class PendingRevisionSaved
         public PendingRevision $pendingRevision,
         /** Whether it was just created */
         public bool $created,
+        /** The action that changed several items at once, if this is part of one (see {@see ContentUpdated::$partOf}) */
+        public ?string $partOf = null,
     ) {
     }
 }

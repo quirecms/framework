@@ -19,6 +19,8 @@ final readonly class ContentUpdated
         public Content $content,
         /** The pending revision whose changes this update published, if it did; {@see PendingRevisionPublished} follows */
         public ?PendingRevision $publishedPendingRevision = null,
+        /** The action that changed several items at once, if this is one of them, e.g. "quire-media.replace": it has one entry in the audit log, for all of them */
+        public ?string $partOf = null,
     ) {
     }
 }

@@ -188,6 +188,7 @@
 "The item was saved while you looked at its history. Try again.": "Ставката е зачувана додека ја гледавте нејзината историја. Обидете се повторно."
 "The old version is in your changes now. Publish them to restore it.": "Старата верзија сега е во Вашите промени. Објавете ги за да ја вратите."
 "The old version is restored.": "Старата верзија е вратена."
+'The file in “{field}” was deleted, so it''s empty.': 'Датотеката во „{field}“ е избришана, па полето е празно.'
 "The site asks for changes to be approved by a reviewer before they're published.": "Сајтот бара промените да ги одобри рецензент пред да се објават."
 "Their author resolves them before they're published.": "Нивниот автор ги решава пред да се објават."
 "These change the published item right away.": "Овие веднаш ја менуваат објавената ставка."

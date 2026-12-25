@@ -10,6 +10,7 @@ use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Media\FileField;
 use Quire\Media\Internal\FileAccess;
 use Quire\Media\Internal\Http\DownloadController;
+use Quire\Media\Internal\Library\LibraryFiles;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StoredObject;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -27,6 +28,7 @@ final readonly class MediaRuntime implements RuntimeExtensionInterface
         private ObjectStore $objects,
         private UrlGeneratorInterface $urls,
         private FileAccess $access,
+        private LibraryFiles $library,
     ) {
     }
 
@@ -64,7 +66,8 @@ final readonly class MediaRuntime implements RuntimeExtensionInterface
             'size' => \is_int($value['size'] ?? null) ? $value['size'] : 0,
             'width' => \is_int($value['width'] ?? null) ? $value['width'] : null,
             'height' => \is_int($value['height'] ?? null) ? $value['height'] : null,
-            'alt' => \is_string($value['alt'] ?? null) ? $value['alt'] : null,
+            // Its own text, "" for a decorative image, or the library's in the item's language
+            'alt' => \is_string($value['alt'] ?? null) ? $value['alt'] : (isset($value['width']) ? $this->library->alt($value['id'], $item->locale) : null),
         ];
     }
 }

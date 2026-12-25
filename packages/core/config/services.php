@@ -97,7 +97,7 @@ return static function (ContainerConfigurator $container): void {
             '../src/Formatter/{Exception,Internal}/',
             '../src/Content/Type/Exception/',
             '../src/Content/{Content,Status}.php',
-            '../src/Content/{Command,Event,Exception}/',
+            '../src/Content/{Command,Event,Exception,File}/',
             '../src/Content/Internal/{Locales,Row}.php',
             '../src/Content/Revision/{Comment,CommentAnchor,CommentThread,Diff,DiffLine,Merge,PendingRevision,PublicChange,PublicChangeKind,PublicNote,Review,ReviewState,Revision,Snapshot,Verdict}.php',
             '../src/Content/Revision/Internal/',

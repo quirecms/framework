@@ -21,6 +21,10 @@ namespace Quire\Content\Field;
  *         }
  *     }
  *
+ * A type that starts to implement this when content already has values of it must record them itself, in
+ * quire.content_object, for items, kept revisions and pending changes: Quire records a value when it's
+ * saved, and a revision whose file isn't recorded is restored without it.
+ *
  * Who may refer to which object is the type's extension's to check, in a listener of the content
  * events: Quire checks only that the objects exist.
  *

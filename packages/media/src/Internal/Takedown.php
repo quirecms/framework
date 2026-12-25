@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace Quire\Media\Internal;
 
 use Doctrine\DBAL\Connection;
-use Psr\EventDispatcher\EventDispatcherInterface;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Quire\Audit\AuditLog;
-use Quire\Content\Content;
-use Quire\Content\ContentRepository;
-use Quire\Content\Event\ContentUpdated;
-use Quire\Content\Type\ContentTypeRegistry;
+use Quire\Content\ContentFiles;
+use Quire\Content\ContentFileWriter;
+use Quire\Content\File\FileReferences;
+use Quire\Content\File\FileUse;
 use Quire\Storage\ObjectStore;
 use Quire\Storage\StorageDisks;
 use Quire\Storage\StoredObject;
 
 /**
- * Removes a file now, wherever content uses it: its items, their kept revisions and their pending changes
- * lose the reference, and the file is deleted without waiting for the collector. For withdrawn consent
- * (a person's photo) or a copyright claim. Copies in browsers, CDNs and backups aren't Quire's to delete.
+ * Removes a file now, wherever it's used: items, their kept revisions and their pending changes lose the
+ * reference, it leaves the library, and it's deleted without waiting for the collector. For withdrawn
+ * consent (a person's photo) or a copyright claim. Copies in browsers, CDNs and backups aren't Quire's to
+ * delete.
  *
  * @internal
  */
@@ -31,119 +32,95 @@ final readonly class Takedown
         private ObjectStore $objects,
         private StorageDisks $disks,
         private AuditLog $audit,
-        private ContentRepository $content,
-        private EventDispatcherInterface $dispatcher,
-        private ContentTypeRegistry $types,
+        private ContentFiles $files,
+        private ContentFileWriter $content,
     ) {
     }
 
     /**
      * What a takedown would change: the items, revisions and pending changes that use the file.
-     *
-     * @return array{items: list<string>, revisions: int, pending: int}
      */
-    public function uses(string $objectId): array
+    public function uses(string $objectId): FileReferences
     {
-        /** @var list<array{content_id: ?string, revision_id: ?string, pending_revision_id: ?string, item: ?string}> $rows */
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT o.content_id, o.revision_id, o.pending_revision_id, COALESCE(o.content_id, r.content_id, p.content_id) AS item
-             FROM quire.content_object o
-             LEFT JOIN quire.content_revision r ON r.id = o.revision_id
-             LEFT JOIN quire.content_pending_revision p ON p.id = o.pending_revision_id
-             WHERE o.object_id = ?',
-            [$objectId],
-        );
-
-        return [
-            'items' => array_values(array_unique(array_filter(array_column($rows, 'item'), is_string(...)))),
-            'revisions' => \count(array_filter(array_column($rows, 'revision_id'), is_string(...))),
-            'pending' => \count(array_filter(array_column($rows, 'pending_revision_id'), is_string(...))),
-        ];
+        return $this->files->references($objectId);
     }
 
     /**
-     * @return array{items: list<string>, revisions: int, pending: int} What changed
+     * Texts that have the file's address in them. A takedown leaves them as they are, with an address that
+     * leads nowhere.
      *
-     * @throws \InvalidArgumentException when there's no such file
+     * @return list<FileUse>
+     */
+    public function mentions(string $objectId): array
+    {
+        $object = $this->objects->find($objectId);
+
+        return $object instanceof StoredObject ? $this->files->mentions($object) : [];
+    }
+
+    /**
+     * @return array{uses: FileReferences, thumbnail: ?string} What changed, and the ID of the file's small
+     *                                                         version when something else uses it too, so it's
+     *                                                         still there
+     *
+     * @throws \InvalidArgumentException                                 when there's no such file
+     * @throws \Quire\Content\File\Exception\FileInUseElsewhereException when others kept changing the items that use it
      */
     public function remove(string $objectId, string $reason): array
     {
-        $object = 1 === preg_match('/^[0-9a-f-]{36}$/', $objectId) ? $this->objects->find($objectId) : null;
+        $object = $this->objects->find($objectId) ?? throw new \InvalidArgumentException(\sprintf('No stored file has the ID "%s".', $objectId));
+        $thumbnail = null;
+        $kept = null;
 
-        if (!$object instanceof StoredObject) {
-            throw new \InvalidArgumentException(\sprintf('No stored file has the ID "%s".', $objectId));
-        }
+        $uses = $this->content->erase(
+            $object->id,
+            function () use ($object): void {
+                $this->connection->fetchFirstColumn('SELECT object_id FROM quire.media_file WHERE object_id = :id OR thumbnail_id = :id ORDER BY object_id FOR UPDATE', ['id' => $object->id]);
+            },
+            function (FileReferences $uses) use ($object, $reason, &$thumbnail, &$kept): void {
+                // It may be the small version of other files, or be in the library itself, or both
+                $this->connection->executeStatement('UPDATE quire.media_file SET thumbnail_id = NULL WHERE thumbnail_id = ?', [$object->id]);
+                $small = $this->connection->fetchOne('DELETE FROM quire.media_file WHERE object_id = ? RETURNING thumbnail_id', [$object->id]);
+                $thumbnail = \is_string($small) ? $this->objects->find($small) : null;
+                $this->connection->executeStatement('DELETE FROM quire.media_upload WHERE object_id = ?', [$object->id]);
+                $this->connection->executeStatement('DELETE FROM quire.storage_object WHERE id = ?', [$object->id]);
 
-        /** @var list<string> $changed Items whose own fields use it */
-        $changed = $this->connection->fetchFirstColumn('SELECT DISTINCT content_id FROM quire.content_object WHERE object_id = ? AND content_id IS NOT NULL', [$object->id]);
-        $before = array_filter(array_map($this->content->find(...), $changed));
+                // Its small version shows the same picture: it goes too, unless something else refers to it
+                if ($thumbnail instanceof StoredObject && !$this->deleteUnused($thumbnail)) {
+                    $kept = $thumbnail->id;
+                    $thumbnail = null;
+                }
 
-        $uses = $this->connection->transactional(function () use ($object, $reason): array {
-            $uses = $this->uses($object->id);
-            /** @var list<array{content_id: ?string, revision_id: ?string, pending_revision_id: ?string, field: string, type: string}> $rows */
-            $rows = $this->connection->fetchAllAssociative(
-                'SELECT o.content_id, o.revision_id, o.pending_revision_id, o.field, c.type FROM quire.content_object o
-                 JOIN quire.content c ON c.id = coalesce(o.content_id, (SELECT content_id FROM quire.content_revision WHERE id = o.revision_id), (SELECT content_id FROM quire.content_pending_revision WHERE id = o.pending_revision_id))
-                 WHERE o.object_id = ?',
-                [$object->id],
-            );
-
-            // The values go from the fields as they are, kept revisions and pending changes alike: history keeps no copy.
-            foreach ($rows as $row) {
-                [$table, $id] = match (true) {
-                    null !== $row['content_id'] => ['quire.content', $row['content_id']],
-                    null !== $row['revision_id'] => ['quire.content_revision', $row['revision_id']],
-                    default => ['quire.content_pending_revision', (string) $row['pending_revision_id']],
-                };
-                // An item's version moves on, so an editor's form opened before gets a conflict instead of saving the file back.
-                // Under every name of the field while it's renamed, so the file can't come back from an old one
-                $this->connection->executeStatement(\sprintf('UPDATE %s SET fields = fields - CAST(? AS text[])%s WHERE id = ?', $table, 'quire.content' === $table ? ', version = version + 1' : ''), ['{'.implode(',', $this->names($row['type'], $row['field'])).'}', $id]);
-            }
-
-            $this->connection->executeStatement('DELETE FROM quire.content_object WHERE object_id = ?', [$object->id]);
-            $this->connection->executeStatement('DELETE FROM quire.media_upload WHERE object_id = ?', [$object->id]);
-            $this->connection->executeStatement('DELETE FROM quire.storage_object WHERE id = ?', [$object->id]);
-            $this->audit->record(self::AUDIT_ACTION, 'storage_object', $object->id, null, [
-                'reason' => $reason,
-                'disk' => $object->disk,
-                'items' => $uses['items'],
-                'revisions' => $uses['revisions'],
-                'pending' => $uses['pending'],
-            ]);
-
-            return $uses;
-        });
+                $this->audit->record(self::AUDIT_ACTION, 'storage_object', $object->id, null, [
+                    'reason' => $reason,
+                    'disk' => $object->disk,
+                    'items' => $uses->items,
+                    'revisions' => $uses->revisions,
+                    'pending' => $uses->pending,
+                    ...null === $kept ? [] : ['kept_thumbnail' => $kept],
+                ]);
+            },
+        );
 
         // After the commit: a file whose row is gone is only garbage, which the collector would delete anyway.
-        $this->disks->get($object->disk)->files->delete($object->key);
-
-        // What lists or caches items (the sitemap, the latest items) hears of the change, as from any save.
-        foreach ($before as $item) {
-            $after = $this->content->find($item->id);
-
-            if ($after instanceof Content) {
-                $this->dispatcher->dispatch(new ContentUpdated($item, $after));
-            }
+        foreach (array_filter([$object, $thumbnail]) as $deleted) {
+            $this->disks->get($deleted->disk)->files->delete($deleted->key);
         }
 
-        return $uses;
+        return ['uses' => $uses, 'thumbnail' => $kept];
     }
 
     /**
-     * The names a field's values may be stored under in items of the type.
-     *
-     * @return non-empty-list<string>
+     * Deletes the object's row, unless a foreign key refers to it, whichever table's.
      */
-    private function names(string $type, string $field): array
+    private function deleteUnused(StoredObject $object): bool
     {
-        if ($this->types->has($type)) {
-            foreach ($this->types->get($type)->fields as $definition) {
-                if (\in_array($field, $definition->names(), true)) {
-                    return $definition->names();
-                }
-            }
-        }
+        try {
+            $this->connection->transactional(fn (): int|string => $this->connection->executeStatement('DELETE FROM quire.storage_object WHERE id = ?', [$object->id]));
 
-        return [$field];
+            return true;
+        } catch (ForeignKeyConstraintViolationException) {
+            return false;
+        }
     }
 }

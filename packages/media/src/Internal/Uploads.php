@@ -6,6 +6,8 @@ namespace Quire\Media\Internal;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use Quire\Clock\Instant;
+use Quire\Content\ContentFiles;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Media\FileField;
 use Quire\Media\Internal\Image\ImageCleaner;
@@ -40,6 +42,7 @@ final readonly class Uploads
     public function __construct(
         private Connection $connection,
         private ObjectStore $objects,
+        private ContentFiles $content,
         private Settings $settings,
         private ClockInterface $clock,
         private ImageCleaner $cleaner = new ImageCleaner(),
@@ -132,28 +135,26 @@ final readonly class Uploads
      * Whether someone may refer to an object in a field of the item: the item already uses it (its fields,
      * a kept revision or a pending change), or they uploaded it within the storage collector's grace period.
      *
-     * Asked before a value naming the file is written on someone's behalf, by every writer (see
-     * FileReferenceGuard), so an ID copied from another item can't attach that item's file. PHP and
-     * console writes are the operator's and aren't checked.
+     * Asked to show the file in the editor. What may be written is FileReferenceGuard's to say, for every
+     * writer: it takes files of the library too.
      */
     public function mayReference(string $objectId, ?string $contentId, ?string $userId): bool
     {
-        if (null !== $contentId && false !== $this->connection->fetchOne(
-            'SELECT 1 FROM quire.content_object o
-             WHERE o.object_id = :object AND (
-                 o.content_id = :item
-                 OR o.revision_id IN (SELECT id FROM quire.content_revision WHERE content_id = :item)
-                 OR o.pending_revision_id IN (SELECT id FROM quire.content_pending_revision WHERE content_id = :item)
-             ) LIMIT 1',
-            ['object' => $objectId, 'item' => $contentId],
-        )) {
-            return true;
-        }
+        return (null !== $contentId && $this->content->isUsedBy($objectId, $contentId))
+            || (null !== $userId && $this->uploadedAt($objectId, $userId) instanceof \DateTimeImmutable);
+    }
 
-        return null !== $userId && false !== $this->connection->fetchOne(
-            'SELECT 1 FROM quire.media_upload WHERE object_id = ? AND user_id = ? AND uploaded_at >= ? LIMIT 1',
+    /**
+     * When someone last uploaded the file, within the storage collector's grace period; null when they didn't.
+     */
+    public function uploadedAt(string $objectId, string $userId): ?\DateTimeImmutable
+    {
+        $at = $this->connection->fetchOne(
+            'SELECT max(uploaded_at) FROM quire.media_upload WHERE object_id = ? AND user_id = ? AND uploaded_at >= ?',
             [$objectId, $userId, $this->since()->format(self::SQL)],
         );
+
+        return \is_string($at) ? Instant::parse($at) : null;
     }
 
     /**

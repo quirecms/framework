@@ -91,6 +91,11 @@ final readonly class AuditRecorder
     #[AsEventListener]
     public function onContentUpdated(ContentUpdated $event): void
     {
+        // The action that changed several items records it once, with all of them
+        if (null !== $event->partOf) {
+            return;
+        }
+
         $details = ['changed' => $this->changed($event->before, $event->content), 'version' => $event->content->version];
         $pending = $event->publishedPendingRevision;
 
@@ -155,6 +160,10 @@ final readonly class AuditRecorder
     #[AsEventListener]
     public function onPendingSaved(PendingRevisionSaved $event): void
     {
+        if (null !== $event->partOf) {
+            return;
+        }
+
         // Saved every few seconds while someone writes: one entry per writing session.
         $this->pending('content.changes_saved', $event->pendingRevision, $event->pendingRevision->authorId, coalesce: true);
     }
