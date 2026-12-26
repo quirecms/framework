@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Admin\Content\Form;
 
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Quire\Admin\Extend\Admin;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Command\UpdateContent;
@@ -46,6 +47,7 @@ final readonly class ContentForm
         private ServiceLocator $services,
         private ClockInterface $clock,
         private TranslatorInterface $translator,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -375,6 +377,38 @@ final readonly class ContentForm
             ],
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Tells the widgets that asked to hear of it that the form's item is saved.
+     *
+     * @param PendingRevision|null $changes The person's changes to it, when the save went to them
+     *
+     * @return list<FieldDefinition> Those whose widget failed at it, which is logged: the item is saved all the same
+     */
+    public function saved(ContentTypeDefinition $type, Request $request, Content $item, ?PendingRevision $changes = null): array
+    {
+        $failed = [];
+        $sent = $request->request->all('fields');
+        $uploads = $request->files->all('fields');
+
+        foreach ($type->fields as $name => $field) {
+            $widget = $this->widget($field);
+            $implementation = $this->core->has($widget) ? null : $this->extensionWidget($widget);
+
+            if ($implementation instanceof AfterSaveInterface) {
+                $file = \is_array($uploads[$name] ?? null) ? $uploads[$name]['file'] ?? null : null;
+
+                try {
+                    $implementation->saved($field, $sent[$name] ?? null, $file instanceof UploadedFile && $file->isValid(), $item, $changes);
+                } catch (\Throwable $e) {
+                    $this->logger->error('What the field "{field}" does after a save failed for {id}: {message}', ['field' => $name, 'id' => $item->id, 'message' => $e->getMessage(), 'exception' => $e]);
+                    $failed[] = $field;
+                }
+            }
+        }
+
+        return $failed;
     }
 
     /**

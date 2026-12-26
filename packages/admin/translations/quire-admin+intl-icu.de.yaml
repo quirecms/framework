@@ -28,6 +28,7 @@
 'Recently edited': 'Zuletzt bearbeitet'
 'Nothing has been written yet.': 'Noch nichts geschrieben.'
 'section.content': 'Inhalte'
+'section.media': 'Medien'
 'section.site': 'Website'
 'section.users': 'Personen'
 'section.extensions': 'Mehr'
@@ -1493,3 +1494,4 @@
 "Down": "Nach unten"
 "Under the row above": "Unter die Zeile darüber"
 "Out a level": "Eine Ebene hinaus"
+"It's saved, but not everything “{field}” does with it worked; it's in the log.": "Gespeichert, aber nicht alles, was „{field}“ danach tut, hat geklappt; es steht im Protokoll."

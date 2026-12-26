@@ -29,6 +29,7 @@
 "Recently edited": "Неодамна уредувани"
 "Nothing has been written yet.": "Сè уште ништо не е напишано."
 "section.content": "Содржина"
+"section.media": "Медиуми"
 "section.site": "Сајт"
 "section.users": "Луѓе"
 "section.extensions": "Повеќе"
@@ -1491,3 +1492,4 @@
 "Down": "Надолу"
 "Under the row above": "Под редот над него"
 "Out a level": "Едно ниво надвор"
+"It's saved, but not everything “{field}” does with it worked; it's in the log.": "Зачувано е, но не успеа сè што „{field}“ прави потоа; запишано е во дневникот."

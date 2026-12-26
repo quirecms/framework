@@ -30,6 +30,7 @@
 'Recently edited': 'Recently edited'
 'Nothing has been written yet.': 'Nothing has been written yet.'
 'section.content': 'Content'
+'section.media': 'Media'
 'section.site': 'Site'
 'section.users': 'People'
 'section.extensions': 'More'
@@ -1495,3 +1496,4 @@
 "Down": "Down"
 "Under the row above": "Under the row above"
 "Out a level": "Out a level"
+"It's saved, but not everything “{field}” does with it worked; it's in the log.": "It's saved, but not everything “{field}” does with it worked; it's in the log."

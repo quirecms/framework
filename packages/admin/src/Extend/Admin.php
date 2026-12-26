@@ -94,7 +94,7 @@ final class Admin implements ExtenderInterface
     private const string ID_PATTERN = '/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/';
 
     /** Where menu entries go, in this order */
-    public const array SECTIONS = ['general', 'content', 'users', 'activity', 'site', 'extensions'];
+    public const array SECTIONS = ['general', 'content', 'media', 'users', 'activity', 'site', 'extensions'];
 
     /** Where entries of the section "site" go, below the site's own: what a feature is set up with, and what whoever runs the site needs */
     public const array SITE_GROUPS = ['features', 'operator'];
@@ -129,7 +129,7 @@ final class Admin implements ExtenderInterface
      * @param string                           $route      The page's route, in the group "admin"
      * @param array<string, string>            $parameters The route's parameters
      * @param string|null                      $ability    Shown only to users with it (everyone in the admin has "quire.admin.access")
-     * @param value-of<self::SECTIONS>         $section    The menu section, a part of the rail: "general" (Home), "content", "users" (People), "activity", "site" or "extensions" (More)
+     * @param value-of<self::SECTIONS>         $section    The menu section, a part of the rail: "general" (Home), "content", "media", "users" (People), "activity", "site" or "extensions" (More)
      * @param int                              $order      Position in the section, or in its group, lowest first
      * @param value-of<self::SITE_GROUPS>|null $group      In the section "site" only: "features" (an extension's own place, and the default) or "operator" ("For whoever runs the site")
      * @param list<string>                     $synonyms   Other words people may search for the page by, translated like the label, e.g. ["ratings", "stars"]
