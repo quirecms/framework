@@ -32,6 +32,8 @@ final readonly class ObjectStore
     /** Types that a browser would run as a page or script: never trusted from the caller */
     private const array ACTIVE_TYPES = ['text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/javascript', 'application/javascript', 'text/xml', 'application/xml'];
 
+    private const string COLUMNS = 'id, disk, key, size, sha256, mime_type, created_at';
+
     private FinfoMimeTypeDetector $types;
 
     public function __construct(
@@ -90,6 +92,24 @@ final readonly class ObjectStore
     public function find(string $id): ?StoredObject
     {
         return Row::isUuid($id) ? $this->findBy('id = ?', [$id]) : null;
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, StoredObject> By ID, those that exist
+     */
+    public function findMany(array $ids): array
+    {
+        $ids = array_filter($ids, Row::isUuid(...));
+        $objects = [];
+
+        foreach ([] === $ids ? [] : $this->connection->fetchAllAssociative('SELECT '.self::COLUMNS.' FROM quire.storage_object WHERE id = ANY(CAST(? AS uuid[]))', ['{'.implode(',', $ids).'}']) as $values) {
+            $object = self::hydrate($values);
+            $objects[$object->id] = $object;
+        }
+
+        return $objects;
     }
 
     /**
@@ -213,13 +233,17 @@ final readonly class ObjectStore
      */
     private function findBy(string $condition, array $params): ?StoredObject
     {
-        $row = $this->connection->fetchAssociative('SELECT id, disk, key, size, sha256, mime_type, created_at FROM quire.storage_object WHERE '.$condition, $params);
+        $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.' FROM quire.storage_object WHERE '.$condition, $params);
 
-        if (false === $row) {
-            return null;
-        }
+        return false === $row ? null : self::hydrate($row);
+    }
 
-        $row = new Row($row);
+    /**
+     * @param array<string, mixed> $values
+     */
+    private static function hydrate(array $values): StoredObject
+    {
+        $row = new Row($values);
 
         return new StoredObject(
             id: $row->string('id'),

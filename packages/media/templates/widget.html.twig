@@ -10,7 +10,9 @@
         </div>
         <input type="hidden" name="{{ control.name }}[id]" value="{{ value.id }}">
         <input type="hidden" name="{{ control.name }}[name]" value="{{ value.name }}">
-        <label class="q-check"><input type="checkbox" name="{{ control.name }}[remove]" value="1"> {{ 'Remove the file'|trans({}, 'quire-media') }}</label>
+        <label class="q-check"><input type="checkbox" name="{{ control.name }}[remove]" value="1"{{ refused.remove ?? false ? ' checked' }}> {{ 'Remove the file'|trans({}, 'quire-media') }}</label>
+        {% if in_library %}<p class="q-help">{{ 'In the library: other items may use it too.'|trans({}, 'quire-media') }}</p>
+        {% elseif gives %}<label class="q-check"><input type="checkbox" name="{{ control.name }}[library_current]" value="1"{{ keep ? ' checked' }}> {{ 'Add it to the library, for other items too. Other editors will see it.'|trans({}, 'quire-media') }}</label>{% endif %}
         <p class="q-help">{{ 'Or choose another to replace it:'|trans({}, 'quire-media') }}</p>
     {% endif %}
     {# Required only while there's no file: one that's there already counts #}
@@ -23,12 +25,37 @@
         {%- else -%}{{ 'A PDF, up to {size} MB.'|trans({size: limit}, 'quire-media') }}{%- endif %}
         {% if 'image' in kinds %}{{ 'Location and camera details are removed from photos.'|trans({}, 'quire-media') }}{% endif -%}
     </p>
+    {% if gives %}
+        {# An image's address is public from the upload on; a PDF's use decides who gets it, so that takes a tick #}
+        <label class="q-check"><input type="checkbox" name="{{ control.name }}[library]" value="1"{{ keep_next ?? (kinds == ['image']) ? ' checked' }}> {{ 'Keep the upload in the library, for other items too. Other editors will see it.'|trans({}, 'quire-media') }}</label>
+    {% endif %}
+    {% if offered is not empty %}
+        {% set chosen = refused and refused.choose in offered|keys ? refused.choose : '' %}
+        <details class="media-field__library"{{ refused and (refused.named or chosen) ? ' open' }}>
+            <summary>{{ 'Choose from the library'|trans({}, 'quire-media') }}</summary>
+            <fieldset class="media-field__choices">
+                <legend class="q-sr">{{ 'Choose from the library'|trans({}, 'quire-media') }}</legend>
+                <label class="media-field__choice media-card"><input type="radio" name="{{ control.name }}[choose]" value=""{{ chosen == '' ? ' checked' }}><span class="media-card__text media-field__none"><span class="media-card__name">{{ 'None of these'|trans({}, 'quire-media') }}</span></span></label>
+                {% for card in offered %}
+                    <label class="media-field__choice media-card"><input type="radio" name="{{ control.name }}[choose]" value="{{ card.id }}"{{ chosen == card.id ? ' checked' }}>{{ include('@quire_media/admin/_card.html.twig', {card: card, counted: false}, with_context = false) }}</label>
+                {% endfor %}
+            </fieldset>
+            {% if not offers_all %}
+                <div class="q-field">
+                    <label for="{{ control.id }}-named">{{ 'Or the name of an older file'|trans({}, 'quire-media') }}</label>
+                    <input type="text" id="{{ control.id }}-named" name="{{ control.name }}[named]" value="{{ refused.named ?? '' }}" autocomplete="off" aria-describedby="{{ control.id }}-named-help">
+                    <p class="q-help" id="{{ control.id }}-named-help">{{ 'As Media shows it, e.g. “lake.jpg”.'|trans({}, 'quire-media') }}</p>
+                </div>
+            {% endif %}
+        </details>
+    {% endif %}
     {% if 'image' in kinds and (not value or value.width is defined) %}
         <div class="media-field__alt">
             <label for="{{ control.id }}-alt">{{ 'Alt text'|trans({}, 'quire-media') }}</label>
-            <input type="text" id="{{ control.id }}-alt" name="{{ control.name }}[alt]" value="{{ value.alt ?? '' }}" maxlength="1000" aria-describedby="{{ control.id }}-alt-help">
-            <p class="q-help" id="{{ control.id }}-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, 'quire-media') }}</p>
+            <input type="text" id="{{ control.id }}-alt" name="{{ control.name }}[alt]" value="{{ refused ? refused.alt : value.alt ?? '' }}" maxlength="1000" aria-describedby="{{ control.id }}-alt-help">
+            <p class="q-help" id="{{ control.id }}-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, 'quire-media') }}{% if library_alt %} {{ 'Without a text here, the library’s is shown: “{text}”'|trans({text: library_alt}, 'quire-media') }}{% endif %}</p>
+            <input type="hidden" name="{{ control.name }}[alt_was]" value="{{ alt_was }}">
         </div>
-        <label class="q-check"><input type="checkbox" name="{{ control.name }}[decorative]" value="1"{{ value and value.alt is defined and value.alt is same as('') ? ' checked' }}> {{ 'Decorative: it adds nothing to the text'|trans({}, 'quire-media') }}</label>
+        <label class="q-check"><input type="checkbox" name="{{ control.name }}[decorative]" value="1"{{ (refused ? refused.decorative : value and value.alt is defined and value.alt is same as('')) ? ' checked' }}> {{ 'Decorative: it adds nothing to the text'|trans({}, 'quire-media') }}</label>
     {% endif %}
 </div>

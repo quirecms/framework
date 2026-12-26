@@ -29,6 +29,8 @@ use Quire\Media\Internal\Library\LibraryFiles;
 use Quire\Media\Internal\Library\LibraryRefusedException;
 use Quire\Media\Internal\Takedown;
 use Quire\Storage\ObjectStore;
+use Quire\Storage\StorageDisks;
+use Quire\Storage\StoredObject;
 use Quire\Testing\ExtensionTestCase;
 use Quire\Testing\TestInstallation;
 use Quire\User\Role;
@@ -250,6 +252,26 @@ final class MediaLibraryRaceTest extends ExtensionTestCase
         self::assertNull($this->service(ObjectStore::class)->find($id));
         self::assertNull($this->cover($first));
         self::assertNotSame($id, $this->cover($second), 'It doesn\'t name a file that\'s gone.');
+    }
+
+    public function testATakedownKeepsTheBytesOfTheSameFileUploadedAgainMeanwhile(): void
+    {
+        $id = $this->uploaded('photo.png', 'cover', $this->grace->id)['id'];
+        self::assertIsString($id);
+        $object = $this->service(ObjectStore::class)->find($id);
+        self::assertInstanceOf(StoredObject::class, $object);
+
+        // Their upload found the bytes there, and records them once the takedown's own row is gone
+        $upload = OtherSession::start($this->connection(), [
+            ['SELECT pg_advisory_xact_lock(?)', [ObjectStore::lockKey($object->disk, $object->key)]],
+        ], [
+            ['INSERT INTO quire.storage_object (disk, key, size, sha256, mime_type, created_at, stored_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$object->disk, $object->key, $object->size, $object->sha256, $object->mimeType, '2026-12-26 10:00:00+00', '2026-12-26 10:00:00+00']],
+        ]);
+        $this->service(Takedown::class)->remove($id, 'consent withdrawn');
+
+        self::assertTrue($upload->met(), 'The takedown waited for the upload.');
+        self::assertNull($this->service(ObjectStore::class)->find($id));
+        self::assertTrue($this->service(StorageDisks::class)->get($object->disk)->files->fileExists($object->key));
     }
 
     public function testAListenersDeadlockAfterTheCommitDoesntReplaceTwice(): void

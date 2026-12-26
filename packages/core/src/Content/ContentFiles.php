@@ -108,6 +108,63 @@ final readonly class ContentFiles
     }
 
     /**
+     * Those of the files that nothing uses: no field names them ({@see uses()}), and no text has their address
+     * in it ({@see mentions()}). It reads all content once, however many files are asked about.
+     *
+     * @param list<string> $objectIds
+     *
+     * @return list<string> In the order given
+     */
+    public function unused(array $objectIds): array
+    {
+        $unused = array_keys(array_filter($this->uses($objectIds), static fn (array $uses): bool => [] === $uses));
+
+        if ([] === $unused) {
+            return [];
+        }
+
+        $hashes = $this->connection->fetchAllKeyValue('SELECT id, sha256 FROM quire.storage_object WHERE id = ANY(CAST(? AS uuid[]))', ['{'.implode(',', $unused).'}']);
+        // Everything in the texts that could be a hash, rather than one search of all texts for each file
+        $found = implode(' ', array_filter($this->connection->fetchFirstColumn(
+            'SELECT DISTINCT m[1]
+             FROM (
+                 SELECT concat_ws(\' \', body, excerpt, CAST(fields AS text)) AS text FROM quire.content
+                 UNION ALL
+                 SELECT concat_ws(\' \', body, excerpt, CAST(fields AS text)) FROM quire.content_pending_revision
+             ) t, regexp_matches(t.text, \'([0-9a-f]{64,})\', \'g\') m',
+        ), \is_string(...)));
+
+        return array_values(array_filter($unused, static fn (string $id): bool => !\is_string($hashes[$id] ?? null) || !str_contains($found, $hashes[$id])));
+    }
+
+    /**
+     * The files that these fields of items name, without items in the trash and changes that aren't published.
+     *
+     * @param array<string, list<string>> $fields Field names by content type
+     *
+     * @return list<FileUse>
+     */
+    public function inFields(array $fields): array
+    {
+        $uses = [];
+
+        foreach ($fields as $type => $names) {
+            foreach ($this->connection->fetchAllAssociative(
+                'SELECT o.object_id, o.content_id, o.field
+                 FROM quire.content_object o JOIN quire.content c ON c.id = o.content_id
+                 WHERE c.type = ? AND c.deleted_at IS NULL AND o.field = ANY(CAST(? AS text[]))
+                 ORDER BY o.object_id, o.content_id, o.field',
+                [$type, '{'.implode(',', $names).'}'],
+            ) as $values) {
+                $row = new Row($values);
+                $uses[] = new FileUse($row->string('object_id'), $row->string('content_id'), 'fields.'.$row->string('field'));
+            }
+        }
+
+        return $uses;
+    }
+
+    /**
      * Whether the item refers to the file: in its fields, a kept revision, or changes to it.
      */
     public function isUsedBy(string $objectId, string $contentId): bool

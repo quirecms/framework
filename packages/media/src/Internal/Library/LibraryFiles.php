@@ -6,6 +6,7 @@ namespace Quire\Media\Internal\Library;
 
 use Doctrine\DBAL\Connection;
 use Quire\Clock\Instant;
+use Quire\Media\FileField;
 
 /**
  * Finds files in the library, and locks their rows.
@@ -63,6 +64,22 @@ final readonly class LibraryFiles
         }
 
         return $files;
+    }
+
+    /**
+     * Those of the stored objects that are public images and aren't in the library, nor in its trash.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    public function missing(array $ids): array
+    {
+        return [] === $ids ? [] : array_values(array_filter($this->connection->fetchFirstColumn(
+            'SELECT o.id FROM quire.storage_object o LEFT JOIN quire.media_file f ON f.object_id = o.id
+             WHERE o.id = ANY(CAST(? AS uuid[])) AND o.disk = ? AND f.object_id IS NULL ORDER BY o.id',
+            ['{'.implode(',', $ids).'}', FileField::PUBLIC_DISK],
+        ), \is_string(...)));
     }
 
     /**

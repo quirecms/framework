@@ -43,10 +43,21 @@ Both disks can be put elsewhere, e.g. on S3, like any [storage disk](storage.md#
 
 ## The library
 
-A file in the library can be used by any item, by everyone who may edit content. Files enter it by an explicit step, never by themselves:
+A file in the library can be used by any item, by everyone who may edit content. **Media** in the admin shows its files, searched by name or alt text, and beside each one its details and where it's used: by title for the items you may open, as a number for the others. The grid says "In use" when an item has the file in a field; the filter "Not used" and a file's details also look for the image's address in texts.
+
+Files enter it by an explicit step, never by themselves:
+
+- **in the editor**, with the box beside an upload: "Keep the upload in the library". It's ticked for fields that take only images, and never for a PDF, until you tick it. It counts when the item is saved. A file the item already has is added the same way;
+- **in Media**, by uploading there, up to 20 files at a time;
+- **all at once**: Media offers those who manage the library to add the images that are only on their own items, up to 500 at a time: those of items they may edit, also ones that aren't published. PDFs are never offered. The console adds those of all items.
+
+An item uses one with "Choose from the library" in the editor: the newest 24 that fit the field, or any other by its name. All of this works without JavaScript.
+
+The same on the console:
 
 ```bash
 bin/console quire:media:add <item-id> cover          # the file in the item's field "cover"
+bin/console quire:media:add-existing                 # the images that are only on their items
 bin/console quire:media:describe <file-id> --language=en --alt="A lake at dusk"
 bin/console quire:media:replace <file-id> <other-file-id>
 bin/console quire:media:trash <file-id>
@@ -54,13 +65,13 @@ bin/console quire:media:restore <file-id>
 ```
 
 - **Which files:** those of fields for everyone. A field that's `private` or declares `withheld`, whatever its item says now, gives none and takes none. A PDF in the library stays on the private disk, and visitors get it only with an item that uses it. But **anyone who may edit content can use every file in the library**, and publishing their item publishes the file.
-- **The same file** is in the library once, however often it's uploaded.
+- **The same file** is in the library once, however often it's uploaded. Another file with a taken name gets a number, e.g. "lake (2).jpg".
 - **Alt text** is kept by language. An item that has none of its own for the image shows the library's in the item's language. Its own text, or "decorative", always wins.
 - **Deleting** moves a file to the library's trash. It's refused while anything uses the file: an item, also one in the trash, changes that aren't published yet, or a text with the image's address in it. An address in a menu, a setting or a template isn't found. Kept revisions don't count: an old one is [restored](content.md#revisions) without the file.
 - **The trash** is emptied by a daily task (`quire-media.purge-trash`), after the setting **Keep deleted files** (`quire-media.trash_days`, 30 days by default). A file that's in use after all goes back to the library.
 - **Replacing** puts another file of the library in every place that uses one, up to 200, or in none: each item gets a revision, and approved changes wait for a review again. It's refused, with the places named, when an item may not be changed, a field doesn't take the new file, a published item would no longer pass its checks, or a text has the old address in it. Texts about the old image are dropped, and the new file's apply, so describe the new one first. Items in the trash keep the old file.
 
-Describing, deleting, restoring and replacing take the ability `quire-media.library.manage`, which editors have by default. Replacing also takes the right to change each of the items, and to publish those that are published. Every step is in the [audit log](audit.md), a replacement as one entry. In code, the same steps are the actions `quire-media.add`, `.describe`, `.trash`, `.restore` and `.replace`.
+Whoever may edit items of any type may open the library and add files to it; `quire-media.library.browse` gives that to a role that edits none, and to people whose right to edit comes only from an extension's rule about single items. Describing, deleting, restoring, replacing and adding all images at once take the ability `quire-media.library.manage`, which editors have by default. Replacing also takes the right to change each of the items, and to publish those that are published. Every step is in the [audit log](audit.md), a replacement as one entry. In code, the same steps are the actions `quire-media.add`, `.add_existing`, `.describe`, `.trash`, `.restore` and `.replace`.
 
 ## In templates
 
@@ -92,7 +103,7 @@ PDFs are stored as they are: their own metadata (author, software) stays. Remove
 
 An upload is stored when the item is saved, without JavaScript. A save may refer only to files the item already uses, files the same person just uploaded, or files of the [library](#the-library), so a file's ID copied from another item can't attach that item's file. The rule holds for every write made on someone's behalf, not only the editor's: pending changes, publishing them, restoring a revision, and extensions that write for a person. A change keeps the files it holds when it's approved later, and restoring a revision brings back its files that weren't deleted since.
 
-Each person may upload 60 files an hour. Files no item uses any more are deleted by the [storage collector](storage.md#cleaning-up) after its grace period. An upload that was never used counts as used for that long first, so it can stay about twice the grace period. Revisions and pending changes keep the files they refer to.
+Each person may upload 60 files an hour, in the editor and in Media together. Files no item uses any more are deleted by the [storage collector](storage.md#cleaning-up) after its grace period. An upload that was never used counts as used for that long first, so it can stay about twice the grace period. Revisions and pending changes keep the files they refer to.
 
 ## Limits
 

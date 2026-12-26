@@ -463,6 +463,7 @@ final readonly class ContentEditController
         // Publishing what visitors see already, with no changes of the user's: none are made for it
         /** @var array{title: string, slug: string, body: string, excerpt: ?string, parent_id: ?string, position: ?int, author_id?: ?string, fields: array<string, mixed>} $values */
         if ('publish_changes' === $intent && !$own instanceof PendingRevision && Diff::between(Snapshot::of($item), Snapshot::of($this->form->preview($type, $item, $values)))->isEmpty()) {
+            $this->afterFields($type, $request, $item);
             $session->getFlashBag()->add('success', $this->translator->trans('Nothing new to publish', [], 'quire-admin'));
 
             return $this->toEditor($type, $item);
@@ -498,6 +499,7 @@ final readonly class ContentEditController
             ]);
         }
 
+        $this->afterFields($type, $request, $item, $pending);
         $actor = $this->users->get()?->id;
 
         try {
@@ -608,10 +610,23 @@ final readonly class ContentEditController
         }
     }
 
+    /**
+     * What the fields' widgets do once the item is saved; one that fails doesn't stop what comes next.
+     */
+    private function afterFields(ContentTypeDefinition $type, Request $request, Content $item, ?PendingRevision $changes = null): void
+    {
+        foreach ($this->form->saved($type, $request, $item, $changes) as $field) {
+            $session = $request->getSession();
+            \assert($session instanceof FlashBagAwareSessionInterface);
+            $session->getFlashBag()->add('error', $this->translator->trans('It\'s saved, but not everything “{field}” does with it worked; it\'s in the log.', ['field' => null === $field->label ? $field->name : $this->labels->owned($field->label, $field->owner)], 'quire-admin'));
+        }
+    }
+
     private function afterSave(Request $request, ContentTypeDefinition $type, Content $item, string $intent, string $message): RedirectResponse
     {
         $session = $request->getSession();
         \assert($session instanceof FlashBagAwareSessionInterface);
+        $this->afterFields($type, $request, $item);
 
         if (str_starts_with($intent, 'transition:')) {
             $transition = substr($intent, \strlen('transition:'));

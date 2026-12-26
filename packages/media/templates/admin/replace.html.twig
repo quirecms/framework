@@ -1,0 +1,60 @@
+{#
+    Replacing a file everywhere: choosing the other one, then what it would do, then doing it. Variables: file
+    and with (cards; with is null while choosing), effect (see Usage::replacing()), q, page, cards
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-media' %}
+
+{% block title %}{{ 'Replace “{file}” everywhere'|trans({file: file.name}, 'quire-media') }}{% endblock %}
+
+{% block content %}
+    {% if with %}
+        <section class="q-card media-replace" aria-labelledby="replace-heading">
+            <h2 id="replace-heading">{{ 'Use “{file}” instead?'|trans({file: with.name}, domain) }}</h2>
+            <div class="media-replace__pair">
+                <div class="media-card">{{ include('@quire_media/admin/_card.html.twig', {card: file, counted: false}, with_context = false) }}</div>
+                <span aria-hidden="true">→</span>
+                <div class="media-card">{{ include('@quire_media/admin/_card.html.twig', {card: with, counted: false}, with_context = false) }}</div>
+            </div>
+            <ul>
+                <li>{{ '{count, plural, =0 {No place uses it now, so nothing would change.} one {# place switches to it, or nothing changes.} other {All # places switch to it, or none does.}}'|trans({count: effect.items}, domain) }}</li>
+                {% if with.width and effect.items > 0 %}<li>{{ 'A place’s own alt text was about the old image, so it’s removed, and the new file’s text is shown.'|trans({}, domain) }}</li>{% endif %}
+                {% if effect.without_alt > 0 %}<li><strong>{{ '“{file}” has no alt text in the language of {count, plural, one {# place} other {# places}}.'|trans({file: with.name, count: effect.without_alt}, domain) }}</strong> <a href="{{ path('quire_media_library', {q: with.name, file: with.id}) }}#media-file">{{ 'Add it first'|trans({}, domain) }}</a></li>{% endif %}
+                {% if effect.approved > 0 %}<li>{{ '{count, plural, one {# approved change goes} other {# approved changes go}} back to review.'|trans({count: effect.approved}, domain) }}</li>{% endif %}
+                {% if effect.scheduled > 0 %}<li>{{ '{count, plural, one {# change is scheduled: it} other {# changes are scheduled: each}} may need a new approval before its time.'|trans({count: effect.scheduled}, domain) }}</li>{% endif %}
+                {% if effect.in_trash > 0 %}<li>{{ '{count, plural, one {# item in the trash keeps} other {# items in the trash keep}} “{file}”, so it can’t be deleted yet.'|trans({count: effect.in_trash, file: file.name}, domain) }}</li>{% endif %}
+            </ul>
+            <form method="post" action="{{ path('quire_media_library_replace', {id: file.id}) }}" class="q-inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('quire_media_library') }}">
+                <input type="hidden" name="with" value="{{ with.id }}">
+                <button type="submit" class="q-btn">{{ 'Replace everywhere'|trans({}, domain) }}</button>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library_replace', {id: file.id, q: q ?: null}) }}">{{ 'Choose another'|trans({}, domain) }}</a>
+                <a href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
+            </form>
+        </section>
+    {% else %}
+        <p>{{ 'Every place that uses it switches to the file you choose. You’ll see what that does first.'|trans({}, domain) }}</p>
+        <form method="get" action="{{ path('quire_media_library_replace', {id: file.id}) }}" class="q-toolbar q-toolbar--bar" role="search" aria-label="{{ 'Files'|trans({}, domain) }}">
+            <label class="q-toolbar__search">{{ 'Search'|trans({}, domain) }}<input type="search" name="q" value="{{ q }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
+            <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, domain) }}</button>
+            <a href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
+        </form>
+        {% if cards is empty %}
+            <p class="q-empty">{{ 'No other file of this kind is in the library. Upload it in Media first.'|trans({}, domain) }} <a href="{{ path('quire_media_library') }}">{{ 'Media library'|trans({}, domain) }}</a></p>
+        {% else %}
+            <h2 id="replace-files">{{ 'Use instead'|trans({}, domain) }}</h2>
+            <ul class="media-grid" aria-labelledby="replace-files">
+                {% for card in cards %}
+                    <li><a class="media-card" href="{{ path('quire_media_library_replace', {id: file.id, with: card.id, q: q ?: null}) }}">{{ include('@quire_media/admin/_card.html.twig', {card: card}, with_context = false) }}</a></li>
+                {% endfor %}
+            </ul>
+            {% if page.pages > 1 %}
+                <nav class="q-pagination" aria-label="{{ 'Pages'|trans({}, 'quire-admin') }}">
+                    {% if page.page > 1 %}<a href="{{ path('quire_media_library_replace', {id: file.id, q: q ?: null, page: page.page - 1}) }}" rel="prev">{{ 'Newer'|trans({}, 'quire-admin') }}</a>{% endif %}
+                    <span>{{ 'Page {page} of {pages}'|trans({page: page.page, pages: page.pages}, 'quire-admin') }}</span>
+                    {% if page.page < page.pages %}<a href="{{ path('quire_media_library_replace', {id: file.id, q: q ?: null, page: page.page + 1}) }}" rel="next">{{ 'Older'|trans({}, 'quire-admin') }}</a>{% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}
