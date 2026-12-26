@@ -108,13 +108,30 @@ final readonly class Takedown
             // After the commit, also when something that hears of it failed: what must go is gone either way.
             // A file whose row is still there wasn't taken down.
             foreach (array_filter([$object, $thumbnail]) as $deleted) {
-                if (!$this->objects->find($deleted->id) instanceof StoredObject) {
-                    $this->disks->get($deleted->disk)->files->delete($deleted->key);
-                }
+                $this->deleteBytes($deleted);
             }
         }
 
         return ['uses' => $uses, 'thumbnail' => $kept];
+    }
+
+    /**
+     * Deletes the file from its disk, unless a row has it. Someone may have uploaded the same file again since
+     * the commit: that's another row for the same bytes. An upload holds the same lock until its row is
+     * committed, so it's either seen here, or finds the bytes gone and writes them again.
+     */
+    private function deleteBytes(StoredObject $object): void
+    {
+        $lock = ObjectStore::lockKey($object->disk, $object->key);
+        $this->connection->executeStatement('SELECT pg_advisory_lock(?)', [$lock]);
+
+        try {
+            if (false === $this->connection->fetchOne('SELECT 1 FROM quire.storage_object WHERE disk = ? AND key = ?', [$object->disk, $object->key])) {
+                $this->disks->get($object->disk)->files->delete($object->key);
+            }
+        } finally {
+            $this->connection->executeStatement('SELECT pg_advisory_unlock(?)', [$lock]);
+        }
     }
 
     /**
