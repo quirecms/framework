@@ -120,6 +120,27 @@ final readonly class Uploads
     }
 
     /**
+     * Stores a file uploaded to the library itself, by the same rules as a field for everyone that takes
+     * every kind.
+     *
+     * @return array{id: string, name: string, type: string, size: int, width?: int, height?: int}
+     *
+     * @throws UploadRefusedException
+     */
+    public function storeForLibrary(UploadedFile $file, ?string $userId): array
+    {
+        return $this->store($file, self::libraryField(), $userId);
+    }
+
+    /**
+     * The largest file the library takes, in bytes.
+     */
+    public function libraryLimit(): int
+    {
+        return $this->limit(self::libraryField());
+    }
+
+    /**
      * The largest file the field takes, in bytes: its own limit, the site's, and what PHP accepts.
      */
     public function limit(FieldDefinition $field): int
@@ -212,6 +233,11 @@ final readonly class Uploads
         $stem = '' === trim($stem) ? 'file' : mb_substr(trim($stem), 0, 200 - \strlen($extension) - 1);
 
         return $stem.'.'.$extension;
+    }
+
+    private static function libraryField(): FieldDefinition
+    {
+        return new FieldDefinition('file', FileField::NAME, 'quire-media', options: [FileField::ACCEPT => array_keys(FileField::TYPES)], typeClass: FileField::class);
     }
 
     private function type(string $bytes): string

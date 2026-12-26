@@ -85,6 +85,50 @@ final readonly class Library
     }
 
     /**
+     * Adds a file that was uploaded to the library itself, as {@see Uploads::storeForLibrary()} returned it: who sent
+     * it has it, so it needs no item to come from.
+     *
+     * @param array{id: string, name: string, type: string, size: int, width?: int, height?: int} $upload
+     *
+     * @return array{file: LibraryFile, new: bool} The file, also when it was in the library or its trash already
+     */
+    public function addUpload(array $upload, ?string $actorId = null): array
+    {
+        $object = $this->objects->find($upload['id']) ?? throw $this->unknown();
+        $known = $this->files->find($object->id) instanceof LibraryFile;
+
+        return ['file' => $this->add($object, $upload['name'], $upload['width'] ?? null, $upload['height'] ?? null, $actorId), 'new' => !$known];
+    }
+
+    /**
+     * Adds images of items' fields, with one entry in the audit log for all of them.
+     *
+     * @param array<string, array<mixed>> $values The fields' values, by the image's ID
+     *
+     * @return int How many weren't in the library yet
+     */
+    public function addImages(array $values, ?string $actorId = null): int
+    {
+        return $this->connection->transactional(function () use ($values, $actorId): int {
+            ksort($values);
+            $added = [];
+            $names = new FreeNames($this->connection);
+
+            foreach ($values as $id => $value) {
+                if ($this->insert($id, $names->of(\is_string($value['name'] ?? null) ? $value['name'] : 'file'), \is_int($value['width'] ?? null) ? $value['width'] : null, \is_int($value['height'] ?? null) ? $value['height'] : null, $actorId)) {
+                    $added[] = $id;
+                }
+            }
+
+            if ([] !== $added) {
+                $this->audit->record('quire-media.files_added', self::SUBJECT, null, null, ['count' => \count($added), 'files' => $added], CommandLine::of('quire:media:add-existing', []));
+            }
+
+            return \count($added);
+        });
+    }
+
+    /**
      * Changes the file's name, or what an image shows in some languages. Items that have no text of their
      * own show the library's, so they're checked again.
      *
@@ -314,18 +358,23 @@ final readonly class Library
     private function add(StoredObject $object, string $name, ?int $width, ?int $height, ?string $actorId): LibraryFile
     {
         return $this->connection->transactional(function () use ($object, $name, $width, $height, $actorId): LibraryFile {
-            $added = $this->connection->executeStatement(
-                'INSERT INTO quire.media_file (object_id, name, width, height, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (object_id) DO NOTHING',
-                [$object->id, $name, $width, $height, $actorId, $this->clock->now()->format(Instant::SQL)],
-            );
+            $added = $this->insert($object->id, new FreeNames($this->connection)->of($name), $width, $height, $actorId);
             $file = $this->files->find($object->id) ?? throw $this->unknown();
 
-            if (1 === $added) {
+            if ($added) {
                 $this->record('quire-media.file_added', $file);
             }
 
             return $file;
         });
+    }
+
+    private function insert(string $id, string $name, ?int $width, ?int $height, ?string $actorId): bool
+    {
+        return 1 === $this->connection->executeStatement(
+            'INSERT INTO quire.media_file (object_id, name, width, height, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (object_id) DO NOTHING',
+            [$id, $name, $width, $height, $actorId, $this->clock->now()->format(Instant::SQL)],
+        );
     }
 
     private function untrash(LibraryFile $file, string $action): LibraryFile

@@ -1,0 +1,11 @@
+{# A file in the library's grid: its picture or a plain tile, its name and what's to know of it. Variables: card (see Cards), counted (whether to say that an item has it in a field), unused (whether it's known that nothing uses it) #}
+<span class="media-card__picture" aria-hidden="true">
+    {%- if card.picture %}<img src="{{ card.picture }}" alt="" loading="lazy" decoding="async">{% else %}<span class="media-card__kind">{{ card.kind }}{% if card.width %}<br><small>{{ card.width }} × {{ card.height }}</small>{% endif %}</span>{% endif -%}
+</span>
+<span class="media-card__text">
+    <span class="media-card__name">{{ card.name }}</span>
+    {# Nothing at zero: an address in a text isn't looked for here, so it isn't known #}
+    {% if unused ?? false %}<span class="q-meta">{{ 'Not used'|trans({}, 'quire-media') }}</span>
+    {% elseif (counted ?? true) and card.places > 0 %}<span class="q-meta">{{ 'In use'|trans({}, 'quire-media') }}</span>{% endif %}
+    {% if card.no_alt %}<span class="q-tag q-tag--warn">{{ 'no alt text'|trans({}, 'quire-media') }}</span>{% endif %}
+</span>

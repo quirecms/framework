@@ -1,0 +1,162 @@
+{#
+    Media: the library's files, and one of them with its details. Choosing a file is a link and every change a
+    form post, so all of it works without a script. Variables: state (what the list shows, for addresses),
+    filters, counts, page (LibraryPage), cards (see Cards), chosen (card, file, by, uses, languages; or null),
+    asks_deletion, asks_clearing, manages, existing (images that are only on their items; 501 for more than 500), at_once (files in one upload), limit (MB), trash_days
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+{% set domain = 'quire-media' %}
+{% set token = csrf_token('quire_media_library') %}
+{% set show = state.show ?? 'all' %}
+
+{% block title %}{{ 'Media library'|trans({}, 'quire-media') }}{% endblock %}
+
+{% macro state_inputs(state, token) %}
+    <input type="hidden" name="_token" value="{{ token }}">
+    {% for name, value in state %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+{% endmacro %}
+
+{% block content %}
+    <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <div class="q-field media-upload__files">
+            <label for="media-files">{{ 'Upload files'|trans({}, domain) }}</label>
+            <input type="file" id="media-files" name="files[]" multiple required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" aria-describedby="media-files-help">
+        </div>
+        <button type="submit" class="q-btn">{{ 'Upload'|trans({}, domain) }}</button>
+        <p class="q-help" id="media-files-help">{{ 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each and {count} at a time. Everyone who edits content can use them.'|trans({size: limit, count: at_once}, domain) }} {{ 'Location and camera details are removed from photos.'|trans({}, domain) }}</p>
+    </form>
+
+    {% if existing > 0 %}
+        <form method="post" action="{{ path('quire_media_library_add_existing') }}" class="q-notice media-existing">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <span>{{ '{count, plural, =501 {More than 500 images are only on their own items.} one {# image is only on its own item.} other {# images are only on their own items.}}'|trans({count: existing}, domain) }} {{ 'In the library, all other editors see them, also those of items that aren’t published.'|trans({}, domain) }}</span>
+            <button type="submit" class="q-btn q-btn--ghost q-btn--sm">{{ '{count, plural, =501 {Add 500 to the library} one {Add it to the library} other {Add them to the library}}'|trans({count: existing}, domain) }}</button>
+        </form>
+    {% endif %}
+
+    <div class="q-toolbar q-toolbar--bar">
+        <form method="get" action="{{ path('quire_media_library') }}" class="media-search" role="search" aria-label="{{ 'Files'|trans({}, domain) }}">
+            {% if state.show is defined %}<input type="hidden" name="show" value="{{ state.show }}">{% endif %}
+            <label class="q-toolbar__search">{{ 'Search'|trans({}, domain) }}<input type="search" name="q" value="{{ state.q ?? '' }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
+            <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, domain) }}</button>
+        </form>
+        <nav class="q-seg media-filter" aria-label="{{ 'Show'|trans({}, domain) }}">
+            {% for filter in filters %}
+                <a href="{{ path('quire_media_library', state|filter((v, k) => k == 'q')|merge(filter.value == 'all' ? {} : {show: filter.value})) }}"{% if filter.value == show %} aria-current="page"{% endif %}>
+                    {{- ('filter.' ~ filter.value)|trans({}, domain) }}{% if counts[filter.value] is defined %} <span class="media-filter__count">{{ counts[filter.value] }}</span>{% endif -%}
+                </a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% if cards is empty %}
+        <p class="q-empty media-empty" id="media-empty" tabindex="-1">
+            {%- if state.q is defined %}{{ 'No files match.'|trans({}, domain) }} <a href="{{ path('quire_media_library') }}">{{ 'Show all files'|trans({}, domain) }}</a>
+            {%- elseif show == 'trash' %}{{ 'The trash is empty.'|trans({}, domain) }}
+            {%- elseif show == 'unused' %}{{ 'Every file is used.'|trans({}, domain) }}
+            {%- elseif show != 'all' %}{{ 'No files of this kind yet.'|trans({}, domain) }}
+            {%- else %}{{ 'No files yet. Upload one, or keep one in the library when you add it to an item.'|trans({}, domain) }}{% endif -%}
+        </p>
+    {% else %}
+        <div class="media-library">
+            <section aria-labelledby="media-files-heading">
+                <h2 class="q-sr" id="media-files-heading">{{ 'Files'|trans({}, domain) }}</h2>
+                <ul class="media-grid">
+                    {% for card in cards %}
+                        <li><a class="media-card" href="{{ path('quire_media_library', state|merge({file: card.id})) }}#media-file"{% if chosen and chosen.card.id == card.id %} aria-current="true"{% endif %}>{{ include('@quire_media/admin/_card.html.twig', {card: card, unused: show == 'unused'}, with_context = false) }}</a></li>
+                    {% endfor %}
+                </ul>
+                {% if page.pages > 1 %}
+                    <nav class="q-pagination" aria-label="{{ 'Pages'|trans({}, 'quire-admin') }}">
+                        {% if page.page > 1 %}<a href="{{ path('quire_media_library', state|merge({page: page.page - 1})) }}" rel="prev">{{ 'Newer'|trans({}, 'quire-admin') }}</a>{% endif %}
+                        <span>{{ 'Page {page} of {pages}'|trans({page: page.page, pages: page.pages}, 'quire-admin') }}</span>
+                        {% if page.page < page.pages %}<a href="{{ path('quire_media_library', state|merge({page: page.page + 1})) }}" rel="next">{{ 'Older'|trans({}, 'quire-admin') }}</a>{% endif %}
+                    </nav>
+                {% endif %}
+            </section>
+
+            {% set file = chosen.file %}
+            {% set card = chosen.card %}
+            {% set uses = chosen.uses %}
+            <section class="q-card media-panel" aria-labelledby="media-file">
+                <h2 class="media-panel__name" id="media-file" tabindex="-1">{{ file.name }}</h2>
+                {% if card.url %}<img class="media-panel__picture" src="{{ card.url }}" alt="{{ file.alt[site.locale] ?? '' }}" width="{{ file.width }}" height="{{ file.height }}">{% endif %}
+                <p class="q-meta">
+                    {{- card.kind }}{% if file.width %} · {{ file.width }} × {{ file.height }}{% endif %} · {{ file.size < 1048576 ? (file.size / 1024)|round(0, 'ceil') ~ ' KB' : (file.size / 1048576)|round(1) ~ ' MB' }} ·
+                    {{ chosen.by ? 'added by {name}'|trans({name: chosen.by}, domain) : 'added'|trans({}, domain) }} {{ file.addedAt|quire_admin_when -}}
+                </p>
+                <p><a href="{{ path('quire_media_library_file', {id: file.id}) }}" data-turbo="false">{{ 'Download'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a></p>
+
+                {% if file.isTrashed %}
+                    <p class="q-notice q-notice--warning">{{ 'In the trash. It’s deleted for good {count, plural, one {# day} other {# days}} after it was put there.'|trans({count: trash_days}, domain) }}</p>
+                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}">
+                        {{ _self.state_inputs(state, token) }}
+                        <button type="submit" name="do" value="restore" class="q-btn">{{ 'Restore'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></button>
+                    </form>
+                {% elseif asks_deletion %}
+                    <div class="media-ask" role="group" aria-labelledby="media-ask">
+                        {% if uses.total > 0 %}
+                            <h3 id="media-ask" tabindex="-1" autofocus>{{ '“{file}” is still used'|trans({file: file.name}, domain) }}</h3>
+                            <p>{{ 'It’s in {count, plural, one {# place} other {# places}}, listed below. Deleting it now would leave them without it, so it can’t be deleted while it’s used.'|trans({count: uses.total}, domain) }}</p>
+                            <p class="q-inline">
+                                <a class="q-btn" href="{{ path('quire_media_library_replace', {id: file.id}) }}">{{ 'Replace everywhere…'|trans({}, domain) }}</a>
+                                <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library', state|merge({file: file.id})) }}#media-file">{{ 'Keep it'|trans({}, domain) }}</a>
+                            </p>
+                        {% else %}
+                            <h3 id="media-ask" tabindex="-1" autofocus>{{ 'Delete “{file}”?'|trans({file: file.name}, domain) }}</h3>
+                            <p>{{ 'No content uses it. It goes to the trash, where it can be restored for {count, plural, one {# day} other {# days}}.'|trans({count: trash_days}, domain) }}</p>
+                            {% if card.url %}<p class="q-help">{{ 'A menu, a setting or another site that has its address isn’t checked.'|trans({}, domain) }}</p>{% endif %}
+                            <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="q-inline">
+                                {{ _self.state_inputs(state, token) }}
+                                <button type="submit" name="do" value="trash" class="q-btn q-btn--danger">{{ 'Move to trash'|trans({}, domain) }}</button>
+                                <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library', state|merge({file: file.id})) }}#media-file">{{ 'Keep it'|trans({}, domain) }}</a>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% elseif manages %}
+                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe">
+                        {{ _self.state_inputs(state, token) }}
+                        {% for language in chosen.languages %}
+                            <div class="q-field">
+                                <label for="media-alt-{{ language }}">{{ chosen.languages|length > 1 ? 'Alt text ({language})'|trans({language: language}, domain) : 'Alt text'|trans({}, domain) }}</label>
+                                <textarea id="media-alt-{{ language }}" name="alt[{{ language }}]" rows="2" maxlength="1000" aria-describedby="media-alt-help">{{ file.alt[language] ?? '' }}</textarea>
+                            </div>
+                        {% endfor %}
+                        {% if chosen.languages is not empty %}<p class="q-help" id="media-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, domain) }} {{ 'It’s shown in every place that has no text of its own.'|trans({}, domain) }}</p>{% endif %}
+                        {% if asks_clearing %}<label class="q-check"><input type="checkbox" name="clear" value="1"> {{ 'Remove it anyway'|trans({}, domain) }}</label>{% endif %}
+                        <div class="q-field">
+                            <label for="media-name">{{ 'File name'|trans({}, domain) }}</label>
+                            <input type="text" id="media-name" name="name" value="{{ file.name }}" maxlength="200" required>
+                        </div>
+                        <p><button type="submit" name="do" value="describe" class="q-btn">{{ 'Save'|trans({}, domain) }}</button></p>
+                    </form>
+                {% elseif file.alt is not empty %}
+                    <dl class="q-facts">{% for language, text in file.alt %}<div><dt>{{ 'Alt text ({language})'|trans({language: language}, domain) }}</dt><dd lang="{{ language }}">{{ text }}</dd></div>{% endfor %}</dl>
+                {% endif %}
+
+                <h3>{{ 'Used in'|trans({}, domain) }}</h3>
+                {% if uses.total == 0 %}
+                    <p class="q-empty">{{ 'Not used'|trans({}, domain) }}</p>
+                {% else %}
+                    <ul class="media-places">
+                        {% for place in uses.places %}
+                            <li>
+                                {% if place.trashed %}{{ place.title }}{% else %}<a href="{{ path('quire_admin_content_edit', {type: place.type, id: place.id}) }}">{{ place.title }}</a>{% endif %}
+                                <span class="q-meta">· {{ place.field ?: 'its address, in the text'|trans({}, domain) }}{% if place.changes %} · {{ 'changes not published'|trans({}, domain) }}{% endif %}{% if place.trashed %} · {{ 'in the trash'|trans({}, domain) }}{% endif %}</span>
+                            </li>
+                        {% endfor %}
+                        {% if uses.closed > 0 %}<li>{{ '{count, plural, one {# item} other {# items}} you can’t open'|trans({count: uses.closed}, domain) }}</li>{% endif %}
+                    </ul>
+                {% endif %}
+
+                {% if manages and not file.isTrashed and not asks_deletion %}
+                    <p class="q-inline media-panel__actions">
+                        {% if uses.total > 0 %}<a class="q-btn q-btn--ghost" href="{{ path('quire_media_library_replace', {id: file.id}) }}">{{ 'Replace everywhere…'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a>{% endif %}
+                        <a class="q-btn q-btn--ghost q-btn--danger" href="{{ path('quire_media_library', state|merge({file: file.id, ask: 'delete'})) }}#media-ask">{{ 'Delete…'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a>
+                    </p>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}
