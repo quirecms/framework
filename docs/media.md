@@ -22,11 +22,12 @@ new Extend\ContentType('publication')
 |--------|---------|
 | `accept` | Required: `image`, `pdf` or both. What a file is comes from its content, never from its name or what the browser says. |
 | `maxSize` | The largest file, in megabytes. Uploads are also limited by the site's setting and by the server (see [limits](#limits)). |
+| `library` | `false`: the field's files can't be added to the [library](#the-library) (experimental). |
 | `private` | `true`: only those who may edit the item get the file, even when the item is published. |
 
 An extension that declares a field of this type depends on `quire/media`: list `quire-media` in its `requires`. While a content type has such a field, `quire/media` can't be disabled.
 
-A field's value is `{id, name, type, size}`, and for images also `width`, `height` and `alt`. Editors give alt text with the image, or mark it decorative (`alt` is then `""`). The [check before publishing](content.md#checks-before-publishing) `quire-media.alt-text` reports an image that has neither.
+A field's value is `{id, name, type, size}`, and for images also `width`, `height` and `alt`. Editors give alt text with the image, or mark it decorative (`alt` is then `""`). An image without either shows the [library](#the-library)'s text, when it has one in the item's language. The [check before publishing](content.md#checks-before-publishing) `quire-media.alt-text` reports an image that has none of these.
 
 ## Where files go
 
@@ -39,6 +40,27 @@ A field's value is `{id, name, type, size}`, and for images also `width`, `heigh
   - Files are always downloaded, never opened as a page of the site, and never kept by a shared cache.
 
 Both disks can be put elsewhere, e.g. on S3, like any [storage disk](storage.md#putting-a-disk-elsewhere). Private files are then still delivered through Quire.
+
+## The library
+
+A file in the library can be used by any item, by everyone who may edit content. Files enter it by an explicit step, never by themselves:
+
+```bash
+bin/console quire:media:add <item-id> cover          # the file in the item's field "cover"
+bin/console quire:media:describe <file-id> --language=en --alt="A lake at dusk"
+bin/console quire:media:replace <file-id> <other-file-id>
+bin/console quire:media:trash <file-id>
+bin/console quire:media:restore <file-id>
+```
+
+- **Which files:** those of fields for everyone. A field that's `private` or declares `withheld`, whatever its item says now, gives none and takes none. A PDF in the library stays on the private disk, and visitors get it only with an item that uses it. But **anyone who may edit content can use every file in the library**, and publishing their item publishes the file.
+- **The same file** is in the library once, however often it's uploaded.
+- **Alt text** is kept by language. An item that has none of its own for the image shows the library's in the item's language. Its own text, or "decorative", always wins.
+- **Deleting** moves a file to the library's trash. It's refused while anything uses the file: an item, also one in the trash, changes that aren't published yet, or a text with the image's address in it. An address in a menu, a setting or a template isn't found. Kept revisions don't count: an old one is [restored](content.md#revisions) without the file.
+- **The trash** is emptied by a daily task (`quire-media.purge-trash`), after the setting **Keep deleted files** (`quire-media.trash_days`, 30 days by default). A file that's in use after all goes back to the library.
+- **Replacing** puts another file of the library in every place that uses one, up to 200, or in none: each item gets a revision, and approved changes wait for a review again. It's refused, with the places named, when an item may not be changed, a field doesn't take the new file, a published item would no longer pass its checks, or a text has the old address in it. Texts about the old image are dropped, and the new file's apply, so describe the new one first. Items in the trash keep the old file.
+
+Describing, deleting, restoring and replacing take the ability `quire-media.library.manage`, which editors have by default. Replacing also takes the right to change each of the items, and to publish those that are published. Every step is in the [audit log](audit.md), a replacement as one entry. In code, the same steps are the actions `quire-media.add`, `.describe`, `.trash`, `.restore` and `.replace`.
 
 ## In templates
 
@@ -68,7 +90,7 @@ PDFs are stored as they are: their own metadata (author, software) stays. Remove
 
 ## Uploads
 
-An upload is stored when the item is saved, without JavaScript. A save may refer only to files the item already uses or files the same person just uploaded, so a file's ID copied from another item can't attach that item's file. The rule holds for every write made on someone's behalf, not only the editor's: pending changes, publishing them, restoring a revision, and extensions that write for a person. A change keeps the files it holds when it's approved later, and restoring a revision brings back its files.
+An upload is stored when the item is saved, without JavaScript. A save may refer only to files the item already uses, files the same person just uploaded, or files of the [library](#the-library), so a file's ID copied from another item can't attach that item's file. The rule holds for every write made on someone's behalf, not only the editor's: pending changes, publishing them, restoring a revision, and extensions that write for a person. A change keeps the files it holds when it's approved later, and restoring a revision brings back its files that weren't deleted since.
 
 Each person may upload 60 files an hour. Files no item uses any more are deleted by the [storage collector](storage.md#cleaning-up) after its grace period. An upload that was never used counts as used for that long first, so it can stay about twice the grace period. Revisions and pending changes keep the files they refer to.
 
@@ -91,7 +113,7 @@ To remove a file now, for withdrawn consent or a copyright claim, wherever conte
 bin/console quire:media:takedown <file-id> --reason="consent withdrawn"
 ```
 
-It removes the file from every item, kept revision and pending change that uses it, deletes it from its disk, and records the reason in the [audit log](audit.md). It asks first, and says what will change.
+It removes the file from the library, and from every item, kept revision and pending change that uses it, deletes it from its disk, and records the reason in the [audit log](audit.md). It asks first, and says what will change. Texts with the image's address in them stay as they are, and are named.
 
 It doesn't remove copies in visitors' browsers, CDNs or [backups](backups.md). Restoring an older backup brings the file back: take it down again afterwards.
 

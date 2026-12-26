@@ -337,8 +337,8 @@ final class MediaTest extends ExtensionTestCase
 
         self::assertSame([[$item->id, 1, false]], $heard, 'Caches of lists hear of it; open editor forms get a conflict.');
 
-        self::assertSame([$item->id], $uses['items']);
-        self::assertGreaterThan(0, $uses['revisions']);
+        self::assertSame([$item->id], $uses['uses']->items);
+        self::assertGreaterThan(0, $uses['uses']->revisions);
         self::assertArrayNotHasKey('cover', $this->service(ContentRepository::class)->get($item->id)->fields);
         self::assertSame(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.content_revision WHERE content_id = ? AND jsonb_exists(fields, \'cover\')', [$item->id]), 'History keeps no copy.');
         self::assertNull($this->service(ObjectStore::class)->find($object->id));

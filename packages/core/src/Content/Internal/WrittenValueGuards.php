@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Content\Internal;
 
+use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\WrittenValueGuardInterface;
 use Quire\Content\Revision\Internal\Values;
 use Quire\Content\Type\ContentTypeDefinition;
@@ -50,15 +51,24 @@ final readonly class WrittenValueGuards
         }
 
         $violations = [];
+        $changed = array_filter($type->fields, fn (FieldDefinition $field, string $name): bool => isset($this->byType[$field->typeClass]) && \array_key_exists($name, $new) && !Values::same($new[$name], $current[$name] ?? null), \ARRAY_FILTER_USE_BOTH);
 
-        foreach ($type->fields as $name => $field) {
-            $guards = $this->byType[$field->typeClass] ?? [];
+        foreach ($this->byType as $typeClass => $guards) {
+            $values = [];
 
-            if ([] === $guards || !\array_key_exists($name, $new) || Values::same($new[$name], $current[$name] ?? null)) {
-                continue;
+            foreach ($changed as $name => $field) {
+                if ($typeClass === $field->typeClass && null !== $new[$name]) {
+                    $values[] = [$field, $new[$name]];
+                }
             }
 
-            foreach ($guards as $guard) {
+            if ([] !== $values) {
+                array_walk($guards, static fn (WrittenValueGuardInterface $guard) => $guard->prepare($values));
+            }
+        }
+
+        foreach ($changed as $name => $field) {
+            foreach ($this->byType[$field->typeClass] as $guard) {
                 if (null !== $refusal = $guard->refusal($field, $new[$name], $current[$name] ?? null, $contentId, $actorId)) {
                     $violations['fields.'.$name] = $refusal;
 

@@ -23,6 +23,10 @@ namespace Quire\Content\Field;
  *             return AttachmentField::class;
  *         }
  *
+ *         public function prepare(array $values): void
+ *         {
+ *         }
+ *
  *         public function refusal(FieldDefinition $field, mixed $new, mixed $current, ?string $contentId, string $actorId): ?string
  *         {
  *             return $this->attachments->mayUse($new, $actorId) ? null : 'Choose the file again.';
@@ -39,6 +43,14 @@ interface WrittenValueGuardInterface
      * @return class-string<FieldTypeInterface>
      */
     public function fieldType(): string;
+
+    /**
+     * Called once for a write, in its transaction and before {@see refusal()}, with every changed value of
+     * the type that isn't null: the place to lock rows the answers depend on, all of them in one order.
+     *
+     * @param list<array{FieldDefinition, mixed}> $values Fields and their new values
+     */
+    public function prepare(array $values): void;
 
     /**
      * Why the person may not write the value, in their language; null when they may.

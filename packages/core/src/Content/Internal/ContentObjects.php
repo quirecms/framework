@@ -98,6 +98,40 @@ final readonly class ContentObjects
     }
 
     /**
+     * The fields of a revision that name an object the revision has no claim to any more: the file was
+     * deleted, though its bytes may be there until the collector runs. A recorded claim always has its
+     * object: the database refuses to delete one that's referred to.
+     *
+     * @param array<string, mixed> $fields The revision's
+     *
+     * @return list<string>
+     */
+    public function released(ContentTypeDefinition $type, string $revisionId, array $fields): array
+    {
+        $rows = $this->rows($type, $fields);
+
+        if ([] === $rows) {
+            return [];
+        }
+
+        $claimed = $this->connection->fetchFirstColumn('SELECT object_id FROM quire.content_object WHERE revision_id = ?', [$revisionId]);
+
+        return array_values(array_unique(array_column(array_filter($rows, static fn (array $row): bool => !\in_array($row[1], $claimed, true)), 0)));
+    }
+
+    /**
+     * The objects that the fields name.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return list<string>
+     */
+    public function objectIds(ContentTypeDefinition $type, array $fields): array
+    {
+        return array_values(array_unique(array_column($this->rows($type, $fields), 1)));
+    }
+
+    /**
      * Whether the type has fields that hold stored objects.
      */
     public function holdsObjects(ContentTypeDefinition $type): bool
@@ -128,9 +162,11 @@ final readonly class ContentObjects
     }
 
     /**
+     * The type's fields that hold stored objects.
+     *
      * @return array<string, array{FieldDefinition, HoldsStorageObjectsInterface}>
      */
-    private function fields(ContentTypeDefinition $type): array
+    public function fields(ContentTypeDefinition $type): array
     {
         $fields = [];
 

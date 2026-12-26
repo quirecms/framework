@@ -24,10 +24,11 @@ use Quire\Content\Exception\InvalidContentException;
 use Quire\Content\Exception\PendingRevisionConflictException;
 use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
-use Quire\Content\Internal\Relations;
+use Quire\Content\Internal\RevisionFields;
 use Quire\Content\Internal\WrittenValueGuards;
 use Quire\Content\ManagedContent;
 use Quire\Content\Revision\Internal\Values;
+use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Formatter\Formatter;
 
@@ -49,7 +50,7 @@ final readonly class PendingRevisionWriter
         private ContentRepository $content,
         private RevisionRepository $revisions,
         private ContentTypeRegistry $types,
-        private Relations $relations,
+        private RevisionFields $revisionFields,
         private ContentObjects $objects,
         private WrittenValueGuards $guards,
         private Formatter $formatter,
@@ -100,7 +101,7 @@ final readonly class PendingRevisionWriter
                 }
 
                 $type = $this->types->get($content->type);
-                $fields = Fields::normalize($type, $this->relations->fieldsToRestore($type, $content->fields, $revision->fields));
+                $fields = Fields::normalize($type, $this->revisionFields->toRestore($type, $content->fields, $revision));
                 $proposed = new Snapshot($revision->title, $revision->excerpt, $revision->body, $revision->bodyFormat, $fields);
             }
 
@@ -237,8 +238,53 @@ final readonly class PendingRevisionWriter
             ->title($revision->title)
             ->body($revision->body, $revision->bodyFormat)
             ->excerpt($revision->excerpt)
-            ->fields(Fields::normalize($type, $this->relations->fieldsToRestore($type, $content->fields, $revision->fields)))
+            ->fields(Fields::normalize($type, $this->revisionFields->toRestore($type, $content->fields, $revision)))
             ->message($message));
+    }
+
+    /**
+     * Puts other files in the changes, and in the version of the item they're merged from. Runs in the
+     * caller's transaction, which holds the lock and dispatches the event.
+     *
+     * @internal Used by {@see \Quire\Content\ContentFileWriter}
+     *
+     * @param array<string, mixed> $base     The fields of the version they're based on
+     * @param array<string, mixed> $proposed The changes' own fields
+     * @param string               $partOf   The action it's part of, for the event
+     *
+     * @return PendingRevisionSaved|null Null when the changes themselves stayed as they were
+     */
+    public function replaceFiles(PendingRevision $current, ContentTypeDefinition $type, array $base, array $proposed, int $baseVersion, string $partOf): ?PendingRevisionSaved
+    {
+        $changed = !Values::same($proposed, $current->proposed->fields);
+
+        if (!$changed && Values::same($base, $current->base->fields)) {
+            return null;
+        }
+
+        $snapshot = new Snapshot($current->base->title, $current->base->excerpt, $current->base->body, $current->base->bodyFormat, $base);
+        $this->connection->executeStatement(
+            'UPDATE quire.content_pending_revision SET base = ?, base_version = ? WHERE id = ?',
+            [$this->json($snapshot->toArray()), $baseVersion, $current->id],
+        );
+
+        if (!$changed) {
+            return null;
+        }
+
+        $this->connection->executeStatement(
+            'UPDATE quire.content_pending_revision SET fields = ?, state = ?, version = version + 1, updated_at = ? WHERE id = ?',
+            [
+                $this->json($proposed),
+                // An approval is for what the reviewer saw.
+                (ReviewState::Approved === $current->state ? ReviewState::InReview : $current->state)->value,
+                $this->clock->now()->format(Instant::SQL),
+                $current->id,
+            ],
+        );
+        $this->objects->sync(ContentObjects::PENDING, $current->id, $type, $proposed);
+
+        return new PendingRevisionSaved($this->pending->get($current->id), created: false, partOf: $partOf);
     }
 
     /**

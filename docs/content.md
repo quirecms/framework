@@ -202,7 +202,7 @@ bin/console quire:content:revisions <id>
 bin/console quire:content:revisions <id> --restore <revision-id>
 ```
 
-Restoring a revision saves its text as a new revision, so the history is never rewritten. The `quire.content.revisions_keep` setting (default `50`) sets how many revisions each item keeps.
+Restoring a revision saves its text as a new revision, so the history is never rewritten. A field whose file was deleted since is empty in what's restored, and the admin and the command say which. When the field is required, restore the revision into changes instead, and choose another file there. The `quire.content.revisions_keep` setting (default `50`) sets how many revisions each item keeps.
 
 ### Pending revisions
 

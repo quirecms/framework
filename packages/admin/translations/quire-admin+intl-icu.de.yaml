@@ -187,6 +187,7 @@
 'The item was saved while you looked at its history. Try again.': 'Der Eintrag wurde gespeichert, während du seinen Verlauf angesehen hast. Versuche es erneut.'
 'The old version is in your changes now. Publish them to restore it.': 'Die alte Fassung steht jetzt in deinen Änderungen. Veröffentliche sie, um sie wiederherzustellen.'
 'The old version is restored.': 'Die alte Fassung ist wiederhergestellt.'
+'The file in “{field}” was deleted, so it''s empty.': 'Die Datei in „{field}“ wurde gelöscht, das Feld ist also leer.'
 'The site asks for changes to be approved by a reviewer before they''re published.': 'Auf dieser Website müssen Änderungen vor dem Veröffentlichen geprüft und freigegeben werden.'
 'Their author resolves them before they''re published.': 'Ihr Autor löst sie, bevor sie veröffentlicht werden.'
 'These change the published item right away.': 'Diese ändern den veröffentlichten Eintrag sofort.'

@@ -14,6 +14,7 @@ use Quire\Content\Check\CheckResult;
 use Quire\Content\Check\ContentChecker;
 use Quire\Content\Command\UpdateContent;
 use Quire\Content\Content;
+use Quire\Content\ContentFiles;
 use Quire\Content\ContentWriter;
 use Quire\Content\Exception\ContentConflictException;
 use Quire\Content\Exception\ContentNotFoundException;
@@ -74,6 +75,7 @@ final readonly class ContentChangesController
         private PendingRevisionRepository $pending,
         private PendingRevisionWriter $pendingWriter,
         private RevisionRepository $revisions,
+        private ContentFiles $files,
         private ContentWriter $writer,
         private CurrentUser $users,
         private Settings $settings,
@@ -263,6 +265,8 @@ final readonly class ContentChangesController
             throw MissingAbilityException::of(ContentLists::ability($this->types->get($item->type), 'publish'), $this->translator->trans('Publishing takes the right to publish; ask someone who has it.', [], 'quire-admin'));
         }
 
+        $gone = $this->files->gone($revision);
+
         try {
             if ($this->changes->applies($item)) {
                 // A published item: the old version becomes the user's changes, to look at and publish.
@@ -278,6 +282,10 @@ final readonly class ContentChangesController
             } else {
                 $this->writer->restoreRevision($item->id, $revision->id, $seen, $this->users->get()?->id);
                 $flash->add('success', $this->translator->trans('The old version is restored.', [], 'quire-admin'));
+            }
+
+            foreach ($gone as $label) {
+                $flash->add('warning', $this->translator->trans('The file in “{field}” was deleted, so it\'s empty.', ['field' => $label], 'quire-admin'));
             }
         } catch (PendingRevisionConflictException) {
             $flash->add('error', $this->translator->trans('Your changes were saved while you looked at the history, e.g. in another tab. Look at them, then try again.', [], 'quire-admin'));

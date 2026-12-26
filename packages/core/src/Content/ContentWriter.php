@@ -40,6 +40,7 @@ use Quire\Content\Internal\ContentObjects;
 use Quire\Content\Internal\Fields;
 use Quire\Content\Internal\Locales;
 use Quire\Content\Internal\Relations;
+use Quire\Content\Internal\RevisionFields;
 use Quire\Content\Internal\Row;
 use Quire\Content\Internal\Slugs;
 use Quire\Content\Internal\WrittenValueGuards;
@@ -95,6 +96,7 @@ final readonly class ContentWriter
         private RouteCollisions $routes,
         private Relations $relations,
         private ContentObjects $objects,
+        private RevisionFields $revisionFields,
         private WrittenValueGuards $guards,
         private PendingRevisionRepository $pendingRevisions,
         private PendingRevisionWriter $pendingRevisionWriter,
@@ -213,6 +215,29 @@ final readonly class ContentWriter
     public function update(UpdateContent $command): Content
     {
         return $this->write(fn (\ArrayObject $events, \DateTimeImmutable $now): Content => $this->applyUpdate($events, $now, $command));
+    }
+
+    /**
+     * Several updates that all happen or none do: in one transaction, with the events of all of them once
+     * it committed.
+     *
+     * @internal Used by {@see ContentFileWriter}
+     *
+     * @template T
+     *
+     * @param string|null                                                              $partOf    The action they're part of (see {@see ContentUpdated::$partOf})
+     * @param \Closure(\Closure(UpdateContent): Content, \ArrayObject<int, object>): T $operation Gets what makes an update, and the events to add others to
+     * @param \Closure(\Closure(): mixed): mixed                                       $attempt   Runs the transaction it gets, as often as needed; events are dispatched after
+     *                                                                                            it, once, so a listener's failure never repeats what's committed
+     *
+     * @return T
+     */
+    public function updateTogether(?string $partOf, \Closure $operation, \Closure $attempt): mixed
+    {
+        return $this->write(fn (\ArrayObject $events, \DateTimeImmutable $now): mixed => $operation(
+            fn (UpdateContent $command): Content => $this->applyUpdate($events, $now, $command, partOf: $partOf),
+            $events,
+        ), $attempt);
     }
 
     /**
@@ -526,10 +551,11 @@ final readonly class ContentWriter
 
     /**
      * Brings back the text and fields of an earlier revision, as a new revision: history is never rewritten.
+     * A field whose file was deleted since stays empty (see {@see ContentFiles::gone()}).
      *
      * @throws ContentNotFoundException
      * @throws ContentConflictException
-     * @throws InvalidContentException  when the revision belongs to another item
+     * @throws InvalidContentException  when the revision belongs to another item, or a required field's file was deleted
      */
     public function restoreRevision(string $contentId, string $revisionId, int $expectedVersion, ?string $actorId = null): Content
     {
@@ -540,7 +566,15 @@ final readonly class ContentWriter
         }
 
         $current = $this->repository->get($contentId);
-        $fields = $this->relations->fieldsToRestore($this->types->get($current->type), $current->fields, $revision->fields);
+        $type = $this->types->get($current->type);
+
+        foreach ($this->revisionFields->gone($type, $revision) as $name => $label) {
+            if (true === $type->field($name)?->required) {
+                throw InvalidContentException::single('fields.'.$name, \sprintf('The file in “%s” was deleted, and an item can\'t be without one. Restore the revision into changes instead, and choose another file there.', $label));
+            }
+        }
+
+        $fields = $this->revisionFields->toRestore($type, $current->fields, $revision);
 
         return $this->update(new UpdateContent(
             $contentId,
@@ -558,8 +592,9 @@ final readonly class ContentWriter
      * @param \ArrayObject<int, object> $events
      * @param \DateTimeImmutable        $now        The operation's time
      * @param string|null               $approvedBy Who approved the changes, for the revision
+     * @param string|null               $partOf     The action it's part of, for the event
      */
-    private function applyUpdate(\ArrayObject $events, \DateTimeImmutable $now, UpdateContent $command, ?string $approvedBy = null, ?PendingRevision $published = null): Content
+    private function applyUpdate(\ArrayObject $events, \DateTimeImmutable $now, UpdateContent $command, ?string $approvedBy = null, ?PendingRevision $published = null, ?string $partOf = null): Content
     {
         $current = $this->lockEditable($command->id, $command->expectedVersion);
         $this->dispatchCancellable(new ContentUpdating($current, $command));
@@ -636,7 +671,7 @@ final readonly class ContentWriter
         }
 
         $this->assertReachable($after);
-        $events->append(new ContentUpdated($current, $after, $published));
+        $events->append(new ContentUpdated($current, $after, $published, $partOf));
 
         return $after;
     }
@@ -652,14 +687,20 @@ final readonly class ContentWriter
      *
      * @return T
      */
-    private function write(\Closure $operation): mixed
+    private function write(\Closure $operation, ?\Closure $attempt = null): mixed
     {
         /** @var \ArrayObject<int, object> $events */
         $events = new \ArrayObject();
         $now = $this->clock->now();
+        $transaction = function () use ($operation, $events, $now): mixed {
+            // Without those of an attempt that was rolled back
+            $events->exchangeArray([]);
+
+            return $this->connection->transactional(static fn (): mixed => $operation($events, $now));
+        };
 
         try {
-            $result = $this->connection->transactional(static fn (): mixed => $operation($events, $now));
+            $result = $attempt instanceof \Closure ? $attempt($transaction) : $transaction();
         } catch (ForeignKeyConstraintViolationException $e) {
             // An author deleted meanwhile, or who made the change: a user who doesn't exist.
             throw match (true) {

@@ -189,6 +189,7 @@
 'The item was saved while you looked at its history. Try again.': 'The item was saved while you looked at its history. Try again.'
 'The old version is in your changes now. Publish them to restore it.': 'The old version is in your changes now. Publish them to restore it.'
 'The old version is restored.': 'The old version is restored.'
+'The file in “{field}” was deleted, so it''s empty.': 'The file in “{field}” was deleted, so it''s empty.'
 'The site asks for changes to be approved by a reviewer before they''re published.': 'The site asks for changes to be approved by a reviewer before they''re published.'
 'Their author resolves them before they''re published.': 'Their author resolves them before they''re published.'
 'These change the published item right away.': 'These change the published item right away.'

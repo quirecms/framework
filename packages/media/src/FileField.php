@@ -7,7 +7,9 @@ namespace Quire\Media;
 use Quire\Content\Field\AbstractFieldType;
 use Quire\Content\Field\FieldDefinition;
 use Quire\Content\Field\FieldStorage;
-use Quire\Content\Field\HoldsStorageObjectsInterface;
+use Quire\Content\Field\ReplacesStorageObjectsInterface;
+use Quire\Content\File\NewFile;
+use Quire\Media\Internal\Library\LibraryRules;
 
 /**
  * A stored file: an image or a PDF, uploaded in the editor.
@@ -22,7 +24,7 @@ use Quire\Content\Field\HoldsStorageObjectsInterface;
  *
  * @api
  */
-final class FileField extends AbstractFieldType implements HoldsStorageObjectsInterface
+final class FileField extends AbstractFieldType implements ReplacesStorageObjectsInterface
 {
     public const string NAME = 'quire-media.file';
 
@@ -34,6 +36,14 @@ final class FileField extends AbstractFieldType implements HoldsStorageObjectsIn
 
     /** Option: the largest file, in megabytes (MB), at most the site's limit */
     public const string MAX_SIZE = 'maxSize';
+
+    /**
+     * Option: false keeps the field's files out of the library. Files of private fields, and of fields that
+     * may withhold them, never go there.
+     *
+     * @experimental
+     */
+    public const string LIBRARY = 'library';
 
     /** The disk of images for everyone */
     public const string PUBLIC_DISK = 'quire-media';
@@ -54,7 +64,7 @@ final class FileField extends AbstractFieldType implements HoldsStorageObjectsIn
 
     public function options(): array
     {
-        return [self::ACCEPT, self::PRIVATE, self::MAX_SIZE];
+        return [self::ACCEPT, self::PRIVATE, self::MAX_SIZE, self::LIBRARY];
     }
 
     public function definitionError(FieldDefinition $field): ?string
@@ -65,6 +75,7 @@ final class FileField extends AbstractFieldType implements HoldsStorageObjectsIn
         return match (true) {
             !\is_array($accept) || [] === $accept || !array_is_list($accept) || [] !== array_diff(array_map(static fn (mixed $kind): string => \is_string($kind) ? $kind : '', $accept), array_keys(self::TYPES)) => 'Give "accept" as a list of what may be uploaded: "image", "pdf" or both.',
             !\is_bool($field->options[self::PRIVATE] ?? false) => 'Give "private" as true or false.',
+            !\is_bool($field->options[self::LIBRARY] ?? true) => 'Give "library" as true or false.',
             null !== $maxSize && (!\is_int($maxSize) || $maxSize < 1 || $maxSize > self::LARGEST) => \sprintf('Give "maxSize" as a number of megabytes from 1 to %d.', self::LARGEST),
             null !== $field->default => 'File fields have no default value.',
             default => null,
@@ -99,6 +110,29 @@ final class FileField extends AbstractFieldType implements HoldsStorageObjectsIn
     public function objectIds(mixed $value, FieldDefinition $field): array
     {
         return \is_array($value) && \is_string($value['id'] ?? null) ? [$value['id']] : [];
+    }
+
+    public function refusesFile(FieldDefinition $field, NewFile $file): ?string
+    {
+        return LibraryRules::refusal($field, $file->object->mimeType, $file->object->size, $file->object->disk);
+    }
+
+    /**
+     * A text about the old image isn't about the new one, so it goes, and the library's applies; that an
+     * image is decorative is about its place, so it stays.
+     */
+    public function withFile(mixed $value, FieldDefinition $field, string $objectId, NewFile $file): mixed
+    {
+        $isImage = isset(self::TYPES['image'][$file->object->mimeType]);
+
+        return [
+            'id' => $file->object->id,
+            'name' => $file->name,
+            'type' => $file->object->mimeType,
+            'size' => $file->object->size,
+            ...$isImage ? ['width' => $file->width ?? 0, 'height' => $file->height ?? 0] : [],
+            ...$isImage && \is_array($value) && '' === ($value['alt'] ?? null) ? ['alt' => ''] : [],
+        ];
     }
 
     public function widget(FieldDefinition $field): string
