@@ -1,8 +1,10 @@
 {#
     Media: the library's files, and one of them with its details. Choosing a file is a link and every change a
-    form post, so all of it works without a script. Variables: state (what the list shows, for addresses),
-    filters, counts, page (LibraryPage), cards (see Cards), chosen (card, file, by, uses, languages; or null),
-    asks_deletion, asks_clearing, manages, existing (images that are only on their items; 501 for more than 500), at_once (files in one upload), limit (MB), trash_days
+    form post, so all of it works without a script. With one (admin.js), files are dropped, pasted and uploaded
+    one by one, and alt text is saved as it's typed. Variables: state (what the list shows, for addresses),
+    filters, counts, page (LibraryPage), cards (see Cards), chosen (card, file, by, uses, gone_at, languages; or null),
+    asks_deletion, asks_clearing, manages, existing (images that are only on their items; 501 for more than 500), at_once (files in one upload), limit (MB), trash_days,
+    thumbnail_side and thumbnail_bytes (the largest small version of an image)
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 {% set domain = 'quire-media' %}
@@ -17,14 +19,35 @@
 {% endmacro %}
 
 {% block content %}
-    <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload">
+    <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload"
+          data-controller="media-upload" data-action="change->media-upload#chosen submit->media-upload#send"
+          data-media-upload-limit-value="{{ limit }}" data-media-upload-side-value="{{ thumbnail_side }}" data-media-upload-bytes-value="{{ thumbnail_bytes }}"
+          data-media-upload-labels-value="{{ {
+              help: 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them.'|trans({size: limit}, domain),
+              drop: 'Or drop files anywhere on this page, or paste an image.'|trans({}, domain),
+              waiting: 'Waiting'|trans({}, domain),
+              uploading: 'Uploading {n} of {total}: {file}'|trans({n: '{n}', total: '{total}', file: '{file}'}, domain),
+              progress: 'Upload of {file}'|trans({file: '{file}'}, domain),
+              finished: '{done} of {total} uploaded.'|trans({done: '{done}', total: '{total}'}, domain),
+              failed: 'It couldn’t be uploaded. Check the connection, then try again.'|trans({}, domain),
+              expired: 'You’re signed out, or the page is too old. Reload it, then try again.'|trans({}, domain),
+              large: 'The file is larger than {size} MB.'|trans({size: limit}, domain),
+              skipped: 'Not uploaded'|trans({}, domain),
+              show: 'Show the new files'|trans({}, domain),
+              clear: 'Close the list'|trans({}, domain),
+          }|json_encode }}">
         <input type="hidden" name="_token" value="{{ token }}">
         <div class="q-field media-upload__files">
-            <label for="media-files">{{ 'Upload files'|trans({}, domain) }}</label>
-            <input type="file" id="media-files" name="files[]" multiple required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" aria-describedby="media-files-help">
+            <label for="media-files" data-media-upload-target="label">{{ 'Upload files'|trans({}, domain) }}</label>
+            <input type="file" id="media-files" name="files[]" data-media-upload-target="input" multiple required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" aria-describedby="media-files-help">
         </div>
-        <button type="submit" class="q-btn">{{ 'Upload'|trans({}, domain) }}</button>
-        <p class="q-help" id="media-files-help">{{ 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each and {count} at a time. Everyone who edits content can use them.'|trans({size: limit, count: at_once}, domain) }} {{ 'Location and camera details are removed from photos.'|trans({}, domain) }}</p>
+        <button type="submit" class="q-btn" data-media-upload-target="button">{{ 'Upload'|trans({}, domain) }}</button>
+        <p class="q-help" id="media-files-help"><span data-media-upload-target="help">{{ 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each and {count} at a time. Everyone who edits content can use them.'|trans({size: limit, count: at_once}, domain) }}</span> {{ 'Location and camera details are removed from photos.'|trans({}, domain) }}</p>
+        <div class="media-progress" data-media-upload-target="progress" hidden>
+            {# It scrolls when it's long, by the keyboard too #}
+            <div class="media-progress__list" role="region" aria-label="{{ 'Uploads'|trans({}, domain) }}" tabindex="0" data-media-upload-target="list"></div>
+        </div>
+        <p class="q-sr" role="status" data-media-upload-target="status"></p>
     </form>
 
     {% if existing > 0 %}
@@ -59,12 +82,12 @@
             {%- else %}{{ 'No files yet. Upload one, or keep one in the library when you add it to an item.'|trans({}, domain) }}{% endif -%}
         </p>
     {% else %}
-        <div class="media-library">
+        <div class="media-library"{% if manages %} data-controller="media-thumbnails" data-media-thumbnails-side-value="{{ thumbnail_side }}" data-media-thumbnails-bytes-value="{{ thumbnail_bytes }}" data-media-thumbnails-token-value="{{ token }}"{% endif %}>
             <section aria-labelledby="media-files-heading">
                 <h2 class="q-sr" id="media-files-heading">{{ 'Files'|trans({}, domain) }}</h2>
                 <ul class="media-grid">
                     {% for card in cards %}
-                        <li><a class="media-card" href="{{ path('quire_media_library', state|merge({file: card.id})) }}#media-file"{% if chosen and chosen.card.id == card.id %} aria-current="true"{% endif %}>{{ include('@quire_media/admin/_card.html.twig', {card: card, unused: show == 'unused'}, with_context = false) }}</a></li>
+                        <li><a class="media-card" href="{{ path('quire_media_library', state|merge({file: card.id})) }}#media-file"{% if chosen and chosen.card.id == card.id %} aria-current="true"{% endif %}{% if manages and card.unsized %} data-media-thumbnails-target="image" data-file="{{ path('quire_media_library_file', {id: card.id}) }}" data-to="{{ path('quire_media_library_thumbnail', {id: card.id}) }}"{% endif %}>{{ include('@quire_media/admin/_card.html.twig', {card: card, unused: show == 'unused'}, with_context = false) }}</a></li>
                     {% endfor %}
                 </ul>
                 {% if page.pages > 1 %}
@@ -89,7 +112,7 @@
                 <p><a href="{{ path('quire_media_library_file', {id: file.id}) }}" data-turbo="false">{{ 'Download'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a></p>
 
                 {% if file.isTrashed %}
-                    <p class="q-notice q-notice--warning">{{ 'In the trash. It’s deleted for good {count, plural, one {# day} other {# days}} after it was put there.'|trans({count: trash_days}, domain) }}</p>
+                    <p class="q-notice q-notice--warning">{{ 'In the trash. It’s deleted for good on {date}.'|trans({date: chosen.gone_at|quire_admin_date('d MMMM y')}, domain) }}</p>
                     <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}">
                         {{ _self.state_inputs(state, token) }}
                         <button type="submit" name="do" value="restore" class="q-btn">{{ 'Restore'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></button>
@@ -98,7 +121,7 @@
                     <div class="media-ask" role="group" aria-labelledby="media-ask">
                         {% if uses.total > 0 %}
                             <h3 id="media-ask" tabindex="-1" autofocus>{{ '“{file}” is still used'|trans({file: file.name}, domain) }}</h3>
-                            <p>{{ 'It’s in {count, plural, one {# place} other {# places}}, listed below. Deleting it now would leave them without it, so it can’t be deleted while it’s used.'|trans({count: uses.total}, domain) }}</p>
+                            <p>{{ '{count, plural, one {It’s in # item, listed below. Deleting it now would leave that item without it} other {It’s in # items, listed below. Deleting it now would leave them without it}}, so it can’t be deleted while it’s used.'|trans({count: uses.total}, domain) }}</p>
                             <p class="q-inline">
                                 <a class="q-btn" href="{{ path('quire_media_library_replace', {id: file.id}) }}">{{ 'Replace everywhere…'|trans({}, domain) }}</a>
                                 <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library', state|merge({file: file.id})) }}#media-file">{{ 'Keep it'|trans({}, domain) }}</a>
@@ -115,21 +138,32 @@
                         {% endif %}
                     </div>
                 {% elseif manages %}
-                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe">
+                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe"
+                          data-controller="media-describe" data-action="input->media-describe#typed change->media-describe#left submit->media-describe#keep"
+                          data-media-describe-labels-value="{{ {
+                              failed: 'Not saved. Check the connection.'|trans({}, domain),
+                              expired: 'Not saved: you’re signed out, or the page is too old. Reload it, then try again.'|trans({}, domain),
+                              saved: 'Saved.'|trans({}, domain),
+                              leave: 'To leave without saving, choose it again.'|trans({}, domain),
+                          }|json_encode }}">
                         {{ _self.state_inputs(state, token) }}
                         {% for language in chosen.languages %}
                             <div class="q-field">
                                 <label for="media-alt-{{ language }}">{{ chosen.languages|length > 1 ? 'Alt text ({language})'|trans({language: language}, domain) : 'Alt text'|trans({}, domain) }}</label>
-                                <textarea id="media-alt-{{ language }}" name="alt[{{ language }}]" rows="2" maxlength="1000" aria-describedby="media-alt-help">{{ file.alt[language] ?? '' }}</textarea>
+                                <textarea id="media-alt-{{ language }}" name="alt[{{ language }}]" rows="2" maxlength="1000" autocomplete="off" aria-describedby="media-alt-help" data-media-describe-target="alt">{{ file.alt[language] ?? '' }}</textarea>
+                                {# What the page came with: a field left as it was doesn't undo what someone else saved #}
+                                <input type="hidden" name="alt_was[{{ language }}]" value="{{ file.alt[language] ?? '' }}" autocomplete="off">
                             </div>
                         {% endfor %}
-                        {% if chosen.languages is not empty %}<p class="q-help" id="media-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, domain) }} {{ 'It’s shown in every place that has no text of its own.'|trans({}, domain) }}</p>{% endif %}
-                        {% if asks_clearing %}<label class="q-check"><input type="checkbox" name="clear" value="1"> {{ 'Remove it anyway'|trans({}, domain) }}</label>{% endif %}
+                        {% if chosen.languages is not empty %}<p class="q-help" id="media-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, domain) }} {{ 'It’s shown in every item that has no text of its own.'|trans({}, domain) }}</p>{% endif %}
+                        {# Asked for only once a text that items rely on was emptied #}
+                        <label class="q-check" data-media-describe-target="clear"{{ asks_clearing ? '' : ' hidden' }}><input type="checkbox" name="clear" value="1"> {{ 'Remove it anyway'|trans({}, domain) }}</label>
                         <div class="q-field">
                             <label for="media-name">{{ 'File name'|trans({}, domain) }}</label>
-                            <input type="text" id="media-name" name="name" value="{{ file.name }}" maxlength="200" required>
+                            <input type="text" id="media-name" name="name" value="{{ file.name }}" maxlength="200" required autocomplete="off" data-media-describe-target="name">
+                            <input type="hidden" name="name_was" value="{{ file.name }}" autocomplete="off">
                         </div>
-                        <p><button type="submit" name="do" value="describe" class="q-btn">{{ 'Save'|trans({}, domain) }}</button></p>
+                        <p><button type="submit" name="do" value="describe" class="q-btn">{{ 'Save'|trans({}, domain) }}</button> <span class="q-meta media-describe__said" role="status" data-media-describe-target="said"></span></p>
                     </form>
                 {% elseif file.alt is not empty %}
                     <dl class="q-facts">{% for language, text in file.alt %}<div><dt>{{ 'Alt text ({language})'|trans({language: language}, domain) }}</dt><dd lang="{{ language }}">{{ text }}</dd></div>{% endfor %}</dl>

@@ -26,7 +26,7 @@ use Symfony\Component\Finder\Finder;
  * Checked in the stylesheets a site's pages load and in the classes printed for them: class attributes in
  * templates (with the names inside their Twig expressions), the renderer's `setAttribute('class', …)` and
  * scripts' `classList` calls.
- * The admin is its own namespace (`q-`): the admin package, every extension's admin/ templates, and the
+ * The admin is its own namespace (`q-`): the admin package, every extension's admin/ templates, admin.js, and the
  * field widgets extensions give the admin's editor.
  */
 final class ClassNamesTest extends TestCase
@@ -109,7 +109,7 @@ final class ClassNamesTest extends TestCase
         $files = [];
         $finder = new Finder()->files()->in($root)->name($names)
             ->exclude(['admin', 'tests', 'vendor', 'node_modules'])
-            ->notPath('#(^|/)templates/admin/#')->notName('widget.html.twig')->notPath('#(^|/)templates/(emails?|mail)/#')->notName(['admin*.css', 'preview.css']);
+            ->notPath('#(^|/)templates/admin/#')->notName('widget.html.twig')->notPath('#(^|/)templates/(emails?|mail)/#')->notName(['admin*.css', 'admin.js', 'preview.css']);
         foreach ($finder as $file) {
             $package = explode('/', $file->getRelativePathname())[0];
             $source = $file->getContents();

@@ -1,5 +1,5 @@
 /*
- * Uploads two images to the media library, as an editor does without a script of the test's own, and prints
+ * Uploads two images to the media library, as an editor does, without a script of the test's own, and prints
  * the library's pages about them: the grid, a deletion being asked about, choosing a replacement and what it
  * would do. Then check.mjs can check those. Run it after upload.mjs, so the library has a used image too.
  *
@@ -32,12 +32,12 @@ const drawn = (color, width, height) => page.evaluate(([fill, w, h]) => {
 const wide = await drawn('#2f6f8f', 900, 300);
 const tall = await drawn('#8f4f2f', 300, 900);
 await page.goto(base + '/admin/media');
-await page.setInputFiles('#media-files', [
+// The page's script uploads what's chosen, then opens the last of it
+await Promise.all([page.waitForURL(/file=/), page.setInputFiles('#media-files', [
     { name: 'a-wide-picture-with-a-long-name-that-has-to-wrap-somewhere.png', mimeType: 'image/png', buffer: Buffer.from(wide, 'base64') },
     { name: 'tall.png', mimeType: 'image/png', buffer: Buffer.from(tall, 'base64') },
-]);
-await Promise.all([page.waitForNavigation(), page.click('.media-upload button')]);
-const said = await page.locator('.q-notice, .q-flash').allTextContents();
+])]);
+const said = await page.locator('.media-progress li').allInnerTexts();
 await page.goto(base + '/admin/media');
 
 const path = async (locator) => new URL(await locator.getAttribute('href'), base);

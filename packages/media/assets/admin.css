@@ -17,6 +17,16 @@
 .media-upload { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-3); margin-bottom: var(--q-space-4); }
 .media-upload__files { flex: 1 1 16rem; min-width: 0; }
 .media-upload > .q-help { flex-basis: 100%; }
+.media-upload--over { outline: 3px dashed var(--q-accent); outline-offset: 3px; background: var(--q-accent-soft); }
+.media-progress { flex-basis: 100%; min-width: 0; }
+.media-progress__list { max-height: 18rem; margin: 0 0 var(--q-space-3); overflow-y: auto; }
+.media-progress__list:focus-visible { outline: 3px solid var(--q-focus); outline-offset: 3px; }
+.media-progress ul { display: grid; gap: var(--q-space-2); margin: 0; padding: 0; list-style: none; }
+.media-progress li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 10rem); align-items: center; gap: var(--q-space-1) var(--q-space-3); overflow-wrap: anywhere; }
+.media-progress li:has(progress[hidden]) > span { grid-column: 1 / -1; }
+.media-progress progress { width: 100%; accent-color: var(--q-accent); }
+.media-progress__said { grid-column: 1 / -1; margin: 0; font-size: var(--q-text-sm); }
+.media-progress__refused .media-progress__said { font-weight: 600; }
 .media-existing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3); }
 .media-search { display: flex; flex: 1 1 18rem; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); min-width: 0; }
 .media-filter { flex-wrap: wrap; max-width: 100%; }
@@ -42,6 +52,8 @@ a.media-card:focus-visible { outline: 3px solid var(--q-accent); outline-offset:
 .media-describe { display: grid; gap: var(--q-space-3); }
 .media-describe textarea { width: 100%; }
 .media-describe p { margin: 0; }
+.media-describe__said { margin-inline-start: var(--q-space-2); color: var(--q-ink); }
+.media-describe__said--wrong { font-weight: 600; }
 .media-places { padding-left: var(--q-space-5); overflow-wrap: anywhere; }
 .media-ask { padding: var(--q-space-3); border: 2px solid var(--q-line); border-radius: var(--q-radius); overflow-wrap: anywhere; }
 .media-ask h3 { margin-top: 0; }
@@ -55,6 +67,7 @@ a.media-card:focus-visible { outline: 3px solid var(--q-accent); outline-offset:
     .media-library { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
+    .media-upload--over { outline-color: Highlight; }
     .media-card[aria-current="true"] { border: 3px solid Highlight; }
     a.media-card:focus-visible { outline: 3px double CanvasText; }
 }

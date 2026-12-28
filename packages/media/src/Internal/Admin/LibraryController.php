@@ -20,6 +20,7 @@ use Quire\Media\Internal\Library\LibraryFile;
 use Quire\Media\Internal\Library\LibraryFiles;
 use Quire\Media\Internal\Library\LibraryFilter;
 use Quire\Media\Internal\Library\LibraryList;
+use Quire\Media\Internal\Library\Thumbnails;
 use Quire\Media\Internal\Library\Usage;
 use Quire\Media\Internal\UploadLimit;
 use Quire\Media\Internal\UploadRefusedException;
@@ -31,6 +32,7 @@ use Quire\User\CurrentUser;
 use Quire\User\UserRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,8 +47,9 @@ use Twig\Environment;
 
 /**
  * Media: the library's files, one of them with its details beside the others. Choosing a file is a link and
- * every change a form post, so all of it works without a script. What a file's deletion or replacement would
- * do comes from the content at that moment, and the actions decide again when it's done.
+ * every change a form post, so all of it works without a script. The page's script sends the same forms, one file
+ * at a time and alt text as it's typed, and asks for JSON. What a file's deletion or replacement would do comes
+ * from the content at that moment, and the actions decide again when it's done.
  *
  * @internal
  */
@@ -68,6 +71,7 @@ final readonly class LibraryController
         private AltTexts $altTexts,
         private Cards $cards,
         private Uploads $uploads,
+        private Thumbnails $thumbnails,
         private UploadLimit $limit,
         private Actions $actions,
         private AuditLog $log,
@@ -117,15 +121,21 @@ final readonly class LibraryController
             'existing' => $manages && $opens ? $this->existing->count() : 0,
             'limit' => intdiv($this->uploads->libraryLimit(), 1_048_576),
             'trash_days' => $this->settings->getInt(MediaSettings::TRASH_DAYS),
+            'thumbnail_side' => Thumbnails::MAX_SIDE,
+            'thumbnail_bytes' => Thumbnails::MAX_BYTES,
         ]));
     }
 
     /**
      * Takes files into the library itself. Each is stored on its own, so one that's refused doesn't lose the others.
      */
-    public function upload(Request $request): RedirectResponse
+    public function upload(Request $request): Response
     {
         $this->assertMayBrowse();
+
+        if (self::wantsJson($request)) {
+            return $this->uploadOne($request);
+        }
 
         if (0 === $request->request->count() && 0 === $request->files->count() && $request->server->getInt('CONTENT_LENGTH') > 0) {
             $this->flash($request, 'error', $this->trans('The files were larger than the server accepts ({size}), so none was uploaded. Choose smaller files, or fewer at a time.', ['size' => \ini_get('post_max_size')]));
@@ -167,7 +177,7 @@ final readonly class LibraryController
             }
 
             if ($added->isTrashed()) {
-                $this->flash($request, 'error', $this->trans('This file is in the library\'s trash as “{file}”. Whoever manages the library can restore it.', ['file' => $added->name]));
+                $this->flash($request, 'error', $this->inTrash($added));
 
                 continue;
             }
@@ -177,7 +187,7 @@ final readonly class LibraryController
             if ($isNew) {
                 $new[] = $added->name;
             } else {
-                $this->flash($request, 'success', $this->trans('This file is already in the library as “{file}”.', ['file' => $added->name]));
+                $this->flash($request, 'success', $this->known($added));
             }
         }
 
@@ -194,7 +204,7 @@ final readonly class LibraryController
     /**
      * One change to a file, as the form's "do" says.
      */
-    public function change(Request $request, string $id): RedirectResponse
+    public function change(Request $request, string $id): Response
     {
         $this->assertMayBrowse();
         $this->assertToken($request);
@@ -206,12 +216,13 @@ final readonly class LibraryController
         try {
             switch ($request->request->getString('do')) {
                 case 'describe':
-                    return $this->describe($request, $file, $filter, $search, $page);
+                    return self::wantsJson($request) ? $this->describeTyped($request, $file, $filter) : $this->describe($request, $file, $filter, $search, $page);
                 case 'trash':
+                    $next = $this->after($id, $filter, $search, $page);
                     $this->run('quire-media.trash', ['file' => $id]);
                     $this->offerRestore($request, $file);
 
-                    return $this->to($filter, null, $search, $page);
+                    return $this->to($filter, $next, $search, $page);
                 case 'restore':
                     $this->run('quire-media.restore', ['file' => $id]);
                     $this->flash($request, 'success', $this->trans('“{file}” is back in the library.', ['file' => $file->name]));
@@ -221,6 +232,10 @@ final readonly class LibraryController
                     throw new NotFoundHttpException('The library doesn\'t do that.');
             }
         } catch (ActionRefusedException $e) {
+            if (self::wantsJson($request)) {
+                return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             $this->flash($request, 'error', $e->getMessage());
 
             return $this->to($filter, $id, $search, $page);
@@ -319,36 +334,21 @@ final readonly class LibraryController
 
     private function describe(Request $request, LibraryFile $file, LibraryFilter $filter, string $search, int $page): RedirectResponse
     {
-        $texts = [];
+        $texts = self::changedTexts($request, $file);
+        $relying = $request->request->getBoolean('clear') ? 0 : $this->relyingOn($file, $texts);
 
-        foreach ($request->request->all('alt') as $language => $text) {
-            if (\is_string($text) && trim($text) !== ($file->alt[$language] ?? '')) {
-                $texts[$language] = trim($text);
-            }
+        // Before anything is saved: how many items would lose their text
+        if ($relying > 0) {
+            $this->flash($request, 'error', $this->trans('{count, plural, one {# item shows this text and would have none.} other {# items show this text and would have none.}} Nothing was saved. To remove it anyway, empty it again and tick “Remove it anyway”.', ['count' => $relying]));
+
+            return $this->to($filter, $file->id, $search, $page, ['clear' => 1]);
         }
 
-        if (!$request->request->getBoolean('clear')) {
-            $relying = [];
+        $this->saveTexts($file, $texts);
 
-            foreach (array_keys($texts, '', true) as $language) {
-                $relying = [...$relying, ...array_map(static fn (FileUse $use): string => $use->contentId, $this->altTexts->relyingOn($file->id, $language))];
-            }
+        $name = self::changedName($request, $file);
 
-            // Before anything is saved: how many places would lose their text
-            if ([] !== $relying) {
-                $this->flash($request, 'error', $this->trans('{count, plural, one {# place shows this text and would have none.} other {# places show this text and would have none.}} Nothing was saved. To remove it anyway, empty it again and tick “Remove it anyway”.', ['count' => \count(array_unique($relying))]));
-
-                return $this->to($filter, $file->id, $search, $page, ['clear' => 1]);
-            }
-        }
-
-        foreach ($texts as $language => $text) {
-            $this->run('quire-media.describe', ['file' => $file->id, 'language' => $language, 'alt' => $text]);
-        }
-
-        $name = trim($request->request->getString('name'));
-
-        if ('' !== $name && $name !== $file->name) {
+        if (null !== $name) {
             $this->run('quire-media.describe', ['file' => $file->id, 'name' => $name]);
 
             // What was searched for may not find it any more
@@ -360,6 +360,182 @@ final readonly class LibraryController
         $this->flash($request, 'success', $this->trans('Saved.'));
 
         return $this->to($filter, $file->id, $search, $page);
+    }
+
+    /**
+     * What was typed so far, or a name that was left: saved without leaving the page.
+     */
+    private function describeTyped(Request $request, LibraryFile $file, LibraryFilter $filter): JsonResponse
+    {
+        $texts = self::changedTexts($request, $file);
+        $relying = $request->request->getBoolean('clear') ? 0 : $this->relyingOn($file, $texts);
+
+        if ($relying > 0) {
+            return new JsonResponse(['clear' => true, 'message' => $this->trans('{count, plural, one {# item shows this text and would have none.} other {# items show this text and would have none.}} It wasn’t removed. To remove it anyway, tick “Remove it anyway”.', ['count' => $relying])], Response::HTTP_CONFLICT);
+        }
+
+        $this->saveTexts($file, $texts);
+        $name = self::changedName($request, $file);
+
+        if (null !== $name) {
+            $this->run('quire-media.describe', ['file' => $file->id, 'name' => $name]);
+        }
+
+        $after = $this->files->find($file->id) ?? throw new NotFoundHttpException('There\'s no such file in the library.');
+
+        return new JsonResponse([
+            'name' => $after->name,
+            'message' => [] === $texts ? $this->trans('Saved.') : $this->trans('Alt text saved'),
+            'card' => $this->twig->render('@quire_media/admin/_card.html.twig', ['card' => $this->cards->of([$after->id => $after])[$after->id], 'unused' => LibraryFilter::Unused === $filter]),
+        ]);
+    }
+
+    /**
+     * The alt texts that the person changed and that differ from the file's, by language.
+     *
+     * @return array<string, string>
+     */
+    private static function changedTexts(Request $request, LibraryFile $file): array
+    {
+        $texts = [];
+        $was = $request->request->all('alt_was');
+
+        foreach ($request->request->all('alt') as $language => $text) {
+            if (!\is_string($text) || self::isLeft($text, $was[$language] ?? null)) {
+                continue;
+            }
+
+            if (self::plain($text) !== self::plain($file->alt[$language] ?? '')) {
+                $texts[(string) $language] = self::plain($text);
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * The name that the person gave the file, or null when it keeps its own.
+     */
+    private static function changedName(Request $request, LibraryFile $file): ?string
+    {
+        $name = trim($request->request->getString('name'));
+
+        return '' === $name || $name === $file->name || self::isLeft($name, $request->request->all()['name_was'] ?? null) ? null : $name;
+    }
+
+    /**
+     * Whether a field was sent as the page came with it: someone else may have changed it since, which stays.
+     */
+    private static function isLeft(string $value, mixed $was): bool
+    {
+        return \is_string($was) && self::plain($value) === self::plain($was);
+    }
+
+    /**
+     * Browsers send a text's line breaks as CRLF.
+     */
+    private static function plain(string $text): string
+    {
+        return trim(str_replace("\r\n", "\n", $text));
+    }
+
+    /**
+     * How many items show a text that would be removed.
+     *
+     * @param array<string, string> $texts
+     */
+    private function relyingOn(LibraryFile $file, array $texts): int
+    {
+        $relying = [];
+
+        foreach (array_keys($texts, '', true) as $language) {
+            $relying = [...$relying, ...array_map(static fn (FileUse $use): string => $use->contentId, $this->altTexts->relyingOn($file->id, $language))];
+        }
+
+        return \count(array_unique($relying));
+    }
+
+    /**
+     * @param array<string, string> $texts
+     */
+    private function saveTexts(LibraryFile $file, array $texts): void
+    {
+        foreach ($texts as $language => $text) {
+            $this->run('quire-media.describe', ['file' => $file->id, 'language' => $language, 'alt' => $text]);
+        }
+    }
+
+    /**
+     * One file of several, sent on its own for its progress to be shown, with the small version that the
+     * browser made of it.
+     */
+    private function uploadOne(Request $request): JsonResponse
+    {
+        if (0 === $request->request->count() && 0 === $request->files->count() && $request->server->getInt('CONTENT_LENGTH') > 0) {
+            return new JsonResponse(['message' => $this->trans('The file is larger than {size} MB.', ['size' => intdiv($this->uploads->libraryLimit(), 1_048_576)])], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+
+        $this->assertToken($request);
+        $file = array_first($request->files->all('files'));
+
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['message' => $this->trans('Choose a file first.')], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $userId = $this->users->get()?->id;
+
+        if (!$this->limit->accepts($userId)) {
+            return new JsonResponse(['message' => $this->trans('You\'ve uploaded many files in the last hour. Try again later.')], Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        try {
+            ['file' => $added, 'new' => $isNew] = $this->library->addUpload($this->uploads->storeForLibrary($file, $userId), $userId);
+        } catch (UploadRefusedException $e) {
+            return new JsonResponse(['message' => $this->trans($e->getMessage(), $e->parameters)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($added->isTrashed()) {
+            return new JsonResponse(['message' => $this->inTrash($added)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $thumbnail = $request->files->get('thumbnail');
+
+        // Only with a new file: whoever sends a known one again doesn't choose how others see it
+        if ($isNew && $thumbnail instanceof UploadedFile) {
+            try {
+                $this->thumbnails->give($added->id, $thumbnail);
+            } catch (UploadRefusedException) {
+                // The file is in the library, and shown without a small version
+            }
+        }
+
+        return new JsonResponse([
+            'message' => $isNew ? $this->trans('“{file}” is in the library.', ['file' => $added->name]) : $this->known($added),
+            'new' => $isNew,
+            // Newest first, so a new one is there; one that was in the library before is found by its name
+            'url' => $this->to(LibraryFilter::All, $added->id, $isNew ? '' : $added->name)->getTargetUrl(),
+        ]);
+    }
+
+    private function known(LibraryFile $file): string
+    {
+        return $this->trans('This file is already in the library as “{file}”.', ['file' => $file->name]);
+    }
+
+    private function inTrash(LibraryFile $file): string
+    {
+        return $this->trans('This file is in the library\'s trash as “{file}”. Whoever manages the library can restore it.', ['file' => $file->name]);
+    }
+
+    /**
+     * The file to show once this one is gone from the list: the next, or the one before the last.
+     */
+    private function after(string $id, LibraryFilter $filter, string $search, int $page): ?string
+    {
+        $ids = array_keys($this->list->page($filter, $search, $page)->files);
+        $at = array_search($id, $ids, true);
+
+        return false === $at ? null : $ids[$at + 1] ?? $ids[$at - 1] ?? null;
     }
 
     private function replaceWith(Request $request, LibraryFile $file, string $with): RedirectResponse
@@ -381,7 +557,7 @@ final readonly class LibraryController
             return new RedirectResponse($this->urls->generate('quire_media_library_replace', ['id' => $file->id, ...$new->isTrashed() ? [] : ['with' => $new->id]]), Response::HTTP_SEE_OTHER);
         }
 
-        $this->flash($request, 'success', $this->trans('{count, plural, =0 {No place used “{old}”, so nothing changed.} one {# place now uses “{file}”.} other {# places now use “{file}”.}}', ['count' => self::items($replaced->places), 'file' => $new->name, 'old' => $file->name]));
+        $this->flash($request, 'success', $this->trans('{count, plural, =0 {No item used “{old}”, so nothing changed.} one {# item now uses “{file}”.} other {# items now use “{file}”.}}', ['count' => self::items($replaced->places), 'file' => $new->name, 'old' => $file->name]));
 
         if ([] !== $replaced->inTrash) {
             $this->flash($request, 'warning', $this->trans('{count, plural, one {# item in the trash still uses} other {# items in the trash still use}} “{file}”, so it can\'t be deleted yet.', ['count' => self::items($replaced->inTrash), 'file' => $file->name]));
@@ -392,6 +568,11 @@ final readonly class LibraryController
         }
 
         return $this->to(LibraryFilter::All, $new->id, $new->name);
+    }
+
+    private static function wantsJson(Request $request): bool
+    {
+        return 'json' === $request->getPreferredFormat();
     }
 
     private static function atOnce(): int
@@ -422,6 +603,8 @@ final readonly class LibraryController
             'file' => $file,
             'by' => null === $file->addedBy ? null : $this->people->find($file->addedBy)?->displayName,
             'uses' => $this->usage->of($file),
+            // At the earliest: a daily task deletes it after that
+            'gone_at' => $file->trashedAt?->modify(\sprintf('+%d days', max(1, $this->settings->getInt(MediaSettings::TRASH_DAYS)))),
             'languages' => $isImage ? array_values(array_unique([$locale, ...$this->usage->languages($file), ...array_keys($file->alt)])) : [],
         ];
     }

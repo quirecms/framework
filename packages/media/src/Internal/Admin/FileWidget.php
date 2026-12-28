@@ -53,7 +53,7 @@ use Twig\Markup;
 final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInterface, AfterSaveInterface
 {
     /** Files of the library offered in the form, newest first; any other is chosen by its name */
-    private const int OFFERED = 24;
+    public const int OFFERED = 24;
 
     private const string ID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
@@ -217,6 +217,12 @@ final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInt
     private function chosen(FieldDefinition $field, array $submitted): ?LibraryFile
     {
         $name = \is_string($submitted['named'] ?? null) ? trim($submitted['named']) : '';
+        $id = \is_string($submitted['choose'] ?? null) ? $submitted['choose'] : '';
+
+        // Neither is likelier to be the one that's meant
+        if ('' !== $name && '' !== $id) {
+            throw new InvalidInputException($this->translator->trans('Choose a file from the list or type a name, not both.', [], 'quire-media'));
+        }
 
         if ('' !== $name) {
             $files = LibraryRules::isOpen($field) && $this->security->isGranted(BrowseRule::ABILITY) ? $this->list->named($name, FileField::acceptedTypes($field)) : [];
@@ -227,8 +233,6 @@ final readonly class FileWidget implements FieldWidgetInterface, AcceptsFilesInt
                 default => throw new InvalidInputException($this->translator->trans('Several files in the library are called “{name}”. Rename one in Media first.', ['name' => $name], 'quire-media')),
             };
         }
-
-        $id = \is_string($submitted['choose'] ?? null) ? $submitted['choose'] : '';
 
         if ('' === $id) {
             return null;
