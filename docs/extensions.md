@@ -161,7 +161,7 @@ An extension is a Composer package with the type `quire-extension`. Themes use `
     "type": "quire-extension",
     "description": "Star ratings and reviews for any content.",
     "require": {
-        "quire/core": "^0.6"
+        "quire/core": "^0.7"
     },
     "extra": {
         "quire": {

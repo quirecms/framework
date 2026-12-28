@@ -309,14 +309,14 @@ jobs:
       - name: Create a site from the skeleton, as its README says, with the packages of this commit
         run: |
           docker run --rm -u "$(id -u):$(id -g)" -v "$RUNNER_TEMP/skeleton:/skeleton:ro" -v "$RUNNER_TEMP:/work" -w /work composer:2 \
-            create-project --no-install --repository='{"type": "path", "url": "/skeleton", "options": {"symlink": false, "versions": {"quire/skeleton": "0.6.x-dev"}}}' \
-            quire/skeleton site 0.6.x-dev
+            create-project --no-install --repository='{"type": "path", "url": "/skeleton", "options": {"symlink": false, "versions": {"quire/skeleton": "0.7.x-dev"}}}' \
+            quire/skeleton site 0.7.x-dev
           # Instead of Packagist, the site installs the packages from a copy of packages/ inside it, which
           # its container sees. They're development versions of the next release, with the files that the
           # archives Composer installs have ("export-ignore" in .gitattributes), and no others.
           mkdir "$RUNNER_TEMP/site/quire-packages"
           git archive HEAD:packages | tar -x -C "$RUNNER_TEMP/site/quire-packages"
-          versions=$(jq -n '[inputs.name] | map({(.): "0.6.x-dev"}) | add' packages/*/composer.json)
+          versions=$(jq -n '[inputs.name] | map({(.): "0.7.x-dev"}) | add' packages/*/composer.json)
           jq --indent 4 --argjson versions "$versions" '.repositories = [{"type": "path", "url": "quire-packages/*", "options": {"versions": $versions}}] | ."minimum-stability" = "dev"' \
             "$RUNNER_TEMP/site/composer.json" > composer.json.site && mv composer.json.site "$RUNNER_TEMP/site/composer.json"
       - name: Check the site has its own secret
@@ -398,7 +398,7 @@ jobs:
           grep -q 'in prod.env' refused.txt
       # A site with an extension that has migrations, as most have: the update check below needs one.
       - name: Put quire/privacy in the production image
-        run: docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$PWD:/app" -w /app composer:2.10.3@sha256:2cf275428757e5435a667bfc0d038b14520ca02be2b1b70d44a05c8c19e2de48 require 'quire/privacy:^0.6' --no-install --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress
+        run: docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$PWD:/app" -w /app composer:2.10.3@sha256:2cf275428757e5435a667bfc0d038b14520ca02be2b1b70d44a05c8c19e2de48 require 'quire/privacy:^0.7' --no-install --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress
       # Bake reads compose.prod.yaml's variables from the environment, not from an env file.
       - name: Give the build the settings of prod.env
         run: grep -E '^(SERVER_NAME|APP_SECRET|POSTGRES_PASSWORD)=' prod.env >> "${GITHUB_ENV}"

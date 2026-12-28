@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "312ad9d008536f815eaa768b3a46948f",
+    "content-hash": "c0511b4b0f014ca8a2019dc1e013b5a3",
     "packages": [
         {
             "name": "composer/semver",
@@ -2145,18 +2145,18 @@
         },
         {
             "name": "quire/admin",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/admin",
-                "reference": "146e48c36a83e5ed522a634a168c71b496a89cb5"
+                "reference": "83e8142f53c5f56f320283a18a137ee48d304b64"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -2194,7 +2194,7 @@
                     }
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -2234,11 +2234,11 @@
         },
         {
             "name": "quire/core",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "0e000a6f19558349fb084e7636e1ab9e82f97e29"
+                "reference": "c46fdd81fa47b09234a24f323602a6eb86ea59a0"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2310,7 +2310,7 @@
             "type": "symfony-bundle",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -2351,18 +2351,18 @@
         },
         {
             "name": "quire/search",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/search",
-                "reference": "e6633d3d8d32f31cd2d25bfa25ecc48b8ea537ae"
+                "reference": "ccda48d0005b44b718f60c17c76ec31b8123fcf6"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -2371,7 +2371,7 @@
                     "description": "A search page over the content visitors may see, ranked, with highlighted passages and filters by kind."
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -2412,18 +2412,18 @@
         },
         {
             "name": "quire/seo",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "44dc90b09c65a5201c850fe407ccfeac180d6208"
+                "reference": "c2dc698da8dbec65f221bf3fad55997f68db3f48"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -2432,7 +2432,7 @@
                     "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -2474,11 +2474,11 @@
         },
         {
             "name": "quire/site",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
-                "reference": "1cdef614840590379d87a61d4b1237220d1e12e6"
+                "reference": "a68a6e72e8be4531f2b48c4959870bb949d57a79"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.3",
@@ -2486,7 +2486,7 @@
                 "ext-ctype": "*",
                 "ext-iconv": "*",
                 "php": ">=8.5.11",
-                "quire/core": "^0.6",
+                "quire/core": "^0.7",
                 "symfony/asset": "^8.2",
                 "symfony/asset-mapper": "^8.2",
                 "symfony/console": "^8.2",
@@ -2554,7 +2554,7 @@
             "type": "metapackage",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "license": [
@@ -2583,18 +2583,18 @@
         },
         {
             "name": "quire/theme-default",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/theme-default",
-                "reference": "1f3e532857182f4df55503cfdd2106d0d6d36624"
+                "reference": "0061ae3ce2034a151c792481726693c1092629a1"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-theme",
             "extra": {
@@ -2620,7 +2620,7 @@
                     }
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload-dev": {
@@ -9594,19 +9594,19 @@
         },
         {
             "name": "quire/analytics",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
-                "reference": "a7b400c513775b499ed336d3af5d30f67dde8874"
+                "reference": "18525c63ee6462ba048a516b9f6a0f3d5bc21097"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6",
-                "quire/privacy": "^0.6"
+                "quire/core": "^0.7",
+                "quire/privacy": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -9618,7 +9618,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -9687,18 +9687,18 @@
         },
         {
             "name": "quire/forms",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "b38086e59ccef1e86a66bf2ccf7f1d75a4b8f5da"
+                "reference": "14ed708ead8ea38820fc804d2720d85b3764d91b"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -9710,7 +9710,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -9752,20 +9752,20 @@
         },
         {
             "name": "quire/media",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "cb52a3ca2c3eae9f94d377659e40102223a4d338"
+                "reference": "a114c820f402a41c3d3e49d958017e725cc0ee50"
             },
             "require": {
                 "ext-fileinfo": "*",
                 "php": ">=8.5",
-                "quire/admin": "^0.6",
-                "quire/core": "^0.6"
+                "quire/admin": "^0.7",
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -9777,7 +9777,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -9819,19 +9819,19 @@
         },
         {
             "name": "quire/newsletter",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/newsletter",
-                "reference": "7b08475a9f2418b7c9137c5c25fcfe1999ded28c"
+                "reference": "3e2280d189da6e6f7a88117bea805dff0690ecef"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6",
-                "quire/forms": "^0.6"
+                "quire/core": "^0.7",
+                "quire/forms": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -9844,7 +9844,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -9886,18 +9886,18 @@
         },
         {
             "name": "quire/privacy",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/privacy",
-                "reference": "d27abe3eedcaa718fcffc8f9a411c45064003f48"
+                "reference": "0c75280d537e7af2671996f7f84ed43010813fe3"
             },
             "require": {
                 "php": ">=8.5",
-                "quire/core": "^0.6"
+                "quire/core": "^0.7"
             },
             "require-dev": {
-                "quire/testing": "^0.6"
+                "quire/testing": "^0.7"
             },
             "type": "quire-extension",
             "extra": {
@@ -9906,7 +9906,7 @@
                     "description": "Asks visitors before a service of another company runs: analytics, videos, fonts. Without such a service, it shows nothing."
                 },
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
@@ -9949,17 +9949,17 @@
         },
         {
             "name": "quire/testing",
-            "version": "0.6.x-dev",
+            "version": "0.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "packages/testing",
-                "reference": "d0e0a39fd9b6a528d3fb9baa59519095a8b3c03c"
+                "reference": "08dd59a2824b7ad69a85bc80d2bed1807edbffb1"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.0",
                 "php": ">=8.5",
                 "phpunit/phpunit": "^13.4",
-                "quire/core": "^0.6",
+                "quire/core": "^0.7",
                 "symfony/browser-kit": "^8.1",
                 "symfony/css-selector": "^8.1",
                 "symfony/filesystem": "^8.1",
@@ -9970,7 +9970,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.6.x-dev"
+                    "dev-main": "0.7.x-dev"
                 }
             },
             "autoload": {
