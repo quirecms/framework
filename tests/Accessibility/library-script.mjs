@@ -287,8 +287,9 @@ await step('The button when it can\'t be saved', async () => {
 });
 
 await step('Removing a text that items rely on', async () => {
-    let asked = 0;
-    await page.route('**/admin/media/*', (route) => (route.request().method() === 'POST' && ++asked === 1 ? route.fulfill({ status: 409, json: { clear: true, message: '1 item shows this text.' } }) : route.continue()));
+    // As the server does: refused until the box is ticked, however often it's sent. Leaving the field sends it, and
+    // so does the button.
+    await page.route('**/admin/media/*', (route) => (route.request().method() === 'POST' && !route.request().postData()?.includes('name="clear"') ? route.fulfill({ status: 409, json: { clear: true, message: '1 item shows this text.' } }) : route.continue()));
     await page.locator(alt).first().fill('');
     await page.locator('.media-describe button').click();
     await page.getByLabel('Remove it anyway').click();
