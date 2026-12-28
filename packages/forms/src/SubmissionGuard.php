@@ -8,6 +8,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Quire\Forms\Internal\RenderToken;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
@@ -38,8 +39,9 @@ final readonly class SubmissionGuard
         private RenderToken $tokens,
         #[Autowire(service: 'cache.app')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
     ) {
-        $this->limiter = new RateLimiterFactory(['id' => 'quire_forms_submit', 'policy' => 'sliding_window', 'limit' => self::LIMIT, 'interval' => '15 minutes'], new CacheStorage($cache));
+        $this->limiter = new RateLimiterFactory(['id' => 'quire_forms_submit', 'policy' => 'sliding_window', 'limit' => self::LIMIT, 'interval' => '15 minutes'], new CacheStorage($cache), $locks);
     }
 
     /**

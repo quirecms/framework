@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
@@ -64,13 +65,14 @@ final readonly class SetupController
         private TranslatorInterface $translator,
         #[Autowire(service: 'cache.app')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
         #[Autowire(param: 'router.request_context.base_url')]
         private string $siteUri = '',
         #[Autowire(param: 'kernel.environment')]
         private string $environment = 'prod',
         private ?LoggerInterface $logger = null,
     ) {
-        $this->tests = new RateLimiterFactory(['id' => 'quire_admin_test_mail', 'policy' => 'sliding_window', 'limit' => self::TEST_MAILS, 'interval' => '1 hour'], new CacheStorage($cache));
+        $this->tests = new RateLimiterFactory(['id' => 'quire_admin_test_mail', 'policy' => 'sliding_window', 'limit' => self::TEST_MAILS, 'interval' => '1 hour'], new CacheStorage($cache), $locks);
     }
 
     public function __invoke(): Response

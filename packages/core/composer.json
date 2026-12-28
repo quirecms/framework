@@ -40,6 +40,7 @@
         "symfony/filesystem": "^8.1",
         "symfony/framework-bundle": "^8.1",
         "symfony/html-sanitizer": "^8.1",
+        "symfony/lock": "^8.1",
         "symfony/mailer": "^8.1",
         "symfony/messenger": "^8.1",
         "symfony/http-kernel": "^8.1",

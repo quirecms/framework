@@ -6,6 +6,7 @@ namespace Quire\Media\Internal;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
@@ -23,8 +24,9 @@ final readonly class UploadLimit
     public function __construct(
         #[Autowire(service: 'quire.rate_limiter')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
     ) {
-        $this->limiter = new RateLimiterFactory(['id' => 'quire_media_upload', 'policy' => 'sliding_window', 'limit' => self::PER_HOUR, 'interval' => '1 hour'], new CacheStorage($cache));
+        $this->limiter = new RateLimiterFactory(['id' => 'quire_media_upload', 'policy' => 'sliding_window', 'limit' => self::PER_HOUR, 'interval' => '1 hour'], new CacheStorage($cache), $locks);
     }
 
     /**

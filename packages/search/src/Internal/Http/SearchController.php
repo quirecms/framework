@@ -13,6 +13,7 @@ use Quire\Search\Internal\SearchGroups;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 use Twig\Environment;
@@ -45,8 +46,9 @@ final readonly class SearchController
         private Environment $twig,
         #[Autowire(service: 'cache.app')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
     ) {
-        $this->limiter = new RateLimiterFactory(['id' => 'quire_search', 'policy' => 'sliding_window', 'limit' => self::LIMIT, 'interval' => '1 minute'], new CacheStorage($cache));
+        $this->limiter = new RateLimiterFactory(['id' => 'quire_search', 'policy' => 'sliding_window', 'limit' => self::LIMIT, 'interval' => '1 minute'], new CacheStorage($cache), $locks);
     }
 
     public function __invoke(Request $request): Response

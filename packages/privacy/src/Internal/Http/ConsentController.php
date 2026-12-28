@@ -11,6 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
@@ -45,12 +46,13 @@ final readonly class ConsentController
         private ConsentLog $log,
         #[Autowire(service: 'cache.app')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
         private LoggerInterface $logger,
     ) {
         $storage = new CacheStorage($cache);
-        $this->perChoice = new RateLimiterFactory(['id' => 'quire_privacy_consent_choice', 'policy' => 'sliding_window', 'limit' => self::PER_CHOICE, 'interval' => '1 hour'], $storage);
-        $this->perAddress = new RateLimiterFactory(['id' => 'quire_privacy_consent_address', 'policy' => 'sliding_window', 'limit' => self::PER_ADDRESS, 'interval' => '1 hour'], $storage);
-        $this->warnings = new RateLimiterFactory(['id' => 'quire_privacy_consent_warning', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '10 minutes'], $storage);
+        $this->perChoice = new RateLimiterFactory(['id' => 'quire_privacy_consent_choice', 'policy' => 'sliding_window', 'limit' => self::PER_CHOICE, 'interval' => '1 hour'], $storage, $locks);
+        $this->perAddress = new RateLimiterFactory(['id' => 'quire_privacy_consent_address', 'policy' => 'sliding_window', 'limit' => self::PER_ADDRESS, 'interval' => '1 hour'], $storage, $locks);
+        $this->warnings = new RateLimiterFactory(['id' => 'quire_privacy_consent_warning', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '10 minutes'], $storage, $locks);
     }
 
     public function __invoke(Request $request): Response

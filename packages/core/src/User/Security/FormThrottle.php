@@ -7,6 +7,7 @@ namespace Quire\User\Security;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
@@ -26,8 +27,9 @@ final readonly class FormThrottle
     public function __construct(
         #[Autowire(service: self::CACHE_POOL)]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
     ) {
-        $this->limits = new RateLimiterFactory(['id' => 'quire_account_forms', 'policy' => 'sliding_window', 'limit' => 5, 'interval' => '15 minutes'], new CacheStorage($cache));
+        $this->limits = new RateLimiterFactory(['id' => 'quire_account_forms', 'policy' => 'sliding_window', 'limit' => 5, 'interval' => '15 minutes'], new CacheStorage($cache), $locks);
     }
 
     /**

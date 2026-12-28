@@ -324,6 +324,10 @@ final class QuireBundle extends AbstractBundle
             ]],
         ]);
 
+        // Locks, used by rate limits such as sign-in throttling so that requests handled at the same time
+        // each count. Files on this server: with several servers, set a store they share (and share cache.app).
+        $builder->prependExtensionConfig('framework', ['lock' => 'flock']);
+
         // Background jobs: the transport "quire" (by default the table quire.job, see Jobs\Job), with
         // retries, and failed jobs kept in the database for a look and a retry. Additions only: the
         // application's own transports and routing stay as they are.

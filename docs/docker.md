@@ -168,6 +168,8 @@ Keep these volumes:
 
 The app containers keep no data of their own (sessions too are in PostgreSQL), so you can run several behind a load balancer, all using the same PostgreSQL database; users stay signed in whichever server answers. Put [storage disks](storage.md) on S3 (or a volume all servers share), since a local disk is only on the server that wrote to it. When an extension is enabled or disabled on one of them, the others notice within a few seconds, rebuild in the background and restart their workers, with no extra setup and no message broker. Run the `worker` service on as many servers as you like: each job and each scheduled task runs once. Tune or disable the check with `quire.extensions.check_interval` (in seconds; default `5`, `0` turns it off).
 
+Rate limits, such as sign-in throttling and the limits on forms, keep their counts in `cache.app` and take a lock, in files on the server, while they update them. On several servers, give both a store all servers share, e.g. Redis: `cache.app` in `config/packages/cache.yaml`, and `framework.lock` (e.g. `lock: '%env(LOCK_DSN)%'` with `LOCK_DSN=redis://redis:6379`). Otherwise each server counts on its own, and the limits apply per server.
+
 For the same set of extensions everywhere, set by your deployment instead of at runtime, pin them in `config/packages/quire.yaml` (see [extensions](extensions.md#pinning-extensions-in-production)).
 
 ## Environment variables

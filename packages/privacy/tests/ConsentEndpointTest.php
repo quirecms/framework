@@ -9,6 +9,7 @@ use Quire\Privacy\ConsentLog;
 use Quire\Privacy\Internal\Http\ConsentController;
 use Quire\Privacy\Services;
 use Symfony\Component\ErrorHandler\BufferingLogger;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * Where the loader logs a choice: only from the site's own pages, only answers about the services as
@@ -139,7 +140,7 @@ final class ConsentEndpointTest extends PrivacyTestCase
         $cache = $this->service(CacheItemPoolInterface::class);
         $cache->clear();
         $logger = new BufferingLogger();
-        self::getContainer()->set(ConsentController::class, new ConsentController($this->service(ConsentLog::class), $cache, $logger));
+        self::getContainer()->set(ConsentController::class, new ConsentController($this->service(ConsentLog::class), $cache, $this->service(LockFactory::class), $logger));
         $address = '203.0.113.'.random_int(1, 254);
 
         for ($i = 0; $i < ConsentController::PER_ADDRESS; ++$i) {

@@ -6,6 +6,7 @@ namespace Quire\Newsletter\Internal;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
@@ -29,12 +30,13 @@ final readonly class AddressLimits
     public function __construct(
         #[Autowire(service: 'cache.app')]
         CacheItemPoolInterface $cache,
+        LockFactory $locks,
         #[Autowire(param: 'kernel.secret')]
         private string $secret,
     ) {
         $storage = new CacheStorage($cache);
-        $this->daily = new RateLimiterFactory(['id' => 'quire_newsletter_address', 'policy' => 'sliding_window', 'limit' => self::PER_DAY, 'interval' => '1 day'], $storage);
-        $this->resend = new RateLimiterFactory(['id' => 'quire_newsletter_resend', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => self::RESEND_SECONDS.' seconds'], $storage);
+        $this->daily = new RateLimiterFactory(['id' => 'quire_newsletter_address', 'policy' => 'sliding_window', 'limit' => self::PER_DAY, 'interval' => '1 day'], $storage, $locks);
+        $this->resend = new RateLimiterFactory(['id' => 'quire_newsletter_resend', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => self::RESEND_SECONDS.' seconds'], $storage, $locks);
     }
 
     /**
