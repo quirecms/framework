@@ -1010,16 +1010,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1065,7 +1065,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1073,7 +1073,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "league/commonmark",
@@ -2243,7 +2244,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "9963e59419a6bc050c2b6d375965a8f554b547ee"
+                "reference": "4fd4f7f1c5b3bd7cb674e37794208a3506f5f631"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2285,6 +2286,7 @@
                 "symfony/yaml": "^8.1"
             },
             "conflict": {
+                "egulias/email-validator": "<4.0.7",
                 "symfony/cache": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/config": "<8.1.11",
                 "symfony/doctrine-bridge": "<8.1.12",
