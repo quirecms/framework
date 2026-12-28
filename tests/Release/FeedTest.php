@@ -167,6 +167,12 @@ final class FeedTest extends TestCase
         $this->refused('has no tag v0.1.2', version: '0.1.2');
     }
 
+    public function testAReleaseCanFixAVulnerabilityOfAPackageQuireRunsOn(): void
+    {
+        $this->files($this->repository, ['docs/releases/0.1.1.md' => "---\ndate: 2026-10-20\nsecurity:\n  - {id: CVE-2026-12345, severity: high, package: symfony/http-kernel, summary: x}\nupgrade: null\n---\nNotes.\n"]);
+        self::assertSame(['symfony/http-kernel'], array_column($this->feed()['releases'][0]['security'], 'package'));
+    }
+
     public function testLaterReleasesAreLeftOut(): void
     {
         $this->files($this->repository, ['docs/releases/0.2.0.md' => "---\ndate: 2026-10-01\nsecurity: []\nupgrade: null\n---\nLater.\n"]);
@@ -185,7 +191,7 @@ final class FeedTest extends TestCase
         yield 'an advisory without a summary' => ["---\ndate: 2026-10-01\nsecurity:\n  - {id: GHSA-2c3f-4g5h-6j7m, severity: high, package: quire/core}\nupgrade: null\n---\nNotes.\n", 'needs "summary"'];
         yield 'an advisory that is not one' => ["---\ndate: 2026-10-01\nsecurity:\n  - {id: 'BUG-1', severity: high, package: quire/core, summary: x}\nupgrade: null\n---\nNotes.\n", 'isn\'t a GitHub advisory'];
         yield 'an unknown severity' => ["---\ndate: 2026-10-01\nsecurity:\n  - {id: CVE-2026-12345, severity: urgent, package: quire/core, summary: x}\nupgrade: null\n---\nNotes.\n", 'its severity is one of'];
-        yield 'a package that is not Quire\'s' => ["---\ndate: 2026-10-01\nsecurity:\n  - {id: CVE-2026-12345, severity: low, package: symfony/http-kernel, summary: x}\nupgrade: null\n---\nNotes.\n", 'one of Quire\'s'];
+        yield 'a package that is not one' => ["---\ndate: 2026-10-01\nsecurity:\n  - {id: CVE-2026-12345, severity: low, package: Symfony HttpKernel, summary: x}\nupgrade: null\n---\nNotes.\n", 'a Composer package\'s name'];
         yield 'an empty upgrade' => ["---\ndate: 2026-10-01\nsecurity: []\nupgrade: ''\n---\nNotes.\n", '"upgrade" is text, or null'];
         yield 'no notes' => ["---\ndate: 2026-10-01\nsecurity: []\nupgrade: null\n---\n\n", 'has no notes'];
         yield 'no date' => ["---\nsecurity: []\nupgrade: null\n---\nNotes.\n", 'exactly "date"'];

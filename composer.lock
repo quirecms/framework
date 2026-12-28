@@ -2238,7 +2238,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "c63b109da83e452d9a71f2b06e89663fdf7e0908"
+                "reference": "0e000a6f19558349fb084e7636e1ab9e82f97e29"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2247,7 +2247,7 @@
                 "dragonmantank/cron-expression": "^3.4",
                 "ext-intl": "*",
                 "league/commonmark": "^2.12",
-                "league/flysystem": "^3.29",
+                "league/flysystem": "^3.35.3",
                 "league/flysystem-local": "^3.29",
                 "php": ">=8.5",
                 "psr/event-dispatcher": "^1.0",
@@ -2295,6 +2295,7 @@
                 "symfony/http-kernel": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/mailer": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/mime": "<8.1.15 || >=8.2.0 <8.2.2",
+                "symfony/polyfill-intl-idn": ">=1.17.1 <1.38.1",
                 "symfony/routing": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/security-bundle": "<8.1.15 || >=8.2.0 <8.2.2",
                 "symfony/security-core": "<8.1.15 || >=8.2.0 <8.2.2",
