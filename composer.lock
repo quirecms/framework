@@ -1077,16 +1077,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.1",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
                 "shasum": ""
             },
             "require": {
@@ -1123,7 +1123,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -1176,8 +1176,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T01:44:06+00:00",
-            "published-time": "2026-12-22T01:50:10+00:00"
+            "time": "2026-12-28T10:47:56+00:00",
+            "published-time": "2026-12-28T11:09:07+00:00"
         },
         {
             "name": "league/config",
@@ -2243,7 +2243,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "03eb71df6639a34c8acc4041ba04a96d1aabcf5e"
+                "reference": "9963e59419a6bc050c2b6d375965a8f554b547ee"
             },
             "require": {
                 "doctrine/dbal": "^4.2",
@@ -2251,7 +2251,7 @@
                 "doctrine/migrations": "^3.9",
                 "dragonmantank/cron-expression": "^3.4",
                 "ext-intl": "*",
-                "league/commonmark": "^2.11.1",
+                "league/commonmark": "^2.12",
                 "league/flysystem": "^3.29",
                 "league/flysystem-local": "^3.29",
                 "php": ">=8.5",
