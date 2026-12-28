@@ -74,13 +74,13 @@ A site's owner now does far more in the admin: content types, forms, menus and m
 - **GHSA-gqww-hx7q-rvqm** (high, egulias/email-validator): SMTP command injection through an unfolded CRLF in a quoted local part, a comment and a domain literal
 - **GHSA-3jp3-hwvj-8g9p** (moderate, league/commonmark): About 32 KB of Markdown exhausts the memory: the limits on table cells and placeholders can be sidestepped
 - **GHSA-5gh6-chcf-gvwv** (moderate, league/commonmark): Denial of service through unlimited fetching in the Embed extension
-- **CVE-2026-102601** (low, league/flysystem): Flysystem: WhitespacePathNormalizer's control-character (CorruptedPathDetected) check is bypassed by malformed UTF-8 in the path, affecting every
+- **CVE-2026-102601** (low, league/flysystem): Flysystem: WhitespacePathNormalizer's control-character (CorruptedPathDetected) check is bypassed by malformed UTF-8 in the path, affecting every adapter
 - **GHSA-hccp-p4jh-xqp3** (low, nette/utils): Quadratic-time (O(n^2)) denial of service in Strings::toAscii() / webalize()
 - **CVE-2026-149635** (high, symfony/cache): RedisAdapter Connects Without TLS to the Master Returned by Redis Sentinel, Sending the Password in Clear
 - **CVE-2026-149637** (high, symfony/cache): RedisAdapter Connects Without TLS to Redis Cluster Nodes, Sending the Password in Clear
-- **CVE-2026-123824** (low, symfony/config): XXE (Local File Read) in Config XmlUtils::parse() via validateOnParse true
-- **CVE-2026-149630** (moderate, symfony/error-handler): exception in Exception Messages Makes ErrorListener and ErrorHandler Log the Whole Exception Once per Occurrence
-- **CVE-2026-135803** (high, symfony/filesystem): Filesystem Path Treats Any Prefix Before :// as a Root, Letting Paths Escape Their Base Directory
+- **CVE-2026-123824** (low, symfony/config): XXE (Local File Read) in Config `XmlUtils::parse()` via `validateOnParse = true`
+- **CVE-2026-149630** (moderate, symfony/error-handler): "`{exception}`" in Exception Messages Makes ErrorListener and ErrorHandler Log the Whole Exception Once per Occurrence
+- **CVE-2026-135803** (high, symfony/filesystem): Filesystem Path Treats Any Prefix Before "`://`" as a Root, Letting Paths Escape Their Base Directory
 - **CVE-2026-149621** (low, symfony/framework-bundle): RedirectController Lets the Kept Query String Choose the Host of the Redirection: Incomplete Fix for CVE-2026-133754
 - **CVE-2026-149645** (low, symfony/html-sanitizer): A Comma Before an Empty Port Hides Unchecked URLs in the srcset Attributes Kept by HtmlSanitizer: Incomplete Fix for CVE-2026-121949
 - **CVE-2026-151727** (low, symfony/html-sanitizer): HtmlSanitizer Keeps the SVG Animations That Set a javascript: Link
@@ -95,7 +95,7 @@ A site's owner now does far more in the admin: content types, forms, menus and m
 - **CVE-2026-149652** (moderate, symfony/http-client): HttpClient Can Smuggle a Request When a Multipart Body Forwards a Downloaded Response
 - **CVE-2026-151737** (moderate, symfony/http-client): Psr18Client, HttplugClient and GuzzleHttpHandler Can Smuggle a Request When a Request Body Forwards a Downloaded Response
 - **CVE-2026-151740** (high, symfony/http-client): GuzzleHttpHandler Sends the Default Credentials of Its Client to Other Origins on Long Redirect Chains
-- **CVE-2026-151741** (moderate, symfony/http-client): GuzzleHttpHandler Drops CURLOPT PINNEDPUBLICKEY, Sending Requests Without Checking the Pinned Public Key
+- **CVE-2026-151741** (moderate, symfony/http-client): GuzzleHttpHandler Drops `CURLOPT_PINNEDPUBLICKEY`, Sending Requests Without Checking the Pinned Public Key
 - **CVE-2026-149601** (moderate, symfony/http-foundation): Session Handlers That Don't Lock Let a Concurrent Request Recreate a Session Destroyed by a Logout
 - **CVE-2026-149602** (moderate, symfony/http-foundation): Malformed or Long Values in a Trusted Forwarded Header Let Clients Choose Their IP
 - **CVE-2026-149603** (high, symfony/http-foundation): Crafted Multipart Requests Make FileBag Create Uploaded Files That Point to Any Server File
@@ -105,12 +105,12 @@ A site's owner now does far more in the admin: content types, forms, menus and m
 - **CVE-2026-151222** (moderate, symfony/http-foundation): Query Strings That PHP and Request::getUri() Read Differently Let Clients Poison the HttpCache Entry of Another URL
 - **CVE-2026-151726** (high, symfony/http-foundation): PdoSessionHandler Drops the TLS Options of PostgreSQL URLs, Sending the Password in Clear to an Attacker on the Network Path
 - **CVE-2026-149617** (high, symfony/http-kernel): HttpCache Processes ESI Tags Found in CDATA Sections, Letting Clients Exhaust the Server or Inject Markup
-- **CVE-2026-149618** (moderate, symfony/http-kernel): HttpCache's default ttl Option Makes Responses Marked Private Public and Serves Them to Other Clients
+- **CVE-2026-149618** (moderate, symfony/http-kernel): HttpCache's `default_ttl` Option Makes Responses Marked Private Public and Serves Them to Other Clients
 - **CVE-2026-149623** (moderate, symfony/http-kernel): Conditional Requests of a Client Make HttpCache Serve an Outdated Response to Everyone
-- **CVE-2026-149630** (moderate, symfony/http-kernel): exception in Exception Messages Makes ErrorListener and ErrorHandler Log the Whole Exception Once per Occurrence
+- **CVE-2026-149630** (moderate, symfony/http-kernel): "`{exception}`" in Exception Messages Makes ErrorListener and ErrorHandler Log the Whole Exception Once per Occurrence
 - **CVE-2026-149636** (moderate, symfony/http-kernel): Malformed Payloads Exhaust the Memory While the Serializer Collects Denormalization Errors
 - **CVE-2026-149646** (moderate, symfony/http-kernel): Colliding xxh128 Digests Let One Response Body Replace the Body of Another URL in the HttpCache Store
-- **CVE-2026-150097** (moderate, symfony/http-kernel): A Cache Attribute Declared Before IsGranted Lets Conditional Requests Skip the Access Check
+- **CVE-2026-150097** (moderate, symfony/http-kernel): A `#[Cache]` Attribute Declared Before `#[IsGranted]` Lets Conditional Requests Skip the Access Check
 - **CVE-2026-149610** (moderate, symfony/mailer): Bare Line Feeds in Messages Let SmtpTransport Send Content as SMTP Commands
 - **CVE-2026-151733** (low, symfony/mailer): S/MIME Encrypted Messages Reveal Their Blind Copies to the Other Recipients
 - **CVE-2026-149604** (high, symfony/mime): Invalid UTF-8 in an Email Header Makes Mime Exhaust the Memory of the Process
@@ -119,24 +119,24 @@ A site's owner now does far more in the admin: content types, forms, menus and m
 - **CVE-2026-149607** (moderate, symfony/mime): Mime Sends Emails to Another Domain When a Valid Address Has Angle Brackets in Its Local Part
 - **CVE-2026-149608** (low, symfony/mime): DkimSigner Doesn't Sign the Headers of the Body Part, Letting Recipients Change What a Signed Email Shows
 - **CVE-2026-46644** (low, symfony/polyfill-intl-idn): symfony/polyfill-intl-idn accepts xn-- labels whose Punycode payload decodes to ASCII-only: insecure equivalence
-- **CVE-2026-149619** (moderate, symfony/routing): Routes Made Only of Optional Variables Match URLs With an Empty First Segment, Bypassing access control Rules
-- **CVE-2026-149620** (moderate, symfony/routing): Localized Routes Spelled With locale Match Any Locale, Bypassing access control Rules
+- **CVE-2026-149619** (moderate, symfony/routing): Routes Made Only of Optional Variables Match URLs With an Empty First Segment, Bypassing `access_control` Rules
+- **CVE-2026-149620** (moderate, symfony/routing): Localized Routes Spelled With `{!_locale}` Match Any Locale, Bypassing `access_control` Rules
 - **CVE-2026-149621** (low, symfony/routing): RedirectController Lets the Kept Query String Choose the Host of the Redirection: Incomplete Fix for CVE-2026-133754
 - **CVE-2026-149612** (moderate, symfony/security-bundle): Login Links and Signature-Based Remember-Me Cookies Accept Each Other's Signatures
 - **CVE-2026-149632** (high, symfony/security-bundle): Remember-Me Cookies Log In the User of Another User Provider That Has the Same Identifier
 - **CVE-2026-149650** (moderate, symfony/security-bundle): Security::login() Doesn't Migrate the Session When a Stateless Firewall Already Authenticated the User, Allowing Session Fixation
 - **CVE-2026-149612** (moderate, symfony/security-core): Login Links and Signature-Based Remember-Me Cookies Accept Each Other's Signatures
-- **CVE-2026-149627** (low, symfony/security-core): Impersonating a User From a Remember-Me Login Grants IS AUTHENTICATED FULLY
+- **CVE-2026-149627** (low, symfony/security-core): Impersonating a User From a Remember-Me Login Grants `IS_AUTHENTICATED_FULLY`
 - **CVE-2026-151742** (moderate, symfony/security-core): Compiled Security Expressions Miss Parentheses, Granting Access to Guests With Some Rules
 - **CVE-2026-149629** (moderate, symfony/security-http): Logins After the Session Was Saved Keep the Session ID Sent by the Client, Allowing Session Fixation
 - **CVE-2026-149632** (high, symfony/security-http): Remember-Me Cookies Log In the User of Another User Provider That Has the Same Identifier
 - **CVE-2026-151728** (moderate, symfony/security-http): Security::logout() Doesn't Destroy a Session That the Application Saved Before
-- **CVE-2026-151739** (low, symfony/security-http): IsCsrfTokenValid Isn't Checked by Kernels That Don't Dispatch Events Named After Controller Attributes
+- **CVE-2026-151739** (low, symfony/security-http): `#[IsCsrfTokenValid]` Isn't Checked by Kernels That Don't Dispatch Events Named After Controller Attributes
 - **CVE-2026-123792** (high, symfony/yaml): Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process
 - **CVE-2026-156285** (low, twig/twig): Blocks of embed tags ignore the strategy of an enclosing autoescape tag
 - **CVE-2026-156286** (low, twig/twig): Macros, and blocks defined in macros, ignore the strategy of an enclosing autoescape tag
-- **CVE-2026-156287** (high, twig/twig): Sandbox bypass when renders that use the sandbox tag or a sandboxed include() run interleaved
-- **CVE-2026-156288** (moderate, twig/twig): Sandbox toString() policy bypass via the array union and arithmetic operators
+- **CVE-2026-156287** (high, twig/twig): Sandbox bypass when renders that use the `sandbox` tag or a sandboxed `include()` run interleaved
+- **CVE-2026-156288** (moderate, twig/twig): Sandbox `__toString()` policy bypass via the array union and arithmetic operators
 
 ### Upgrading
 
