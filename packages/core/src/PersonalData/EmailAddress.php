@@ -24,7 +24,8 @@ final readonly class EmailAddress implements \Stringable
     public static function parse(string $address): self
     {
         $value = trim($address);
-        $value = \Normalizer::normalize($value, \Normalizer::FORM_C);
+        // Before it's normalized, which takes far longer the longer the text is: 254 characters are at most this many bytes
+        $value = \strlen($value) > 254 * 4 ? false : \Normalizer::normalize($value, \Normalizer::FORM_C);
 
         if (!\is_string($value) || mb_strlen($value) > 254 || 1 !== preg_match('/^[^@\s\p{Cc}]+@[^@\s\p{Cc}]+\.[^@\s\p{Cc}]+$/u', $value)) {
             throw new \InvalidArgumentException('That isn\'t an email address.');
