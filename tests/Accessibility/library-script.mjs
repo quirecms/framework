@@ -84,18 +84,55 @@ await step('Dropped files are uploaded', async () => {
     await page.dispatchEvent('main', 'dragover', { dataTransfer: transfer });
     check('A file over the page is shown to be taken', await page.locator('.media-upload--over').count() === 1);
     await page.dispatchEvent('main', 'drop', { dataTransfer: transfer });
-    await page.waitForURL(/file=/);
-    await until((name) => document.getElementById('media-file')?.textContent === name, second);
-    check('The new file is chosen and focused', await focused() === 'media-file', await focused());
+    await page.getByRole('link', { name: 'Show the new files' }).waitFor();
+    const reason = await page.locator('.media-progress__refused').boundingBox();
+    check('A refused file keeps the page at the list, with the reason in view', !page.url().includes('file=') && reason !== null && reason.y >= 0 && reason.y + reason.height <= 720, page.url());
     const lines = await page.locator('.media-progress li').allInnerTexts();
     check('Each file\'s end is said, also the refused one\'s', lines.length === 3 && lines[1].includes('Only images') && lines[2].includes('in the library'), lines.join(' | '));
     check('A live region says how it ended', (await page.locator('.media-upload [role=status]').textContent()).includes('2 of 3'));
+    await page.getByRole('link', { name: 'Show the new files' }).click();
+    await until((name) => document.getElementById('media-file')?.textContent === name, second);
+    check('The new file is chosen and focused', await focused() === 'media-file', await focused());
     const picture = await card(second).locator('img').evaluate(async (image) => { await image.decode(); return Math.max(image.naturalWidth, image.naturalHeight); });
     check('The grid shows a small version', picture === 512, `${picture}px`);
     await violations('The list of uploads');
     await page.setViewportSize({ width: 320, height: 800 });
     await violations('The list of uploads at 320px');
     await page.setViewportSize({ width: 1280, height: 720 });
+});
+
+await step('A list long enough to scroll', async () => {
+    await library();
+    await page.dispatchEvent('main', 'drop', { dataTransfer: await files(Array.from({ length: 14 }, (_, n) => ({ name: `notes-${n}.txt`, text: 'Not an image' }))) });
+    await page.getByRole('button', { name: 'Close the list' }).waitFor();
+    const region = page.getByRole('region', { name: 'Uploads' });
+    check('The list scrolls', await region.evaluate((list) => list.scrollHeight > list.clientHeight));
+    await region.focus();
+    await page.keyboard.press('End');
+    await until(() => document.querySelector('.media-progress__list').scrollTop > 0);
+    check('The keyboard scrolls it', true);
+    await violations('A long list of uploads');
+    await page.setViewportSize({ width: 320, height: 800 });
+    await violations('A long list of uploads at 320px');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('button', { name: 'Close the list' }).click();
+    check('The help names no number of files', !(await page.locator('#media-files-help').innerText()).includes('at a time'));
+});
+
+await step('A name with signs', async () => {
+    await library();
+    await page.evaluate(() => {
+        const region = document.querySelector('.media-upload [role=status]');
+        window.heard = [];
+        new MutationObserver(() => window.heard.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await page.route('**/admin/media/upload', async (route) => { await new Promise((done) => { setTimeout(done, 500); }); return route.abort(); });
+    await page.dispatchEvent('main', 'drop', { dataTransfer: await files([{ name: 'a$&b.png', color: color(5) }]) });
+    await until(() => window.heard.some((said) => said.includes('b.png')));
+    const heard = await page.evaluate(() => window.heard.join(' | '));
+    check('A file\'s name is said as it is', heard.includes('a$&b.png'), heard);
+    await until(() => document.querySelector('.media-progress li')?.innerText.length > 12 && !document.querySelector('.media-progress progress:not([hidden])'));
+    await page.unroute('**/admin/media/upload');
 });
 
 await step('A pasted image is uploaded', async () => {
@@ -106,6 +143,16 @@ await step('A pasted image is uploaded', async () => {
     await paste('main', third, 4);
     await until((name) => document.getElementById('media-file')?.textContent === name, third);
     check('A pasted image is uploaded', true);
+});
+
+await step('The mouse on the next file while a text is written', async () => {
+    await page.waitForLoadState('networkidle');
+    await page.locator('.media-describe textarea').first().fill('Written, then on to the next');
+    await card(second).hover();
+    await page.waitForTimeout(400);
+    await card(second).click();
+    await until((name) => document.getElementById('media-file')?.textContent === name, second);
+    check('The described file\'s card isn\'t an older one', !(await card(third).innerText()).includes('no alt text'));
 });
 
 const alt = '.media-describe textarea';
@@ -170,6 +217,83 @@ await step('What can\'t be saved is said', async () => {
     await page.mouse.move(640, 5);
     await page.waitForLoadState('networkidle');
     check('Choosing it again leaves', true);
+    await page.unroute('**/admin/media/*');
+});
+
+await step('Typing on while it\'s saved', async () => {
+    let answered = 0;
+    await page.route('**/admin/media/*', async (route) => {
+        if (route.request().method() !== 'POST') {
+            return route.continue();
+        }
+
+        if (++answered === 1) {
+            return route.abort();
+        }
+
+        await new Promise((done) => { setTimeout(done, answered === 2 ? 1000 : 0); });
+
+        return route.continue();
+    });
+    await textOf(first);
+    await page.locator(alt).first().fill('Typed once');
+    await until(() => document.querySelector('.media-describe__said').textContent.includes('Not saved'));
+    const sent = page.waitForRequest((request) => request.method() === 'POST');
+    await page.evaluate(() => { window.before = true; document.querySelector('.media-search').requestSubmit(); });
+    await sent;
+    await page.locator(alt).first().fill('Typed once, and on');
+    await page.waitForResponse((response) => new URL(response.url()).pathname === '/admin/media');
+    check('Typing on after a failure doesn\'t keep the page', answered >= 3, `${answered} saves`);
+    await page.waitForLoadState('networkidle');
+    await page.unroute('**/admin/media/*');
+    check('What was typed on is saved', await textOf(first) === 'Typed once, and on');
+});
+
+await step('The button after a save while typing', async () => {
+    await page.locator(alt).first().fill('Something else');
+    await until(() => document.querySelector('.media-describe__said').textContent === 'Alt text saved');
+    await page.locator(alt).first().fill('Typed once, and on');
+    const saved = page.waitForResponse((response) => response.request().method() === 'POST');
+    await page.locator('.media-describe button').click();
+    await saved;
+    check('Typing the first text again and saving it keeps it', await textOf(first) === 'Typed once, and on');
+});
+
+await step('The button when it can\'t be saved', async () => {
+    const said = (text) => until((wanted) => document.querySelector('.media-describe__said').textContent.includes(wanted), text);
+    await library();
+    await card(first).click();
+    await until((name) => document.getElementById('media-file')?.textContent === name, first);
+    await page.locator('.media-describe button').click();
+    await said('Saved.');
+    check('With nothing to save, the button says so', true);
+    await page.route('**/admin/media/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+    await page.locator(alt).first().fill('Saved by the button');
+    await page.locator('.media-describe button').click();
+    await said('Not saved');
+    await card(second).click();
+    await said('choose it again');
+    check('After a failed "Save", another file waits', await page.locator('#media-file').textContent() === first && await page.locator(alt).first().inputValue() === 'Saved by the button');
+    await page.unroute('**/admin/media/*');
+    const cookies = await page.context().cookies();
+    await page.context().clearCookies();
+    await page.locator('.media-describe button').click();
+    await said('signed out');
+    check('Signed out, the button keeps the page and the text', page.url().includes('/admin/media') && await page.locator(alt).first().inputValue() === 'Saved by the button');
+    await page.context().addCookies(cookies);
+    await card(second).click();
+    await until((name) => document.getElementById('media-file')?.textContent === name, second);
+    check('Signed in again, another file saves it', await textOf(first) === 'Saved by the button');
+});
+
+await step('Removing a text that items rely on', async () => {
+    let asked = 0;
+    await page.route('**/admin/media/*', (route) => (route.request().method() === 'POST' && ++asked === 1 ? route.fulfill({ status: 409, json: { clear: true, message: '1 item shows this text.' } }) : route.continue()));
+    await page.locator(alt).first().fill('');
+    await page.locator('.media-describe button').click();
+    await page.getByLabel('Remove it anyway').click();
+    await until(() => document.querySelector('.media-describe__said').textContent === 'Alt text saved');
+    check('Once removed, the focus is on the text\'s field', (await focused()).startsWith('media-alt-') && !(await page.getByLabel('Remove it anyway').isVisible()), await focused());
     await page.unroute('**/admin/media/*');
 });
 

@@ -278,6 +278,33 @@ final class MediaLibraryScreenTest extends ExtensionTestCase
         self::assertArrayNotHasKey('en', $this->libraryFile($photo->id)->alt);
     }
 
+    public function testSavingLeavesWhatOthersChangedMeanwhile(): void
+    {
+        $photo = $this->inLibrary('photo.png', name: 'lake.png');
+        $library = $this->service(Library::class);
+        $library->describe($photo->id, null, ['en' => 'A lake', 'mk' => "Езеро\nво Охрид"]);
+        $this->signIn('editor');
+        $form = $this->client->request('GET', '/admin/media?file='.$photo->id)->filter('.media-describe button')->form();
+        self::assertTrue($form->has('alt[mk]'), 'The form has every language.');
+
+        $library->describe($photo->id, 'ohrid.png', ['mk' => 'Охридско Езеро']);
+        $form['alt[en]'] = 'A lake at dusk';
+        // As browsers send it
+        $form['alt[mk]'] = "Езеро\r\nво Охрид";
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        $after = $this->libraryFile($photo->id);
+        self::assertSame('ohrid.png', $after->name);
+        self::assertEquals(['en' => 'A lake at dusk', 'mk' => 'Охридско Езеро'], $after->alt);
+
+        // What the person did edit is saved over it
+        $form['alt[mk]'] = 'Езеро на самрак';
+        $form['name'] = 'dusk.png';
+        $this->client->submit($form);
+        $after = $this->libraryFile($photo->id);
+        self::assertSame(['dusk.png', 'Езеро на самрак'], [$after->name, $after->alt['mk'] ?? null]);
+    }
+
     public function testAnUnusedFileIsDeletedAndTheDeletionUndone(): void
     {
         $photo = $this->inLibrary('photo.png');

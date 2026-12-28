@@ -6,7 +6,7 @@
 // searches the library.
 const media = (window.QuireAdmin ??= { controllers: [] }).controllers;
 
-const fill = (text, values) => Object.entries(values).reduce((said, [name, value]) => said.replaceAll(`{${name}}`, value), text ?? '');
+const fill = (text, values) => Object.entries(values).reduce((said, [name, value]) => said.replaceAll(`{${name}}`, () => value), text ?? '');
 
 // A live region speaks a change: emptied first, so the same words twice are said twice
 const say = (region, text) => {
@@ -75,6 +75,10 @@ const queue = {
     url: null,
     // How it ended, for the page that's opened then; null once it was said
     said: null,
+
+    get refused() {
+        return this.entries.some((entry) => entry.refused);
+    },
 
     add(files, form) {
         if (!this.running && this.entries.every((entry) => entry.done)) {
@@ -167,7 +171,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 media.push(['media-upload', (Controller) => class extends Controller {
-    static targets = ['label', 'input', 'button', 'progress', 'status'];
+    static targets = ['label', 'input', 'button', 'help', 'progress', 'list', 'status'];
 
     static values = { limit: Number, side: Number, bytes: Number, labels: Object };
 
@@ -175,6 +179,7 @@ media.push(['media-upload', (Controller) => class extends Controller {
         // A copy kept for "Back" would show an alt text or a trash as it was, and take the focus from what was chosen
         window.Turbo?.cache.exemptPageFromCache();
         this.buttonTarget.hidden = true;
+        this.helpTarget.textContent = this.labelsValue.help;
         this.hint = document.createElement('p');
         this.hint.className = 'q-help';
         this.hint.textContent = this.labelsValue.drop;
@@ -198,8 +203,8 @@ media.push(['media-upload', (Controller) => class extends Controller {
             queue.view = null;
         }
 
-        // Seen here to its end: the next page starts without the list
-        if (!queue.running && !queue.said) {
+        // Seen here to its end: the next page starts without the list, unless it says why a file was refused
+        if (!queue.running && !queue.said && !queue.refused) {
             queue.entries = [];
         }
 
@@ -290,7 +295,8 @@ media.push(['media-upload', (Controller) => class extends Controller {
             this.update(entry);
         }
 
-        this.progressTarget.replaceChildren(list);
+        this.listTarget.replaceChildren(list);
+        this.progressTarget.querySelector('.q-inline')?.remove();
 
         if (queue.entries.length > 0 && !queue.running && queue.entries.every((entry) => entry.done)) {
             this.offer();
@@ -313,9 +319,12 @@ media.push(['media-upload', (Controller) => class extends Controller {
         say(this.statusTarget, text);
     }
 
-    // All sent. Whoever waited here goes to the new file; whoever went on to something else isn't taken from it.
+    // All sent. Whoever waited here goes to the new file, unless the list says why another was refused; whoever
+    // went on to something else isn't taken from it.
     finish() {
-        if (queue.url && this.started && !document.activeElement?.closest('.media-panel, .media-search') && window.Turbo) {
+        const waited = this.started && !document.activeElement?.closest('.media-panel, .media-search');
+
+        if (queue.url && !queue.refused && waited && window.Turbo) {
             const url = queue.url;
             queue.url = null;
             window.Turbo.visit(url);
@@ -326,6 +335,10 @@ media.push(['media-upload', (Controller) => class extends Controller {
         this.speak(queue.said);
         queue.said = null;
         this.draw();
+
+        if (waited) {
+            this.progressTarget.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     offer() {
@@ -368,6 +381,7 @@ media.push(['media-describe', (Controller) => class extends Controller {
         // The text that couldn't be saved, and the one whose loss was warned of
         this.failed = null;
         this.warned = null;
+        this.told = 0;
     }
 
     disconnect() {
@@ -409,6 +423,17 @@ media.push(['media-describe', (Controller) => class extends Controller {
     left() {
         unsaved = this.changed ? this : null;
         this.save();
+    }
+
+    // The form's button saves in place too: what can't be saved stays on the page
+    async keep(event) {
+        event.preventDefault();
+        const said = this.told;
+
+        // Nothing was left to save
+        if (await this.save() && this.told === said) {
+            this.tell(this.labelsValue.saved, false);
+        }
     }
 
     // One after the other, so an older text never lands on a newer one. True once everything is saved.
@@ -464,6 +489,9 @@ media.push(['media-describe', (Controller) => class extends Controller {
             if (!changed.includes(field.name)) {
                 form.delete(field.name);
             }
+
+            // For the form without a script: here, what changed is known since the last save
+            form.delete(field.name.replace(/^(alt|name)/, '$1_was'));
         }
 
         form.set('do', 'describe');
@@ -484,6 +512,12 @@ media.push(['media-describe', (Controller) => class extends Controller {
             }
         });
         const box = this.clearTarget.querySelector('input');
+
+        // The box goes, and would take the focus with it
+        if (document.activeElement === box) {
+            (fields.find((field) => this.altTargets.includes(field)) ?? this.altTargets[0]).focus();
+        }
+
         box.checked = false;
         this.clearTarget.hidden = true;
         document.getElementById('media-file').textContent = name;
@@ -498,6 +532,7 @@ media.push(['media-describe', (Controller) => class extends Controller {
     }
 
     tell(text, wrong) {
+        this.told++;
         this.saidTarget.classList.toggle('media-describe__said--wrong', wrong);
         say(this.saidTarget, text);
     }
@@ -505,10 +540,22 @@ media.push(['media-describe', (Controller) => class extends Controller {
     // Before the page is left: true when it may be. What can't be saved is said, and stays; choosing the same
     // again leaves without it.
     async settle() {
-        if (await this.save() || this.warned === this.typedNow) {
+        let saved = await this.save();
+
+        // Typed on while it was saved: once more
+        while (!saved && this.failed === null && this.element.isConnected) {
+            saved = await this.save();
+        }
+
+        if (saved || this.warned === this.typedNow) {
             unsaved = null;
 
             return true;
+        }
+
+        // Left another way meanwhile
+        if (!this.element.isConnected) {
+            return false;
         }
 
         this.warned = this.typedNow;
@@ -533,14 +580,19 @@ document.addEventListener('turbo:before-visit', async (event) => {
     }
 });
 
+// Turbo fetches a link's page ahead when the mouse rests on it: beside a text that's being written, that page
+// would show the text as it was
+document.addEventListener('turbo:before-prefetch', (event) => {
+    if (document.querySelector('.media-describe')) {
+        event.preventDefault();
+    }
+});
+
 // Forms, e.g. the search or a deletion: before Turbo sees them
 window.addEventListener('submit', async (event) => {
     const form = event.target;
 
     if (!unsaved || form === unsaved.element) {
-        // The form's own button saves all of it
-        unsaved = null;
-
         return;
     }
 

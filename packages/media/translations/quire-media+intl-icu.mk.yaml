@@ -168,6 +168,8 @@ settings.group.quire-media: 'Медиуми'
 "By file name or alt text. Without a search, the newest files are shown.": "По име на датотека или алтернативен текст. Без пребарување се прикажуваат најновите датотеки."
 "The search didn’t work. Try again.": "Пребарувањето не успеа. Обидете се повторно."
 "Or drop files anywhere on this page, or paste an image.": "Или пуштете датотеки каде било на страницава, или залепете слика."
+"Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them.": "Слики (JPEG, PNG, WebP, GIF) или PDF, секоја до {size} MB. Може да ги користи секој што уредува содржина."
+"Uploads": "Прикачувања"
 "Waiting": "Чека"
 "Uploading {n} of {total}: {file}": "Се прикачува {n} од {total}: {file}"
 "Upload of {file}": "Прикачување на {file}"

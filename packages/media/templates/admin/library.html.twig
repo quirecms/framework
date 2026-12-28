@@ -23,6 +23,7 @@
           data-controller="media-upload" data-action="change->media-upload#chosen submit->media-upload#send"
           data-media-upload-limit-value="{{ limit }}" data-media-upload-side-value="{{ thumbnail_side }}" data-media-upload-bytes-value="{{ thumbnail_bytes }}"
           data-media-upload-labels-value="{{ {
+              help: 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them.'|trans({size: limit}, domain),
               drop: 'Or drop files anywhere on this page, or paste an image.'|trans({}, domain),
               waiting: 'Waiting'|trans({}, domain),
               uploading: 'Uploading {n} of {total}: {file}'|trans({n: '{n}', total: '{total}', file: '{file}'}, domain),
@@ -41,8 +42,11 @@
             <input type="file" id="media-files" name="files[]" data-media-upload-target="input" multiple required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" aria-describedby="media-files-help">
         </div>
         <button type="submit" class="q-btn" data-media-upload-target="button">{{ 'Upload'|trans({}, domain) }}</button>
-        <p class="q-help" id="media-files-help">{{ 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each and {count} at a time. Everyone who edits content can use them.'|trans({size: limit, count: at_once}, domain) }} {{ 'Location and camera details are removed from photos.'|trans({}, domain) }}</p>
-        <div class="media-progress" data-media-upload-target="progress" hidden></div>
+        <p class="q-help" id="media-files-help"><span data-media-upload-target="help">{{ 'Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each and {count} at a time. Everyone who edits content can use them.'|trans({size: limit, count: at_once}, domain) }}</span> {{ 'Location and camera details are removed from photos.'|trans({}, domain) }}</p>
+        <div class="media-progress" data-media-upload-target="progress" hidden>
+            {# It scrolls when it's long, by the keyboard too #}
+            <div class="media-progress__list" role="region" aria-label="{{ 'Uploads'|trans({}, domain) }}" tabindex="0" data-media-upload-target="list"></div>
+        </div>
         <p class="q-sr" role="status" data-media-upload-target="status"></p>
     </form>
 
@@ -135,10 +139,11 @@
                     </div>
                 {% elseif manages %}
                     <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe"
-                          data-controller="media-describe" data-action="input->media-describe#typed change->media-describe#left"
+                          data-controller="media-describe" data-action="input->media-describe#typed change->media-describe#left submit->media-describe#keep"
                           data-media-describe-labels-value="{{ {
                               failed: 'Not saved. Check the connection.'|trans({}, domain),
                               expired: 'Not saved: you’re signed out, or the page is too old. Reload it, then try again.'|trans({}, domain),
+                              saved: 'Saved.'|trans({}, domain),
                               leave: 'To leave without saving, choose it again.'|trans({}, domain),
                           }|json_encode }}">
                         {{ _self.state_inputs(state, token) }}
@@ -146,6 +151,8 @@
                             <div class="q-field">
                                 <label for="media-alt-{{ language }}">{{ chosen.languages|length > 1 ? 'Alt text ({language})'|trans({language: language}, domain) : 'Alt text'|trans({}, domain) }}</label>
                                 <textarea id="media-alt-{{ language }}" name="alt[{{ language }}]" rows="2" maxlength="1000" autocomplete="off" aria-describedby="media-alt-help" data-media-describe-target="alt">{{ file.alt[language] ?? '' }}</textarea>
+                                {# What the page came with: a field left as it was doesn't undo what someone else saved #}
+                                <input type="hidden" name="alt_was[{{ language }}]" value="{{ file.alt[language] ?? '' }}" autocomplete="off">
                             </div>
                         {% endfor %}
                         {% if chosen.languages is not empty %}<p class="q-help" id="media-alt-help">{{ 'What the image shows, for people who can\'t see it.'|trans({}, domain) }} {{ 'It’s shown in every item that has no text of its own.'|trans({}, domain) }}</p>{% endif %}
@@ -154,6 +161,7 @@
                         <div class="q-field">
                             <label for="media-name">{{ 'File name'|trans({}, domain) }}</label>
                             <input type="text" id="media-name" name="name" value="{{ file.name }}" maxlength="200" required autocomplete="off" data-media-describe-target="name">
+                            <input type="hidden" name="name_was" value="{{ file.name }}" autocomplete="off">
                         </div>
                         <p><button type="submit" name="do" value="describe" class="q-btn">{{ 'Save'|trans({}, domain) }}</button> <span class="q-meta media-describe__said" role="status" data-media-describe-target="said"></span></p>
                     </form>

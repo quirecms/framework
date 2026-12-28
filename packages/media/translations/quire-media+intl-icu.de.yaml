@@ -168,6 +168,8 @@ settings.group.quire-media: 'Medien'
 "By file name or alt text. Without a search, the newest files are shown.": "Nach Dateiname oder Alternativtext. Ohne Suche werden die neuesten Dateien gezeigt."
 "The search didn’t work. Try again.": "Die Suche hat nicht funktioniert. Versuchen Sie es noch einmal."
 "Or drop files anywhere on this page, or paste an image.": "Oder legen Sie Dateien irgendwo auf dieser Seite ab, oder fügen Sie ein Bild ein."
+"Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them.": "Bilder (JPEG, PNG, WebP, GIF) oder PDFs, je bis zu {size} MB. Alle, die Inhalte bearbeiten, können sie verwenden."
+"Uploads": "Uploads"
 "Waiting": "Wartet"
 "Uploading {n} of {total}: {file}": "{n} von {total} wird hochgeladen: {file}"
 "Upload of {file}": "Upload von {file}"

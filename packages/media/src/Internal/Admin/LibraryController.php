@@ -346,9 +346,9 @@ final readonly class LibraryController
 
         $this->saveTexts($file, $texts);
 
-        $name = trim($request->request->getString('name'));
+        $name = self::changedName($request, $file);
 
-        if ('' !== $name && $name !== $file->name) {
+        if (null !== $name) {
             $this->run('quire-media.describe', ['file' => $file->id, 'name' => $name]);
 
             // What was searched for may not find it any more
@@ -375,9 +375,9 @@ final readonly class LibraryController
         }
 
         $this->saveTexts($file, $texts);
-        $name = trim($request->request->getString('name'));
+        $name = self::changedName($request, $file);
 
-        if ('' !== $name && $name !== $file->name) {
+        if (null !== $name) {
             $this->run('quire-media.describe', ['file' => $file->id, 'name' => $name]);
         }
 
@@ -391,21 +391,52 @@ final readonly class LibraryController
     }
 
     /**
-     * The alt texts of the form that differ from the file's, by language.
+     * The alt texts that the person changed and that differ from the file's, by language.
      *
      * @return array<string, string>
      */
     private static function changedTexts(Request $request, LibraryFile $file): array
     {
         $texts = [];
+        $was = $request->request->all('alt_was');
 
         foreach ($request->request->all('alt') as $language => $text) {
-            if (\is_string($text) && trim($text) !== ($file->alt[$language] ?? '')) {
-                $texts[(string) $language] = trim($text);
+            if (!\is_string($text) || self::isLeft($text, $was[$language] ?? null)) {
+                continue;
+            }
+
+            if (self::plain($text) !== self::plain($file->alt[$language] ?? '')) {
+                $texts[(string) $language] = self::plain($text);
             }
         }
 
         return $texts;
+    }
+
+    /**
+     * The name that the person gave the file, or null when it keeps its own.
+     */
+    private static function changedName(Request $request, LibraryFile $file): ?string
+    {
+        $name = trim($request->request->getString('name'));
+
+        return '' === $name || $name === $file->name || self::isLeft($name, $request->request->all()['name_was'] ?? null) ? null : $name;
+    }
+
+    /**
+     * Whether a field was sent as the page came with it: someone else may have changed it since, which stays.
+     */
+    private static function isLeft(string $value, mixed $was): bool
+    {
+        return \is_string($was) && self::plain($value) === self::plain($was);
+    }
+
+    /**
+     * Browsers send a text's line breaks as CRLF.
+     */
+    private static function plain(string $text): string
+    {
+        return trim(str_replace("\r\n", "\n", $text));
     }
 
     /**

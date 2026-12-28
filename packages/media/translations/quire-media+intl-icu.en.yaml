@@ -169,6 +169,8 @@ settings.group.quire-media: 'Media'
 "By file name or alt text. Without a search, the newest files are shown.": "By file name or alt text. Without a search, the newest files are shown."
 "The search didn’t work. Try again.": "The search didn’t work. Try again."
 "Or drop files anywhere on this page, or paste an image.": "Or drop files anywhere on this page, or paste an image."
+"Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them.": "Images (JPEG, PNG, WebP, GIF) or PDFs, up to {size} MB each. Everyone who edits content can use them."
+"Uploads": "Uploads"
 "Waiting": "Waiting"
 "Uploading {n} of {total}: {file}": "Uploading {n} of {total}: {file}"
 "Upload of {file}": "Upload of {file}"

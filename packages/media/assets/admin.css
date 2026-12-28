@@ -19,7 +19,9 @@
 .media-upload > .q-help { flex-basis: 100%; }
 .media-upload--over { outline: 3px dashed var(--q-accent); outline-offset: 3px; background: var(--q-accent-soft); }
 .media-progress { flex-basis: 100%; min-width: 0; }
-.media-progress ul { display: grid; gap: var(--q-space-2); max-height: 18rem; margin: 0 0 var(--q-space-3); padding: 0; overflow-y: auto; list-style: none; }
+.media-progress__list { max-height: 18rem; margin: 0 0 var(--q-space-3); overflow-y: auto; }
+.media-progress__list:focus-visible { outline: 3px solid var(--q-focus); outline-offset: 3px; }
+.media-progress ul { display: grid; gap: var(--q-space-2); margin: 0; padding: 0; list-style: none; }
 .media-progress li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 10rem); align-items: center; gap: var(--q-space-1) var(--q-space-3); overflow-wrap: anywhere; }
 .media-progress li:has(progress[hidden]) > span { grid-column: 1 / -1; }
 .media-progress progress { width: 100%; accent-color: var(--q-accent); }
