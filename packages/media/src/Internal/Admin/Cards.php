@@ -6,6 +6,7 @@ namespace Quire\Media\Internal\Admin;
 
 use Quire\Media\FileField;
 use Quire\Media\Internal\Library\LibraryFile;
+use Quire\Media\Internal\Library\Thumbnails;
 use Quire\Media\Internal\Library\Usage;
 use Quire\Settings\Settings;
 use Quire\Storage\ObjectStore;
@@ -32,7 +33,7 @@ final readonly class Cards
     /**
      * @param array<string, LibraryFile> $files
      *
-     * @return array<string, array{id: string, name: string, kind: string, size: int, width: ?int, height: ?int, picture: ?string, url: ?string, places: int, no_alt: bool}>
+     * @return array<string, array{id: string, name: string, kind: string, size: int, width: ?int, height: ?int, picture: ?string, url: ?string, places: int, no_alt: bool, unsized: bool}>
      */
     public function of(array $files, bool $counted = true): array
     {
@@ -54,6 +55,8 @@ final readonly class Cards
                 'url' => $url,
                 'places' => $counts[$file->id] ?? 0,
                 'no_alt' => null !== $file->width && !isset($file->alt[$locale]),
+                // Large, and without a small version yet: a browser can make one
+                'unsized' => null !== $file->width && null === $file->thumbnailId && !$file->isTrashed() && max($file->width, $file->height ?? 0) > Thumbnails::MAX_SIDE,
             ];
         }, $files);
     }

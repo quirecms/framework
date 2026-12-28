@@ -269,7 +269,7 @@ final class MediaLibraryScreenTest extends ExtensionTestCase
 
         $this->describe($photo, ['alt[en]' => '', 'name' => 'other.png']);
         $page = $this->client->followRedirect();
-        self::assertStringContainsString('1 place shows this text and would have none', $page->filter('body')->text());
+        self::assertStringContainsString('1 item shows this text and would have none', $page->filter('body')->text());
         self::assertSame(['A lake at dusk', 'lake.png'], [$this->libraryFile($photo->id)->alt['en'] ?? null, $this->libraryFile($photo->id)->name], 'Nothing was saved.');
 
         $form = $page->filter('.media-describe button')->form(['alt[en]' => '']);
@@ -327,7 +327,7 @@ final class MediaLibraryScreenTest extends ExtensionTestCase
         $this->signIn('editor');
 
         $page = $this->client->request('GET', '/admin/media?file='.$old->id.'&ask=delete');
-        self::assertStringContainsString('It’s in 1 place', $page->filter('.media-ask')->text());
+        self::assertStringContainsString('It’s in 1 item', $page->filter('.media-ask')->text());
         self::assertCount(0, $page->filter('button[value=trash]'));
         // Asked for anyway, it's refused with the reason
         $this->client->request('POST', '/admin/media/'.$old->id, ['_token' => $page->filter('.media-upload input[name=_token]')->attr('value'), 'do' => 'trash']);
@@ -339,12 +339,12 @@ final class MediaLibraryScreenTest extends ExtensionTestCase
         $page = $this->client->click($page->filter('a.media-card')->link());
         $says = $page->filter('.media-replace')->text();
         self::assertStringNotContainsString('Not used', $says, 'What it would do is said once.');
-        self::assertStringContainsString('1 place switches to it', $says);
-        self::assertStringContainsString('has no alt text in the language of 1 place', $says);
+        self::assertStringContainsString('1 item switches to it', $says);
+        self::assertStringContainsString('has no alt text in the language of 1 item', $says);
         $this->client->submit($page->filter('.media-replace button[type=submit]')->form());
         self::assertResponseRedirects();
         self::assertSame($new->id, $this->idIn($this->fresh($item)->fields, 'cover'));
-        self::assertStringContainsString('1 place now uses “new.webp”', $this->client->followRedirect()->filter('body')->text());
+        self::assertStringContainsString('1 item now uses “new.webp”', $this->client->followRedirect()->filter('body')->text());
 
         // A PDF in an image's place is refused, and nothing changes
         $token = $this->client->request('GET', '/admin/media/'.$new->id.'/replace?with='.$old->id)->filter('.media-replace input[name=_token]')->attr('value');

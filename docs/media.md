@@ -48,10 +48,10 @@ A file in the library can be used by any item, by everyone who may edit content.
 Files enter it by an explicit step, never by themselves:
 
 - **in the editor**, with the box beside an upload: "Keep the upload in the library". It's ticked for fields that take only images, and never for a PDF, until you tick it. It counts when the item is saved. A file the item already has is added the same way;
-- **in Media**, by uploading there, up to 20 files at a time;
+- **in Media**, by uploading there: choose files, drop them anywhere on the page, or paste an image. Each is sent on its own, with its progress. Without JavaScript, up to 20 at a time;
 - **all at once**: Media offers those who manage the library to add the images that are only on their own items, up to 500 at a time: those of items they may edit, also ones that aren't published. PDFs are never offered. The console adds those of all items.
 
-An item uses one with "Choose from the library" in the editor: the newest 24 that fit the field, or any other by its name. All of this works without JavaScript.
+An item uses one with "Choose from the library" in the editor: the newest 24 that fit the field, or any other by searching for its name or alt text. All of this works without JavaScript; an older file is then chosen by its exact name.
 
 The same on the console:
 
@@ -66,7 +66,8 @@ bin/console quire:media:restore <file-id>
 
 - **Which files:** those of fields for everyone. A field that's `private` or declares `withheld`, whatever its item says now, gives none and takes none. A PDF in the library stays on the private disk, and visitors get it only with an item that uses it. But **anyone who may edit content can use every file in the library**, and publishing their item publishes the file.
 - **The same file** is in the library once, however often it's uploaded. Another file with a taken name gets a number, e.g. "lake (2).jpg".
-- **Alt text** is kept by language. An item that has none of its own for the image shows the library's in the item's language. Its own text, or "decorative", always wins.
+- **Alt text** is kept by language. An item that has none of its own for the image shows the library's in the item's language. Its own text, or "decorative", always wins. In Media it's saved as you type, and before you go to another file or page. A text that items rely on is only removed after you confirm it.
+- **Small versions:** the grid shows images at 512 pixels at most. The browser of whoever uploads an image makes that version, because Quire never decodes images on the server. For images that came another way, e.g. from items, the browser of someone who manages the library makes a few with each visit. Until then the grid shows the image itself up to 1 MB, and its type and size above that. Only the admin uses them, and a file's details always show the file itself.
 - **Deleting** moves a file to the library's trash. It's refused while anything uses the file: an item, also one in the trash, changes that aren't published yet, or a text with the image's address in it. An address in a menu, a setting or a template isn't found. Kept revisions don't count: an old one is [restored](content.md#revisions) without the file.
 - **The trash** is emptied by a daily task (`quire-media.purge-trash`), after the setting **Keep deleted files** (`quire-media.trash_days`, 30 days by default). A file that's in use after all goes back to the library.
 - **Replacing** puts another file of the library in every place that uses one, up to 200, or in none: each item gets a revision, and approved changes wait for a review again. It's refused, with the places named, when an item may not be changed, a field doesn't take the new file, a published item would no longer pass its checks, or a text has the old address in it. Texts about the old image are dropped, and the new file's apply, so describe the new one first. Items in the trash keep the old file.

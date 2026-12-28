@@ -1,0 +1,6 @@
+{# What a search in the editor's file field found. The script gives each its field's name. Variables: cards, total (how many match, also those not shown) #}
+<div data-found="{{ '{count, plural, =0 {No files match.} one {# file matches.} other {# files match.}}'|trans({count: total}, 'quire-media') }}{% if total > cards|length %} {{ 'The newest {count} are shown.'|trans({count: cards|length}, 'quire-media') }}{% endif %}">
+    {% for card in cards %}
+        <label class="media-field__choice media-card"><input type="radio" value="{{ card.id }}">{{ include('@quire_media/admin/_card.html.twig', {card: card, counted: false}, with_context = false) }}</label>
+    {% endfor %}
+</div>

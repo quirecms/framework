@@ -31,20 +31,27 @@
     {% endif %}
     {% if offered is not empty %}
         {% set chosen = refused and refused.choose in offered|keys ? refused.choose : '' %}
-        <details class="media-field__library"{{ refused and (refused.named or chosen) ? ' open' }}>
+        <details class="media-field__library"
+            {%- if not offers_all %} data-controller="media-picker" data-media-picker-url-value="{{ path('quire_media_library_choices', {kinds: kinds|join(',')}) }}" data-media-picker-name-value="{{ control.name }}[choose]"
+            data-media-picker-labels-value="{{ {
+                search: 'Search the library'|trans({}, 'quire-media'),
+                help: 'By file name or alt text. Without a search, the newest files are shown.'|trans({}, 'quire-media'),
+                failed: 'The search didn’t work. Try again.'|trans({}, 'quire-media'),
+            }|json_encode }}"{% endif %}{{ refused and (refused.named or chosen) ? ' open' }}>
             <summary>{{ 'Choose from the library'|trans({}, 'quire-media') }}</summary>
-            <fieldset class="media-field__choices">
+            <fieldset class="media-field__choices" data-media-picker-target="choices">
                 <legend class="q-sr">{{ 'Choose from the library'|trans({}, 'quire-media') }}</legend>
-                <label class="media-field__choice media-card"><input type="radio" name="{{ control.name }}[choose]" value=""{{ chosen == '' ? ' checked' }}><span class="media-card__text media-field__none"><span class="media-card__name">{{ 'None of these'|trans({}, 'quire-media') }}</span></span></label>
+                <label class="media-field__choice media-card"><input type="radio" name="{{ control.name }}[choose]" value=""{{ chosen == '' ? ' checked' }}><span class="media-card__text media-field__none"><span class="media-card__name">{{ value ? 'Keep “{file}”'|trans({file: value.name}, 'quire-media') : 'None'|trans({}, 'quire-media') }}</span></span></label>
                 {% for card in offered %}
                     <label class="media-field__choice media-card"><input type="radio" name="{{ control.name }}[choose]" value="{{ card.id }}"{{ chosen == card.id ? ' checked' }}>{{ include('@quire_media/admin/_card.html.twig', {card: card, counted: false}, with_context = false) }}</label>
                 {% endfor %}
             </fieldset>
             {% if not offers_all %}
-                <div class="q-field">
-                    <label for="{{ control.id }}-named">{{ 'Or the name of an older file'|trans({}, 'quire-media') }}</label>
-                    <input type="text" id="{{ control.id }}-named" name="{{ control.name }}[named]" value="{{ refused.named ?? '' }}" autocomplete="off" aria-describedby="{{ control.id }}-named-help">
-                    <p class="q-help" id="{{ control.id }}-named-help">{{ 'As Media shows it, e.g. “lake.jpg”.'|trans({}, 'quire-media') }}</p>
+                <div class="q-field media-field__named">
+                    <label for="{{ control.id }}-named" data-media-picker-target="label">{{ 'Or the name of an older file'|trans({}, 'quire-media') }}</label>
+                    <input type="text" id="{{ control.id }}-named" name="{{ control.name }}[named]" value="{{ refused.named ?? '' }}" autocomplete="off" aria-describedby="{{ control.id }}-named-help" data-media-picker-target="search" data-action="input->media-picker#typed keydown->media-picker#key">
+                    <p class="q-help" id="{{ control.id }}-named-help" data-media-picker-target="help">{{ 'As Media shows it, e.g. “lake.jpg”.'|trans({}, 'quire-media') }}</p>
+                    <p class="q-help" role="status" data-media-picker-target="found"></p>
                 </div>
             {% endif %}
         </details>

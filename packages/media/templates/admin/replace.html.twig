@@ -17,9 +17,9 @@
                 <div class="media-card">{{ include('@quire_media/admin/_card.html.twig', {card: with, counted: false}, with_context = false) }}</div>
             </div>
             <ul>
-                <li>{{ '{count, plural, =0 {No place uses it now, so nothing would change.} one {# place switches to it, or nothing changes.} other {All # places switch to it, or none does.}}'|trans({count: effect.items}, domain) }}</li>
-                {% if with.width and effect.items > 0 %}<li>{{ 'A place’s own alt text was about the old image, so it’s removed, and the new file’s text is shown.'|trans({}, domain) }}</li>{% endif %}
-                {% if effect.without_alt > 0 %}<li><strong>{{ '“{file}” has no alt text in the language of {count, plural, one {# place} other {# places}}.'|trans({file: with.name, count: effect.without_alt}, domain) }}</strong> <a href="{{ path('quire_media_library', {q: with.name, file: with.id}) }}#media-file">{{ 'Add it first'|trans({}, domain) }}</a></li>{% endif %}
+                <li>{{ '{count, plural, =0 {No item uses it now, so nothing would change.} one {# item switches to it.} other {All # items switch to it, or none does.}}'|trans({count: effect.items}, domain) }}</li>
+                {% if with.width and effect.items > 0 %}<li>{{ 'An item’s own alt text was about the old image, so it’s removed, and the new file’s text is shown.'|trans({}, domain) }}</li>{% endif %}
+                {% if effect.without_alt > 0 %}<li><strong>{{ '“{file}” has no alt text in the language of {count, plural, one {# item} other {# items}}.'|trans({file: with.name, count: effect.without_alt}, domain) }}</strong> <a href="{{ path('quire_media_library', {q: with.name, file: with.id}) }}#media-file">{{ 'Add it first'|trans({}, domain) }}</a></li>{% endif %}
                 {% if effect.approved > 0 %}<li>{{ '{count, plural, one {# approved change goes} other {# approved changes go}} back to review.'|trans({count: effect.approved}, domain) }}</li>{% endif %}
                 {% if effect.scheduled > 0 %}<li>{{ '{count, plural, one {# change is scheduled: it} other {# changes are scheduled: each}} may need a new approval before its time.'|trans({count: effect.scheduled}, domain) }}</li>{% endif %}
                 {% if effect.in_trash > 0 %}<li>{{ '{count, plural, one {# item in the trash keeps} other {# items in the trash keep}} “{file}”, so it can’t be deleted yet.'|trans({count: effect.in_trash, file: file.name}, domain) }}</li>{% endif %}
@@ -33,7 +33,7 @@
             </form>
         </section>
     {% else %}
-        <p>{{ 'Every place that uses it switches to the file you choose. You’ll see what that does first.'|trans({}, domain) }}</p>
+        <p>{{ 'Every item that uses it switches to the file you choose. You’ll see what that does first.'|trans({}, domain) }}</p>
         <form method="get" action="{{ path('quire_media_library_replace', {id: file.id}) }}" class="q-toolbar q-toolbar--bar" role="search" aria-label="{{ 'Files'|trans({}, domain) }}">
             <label class="q-toolbar__search">{{ 'Search'|trans({}, domain) }}<input type="search" name="q" value="{{ q }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
             <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, domain) }}</button>
