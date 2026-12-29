@@ -1083,6 +1083,7 @@ A form needs nothing for this. These attributes change it:
 | `<form data-unsaved="rows">` | A form with repeated rows, whose fields go by position. When what it changes has another version by then, the text is shown to copy, not put back into the wrong row. |
 | `<input type="hidden" name="version" … data-unsaved-version>` | The version of what the form changes. It's compared, and never put back. |
 | `<input type="hidden" … data-unsaved-field>` | A hidden field that holds what a person chose, e.g. in a picker of your own. |
+| `<input type="hidden" … data-unsaved-field="context">` | A hidden field your page fills in for what's typed, e.g. the passage a comment is about: kept with it, but not a change on its own. |
 | `<form data-unsaved="saves">` | A question before saving, with what the first form sent in its hidden fields: sending it saves that form. |
 
 After a form is sent, its text is forgotten, unless the answer is an error (a status from 400) or the next page says that nothing was saved: an `error` flash message says so, and so does `{% set keep_unsaved = true %}` in a page that asks something first.

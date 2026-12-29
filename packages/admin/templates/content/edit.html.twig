@@ -306,9 +306,9 @@
                     <div class="editor-comment q-card" data-manuscript-target="commenter" hidden>
                         <label for="new-comment" class="q-sr">{{ 'Comment on the selected text'|trans({}, 'quire-admin') }}</label>
                         {# What's commented on, filled in from the selection; inside the manuscript, where its controller can reach them. #}
-                        <input type="hidden" name="quote" form="comment-new" data-manuscript-target="quote">
-                        <input type="hidden" name="line" form="comment-new" data-manuscript-target="line">
-                        <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" data-manuscript-target="commentText"></textarea>
+                        <input type="hidden" name="quote" form="comment-new" data-manuscript-target="quote" data-unsaved-field="context">
+                        <input type="hidden" name="line" form="comment-new" data-manuscript-target="line" data-unsaved-field="context">
+                        <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" data-manuscript-target="commentText" data-action="change->manuscript#showComment"></textarea>
                         <button type="submit" form="comment-new" class="q-btn q-btn--sm">{{ 'Comment'|trans({}, 'quire-admin') }}</button>
                     </div>
                 {% endif %}

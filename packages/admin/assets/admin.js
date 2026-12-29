@@ -452,6 +452,7 @@ application.register('manuscript', class extends Controller {
         this.element.classList.toggle('has-margin', this.hasNotesTarget);
         this.element.querySelectorAll('[data-action="manuscript#go"]').forEach((button) => { button.hidden = false; });
         this.place();
+        this.showComment();
     };
 
     updated = (event) => {
@@ -506,7 +507,8 @@ application.register('manuscript', class extends Controller {
 
     // Text selected on one line can be commented on, at the selection.
     offerComment() {
-        if (!this.hasCommenterTarget || !this.view) {
+        // One that's written stays with the passage it's about
+        if (!this.hasCommenterTarget || !this.view || this.commentTextTarget.value.trim() !== '') {
             return;
         }
 
@@ -525,11 +527,42 @@ application.register('manuscript', class extends Controller {
 
         this.quoteTarget.value = quote;
         this.lineTarget.value = String(line.number);
+        this.openCommenter(range.to);
+    }
+
+    // A comment that was put back (unsaved.js), perhaps before the editor was ready: at the passage it's about
+    showComment() {
+        if (!this.hasCommenterTarget || this.commentTextTarget.value.trim() === '') {
+            return;
+        }
+
+        const number = Number(this.lineTarget.value);
+        let at = 0;
+
+        if (this.view && number > 0 && number <= this.view.state.doc.lines) {
+            const line = this.view.state.doc.line(number);
+            const found = line.text.indexOf(this.quoteTarget.value);
+            at = found < 0 ? line.to : line.from + found + this.quoteTarget.value.length;
+        }
+
+        const wasHidden = this.commenterTarget.hidden;
+        this.openCommenter(at);
+
+        if (this.view && (wasHidden || this.waiting)) {
+            this.commenterTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+
+        this.waiting = !this.view;
+    }
+
+    openCommenter(at) {
+        const quote = this.quoteTarget.value;
         this.commentTextTarget.placeholder = this.commentTextTarget.placeholder.replace(/“.*”/, `“${quote.length > 40 ? `${quote.slice(0, 40)}…` : quote}”`);
-        const coords = this.view.coordsAtPos(range.to);
+        // A line out of sight has no characters to measure, only its block
+        const bottom = this.view ? this.view.coordsAtPos(at)?.bottom ?? this.view.documentTop + this.view.lineBlockAt(at).bottom : null;
         const box = this.element.getBoundingClientRect();
         this.commenterTarget.hidden = false;
-        this.commenterTarget.style.top = coords ? `${coords.bottom - box.top + 6}px` : '0px';
+        this.commenterTarget.style.top = bottom === null ? '0px' : `${bottom - box.top + 6}px`;
     }
 });
 

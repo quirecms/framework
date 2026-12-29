@@ -15,6 +15,8 @@
 
 const KEY = 'quire-unsaved';
 const LIMIT = 256 * 1024;
+// What a field holds now is said beside its name when it fits there
+const SHORT = 60;
 const DAY = 24 * 60 * 60 * 1000;
 const NOT_TYPED = ['submit', 'button', 'reset', 'image'];
 
@@ -177,7 +179,10 @@ function changedFields(guard) {
     });
 }
 
-const isChanged = (guard) => !guard.forgotten && guard.form.isConnected && (guard.always || changedFields(guard).length > 0);
+// Filled in by the page beside what's typed, e.g. the passage a comment is about: kept with it, and nothing on its own
+const isContext = ({ controls: [control] }) => control.dataset.unsavedField === 'context';
+const typedFields = (guard) => changedFields(guard).filter((field) => !isContext(field));
+const isChanged = (guard) => !guard.forgotten && guard.form.isConnected && (guard.always || typedFields(guard).length > 0);
 const isSecretOf = (guard, field) => field.controls.some((control) => guard.secrets.has(control) || isSecret(control));
 
 // --- What's kept ------------------------------------------------------------------------------------------------
@@ -257,7 +262,7 @@ function keep(store, guard) {
     }
 
     // Nothing of it, only that there was something
-    store.forms[guard.mark] = { time: Date.now(), action: guard.action, nothing: true };
+    store.forms[guard.mark] = { time: Date.now(), action: guard.path, nothing: true };
     write(store);
 
     return guard.mark;
@@ -292,7 +297,7 @@ function button(text, action, plain = false) {
     return element;
 }
 
-/** Shows the line: { text, more: [sentences], labels: [changed meanwhile], fields: [not put back], heading, buttons }. */
+/** Shows the line: { text, labels: [changed meanwhile], more: [sentences], fields: [not put back], heading, buttons }. */
 function say(guard, { text, more = [], labels = [], fields = [], heading = null, buttons = [], warn = false }) {
     if (!guard.line) {
         guard.line = document.createElement('div');
@@ -325,6 +330,13 @@ function say(guard, { text, more = [], labels = [], fields = [], heading = null,
 
     if (labels.length > 0) {
         parts.push(list(labels.map((label) => [label])));
+
+        // The sentence before leads into the list, so others come after it
+        if (more.length > 0) {
+            const after = document.createElement('p');
+            after.textContent = more.join(' ');
+            parts.push(after);
+        }
     }
 
     if (fields.length > 0) {
@@ -362,11 +374,11 @@ function say(guard, { text, more = [], labels = [], fields = [], heading = null,
     parts.push(actions);
     guard.line.replaceChildren(...parts);
     // A live region speaks what changes in it, so its words come after it
-    setTimeout(() => { status.textContent = [text, ...more].join(' '); }, 50);
+    setTimeout(() => { status.textContent = (labels.length > 0 ? [text] : [text, ...more]).join(' '); }, 50);
 }
 
 function discard(guard, line) {
-    const values = changedFields(guard).map((field) => [field.key, valueOf(field), wordsOf(field)]);
+    const values = typedFields(guard).map((field) => [field.key, valueOf(field), wordsOf(field)]);
     const { unplaced } = guard;
     const all = (entries) => {
         const fields = fieldsOf(guard.form);
@@ -434,6 +446,7 @@ function putBack(guard, record) {
 
     for (const kept of record.fields) {
         const field = fields.get(kept.key);
+        const now = field ? wordsOf(field).join(', ') : '';
 
         if (field && same(valueOf(field), kept.value)) {
             continue;
@@ -448,7 +461,7 @@ function putBack(guard, record) {
 
         // Someone else saved another value there since: theirs is what the form opened with
         if (!same(guard.origins.get(kept.key), kept.was)) {
-            labels.push(kept.label);
+            labels.push(now !== '' && now.length <= SHORT ? word('now').replace('{label}', () => kept.label).replace('{value}', () => now) : kept.label);
         }
     }
 
@@ -458,7 +471,7 @@ function putBack(guard, record) {
     const stale = another || labels.length > 0;
 
     if (placed > 0) {
-        show(guard, { text: stale ? word('stale') : word('kept'), more, labels, fields: gone, heading, warn: stale || gone.length > 0 });
+        show(guard, { text: word(labels.length > 1 ? 'staleFields' : (labels.length === 1 ? 'staleField' : (stale ? 'stale' : 'kept'))), more, labels, fields: gone, heading, warn: stale || gone.length > 0 });
     } else if (gone.length > 0) {
         show(guard, { text: heading, more, fields: gone, warn: true });
     }
@@ -478,6 +491,33 @@ function reveal(guard) {
     guard.form.closest('[popover]:not(:popover-open)')?.showPopover();
 }
 
+/**
+ * Brings the first line into view, below the bar at the top: Back and Forward go to where the page was scrolled to,
+ * which on a long form is far from it. The focus stays where it is.
+ */
+function bringIntoView() {
+    const line = guards.find((guard) => guard.line)?.line;
+
+    if (!line) {
+        return;
+    }
+
+    const edge = (selector, side, otherwise) => {
+        const bar = document.querySelector(selector);
+
+        return bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect()[side] : otherwise;
+    };
+    const top = Math.max(0, edge('.q-topbar', 'bottom', 0));
+    const rail = edge('.q-rail', 'top', window.innerHeight);
+    // The menu is at the bottom on phones, and beside the page elsewhere
+    const bottom = rail > top ? rail : window.innerHeight;
+    const box = line.getBoundingClientRect();
+
+    if (box.top < top || box.bottom > bottom) {
+        window.scrollBy({ top: box.top - top - 16, behavior: 'instant' });
+    }
+}
+
 // --- Asking -----------------------------------------------------------------------------------------------------
 
 async function ask(changed) {
@@ -487,7 +527,6 @@ async function ask(changed) {
 
     asking = true;
     const dialog = document.importNode(document.getElementById('quire-unsaved').content.querySelector('dialog'), true);
-    const popover = changed[0].form.closest('[popover]:popover-open');
     dialog.addEventListener('click', (event) => {
         const answer = event.target.closest('[data-answer]')?.dataset.answer;
 
@@ -503,8 +542,8 @@ async function ask(changed) {
     dialog.remove();
 
     if (dialog.returnValue !== 'leave') {
-        // A dialog closes the popover the form is in
-        popover?.showPopover();
+        // A click outside, or this dialog, closed the small form it's about
+        changed[0].form.closest('[popover]:not(:popover-open)')?.showPopover();
 
         return false;
     }
@@ -527,6 +566,8 @@ document.addEventListener('turbo:before-visit', async (event) => {
 
     // A place on this page, e.g. the field an error is about: Turbo would fetch the page again for it
     if (place && address === location.href.split('#')[0]) {
+        // Chosen in the box at the top: it makes way
+        document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
         location.hash = place;
         document.getElementById(decodeURIComponent(place))?.focus();
 
@@ -690,15 +731,16 @@ function start(first = false) {
     guards = [...document.forms].filter((element) => guarded(element, main)).map((element) => {
         const action = new URL(element.getAttribute('action') || location.href, location.href);
         const which = `${action.pathname}${action.search}`;
-        seen[which] = (seen[which] ?? 0) + 1;
-        const name = `${which} ${element.id || seen[which]}`;
+        seen[action.pathname] = (seen[action.pathname] ?? 0) + 1;
+        const name = element.id || seen[action.pathname];
         const fields = fieldsOf(element);
         const guard = {
             form: element,
             // The address of what's kept says which item; that of the mark says nothing of what was searched for
-            key: `text ${location.pathname}${location.search} ${name}`,
-            mark: `mark ${location.pathname} ${element.id || seen[which]}`,
+            key: `text ${location.pathname}${location.search} ${which} ${name}`,
+            mark: `mark ${location.pathname} ${action.pathname} ${name}`,
             action: which,
+            path: action.pathname,
             mode: element.dataset.unsaved ?? '',
             version: element.querySelector('[data-unsaved-version]')?.value ?? null,
             origins: new Map([...fields].map(([key, field]) => [key, renderedOf(field)])),
@@ -725,8 +767,10 @@ function start(first = false) {
             continue;
         }
 
-        if (wrong && first && store.last && store.forms[store.last]?.action === guard.action) {
-            const record = store.forms[store.last];
+        const last = wrong && first && store.last ? store.forms[store.last] : null;
+
+        if (last && last.action === (last.nothing ? guard.path : guard.action)) {
+            const record = last;
             [guard.key, guard.mark] = record.nothing ? [guard.key, store.last] : [store.last, guard.mark];
             guard.always = Boolean(record.nothing);
             record.fields?.forEach((field) => guard.origins.has(field.key) && guard.origins.set(field.key, field.was));
@@ -796,6 +840,8 @@ document.addEventListener('turbo:visit', (event) => {
     refused = null;
     restoring = event.detail.action === 'restore';
 });
+// After the page went to where it was scrolled to
+document.addEventListener('turbo:load', () => requestAnimationFrame(bringIntoView));
 document.addEventListener('turbo:before-render', keepAll);
 document.addEventListener('turbo:render', () => {
     if (document.documentElement.hasAttribute('data-turbo-preview')) {

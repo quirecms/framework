@@ -12,7 +12,6 @@ const kept = (page) => page.evaluate(() => sessionStorage.getItem('quire-unsaved
 const elsewhere = (page) => page.locator('.q-rail').getByRole('link', { name: 'Activity' }).click();
 const leave = (page) => question(page).getByRole('button', { name: 'Leave without saving' }).click();
 const KEPT = "We kept what you typed. It isn't saved yet.";
-const CHANGED = 'This changed since you typed';
 
 async function openPerson(page, username) {
     await page.goto(`/admin/users?q=${username}`);
@@ -162,7 +161,7 @@ test('a password is never kept, also when it is shown', async ({ page }) => {
     expect(await kept(page)).toContain('Someone New');
     expect(await kept(page)).not.toContain('horse-battery-42');
     await page.goForward();
-    await expect(line(page)).toContainText("Passwords and chosen files aren't kept");
+    await expect(line(page)).toContainText("Passwords and files aren't kept. Please add them again.");
     await expect(page.locator('[name=display_name]')).toHaveValue('Someone New');
     await expect(page.locator('main input[name=password]')).toHaveValue('');
 });
@@ -180,8 +179,8 @@ test('what someone else saved meanwhile is said, not overwritten without a word'
 
     await page.goForward();
     await page.waitForURL(url);
-    await expect(line(page)).toContainText(CHANGED);
-    await expect(line(page).locator('li')).toHaveText(['Name']);
+    await expect(line(page)).toContainText('We kept what you typed, but this field has changed since. Check it before you save:');
+    await expect(line(page).locator('li')).toHaveText(['Name, now “Elif by them”']);
     await expect(page.locator('[name=display_name]')).toHaveValue('Elif by me');
     await line(page).getByRole('button', { name: 'Discard what I typed' }).click();
     await expect(page.locator('[name=display_name]')).toHaveValue('Elif by them');
@@ -208,6 +207,50 @@ test('rows of another version are shown to copy, not put back', async ({ page, c
     // Seen once isn't gone: it stays until it's discarded
     await awayAndBack(page);
     await expect(line(page).locator('li')).toHaveCount(2);
+});
+
+for (const [size, viewport] of Object.entries({ wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } })) {
+    test(`the line is in view after Forward, wherever the form was scrolled to (${size})`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/admin/schema');
+        await page.locator('main a[href$="/admin/schema/types/new"]').first().click();
+        await page.locator('#type-label').fill('Venue');
+        const last = page.locator('main .schema-form button[type=submit]').last();
+        await last.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+        await back(page, /\/admin\/schema$/, 'Content types');
+        await page.goForward();
+        await expect(line(page)).toContainText(KEPT);
+        // The page goes to where it was scrolled to after it's shown: not looked at before that
+        await page.waitForTimeout(700);
+        await expect.poll(() => page.evaluate(() => {
+            const box = document.querySelector('.unsaved-line').getBoundingClientRect();
+            const at = (y) => Boolean(document.elementFromPoint(box.left + box.width / 2, y)?.closest('.unsaved-line'));
+
+            return at(box.top + 3) && at(box.bottom - 3);
+        }), 'nothing covers its top or its bottom').toBe(true);
+    });
+}
+
+test('staying opens the small form of a setting again, also after a click outside', async ({ page }) => {
+    await page.goto('/admin/settings');
+    await page.locator('#value-site-title').click();
+    const small = page.locator('#edit-setting-site-title');
+    await small.locator('input[type=text]').fill('Typed title');
+    await page.locator('.q-rail').getByRole('link', { name: 'Activity' }).click();
+    await question(page).getByRole('button', { name: 'Stay on the page' }).click();
+    await expect(small).toBeVisible();
+    await expect(small.locator('input[type=text]')).toHaveValue('Typed title');
+
+    // A place on the same page, from the box at the top, which makes way
+    await page.keyboard.press('Control+k');
+    await page.locator('.intent-dialog input').first().fill('keep the audit log');
+    await page.locator('.intent-found__item[href*="/admin/settings#"]').first().click();
+    await expect(page).toHaveURL(/\/admin\/settings#value-/);
+    await expect(page.locator('.intent-dialog')).toBeHidden();
+    await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
+    await expect(small.locator('input[type=text]')).toHaveValue('Typed title');
 });
 
 test('text of a field that is gone is shown, and the rest is put back', async ({ page }) => {
@@ -410,6 +453,93 @@ test('a request about someone else says that nothing was kept, and holds nothing
     await page.waitForURL(/\/admin\/personal-data\/new$/);
     await expect(line(page)).toContainText("What you typed here wasn't kept");
     await expect(page.locator('#email')).toHaveValue('');
+});
+
+test('what was lost in one form is said there, beside another that is unchanged', async ({ page }) => {
+    await page.goto('/admin/roles');
+    // A code, which is never kept
+    await serverSays(page, "page.querySelector('.role-rename input[type=text]')?.setAttribute('autocomplete', 'one-time-code');");
+    await page.locator('main a[href$="/admin/roles/translator"]').first().click();
+    await expect(page.locator('main .role-form')).toBeVisible();
+    await page.locator('.role-rename input[type=text]').first().evaluate((field) => {
+        field.closest('details')?.setAttribute('open', '');
+    });
+    await page.locator('.role-rename input[type=text]').first().fill('123456');
+    await back(page, /\/admin\/roles$/, 'Roles');
+    expect(await kept(page)).not.toContain('123456');
+    await page.goForward();
+    await expect(line(page)).toHaveCount(1);
+    await expect(page.locator('.role-rename .unsaved-line')).toContainText("What you typed here wasn't kept. Please enter it again.");
+});
+
+test('a note that something was lost holds nothing of the address\'s search', async ({ page }) => {
+    await page.goto('/admin/roles');
+    await serverSays(page, "page.querySelector('main').insertAdjacentHTML('beforeend', '<form method=\"post\"><label for=\"code\">Code</label><input type=\"text\" id=\"code\" name=\"code\" autocomplete=\"one-time-code\"></form>');");
+    await page.evaluate(() => window.Turbo.visit('/admin/users?q=kim@example.org'));
+    await page.locator('#code').fill('123456');
+    await back(page, /\/admin\/roles$/, 'Roles');
+    const stored = await kept(page);
+    expect(stored).toContain('mark /admin/users');
+    expect(stored).not.toContain('kim');
+    expect(stored).not.toContain('123456');
+    await page.goForward();
+    await expect(line(page)).toContainText("What you typed here wasn't kept");
+});
+
+test('a comment on selected text comes back at its passage', async ({ page }) => {
+    await page.goto('/admin/content/post?q=Draw+ceremony');
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).click();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    const url = page.url();
+    const words = `How early, at ${Date.now()}?`;
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Doors open early.');
+    await expect(page.locator('[data-content-editor-target="status"]')).toHaveText(/^saved /, { timeout: 10_000 });
+    await page.goto('/admin/content/post?q=Draw+ceremony');
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).click();
+    await page.waitForURL(url);
+
+    // Text that's only selected is nothing to ask about
+    const select = async () => {
+        await page.locator('.cm-content').click();
+        await page.keyboard.press('Control+End');
+        await page.keyboard.press('Control+Shift+ArrowLeft');
+        await page.keyboard.press('Control+Shift+ArrowLeft');
+        await expect(page.locator('.editor-comment')).toBeVisible();
+    };
+    await select();
+    await page.evaluate(() => window.Turbo.visit('/admin/audit'));
+    await page.waitForURL(/\/admin\/audit/);
+    await page.goBack();
+    await page.waitForURL(url);
+
+    await select();
+    const comment = page.locator('#new-comment');
+    const quote = await page.locator('[name=quote]').inputValue();
+    const number = await page.locator('.editor-comment [name=line]').inputValue();
+    expect(quote).not.toBe('');
+    await comment.fill(words);
+
+    // Another passage selected: the comment stays with its own
+    await page.locator('.cm-content').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Control+Shift+ArrowRight');
+    await expect(comment).toBeVisible();
+    await expect(page.locator('[name=quote]')).toHaveValue(quote);
+
+    await page.goBack();
+    await page.waitForURL((now) => now.href !== url);
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.goForward();
+    await page.waitForURL(url);
+    await expect(comment).toHaveValue(words);
+    await expect(page.locator('.editor-comment .unsaved-line')).toContainText(KEPT);
+    await expect(page.locator('.editor-comment .unsaved-line')).toBeInViewport();
+    await expect(page.locator('[name=quote]')).toHaveValue(quote);
+    await expect(page.locator('.editor-comment [name=line]')).toHaveValue(number);
+    await page.locator('.editor-comment').getByRole('button', { name: 'Comment', exact: true }).click();
+    await expect(page.locator('.editor-note--comment', { hasText: words })).toBeVisible();
+    expect(await kept(page)).toBeNull();
 });
 
 test('too much to keep is said', async ({ page }) => {
