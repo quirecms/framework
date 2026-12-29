@@ -5,6 +5,7 @@
     Variables: type, state, can_create, total, modes.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
+{% import '@quire_admin/_ui.html.twig' as ui %}
 
 {% set plural = quire_type_label(type, true) %}
 
@@ -20,7 +21,7 @@
             {% endfor %}
         </nav>
         {% if can_create %}
-            <a class="q-btn" href="{{ path('quire_admin_content_new', {type: type.id}) }}"><span aria-hidden="true">＋</span> {{ quire_type_phrase(type, 'new') }}</a>
+            <a class="q-btn" href="{{ path('quire_admin_content_new', {type: type.id}) }}">{{ ui.icon('plus') }} {{ quire_type_phrase(type, 'new') }}</a>
         {% endif %}
     </div>
 {% endblock %}

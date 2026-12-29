@@ -103,4 +103,4 @@ The admin describes an entry with the translation `audit.<action>` of your exten
 'audit.acme-shop.order_refunded': 'Refunded {amount} for {subject}'
 ```
 
-Without one, the admin shows the action's name.
+Without one, the admin says "Changed something in" and your extension's title, and shows the action's name only with "Developer details" on. Name a detail the same way, with `audit.detail.<name>` in your domain, e.g. `'audit.detail.amount': 'Amount'`; the admin already names common ones such as `from`, `to` and `reason`. A detail without a name shows only with "Developer details" on.

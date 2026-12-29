@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Quire\Audit\AuditLog;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Content;
@@ -108,6 +109,44 @@ final class AuditTest extends AdminTestCase
         self::assertContains('Resolved a comment on changes to “Spring draw”', $said);
     }
 
+    /**
+     * @param array<string, mixed> $details
+     */
+    #[DataProvider('recorded')]
+    public function testWhatCoreRecordsIsSaidInWords(string $said, string $action, array $details): void
+    {
+        $this->signIn('admin');
+        $this->content('post', 'Live')->published()->create();
+        $about = str_starts_with($action, 'mail.') ? ['user', '01981c7a-0000-7000-8000-000000000001', 'Kim Ono'] : ['personal_data_request', '01981c7a-0000-7000-8000-000000000001', null];
+        $this->service(AuditLog::class)->record($action, ...$about, details: $details);
+
+        foreach (['/admin/audit' => '.activity-card', '/admin' => '.latest__entry'] as $page => $entries) {
+            $entry = $this->client->request('GET', $page)->filter($entries)->first()->text();
+            self::assertStringContainsString($said, $entry, $page);
+            self::assertStringNotContainsString('personal_data', $entry, $page);
+            self::assertStringNotContainsString('01981c7a', $entry, $page);
+            self::assertStringNotContainsString('verified_by', $entry, 'Details without a name are developer details.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, mixed>}>
+     */
+    public static function recorded(): iterable
+    {
+        yield 'a copy asked for' => ['Started a request for a copy of someone’s data', 'personal_data.request_created', ['kind' => 'export', 'verified_by' => 'admin_checked']];
+        yield 'erasing asked for' => ['Started a request to erase someone’s data', 'personal_data.request_created', ['kind' => 'erase', 'verified_by' => null]];
+        yield 'confirmed' => ['Someone confirmed a request about their data by email', 'personal_data.request_confirmed', ['verified_by' => 'email_link']];
+        yield 'a copy ready' => ['The copy of someone’s data is ready', 'personal_data.request_completed', ['kind' => 'export', 'status' => 'done', 'counts' => ['core' => ['items' => 2]]]];
+        yield 'erased' => ['Someone’s data was erased', 'personal_data.request_completed', ['kind' => 'erase', 'status' => 'done', 'counts' => []]];
+        yield 'erased in part' => ['Someone’s data was erased, except for what waits for an admin', 'personal_data.request_completed', ['kind' => 'erase', 'status' => 'needs_admin', 'counts' => []]];
+        yield 'failed' => ['A request about someone’s data failed', 'personal_data.request_failed', ['part' => 'core']];
+        yield 'closed' => ['Closed a request about someone’s data', 'personal_data.request_closed', []];
+        yield 'a retired field emptied' => ['Deleted what a retired field of “event” held', 'schema.purge', ['base' => '01981c7a-0000-7000-8000-000000000002', 'kind' => 'type', 'document' => 'event', 'field' => 'venue']];
+        yield 'an email tested' => ['Sent a test email to Kim Ono', 'mail.tested', []];
+        yield 'an email that failed' => ['Tried to send a test email to Kim Ono, but it failed', 'mail.tested', ['failed' => true]];
+    }
+
     public function testUndoingFromTheActivity(): void
     {
         $this->signIn('admin');
@@ -159,7 +198,8 @@ final class AuditTest extends AdminTestCase
         self::assertCount(1, $setting->filter('input[name="entries[]"]'), 'It can be undone.');
 
         $extension = $crawler->filter('.activity-card')->first();
-        self::assertSame('acme-shop.order_refunded: Order 1042', $extension->filter('.activity-card__what')->text(), 'An action without a translation shows its name.');
+        self::assertSame('Changed something', $extension->filter('.activity-card__what')->text(), 'An action without a text says so in words.');
+        self::assertSame('acme-shop.order_refunded · 1042', $extension->filter('.q-technical')->text(), 'Which one it was is a developer detail.');
         self::assertSame(['amount: 12.5', 'lines: a, b'], $extension->filter('.activity-card__details div')->each(static fn (Crawler $d): string => $d->filter('dt')->text().': '.$d->filter('dd')->text()));
 
         $crawler = $this->client->request('GET', '/admin/users/'.$admin->id);

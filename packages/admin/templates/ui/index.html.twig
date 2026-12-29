@@ -15,7 +15,7 @@
             <h2 class="q-card__title" id="ui-colors">{{ 'Colors'|trans({}, 'quire-admin') }}</h2>
             <p class="q-help">Tokens such as <code>var(--q-accent)</code>; light, dark and high contrast follow each person’s choice.</p>
             <div class="ui-guide__swatches">
-                {% for token in ['paper', 'surface', 'ink', 'muted', 'line', 'accent', 'accent-soft', 'danger', 'warn', 'draft', 'review', 'scheduled', 'live'] %}
+                {% for token in ['paper', 'surface', 'ink', 'muted', 'line', 'line-strong', 'accent', 'accent-soft', 'danger', 'warn', 'draft', 'review', 'scheduled', 'live'] %}
                     <div class="ui-guide__swatch"><span style="background: var(--q-{{ token }})"></span><code>--q-{{ token }}</code></div>
                 {% endfor %}
             </div>
