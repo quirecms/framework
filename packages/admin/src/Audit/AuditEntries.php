@@ -191,6 +191,7 @@ final class AuditEntries implements ResetInterface
             $details[] = ['label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'technical' => false];
         }
 
+        $domain = $this->domain($entry);
         $order = array_flip(self::DETAIL_ORDER);
         $names = array_keys($entry->details);
         usort($names, static fn (string $a, string $b): int => [$order[$a] ?? \PHP_INT_MAX, $a] <=> [$order[$b] ?? \PHP_INT_MAX, $b]);
@@ -202,8 +203,10 @@ final class AuditEntries implements ResetInterface
                 continue;
             }
 
+            // An extension's details are named in its own texts, or as core's are
             $key = 'audit.detail.'.$name;
-            $label = $this->translator->trans($key, [], 'quire-admin');
+            $label = $this->translator->trans($key, [], $domain);
+            $label = $label === $key ? $this->translator->trans($key, [], 'quire-admin') : $label;
             $details[] = [
                 'label' => $label === $key ? $name : $label,
                 'value' => 'at' === $name && \is_string($value) ? $this->time($value, $timezone) : $this->value($value),

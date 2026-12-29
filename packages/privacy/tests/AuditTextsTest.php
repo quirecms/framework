@@ -46,4 +46,22 @@ final class AuditTextsTest extends AdminTestCase
         self::assertStringStartsWith('Changed something in ', $summary);
         self::assertStringNotContainsString('quire-privacy', $summary, 'Its title, not its ID.');
     }
+
+    public function testAnExtensionNamesItsOwnDetails(): void
+    {
+        $texts = self::getContainer()->get('translator')->getCatalogue('en');
+        $texts->set('audit.quire-privacy.policy_checked', 'Checked the policy of {subject}', 'quire-privacy+intl-icu');
+        $texts->set('audit.detail.pages', 'Pages checked', 'quire-privacy+intl-icu');
+        $entry = $this->service(AuditLog::class)->record('quire-privacy.policy_checked', 'page', 'privacy', 'Privacy', ['pages' => 3, 'reason' => 'yearly', 'run' => 'x7']);
+        self::assertNotNull($entry);
+
+        $named = [];
+
+        foreach ($this->service(AuditEntries::class)->present([$entry], 'UTC')[0]['details'] as $detail) {
+            $named[$detail['label']] = $detail['technical'];
+        }
+
+        ksort($named);
+        self::assertSame(['Pages checked' => false, 'Reason' => false, 'run' => true], $named, 'Named in its own texts or as core\'s are, everyone sees it; named nowhere, it\'s a developer detail.');
+    }
 }

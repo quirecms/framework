@@ -142,6 +142,7 @@ final class AuditTest extends AdminTestCase
         yield 'erased in part' => ['Someone’s data was erased, except for what waits for an admin', 'personal_data.request_completed', ['kind' => 'erase', 'status' => 'needs_admin', 'counts' => []]];
         yield 'failed' => ['A request about someone’s data failed', 'personal_data.request_failed', ['part' => 'core']];
         yield 'closed' => ['Closed a request about someone’s data', 'personal_data.request_closed', []];
+        yield 'a retired field emptied' => ['Deleted what a retired field of “event” held', 'schema.purge', ['base' => '01981c7a-0000-7000-8000-000000000002', 'kind' => 'type', 'document' => 'event', 'field' => 'venue']];
         yield 'an email tested' => ['Sent a test email to Kim Ono', 'mail.tested', []];
         yield 'an email that failed' => ['Tried to send a test email to Kim Ono, but it failed', 'mail.tested', ['failed' => true]];
     }

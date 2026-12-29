@@ -528,7 +528,7 @@
 "audit.user.viewed_as": "Den Admin als {subject} angesehen"
 "audit.mail.tested": "{failed, select, true {Test-E-Mail an {subject} konnte nicht gesendet werden} other {Test-E-Mail an {subject} gesendet}}"
 "audit.schema.apply": "Inhaltstypen oder Formulare geändert"
-"audit.schema.purge": "Inhalte eines stillgelegten Feldes gelöscht"
+"audit.schema.purge": "Inhalte eines stillgelegten Feldes von „{document}“ gelöscht"
 "audit.personal_data.request_created": "{kind, select, export {Kopie der Daten einer Person angefragt} other {Löschung der Daten einer Person angefragt}}"
 "audit.personal_data.request_confirmed": "Eine Person hat eine Anfrage zu ihren Daten per E-Mail bestätigt"
 "audit.personal_data.request_completed": "{kind, select, export {Die Kopie der Daten einer Person ist fertig} other {{status, select, needs_admin {Die Daten einer Person wurden gelöscht, bis auf das, was auf einen Admin wartet} other {Die Daten einer Person wurden gelöscht}}}}"
