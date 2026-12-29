@@ -1070,6 +1070,25 @@ When the admin isn't enabled, `Admin` does nothing, so you don't need to require
 
 Then `<div data-controller="acme-chart">` on an admin page uses it.
 
+##### Text that isn't saved yet
+
+The admin looks after every form on its pages that's sent with `POST` and has a field to fill in, your extension's too, so nobody loses typed text without a word. A link or another form asks "Leave without saving?" first, and after Back or Forward the text is put back, with a line above the form that says so. It's kept in the browser's tab, for the person who typed it, for at most a day, and never holds passwords, chosen files or hidden fields.
+
+A form needs nothing for this. These attributes change it:
+
+| Attribute | Use it for |
+|---|---|
+| `<form data-unsaved="off">` | A form that saves by itself, or only carries a selection. It's left alone. |
+| `<form data-unsaved="private">` | Text about someone else, e.g. their email address. It asks, and keeps only that something was typed, never what. `data-unsaved-lost` replaces the sentence shown after Back. |
+| `<form data-unsaved="rows">` | A form with repeated rows, whose fields go by position. When what it changes has another version by then, the text is shown to copy, not put back into the wrong row. |
+| `<input type="hidden" name="version" … data-unsaved-version>` | The version of what the form changes. It's compared, and never put back. |
+| `<input type="hidden" … data-unsaved-field>` | A hidden field that holds what a person chose, e.g. in a picker of your own. |
+| `<form data-unsaved="saves">` | A question before saving, with what the first form sent in its hidden fields: sending it saves that form. |
+
+After a form is sent, its text is forgotten, unless the answer is an error (a status from 400) or the next page says that nothing was saved: an `error` flash message says so, and so does `{% set keep_unsaved = true %}` in a page that asks something first.
+
+A field whose value is put back gets a `change` event. A widget that draws the value itself, e.g. as chips, listens to it and draws again.
+
 #### `Extend\Migrations`
 
 Registers database migrations ([Doctrine Migrations](https://www.doctrine-project.org/projects/doctrine-migrations/en/stable/)) that create and change your extension's tables:

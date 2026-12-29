@@ -17,9 +17,9 @@
     {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
     {% if moving %}<p class="q-notice q-notice--info" role="status">{{ 'A change is still moving data in the background. Other changes wait until it has finished.'|trans({}, 'quire-admin') }}</p>{% endif %}
 
-    <form method="post" action="{{ new ? path('quire_admin_schema_new') : path('quire_admin_schema_type', {name: values.name}) }}" class="settings-form schema-form" novalidate>
+    <form method="post" action="{{ new ? path('quire_admin_schema_new') : path('quire_admin_schema_type', {name: values.name}) }}" class="settings-form schema-form" data-unsaved="rows" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_schema') }}">
-        <input type="hidden" name="base" value="{{ base }}">
+        <input type="hidden" name="base" value="{{ base }}" data-unsaved-version>
         <fieldset class="q-plain"{% if read_only %} disabled{% endif %}>
             <legend class="q-sr">{{ 'Content type'|trans({}, 'quire-admin') }}</legend>
             {% if values.existing %}

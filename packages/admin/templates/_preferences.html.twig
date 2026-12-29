@@ -21,7 +21,7 @@
     </div>
 {% endmacro %}
 
-<form method="post" action="{{ path('quire_admin_preferences') }}" class="prefs" data-preferences-target="form" data-action="change->preferences#save">
+<form method="post" action="{{ path('quire_admin_preferences') }}" class="prefs" data-unsaved="off" data-preferences-target="form" data-action="change->preferences#save">
     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
     <input type="hidden" name="back" value="{{ app.request.requestUri }}">
 

@@ -444,6 +444,15 @@
     .protected__to li:not(:has(> input:checked)) .protected__more { display: none; }
     .protected-dialog { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--q-space-5) var(--q-space-6); border: 1px solid var(--q-line); border-radius: var(--q-radius-lg, 1rem); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow); }
     .protected-dialog::backdrop { background: rgb(20 18 28 / 0.45); }
+
+    .unsaved-question h2 { margin: 0 0 var(--q-space-4); }
+    .unsaved-question .editor__buttons { align-items: center; margin-top: var(--q-space-4); }
+
+    /* Above a form that got its text back, or didn't (see unsaved.js) */
+    .unsaved-line { display: grid; flex: 1 0 100%; grid-column: 1 / -1; gap: var(--q-space-2); }
+    .unsaved-line :is(p, ul) { margin: 0; }
+    .unsaved-line .unsaved-line__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .unsaved-line .q-btn { color: var(--q-ink); }
     .protected-dialog .q-card { max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
 
     @media (max-width: 37.5rem) {

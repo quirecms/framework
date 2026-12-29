@@ -4,6 +4,7 @@
     (null for Everyone), problems, exposed (by a content type's "view" ability given: its published items).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
+{% set keep_unsaved = true %}
 
 {% block title %}{{ 'Change what “{role}” may do?'|trans({role: label}, 'quire-admin') }}{% endblock %}
 
@@ -39,7 +40,7 @@
 
     {% for problem in problems %}<p class="q-notice q-notice--warning">{{ problem }}</p>{% endfor %}
 
-    <form method="post" action="{{ path('quire_admin_role_save', {role: role}) }}">
+    <form method="post" action="{{ path('quire_admin_role_save', {role: role}) }}" data-unsaved="saves">
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_roles') }}">
         <input type="hidden" name="version" value="{{ version }}">
         {% for name in target %}<input type="hidden" name="abilities[]" value="{{ name }}">{% endfor %}

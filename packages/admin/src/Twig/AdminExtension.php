@@ -15,6 +15,7 @@ use Quire\Admin\Schema\SchemaProblems;
 use Quire\Admin\Site\SettingsForm;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Extension\InstalledExtensions;
+use Quire\Permission\ViewAs;
 use Quire\Translation\Labels;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -47,6 +48,7 @@ final readonly class AdminExtension
         private InstalledExtensions $installed,
         private SettingsForm $settings,
         private RequestStack $requests,
+        private ViewAs $viewAs,
     ) {
     }
 
@@ -133,6 +135,19 @@ final readonly class AdminExtension
             'sentences' => $sentences,
             'back' => $this->requests->getMainRequest()?->getRequestUri() ?? '',
         ]), 'UTF-8');
+    }
+
+    /**
+     * Whose unsaved text the page keeps (see unsaved.js), or null when nobody is signed in with an account.
+     *
+     * @return array{user: string, seeing_as: bool}|null
+     */
+    #[AsTwigFunction(name: 'quire_admin_unsaved')]
+    public function unsaved(): ?array
+    {
+        $user = $this->security->getUser()?->getUserIdentifier();
+
+        return null === $user ? null : ['user' => $user, 'seeing_as' => null !== $this->viewAs->ids()];
     }
 
     #[AsTwigFunction(name: 'quire_admin_hood')]

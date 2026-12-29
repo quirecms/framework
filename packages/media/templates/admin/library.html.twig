@@ -19,7 +19,7 @@
 {% endmacro %}
 
 {% block content %}
-    <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload"
+    <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload" data-unsaved="off"
           data-controller="media-upload" data-action="change->media-upload#chosen submit->media-upload#send"
           data-media-upload-limit-value="{{ limit }}" data-media-upload-side-value="{{ thumbnail_side }}" data-media-upload-bytes-value="{{ thumbnail_bytes }}"
           data-media-upload-labels-value="{{ {
@@ -138,7 +138,7 @@
                         {% endif %}
                     </div>
                 {% elseif manages %}
-                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe"
+                    <form method="post" action="{{ path('quire_media_library_change', {id: file.id}) }}" class="media-describe" data-unsaved="off"
                           data-controller="media-describe" data-action="input->media-describe#typed change->media-describe#left submit->media-describe#keep"
                           data-media-describe-labels-value="{{ {
                               failed: 'Not saved. Check the connection.'|trans({}, domain),

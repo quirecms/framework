@@ -8,6 +8,7 @@ import 'open-props/borders.min.css';
 import 'open-props/easings.min.css';
 import '@hotwired/turbo';
 import { Application, Controller } from '@hotwired/stimulus';
+import { cancelForm } from './unsaved.js';
 
 const application = Application.start();
 
@@ -1013,12 +1014,16 @@ application.register('combobox', class extends Controller {
                 this.input.focus();
             }
         });
+        // Also chosen by others, e.g. put back after leaving the page (see unsaved.js)
+        this.onChange = () => this.render();
+        select.addEventListener('change', this.onChange);
         this.render();
     }
 
     disconnect() {
         clearTimeout(this.timer);
         this.labels?.forEach((label) => { label.htmlFor = this.selectTarget.id; });
+        this.selectTarget.removeEventListener('change', this.onChange);
         this.box?.remove();
         this.list?.remove();
         this.status?.remove();
@@ -1867,6 +1872,12 @@ document.addEventListener('turbo:before-fetch-response', async (event) => {
     });
     dialog.addEventListener('close', () => {
         dialog.remove();
+
+        // Its small form is closed by now, so nothing of it stays typed where nobody sees it
+        if (popover) {
+            cancelForm(form);
+        }
+
         opener?.focus();
     });
     document.body.append(dialog);

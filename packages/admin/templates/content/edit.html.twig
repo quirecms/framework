@@ -240,7 +240,7 @@
         </div>
     {% endif %}
 
-    <form method="post" class="editor" novalidate id="editor-form" data-content-editor-target="form"{% if multipart %} enctype="multipart/form-data"{% endif %}
+    <form method="post" class="editor" novalidate id="editor-form" data-unsaved="off" data-content-editor-target="form"{% if multipart %} enctype="multipart/form-data"{% endif %}
           action="{{ item ? path('quire_admin_content_save', {type: type.id, id: item.id}) : path('quire_admin_content_create', {type: type.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
         {% if item %}
@@ -484,7 +484,7 @@
         {# Its controls are in the side column of the editor, with form="place-form". #}
         <form method="post" id="place-form" action="{{ path('quire_admin_content_place', {type: type.id, id: item.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
-            <input type="hidden" name="version" value="{{ item.version }}">
+            <input type="hidden" name="version" value="{{ item.version }}" data-unsaved-version>
         </form>
     {% endif %}
 
