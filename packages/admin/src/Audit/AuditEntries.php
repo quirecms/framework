@@ -10,6 +10,7 @@ use Quire\Audit\Origin;
 use Quire\Clock\Instant;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
+use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extension\InstalledExtensions;
 use Quire\Permission\Permissions;
 use Quire\Settings\SettingsSchema;
@@ -50,6 +51,7 @@ final class AuditEntries implements ResetInterface
         private readonly InstalledExtensions $installed,
         private readonly Labels $labels,
         private readonly SettingHomes $homes,
+        private readonly ContentTypeRegistry $types,
     ) {
     }
 
@@ -159,7 +161,7 @@ final class AuditEntries implements ResetInterface
         }
 
         return match ($entry->subjectType) {
-            'content' => $this->item($id) instanceof Content ? $this->urls->generate('quire_admin_content_edit', ['type' => $this->item($id)->type, 'id' => $id]) : null,
+            'content' => $this->itemUrl($id),
             'user' => $this->user($id) instanceof User ? $this->urls->generate('quire_admin_user', ['id' => $id]) : null,
             'role' => $this->permissions->hasRole($id) ? $this->urls->generate('quire_admin_role', ['role' => $id]) : null,
             'setting' => $this->settings->has($id) ? $this->homes->url($this->settings->get($id)) : null,
@@ -167,6 +169,14 @@ final class AuditEntries implements ResetInterface
             'extension' => $this->urls->generate('quire_admin_extensions'),
             default => null,
         };
+    }
+
+    private function itemUrl(string $id): ?string
+    {
+        $item = $this->item($id);
+
+        // When its type is gone, with the extension that brought it, so is its page
+        return $item instanceof Content && $this->types->has($item->type) ? $this->urls->generate('quire_admin_content_edit', ['type' => $item->type, 'id' => $id]) : null;
     }
 
     private function via(AuditEntry $entry): string
