@@ -25,6 +25,8 @@ final class FloorsTest extends TestCase
         $this->tmp = sys_get_temp_dir().'/quire-floors-test-'.bin2hex(random_bytes(6));
         $this->file('bin/gh', <<<'SH'
             #!/bin/sh
+            # GitHub finds no issue by the login gh itself gives the workflow's bot
+            case "$*" in *'--author app/'*) echo '[]'; exit ;; esac
             [ "$1 $2" = "issue list" ] && { cat "$GH_FAKE/open.json"; exit; }
             printf '%s\n' "$*" >> "$GH_FAKE/asked.txt"
             SH);
@@ -145,6 +147,17 @@ final class FloorsTest extends TestCase
         self::assertSame('', $this->asked());
     }
 
+    public function testAnotherPersonsIssueOfThatTitleIsLeftAlone(): void
+    {
+        $this->open([['number' => 9, 'title' => 'Quire allows versions with known vulnerabilities', 'body' => 'Mine', 'author' => ['is_bot' => false, 'login' => 'somebody']]]);
+        $this->keepIssue('0.7.0');
+        self::assertStringStartsWith('issue create --title Quire allows versions', $this->asked());
+
+        $this->quire('^1.2', '^2.0');
+        $this->keepIssue('0.7.1');
+        self::assertSame('', $this->asked(), 'It stays open.');
+    }
+
     /**
      * @param list<string> $arguments
      */
@@ -171,11 +184,11 @@ final class FloorsTest extends TestCase
     }
 
     /**
-     * @param list<array{number: int, title: string, body: string}> $issues
+     * @param list<array{number: int, title: string, body: string, author?: array{is_bot: bool, login: string}}> $issues By the workflow, unless they name their author
      */
     private function open(array $issues): void
     {
-        $this->json('open.json', $issues);
+        $this->json('open.json', array_map(static fn (array $issue): array => $issue + ['author' => ['is_bot' => true, 'login' => 'app/github-actions']], $issues));
     }
 
     /**
