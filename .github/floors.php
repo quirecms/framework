@@ -303,8 +303,9 @@ function issue(string $version, array $lines): void
     $body = sprintf("Quire %s allows versions with known vulnerabilities, for each package the newest such version:\n\n%s\n\nA site gets the fixed versions with its updates, unless something holds them back. To fix it in Quire, refuse these versions in `packages/core/composer.json` and release it. This issue follows the newest release, and closes once there are none.", $version, implode("\n", $lines));
     $open = null;
 
-    foreach (read(gh(['issue', 'list', '--state', 'open', '--author', 'app/github-actions', '--limit', '100', '--json', 'number,title,body']), 'gh\'s list of issues') as $issue) {
-        if (is_array($issue) && TITLE === ($issue['title'] ?? null) && is_int($issue['number'] ?? null)) {
+    // Every open issue, and the author compared here: GitHub's own filter finds none by the login gh gives
+    foreach (read(gh(['issue', 'list', '--state', 'open', '--limit', '1000', '--json', 'number,title,body,author']), 'gh\'s list of issues') as $issue) {
+        if (is_array($issue) && TITLE === ($issue['title'] ?? null) && is_int($issue['number'] ?? null) && 'app/github-actions' === ($issue['author']['login'] ?? null)) {
             $open = ['number' => (string) $issue['number'], 'body' => is_string($issue['body'] ?? null) ? $issue['body'] : ''];
         }
     }
