@@ -103,4 +103,4 @@ The admin describes an entry with the translation `audit.<action>` of your exten
 'audit.acme-shop.order_refunded': 'Refunded {amount} for {subject}'
 ```
 
-Without one, the admin shows the action's name.
+Without one, the admin says "Changed something in" and your extension's title, and shows the action's name only with "Developer details" on. A detail has a name in the admin when its texts have `audit.detail.<name>` (e.g. `from`, `to`, `reason`); others are shown with "Developer details" on too.

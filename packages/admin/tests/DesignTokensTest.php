@@ -44,6 +44,20 @@ final class DesignTokensTest extends TestCase
     }
 
     /**
+     * The edge of a field or a button is seen (WCAG 1.4.11, 3:1) on every background it's used on.
+     */
+    public function testTheEdgeOfControlsIsSeenInLightAndDark(): void
+    {
+        $tokens = $this->tokens();
+
+        foreach (['paper', 'surface', 'raised'] as $background) {
+            foreach (['light' => 0, 'dark' => 1] as $mode => $index) {
+                self::assertGreaterThanOrEqual(3.0, $this->contrast($tokens['line-strong'][$index], $tokens[$background][$index]), $mode.': --q-line-strong on --q-'.$background);
+            }
+        }
+    }
+
+    /**
      * The first declaration of each "--q-x: light-dark(#light, #dark)" in quire-ui.css (the default set).
      *
      * @return array<string, array{string, string}>

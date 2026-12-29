@@ -27,7 +27,7 @@ final class ManifestParser
      * texts ("user.created", "audit.origin.web") and the groups of settings ("site"). An extension's own
      * actions and group are described from its own texts, so one named like these would word core's.
      */
-    public const array CORE_NAMESPACES = ['appearance', 'area', 'content', 'detail', 'extension', 'mail', 'navigation', 'origin', 'permalinks', 'role', 'setting', 'site', 'storage', 'theme', 'user', 'users', 'via'];
+    public const array CORE_NAMESPACES = ['appearance', 'area', 'content', 'detail', 'extension', 'mail', 'navigation', 'origin', 'permalinks', 'role', 'schema', 'setting', 'site', 'storage', 'theme', 'user', 'users', 'via'];
 
     private const array KNOWN_KEYS = ['id', 'title', 'description', 'category', 'icon', 'requires', 'optional', 'theme', 'importmap', 'translations'];
 

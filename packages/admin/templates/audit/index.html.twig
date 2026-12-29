@@ -168,6 +168,8 @@
                 {%- if entry.repeats > 1 %} · {{ '{count, plural, other {# times}}'|trans({count: entry.repeats}, 'quire-admin') }}{% endif %}
             </p>
 
+            {% if hood and first.undescribed %}<p class="q-meta">{{ quire_admin_technical(first.undescribed, count == 1 ? entry.subjectId : null) }}</p>{% endif %}
+
             {% if count > 1 %}
                 <details class="activity-card__all"{% if entry.action != 'user.signed_in' and count <= 5 %} open{% endif %}>
                     <summary>{{ 'show {count}'|trans({count: count}, 'quire-admin') }}</summary>
@@ -177,10 +179,11 @@
                         {% endfor %}
                     </ul>
                 </details>
-            {% elseif first.details %}
-                <dl class="activity-card__details">
-                    {% for detail in first.details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>{% endfor %}
-                </dl>
+            {% else %}
+                {% set details = first.details|filter(detail => hood or not detail.technical) %}
+                {% if details %}<dl class="activity-card__details">
+                    {% for detail in details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>{% endfor %}
+                </dl>{% endif %}
             {% endif %}
 
             {% set commands = card.items|map(item => item.entry.command)|filter(command => command) %}

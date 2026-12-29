@@ -36,4 +36,14 @@ final class AuditTextsTest extends AdminTestCase
         self::assertSame('Checked the policy of Privacy', $entries->summary($own));
         self::assertSame('Refunded Order 7', $entries->summary($other), 'acme-shop isn\'t installed: the admin\'s texts.');
     }
+
+    public function testAnActionWithoutATextSaysWhichExtensionItIsFrom(): void
+    {
+        $entry = $this->service(AuditLog::class)->record('quire-privacy.policy_moved', 'page', 'privacy', 'Privacy', ['on' => 'x']);
+        self::assertNotNull($entry);
+
+        $summary = $this->service(AuditEntries::class)->summary($entry);
+        self::assertStringStartsWith('Changed something in ', $summary);
+        self::assertStringNotContainsString('quire-privacy', $summary, 'Its title, not its ID.');
+    }
 }

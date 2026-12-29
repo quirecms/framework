@@ -54,9 +54,12 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
+     * "undescribed" is the action's name when no text describes it, "technical" is for a detail nothing names: a
+     * page shows both only with "Developer details".
+     *
      * @param iterable<AuditEntry> $entries
      *
-     * @return list<array{entry: AuditEntry, summary: string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, details: list<array{label: string, value: string}>}>
+     * @return list<array{entry: AuditEntry, summary: string, undescribed: ?string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, details: list<array{label: string, value: string, technical: bool}>}>
      */
     public function present(iterable $entries, string $timezone): array
     {
@@ -68,6 +71,7 @@ final class AuditEntries implements ResetInterface
             $presented[] = [
                 'entry' => $entry,
                 'summary' => $this->summary($entry),
+                'undescribed' => $this->isDescribed($entry) ? null : $entry->action,
                 'subject' => $this->subjectName($entry),
                 'subject_url' => $this->subjectUrl($entry),
                 'actor' => $entry->actorName ?? $this->translator->trans('audit.origin.'.$entry->origin->value, [], 'quire-admin'),
@@ -82,8 +86,17 @@ final class AuditEntries implements ResetInterface
 
     public function summary(AuditEntry $entry): string
     {
-        $key = 'audit.'.$entry->action;
-        $parameters = ['subject' => $this->subjectName($entry)];
+        // An action nothing describes, e.g. of an extension without texts for it: which one is a developer detail
+        if (!$this->isDescribed($entry)) {
+            $extension = $this->installed->extensionsAndThemes()[(string) strstr($entry->action, '.', true)] ?? null;
+
+            return null === $extension
+                ? $this->translator->trans('Changed something', [], 'quire-admin')
+                : $this->translator->trans('Changed something in {extension}', ['extension' => $extension->title], 'quire-admin');
+        }
+
+        // "failed" is recorded only when it did, and a text that asks for a missing detail shows its name instead
+        $parameters = ['subject' => $this->subjectName($entry), 'failed' => 'false'];
 
         foreach ($entry->details as $name => $value) {
             $parameters[$name] = match (true) {
@@ -92,17 +105,31 @@ final class AuditEntries implements ResetInterface
             };
         }
 
-        // An extension's actions ("<its ID>.<verb>") are described in its own texts, core's in the admin's
+        $domain = $this->domain($entry);
+
+        return $this->translator->trans('audit.'.$entry->action, $parameters, $domain);
+    }
+
+    /**
+     * An extension's actions ("<its ID>.<verb>") are described in its own texts, core's in the admin's.
+     */
+    private function domain(AuditEntry $entry): string
+    {
         $prefix = strstr($entry->action, '.', true);
-        $domain = false !== $prefix && $this->installed->has($prefix) ? $prefix : 'quire-admin';
 
-        // An extension's action it doesn't describe. (Asked without the details: a translator's fallback puts
-        // them into the key itself, e.g. a detail "on" into "audit.content…".)
-        if ($this->translator->trans($key, [], $domain) === $key) {
-            return null === $entry->subjectType ? $entry->action : \sprintf('%s: %s', $entry->action, $parameters['subject']);
-        }
+        return false !== $prefix && $this->installed->has($prefix) ? $prefix : 'quire-admin';
+    }
 
-        return $this->translator->trans($key, $parameters, $domain);
+    /**
+     * Asked without the details: a translator's fallback puts them into the key itself, e.g. a detail "on" into
+     * "audit.content…".
+     */
+    private function isDescribed(AuditEntry $entry): bool
+    {
+        $key = 'audit.'.$entry->action;
+        $domain = $this->domain($entry);
+
+        return $this->translator->trans($key, [], $domain) !== $key;
     }
 
     /**
@@ -154,14 +181,14 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
-     * @return list<array{label: string, value: string}>
+     * @return list<array{label: string, value: string, technical: bool}>
      */
     private function details(AuditEntry $entry, string $timezone): array
     {
         $details = [];
 
         if (true === ($entry->details['sensitive'] ?? null)) {
-            $details[] = ['label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin')];
+            $details[] = ['label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'technical' => false];
         }
 
         $order = array_flip(self::DETAIL_ORDER);
@@ -180,6 +207,7 @@ final class AuditEntries implements ResetInterface
             $details[] = [
                 'label' => $label === $key ? $name : $label,
                 'value' => 'at' === $name && \is_string($value) ? $this->time($value, $timezone) : $this->value($value),
+                'technical' => $label === $key,
             ];
         }
 

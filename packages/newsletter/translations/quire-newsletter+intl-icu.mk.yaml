@@ -101,3 +101,5 @@ settings.group.quire-newsletter: 'Билтен'
 "**Nobody can manage the newsletter yet.**": "**Сѐ уште никој не може да управува со билтенот.**"
 "It's a protected permission: even admins need it given to them.": "Тоа е заштитена дозвола: и на администраторите мора да им се даде."
 "See how to get it": "Види како се добива"
+"audit.quire-newsletter.subscribers_exported": "Ги извезе претплатниците на билтенот"
+"audit.quire-newsletter.issue_sent": "Го испрати „{subject}“ до {recipients, plural, one {# претплатник} other {# претплатници}}"

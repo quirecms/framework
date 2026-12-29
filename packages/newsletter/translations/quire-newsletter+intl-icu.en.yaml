@@ -101,3 +101,5 @@ settings.group.quire-newsletter: 'Newsletter'
 "**Nobody can manage the newsletter yet.**": "**Nobody can manage the newsletter yet.**"
 "It's a protected permission: even admins need it given to them.": "It's a protected permission: even admins need it given to them."
 "See how to get it": "See how to get it"
+"audit.quire-newsletter.subscribers_exported": "Exported the newsletter’s subscribers"
+"audit.quire-newsletter.issue_sent": "Sent “{subject}” to {recipients, plural, one {# subscriber} other {# subscribers}}"

@@ -527,6 +527,17 @@
 'audit.extension.enabled': 'Enabled {subject}'
 'audit.extension.disabled': 'Disabled {subject}'
 'audit.extension.purged': 'Disabled {subject} and deleted its data'
+"audit.user.viewed_as": "Saw the admin as {subject}"
+"audit.mail.tested": "{failed, select, true {Tried to send a test email to {subject}, but it failed} other {Sent a test email to {subject}}}"
+"audit.schema.apply": "Changed the content types or forms"
+"audit.schema.purge": "Deleted what a retired field held"
+"audit.personal_data.request_created": "{kind, select, export {Started a request for a copy of someone’s data} other {Started a request to erase someone’s data}}"
+"audit.personal_data.request_confirmed": "Someone confirmed a request about their data by email"
+"audit.personal_data.request_completed": "{kind, select, export {The copy of someone’s data is ready} other {{status, select, needs_admin {Someone’s data was erased, except for what waits for an admin} other {Someone’s data was erased}}}}"
+"audit.personal_data.request_failed": "A request about someone’s data failed"
+"audit.personal_data.request_closed": "Closed a request about someone’s data"
+"Changed something in {extension}": "Changed something in {extension}"
+"Changed something": "Changed something"
 'section.general': 'Home'
 'section.activity': 'Activity'
 "site.group.features": "Features"
