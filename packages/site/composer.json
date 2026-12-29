@@ -22,7 +22,7 @@
         "ext-iconv": "*",
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/doctrine-migrations-bundle": "^4.0",
-        "quire/core": "^0.6",
+        "quire/core": "^0.7",
         "symfony/asset": "^8.2",
         "symfony/asset-mapper": "^8.2",
         "symfony/console": "^8.2",
@@ -89,7 +89,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.6.x-dev"
+            "dev-main": "0.7.x-dev"
         }
     },
     "minimum-stability": "dev",

@@ -18,10 +18,10 @@
     },
     "require": {
         "php": ">=8.5",
-        "quire/core": "^0.6"
+        "quire/core": "^0.7"
     },
     "require-dev": {
-        "quire/testing": "^0.6"
+        "quire/testing": "^0.7"
     },
     "autoload": {
         "psr-4": {
@@ -39,7 +39,7 @@
             "description": "A sitemap of the pages anyone may see, kept current as content changes, and robots.txt."
         },
         "branch-alias": {
-            "dev-main": "0.6.x-dev"
+            "dev-main": "0.7.x-dev"
         }
     },
     "minimum-stability": "dev",

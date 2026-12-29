@@ -191,7 +191,7 @@ acme-dark/
     "name": "acme/dark",
     "type": "quire-theme",
     "require": {
-        "quire/core": "^0.6"
+        "quire/core": "^0.7"
     },
     "extra": {
         "quire": {
