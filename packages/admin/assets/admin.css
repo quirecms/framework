@@ -249,6 +249,7 @@
     }
 
     .editor-comment { position: absolute; z-index: 3; left: 0; display: grid; gap: var(--q-space-2); width: min(22rem, 100%); padding: var(--q-space-3); border: 1px solid var(--q-line); box-shadow: var(--shadow-3, 0 8px 24px rgb(0 0 0 / 0.12)); }
+    .editor-comment__passage { margin: 0; overflow-wrap: anywhere; }
 
     /* Beside it: where it will appear, and the details */
     .editor-aside { position: sticky; top: var(--q-space-4); }
@@ -451,6 +452,7 @@
     /* Above a form that got its text back, or didn't (see unsaved.js) */
     .unsaved-line { display: grid; flex: 1 0 100%; grid-column: 1 / -1; gap: var(--q-space-2); }
     .unsaved-line :is(p, ul) { margin: 0; }
+    .unsaved-line__status { display: grid; gap: var(--q-space-2); }
     .unsaved-line .unsaved-line__text { white-space: pre-wrap; overflow-wrap: anywhere; }
     .unsaved-line .q-btn { color: var(--q-ink); }
     .protected-dialog .q-card { max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }

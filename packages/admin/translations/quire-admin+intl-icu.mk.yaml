@@ -1522,3 +1522,4 @@
 "We kept what you typed, but this field has changed since. Check it before you save:": "Го задржавме она што го напишавте, но ова поле е променето оттогаш. Проверете го пред да зачувате:"
 "We kept what you typed, but these fields have changed since. Check them before you save:": "Го задржавме она што го напишавте, но овие полиња се променети оттогаш. Проверете ги пред да зачувате:"
 "{label}, now “{value}”": "{label}, сега „{value}“"
+"The text it's about has changed: “{quote}”": "Текстот на кој се однесува е променет: „{quote}“"

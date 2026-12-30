@@ -151,6 +151,24 @@ test('a refused form still asks, and comes back after Back', async ({ page }) =>
     await expect(page.locator('[name=email]')).toHaveValue('not an address');
 });
 
+test('a refused form that the browser sent itself still asks, also where scripts are not told the status', async ({ page }) => {
+    // As in WebKit
+    await page.addInitScript(() => { delete PerformanceResourceTiming.prototype.responseStatus; });
+    await openPerson(page, 'gustav-novak');
+    await page.locator('main .settings-form').evaluate((form) => { form.dataset.turbo = 'false'; form.noValidate = true; });
+    await page.locator('[name=email]').fill('not an address');
+    const refused = page.waitForResponse((response) => response.request().method() === 'POST');
+    await page.locator('main .settings-form').getByRole('button', { name: 'Save' }).click();
+    expect((await refused).status()).toBe(422);
+    await expect(page.locator('main [aria-invalid=true]').first()).toBeVisible();
+    await expect(page.locator('[name=email]')).toHaveValue('not an address');
+    expect(await kept(page)).toContain('not an address');
+    await elsewhere(page);
+    await expect(question(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[name=email]')).toHaveValue('not an address');
+});
+
 test('a password is never kept, also when it is shown', async ({ page }) => {
     // Only one's own has a password field
     await openPerson(page, 'ada');
@@ -181,6 +199,8 @@ test('what someone else saved meanwhile is said, not overwritten without a word'
     await page.waitForURL(url);
     await expect(line(page)).toContainText('We kept what you typed, but this field has changed since. Check it before you save:');
     await expect(line(page).locator('li')).toHaveText(['Name, now “Elif by them”']);
+    // Said together: the sentence leads into the list
+    await expect(line(page).getByRole('status')).toHaveText(/Check it before you save:\s*Name, now “Elif by them”/);
     await expect(page.locator('[name=display_name]')).toHaveValue('Elif by me');
     await line(page).getByRole('button', { name: 'Discard what I typed' }).click();
     await expect(page.locator('[name=display_name]')).toHaveValue('Elif by them');
@@ -251,6 +271,33 @@ test('staying opens the small form of a setting again, also after a click outsid
     await expect(page.locator('.intent-dialog')).toBeHidden();
     await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
     await expect(small.locator('input[type=text]')).toHaveValue('Typed title');
+});
+
+test('staying closes the search it was left from, and goes back to the field', async ({ page }) => {
+    const search = async (words, found) => {
+        await page.keyboard.press('Control+k');
+        await page.locator('.intent-dialog input').first().fill(words);
+        await page.locator(`.intent-found__item[href$="${found}"]`).first().click();
+        await question(page).getByRole('button', { name: 'Stay on the page' }).click();
+        await expect(page.locator('.intent-dialog')).toBeHidden();
+    };
+    await page.goto('/admin/settings');
+    await page.locator('#value-site-title').click();
+    const field = page.locator('#edit-setting-site-title input[type=text]');
+    await field.fill('Typed title');
+    await search('activity', '/admin/audit');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('Typed title');
+    // It can be used: a click in it doesn't close it
+    await field.click();
+    await expect(field).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.goto('about:blank');
+    await openPerson(page, 'gustav-novak');
+    await page.locator('[name=display_name]').fill('Gustav typed');
+    await search('activity', '/admin/audit');
+    await expect(page.locator('[name=display_name]')).toBeFocused();
 });
 
 test('text of a field that is gone is shown, and the rest is put back', async ({ page }) => {
@@ -455,6 +502,30 @@ test('a request about someone else says that nothing was kept, and holds nothing
     await expect(page.locator('#email')).toHaveValue('');
 });
 
+test('a request that the browser filled in again itself is not said to be lost, unless a part of it is', async ({ page, context }) => {
+    page.on('dialog', (dialog) => dialog.accept());
+    const leaveAndReturn = async () => {
+        // Whole page loads, after which the browser fills in what it remembers
+        await page.goto('/admin/audit');
+        await page.goBack();
+        await expect(page.locator('#note')).toBeVisible();
+    };
+    await keptSignedIn(page, context);
+    await page.goto('/admin/personal-data/new');
+    await page.locator('#note').fill('Spoke on the phone');
+    await leaveAndReturn();
+    await expect(page.locator('#note')).toHaveValue('Spoke on the phone');
+    await page.waitForTimeout(300);
+    await expect(line(page)).toHaveCount(0);
+
+    // Its address isn't one the browser remembers
+    await page.locator('#email').fill('kim@tournament.example');
+    await leaveAndReturn();
+    await expect(page.locator('#email')).toHaveValue('');
+    await expect(line(page)).toContainText("What you typed here wasn't kept, because it's about another person.");
+    expect(await kept(page) ?? '').not.toContain('kim');
+});
+
 test('what was lost in one form is said there, beside another that is unchanged', async ({ page }) => {
     await page.goto('/admin/roles');
     // A code, which is never kept
@@ -542,6 +613,79 @@ test('a comment on selected text comes back at its passage', async ({ page }) =>
     expect(await kept(page)).toBeNull();
 });
 
+test('a comment keeps its passage after Discard and Undo, and says when the passage is gone', async ({ page }) => {
+    const open = async () => {
+        await page.goto('/admin/content/post?q=Draw+ceremony');
+        await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).click();
+        await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+        await expect(page.locator('.cm-content')).toBeVisible();
+    };
+    const word = `ticket${Date.now()}`;
+    // The status may still tell of an earlier save, so the save of this change is waited for
+    const saved = (change, is) => Promise.all([
+        page.waitForResponse((response) => {
+            const sent = response.request().postData() ?? '';
+
+            return sent.includes('autosave') && is(sent) && response.ok();
+        }),
+        change(),
+    ]);
+    await open();
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await saved(() => page.keyboard.insertText(`Bring the zebra ${word}`), (sent) => sent.includes(word));
+    await open();
+    const url = page.url();
+    const comment = page.locator('#new-comment');
+    const gone = page.locator('.editor-comment__passage');
+    const quote = page.locator('[name=quote]');
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Control+Shift+ArrowLeft');
+    await expect(quote).toHaveValue(word);
+    const number = Number(await page.locator('.editor-comment [name=line]').inputValue());
+    await comment.fill('Which one?');
+    await awayAndBack(page);
+    await expect(comment).toHaveValue('Which one?');
+    await expect(gone).toBeHidden();
+
+    // Another passage meanwhile: "Undo" brings the comment back with its own
+    await line(page).getByRole('button', { name: 'Discard what I typed' }).click();
+    await expect(comment).toHaveValue('');
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Control+ArrowLeft');
+    await page.keyboard.press('Control+Shift+ArrowLeft');
+    await expect(quote).toHaveValue('zebra');
+    await line(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(comment).toHaveValue('Which one?');
+    await expect(quote).toHaveValue(word);
+    await expect(gone).toBeHidden();
+
+    // A line above moves the passage, which is still there; without its word it's gone
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.type('First of all');
+    await page.keyboard.press('Enter');
+    await comment.fill('Which one is it?');
+    await comment.blur();
+    await expect(page.locator('.editor-comment [name=line]')).toHaveValue(String(number + 1));
+    await expect(gone).toBeHidden();
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+End');
+    await saved(() => page.keyboard.press('Control+Backspace'), (sent) => !sent.includes(word));
+    await awayAndBack(page);
+    await page.waitForURL(url);
+    await expect(comment).toHaveValue('Which one is it?');
+    await expect(gone).toHaveText(`The text it's about has changed: “${word}”`);
+    await expect(gone).toBeInViewport();
+    const [above, below] = [await line(page).boundingBox(), await gone.boundingBox()];
+    expect(above.y + above.height, 'below the line').toBeLessThanOrEqual(below.y);
+    await line(page).getByRole('button', { name: 'Discard what I typed' }).click();
+    await expect(gone).toBeHidden();
+});
+
 test('too much to keep is said', async ({ page }) => {
     await openPerson(page, 'ben-novak');
     await page.locator('[name=display_name]').evaluate((field) => {
@@ -619,8 +763,9 @@ test('a session that ended meanwhile loses nothing for the same person', async (
 
 test('two changed forms on a page: sending one asks about the other', async ({ page }) => {
     await page.goto('/admin/roles/translator');
-    await page.locator('.role-rename input[type=text]').first().fill('Translators');
+    // The box first: the name is further down, and from there it would be under the bar at the top
     await page.locator('main .role-form input[type=checkbox]:not(:disabled):not(:checked)').first().check({ force: true });
+    await page.locator('.role-rename input[type=text]').first().fill('Translators');
     await page.locator('main .role-form button[type=submit]').first().click();
     await expect(question(page)).toBeVisible();
     await page.keyboard.press('Escape');

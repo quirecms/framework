@@ -114,6 +114,19 @@ final class RolesTest extends AdminTestCase
         self::assertSame(['content.page.create'], $this->service(Permissions::class)->abilitiesOf('member'));
     }
 
+    public function testARefusedPageSaysSo(): void
+    {
+        $this->signIn();
+        $crawler = $this->client->request('GET', '/admin/roles/member');
+        self::assertCount(1, $crawler->filter('#quire-unsaved'));
+        self::assertCount(0, $crawler->filter('#quire-unsaved[data-refused]'));
+
+        $crawler = $this->client->request('GET', '/admin/users/new');
+        $crawler = $this->client->submit($crawler->filter('main form.settings-form')->form(['email' => 'not an address']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('#quire-unsaved[data-refused]'), 'Scripts can\'t read the status in every browser.');
+    }
+
     public function testAdminsOnlyGetStrictAbilities(): void
     {
         $this->signIn();

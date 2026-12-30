@@ -433,7 +433,7 @@ application.register('markdown-editor', class extends Controller {
 // The manuscript's margin: notes (what the checks found, comments) beside their lines, and commenting
 // on selected text. Without JavaScript, the notes are a list under the text.
 application.register('manuscript', class extends Controller {
-    static targets = ['notes', 'commenter', 'commentText', 'quote', 'line'];
+    static targets = ['notes', 'commenter', 'commentText', 'quote', 'line', 'passageGone'];
 
     connect() {
         this.element.addEventListener('markdown-editor:ready', this.ready);
@@ -527,22 +527,38 @@ application.register('manuscript', class extends Controller {
 
         this.quoteTarget.value = quote;
         this.lineTarget.value = String(line.number);
+        this.sayPassage(true);
         this.openCommenter(range.to);
     }
 
     // A comment that was put back (unsaved.js), perhaps before the editor was ready: at the passage it's about
     showComment() {
-        if (!this.hasCommenterTarget || this.commentTextTarget.value.trim() === '') {
+        if (!this.hasCommenterTarget) {
             return;
         }
 
-        const number = Number(this.lineTarget.value);
+        if (this.commentTextTarget.value.trim() === '') {
+            this.sayPassage(true);
+
+            return;
+        }
+
+        const quote = this.quoteTarget.value;
         let at = 0;
 
-        if (this.view && number > 0 && number <= this.view.state.doc.lines) {
-            const line = this.view.state.doc.line(number);
-            const found = line.text.indexOf(this.quoteTarget.value);
-            at = found < 0 ? line.to : line.from + found + this.quoteTarget.value.length;
+        if (this.view && quote !== '') {
+            const { doc } = this.view.state;
+            const number = Math.min(Math.max(Number(this.lineTarget.value), 1), doc.lines);
+            const line = this.lineWith(quote, number);
+            this.sayPassage(line !== null);
+
+            if (line) {
+                // Lines added above it moved it
+                this.lineTarget.value = String(line.number);
+                at = line.from + line.text.indexOf(quote) + quote.length;
+            } else {
+                at = doc.line(number).to;
+            }
         }
 
         const wasHidden = this.commenterTarget.hidden;
@@ -553,6 +569,27 @@ application.register('manuscript', class extends Controller {
         }
 
         this.waiting = !this.view;
+    }
+
+    // The line that has these words: the one they were on, or the only other one, as lines added above move them. With
+    // several others nobody can tell which it would be: null, as when none has them.
+    lineWith(quote, number) {
+        const { doc } = this.view.state;
+
+        if (doc.line(number).text.includes(quote)) {
+            return doc.line(number);
+        }
+
+        const parts = doc.toString().split(quote);
+
+        return parts.length === 2 ? doc.lineAt(parts[0].length) : null;
+    }
+
+    // Says so when the passage of the comment isn't in the text any more, with its words.
+    sayPassage(there) {
+        const { text } = this.passageGoneTarget.dataset;
+        this.passageGoneTarget.hidden = there;
+        this.passageGoneTarget.textContent = there ? '' : text.replace('{quote}', () => this.quoteTarget.value);
     }
 
     openCommenter(at) {

@@ -1526,3 +1526,4 @@
 "We kept what you typed, but this field has changed since. Check it before you save:": "We kept what you typed, but this field has changed since. Check it before you save:"
 "We kept what you typed, but these fields have changed since. Check them before you save:": "We kept what you typed, but these fields have changed since. Check them before you save:"
 "{label}, now “{value}”": "{label}, now “{value}”"
+"The text it's about has changed: “{quote}”": "The text it's about has changed: “{quote}”"
