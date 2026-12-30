@@ -3,6 +3,7 @@
     Variables: back (the admin page to go back to), by_password, error, minutes.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
+{% set keep_unsaved = true %}
 
 {% block title %}{{ 'Confirm it\'s you'|trans({}, 'quire-admin') }}{% endblock %}
 
@@ -12,7 +13,7 @@
         <p>{{ 'What you\'re about to do changes who may do what on the site, or runs new code on it. So that an open or stolen session isn\'t enough, show it\'s you. It holds for {minutes} minutes.'|trans({minutes: minutes}, 'quire-admin') }}</p>
 
         {% if by_password %}
-            <form method="post" action="{{ path('quire_admin_confirm') }}" novalidate>
+            <form method="post" action="{{ path('quire_admin_confirm') }}" data-unsaved="off" novalidate>
                 <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_confirm') }}">
                 <input type="hidden" name="back" value="{{ back }}">
                 <div class="q-field">

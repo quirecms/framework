@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Tests;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Quire\Admin\Audit\AuditEntries;
 use Quire\Audit\AuditLog;
 use Quire\Content\Command\CreateContent;
 use Quire\Content\Content;
@@ -212,6 +214,24 @@ final class AuditTest extends AdminTestCase
         $this->content('post', 'Live')->published()->create();
         $crawler = $this->client->request('GET', '/admin');
         self::assertContains('Latest', $crawler->filter('.home-card h2')->each(static fn (Crawler $h2): string => $h2->text()));
+    }
+
+    public function testAnItemWhoseTypeIsGoneHasNoLink(): void
+    {
+        $this->signIn('admin');
+        $item = $this->content('post', 'From an extension')->create();
+        $entry = $this->service(AuditLog::class)->record('content.created', 'content', $item->id, 'From an extension');
+        self::assertNotNull($entry);
+        self::assertSame('/admin/content/post/'.$item->id, $this->service(AuditEntries::class)->subjectUrl($entry));
+
+        // As after disabling the extension that brings the type
+        $this->service(Connection::class)->executeStatement("UPDATE quire.content SET type = 'gone' WHERE id = ?", [$item->id]);
+        $this->service(AuditEntries::class)->reset();
+        self::assertNull($this->service(AuditEntries::class)->subjectUrl($entry));
+        $crawler = $this->client->request('GET', '/admin/audit');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('From an extension', $crawler->filter('.activity-card')->first()->text());
+        self::assertCount(0, $crawler->filter('a[href="/admin/content/gone/'.$item->id.'"]'));
     }
 
     private function post(string $title): Content

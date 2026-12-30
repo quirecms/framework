@@ -240,7 +240,7 @@
         </div>
     {% endif %}
 
-    <form method="post" class="editor" novalidate id="editor-form" data-content-editor-target="form"{% if multipart %} enctype="multipart/form-data"{% endif %}
+    <form method="post" class="editor" novalidate id="editor-form" data-unsaved="off" data-content-editor-target="form"{% if multipart %} enctype="multipart/form-data"{% endif %}
           action="{{ item ? path('quire_admin_content_save', {type: type.id, id: item.id}) : path('quire_admin_content_create', {type: type.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
         {% if item %}
@@ -306,9 +306,9 @@
                     <div class="editor-comment q-card" data-manuscript-target="commenter" hidden>
                         <label for="new-comment" class="q-sr">{{ 'Comment on the selected text'|trans({}, 'quire-admin') }}</label>
                         {# What's commented on, filled in from the selection; inside the manuscript, where its controller can reach them. #}
-                        <input type="hidden" name="quote" form="comment-new" data-manuscript-target="quote">
-                        <input type="hidden" name="line" form="comment-new" data-manuscript-target="line">
-                        <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" data-manuscript-target="commentText"></textarea>
+                        <input type="hidden" name="quote" form="comment-new" data-manuscript-target="quote" data-unsaved-field="context">
+                        <input type="hidden" name="line" form="comment-new" data-manuscript-target="line" data-unsaved-field="context">
+                        <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" data-manuscript-target="commentText" data-action="change->manuscript#showComment"></textarea>
                         <button type="submit" form="comment-new" class="q-btn q-btn--sm">{{ 'Comment'|trans({}, 'quire-admin') }}</button>
                     </div>
                 {% endif %}
@@ -484,7 +484,7 @@
         {# Its controls are in the side column of the editor, with form="place-form". #}
         <form method="post" id="place-form" action="{{ path('quire_admin_content_place', {type: type.id, id: item.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
-            <input type="hidden" name="version" value="{{ item.version }}">
+            <input type="hidden" name="version" value="{{ item.version }}" data-unsaved-version>
         </form>
     {% endif %}
 

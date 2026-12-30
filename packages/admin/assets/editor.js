@@ -283,6 +283,13 @@ export function createEditor(textarea, label, options = {}) {
         ],
     });
 
+    // Written by others, e.g. put back after leaving the page (see unsaved.js)
+    textarea.addEventListener('change', () => {
+        if (view.dom.isConnected && textarea.value !== view.state.doc.toString()) {
+            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: textarea.value } });
+        }
+    });
+
     textarea.hidden = true;
     textarea.after(view.dom);
 

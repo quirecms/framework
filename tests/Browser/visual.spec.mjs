@@ -66,12 +66,28 @@ const screens = {
         // From the top, where the phone's fixed bars stay put between the two shots
         await page.evaluate(() => window.scrollTo(0, 0));
     },
+    // Leaving with typed text asks; after Back and Forward it's put back, with a line that says so
+    'unsaved-question': async (page) => {
+        await page.goto('/admin/navigation/header?item=new', { waitUntil: 'networkidle' });
+        await page.locator('#menu-title').fill('Visit us');
+        await page.locator('.q-rail').getByRole('link', { name: 'Home' }).click();
+        await page.locator('dialog[open]', { hasText: 'Leave without saving?' }).waitFor();
+    },
+    'unsaved-line': async (page) => {
+        await page.goto('/admin/navigation', { waitUntil: 'networkidle' });
+        await page.goto('/admin/navigation/header?item=new', { waitUntil: 'networkidle' });
+        await page.locator('#menu-title').fill('Visit us');
+        await page.goBack({ waitUntil: 'networkidle' });
+        await page.goForward({ waitUntil: 'networkidle' });
+        await page.locator('.unsaved-line', { hasText: 'We kept what you typed.' }).waitFor();
+        await page.evaluate(() => window.scrollTo(0, 0));
+    },
     preferences: '/admin/preferences',
     extensions: '/admin/extensions',
     components: '/admin/ui',
 };
 
-const dialogs = ['intent', 'protected-give', 'settings-lowering'];
+const dialogs = ['intent', 'protected-give', 'settings-lowering', 'unsaved-question'];
 
 test.beforeEach(async ({ page }) => signIn(page));
 

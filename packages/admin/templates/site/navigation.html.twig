@@ -142,7 +142,7 @@
                             </div>
                         {% endif %}
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
-                        <input type="hidden" name="version" value="{{ version }}">
+                        <input type="hidden" name="version" value="{{ version }}" data-unsaved-version>
                         {% if form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
                         <fieldset class="q-fieldset">
                             <legend>{{ 'Goes to'|trans({}, 'quire-admin') }}</legend>

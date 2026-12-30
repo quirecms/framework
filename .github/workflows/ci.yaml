@@ -201,6 +201,11 @@ jobs:
           playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
           docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
             sh -c 'npm ci --no-audit --no-fund && node combobox.mjs https://quire.localhost /admin/content/publication/'"$note"' least'
+      - name: Check what's said about text that isn't saved yet (with axe-core)
+        run: |
+          playwright=$(jq -r '.dependencies.playwright' tests/Accessibility/package.json)
+          docker run --rm --network quire_default -e QUIRE_CHECK_SERVER=php -e QUIRE_CHECK_LOGIN=admin:correct-horse-42 -v "$PWD/tests/Accessibility:/work" -w /work "mcr.microsoft.com/playwright:v${playwright}-noble" \
+            sh -c 'npm ci --no-audit --no-fund && node unsaved.mjs https://quire.localhost'
       - name: Check the cookie banner, its settings and its loader (quire/privacy, with axe-core)
         run: |
           # The site with services to ask about and Google Analytics (tests/Accessibility/consent-site), then its own extend.php back.

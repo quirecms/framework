@@ -33,6 +33,8 @@
     {#- Turbo drives the admin's pages only: the site's are full page loads, with their theme's stylesheets
         and scripts, which Turbo would otherwise merge into the admin's <head> and keep there. #}
     <meta name="turbo-root" content="{{ path('quire_admin_dashboard') }}">
+    {# Nothing was saved on the way here, e.g. a question before it: what was typed stays kept (see unsaved.js). #}
+    {% if keep_unsaved|default(false) %}<meta name="quire-unsaved" content="keep">{% endif %}
     <title>{% block title %}{% endblock %} · {{ 'Admin'|trans({}, 'quire-admin') }} · {{ site.title }}</title>
     {{ quire_slot('admin.head') }}
 </head>
@@ -158,7 +160,7 @@
                         {% endfor %}
                     {% else %}
                         {% for message in messages %}
-                            <p class="q-notice q-notice--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>
+                            <p class="q-notice q-notice--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}"{% if type == 'error' %} data-unsaved="keep"{% endif %}>{{ message }}</p>
                         {% endfor %}
                     {% endif %}
                 {% endfor %}
@@ -229,5 +231,6 @@
             {{ include('@quire_admin/_shortcuts.html.twig') }}
         </dialog>
     {% endif %}
+    {{ include('@quire_admin/_unsaved.html.twig') }}
 </body>
 </html>

@@ -91,7 +91,7 @@
                 <button type="submit" class="q-btn q-btn--ghost">{{ 'Show'|trans({}, 'quire-admin') }}</button>
             </form>
 
-            <form method="post" action="{{ action_url }}" class="content-list" data-controller="content-list" data-content-list-total-value="{{ page.total }}" data-content-list-labels-value="{{ {none: 'Select items to act on them.'|trans({}, 'quire-admin'), selected: '{count} selected on this page.'|trans({}, 'quire-admin'), matching: 'All {count} that match are selected.'|trans({}, 'quire-admin')}|json_encode }}">
+            <form method="post" action="{{ action_url }}" class="content-list" data-unsaved="off" data-controller="content-list" data-content-list-total-value="{{ page.total }}" data-content-list-labels-value="{{ {none: 'Select items to act on them.'|trans({}, 'quire-admin'), selected: '{count} selected on this page.'|trans({}, 'quire-admin'), matching: 'All {count} that match are selected.'|trans({}, 'quire-admin')}|json_encode }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_list') }}">
                 <input type="hidden" name="state" value="{{ state_query }}">
                 <input type="hidden" name="all_matching" value="0" data-content-list-target="allMatching">

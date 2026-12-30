@@ -18,7 +18,7 @@
             {% endfor %}
             {% if saved %}<p>{{ '{count, plural, one {# other setting is saved already.} other {# other settings are saved already.}}'|trans({count: saved}, 'quire-admin') }}</p>{% endif %}
         </div>
-        <form method="post" action="{{ action }}">
+        <form method="post" action="{{ action }}" data-unsaved="saves">
             {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
             <div class="editor__buttons">
                 <button type="submit" class="q-btn">{{ 'Save and delete'|trans({}, 'quire-admin') }}</button>
