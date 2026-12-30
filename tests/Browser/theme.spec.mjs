@@ -127,7 +127,7 @@ test('a note in the margin can be followed back to the text', async ({ page }, t
     const prose = await page.locator('.qd-prose').boundingBox();
     expect(box.x, 'the note is in the margin, beside the text').toBeGreaterThan(prose.x + prose.width);
     // What a pointer at the link's middle reaches is the link, not a box over it
-    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.quire-footnote-back') !== null, { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
+    expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.quire-footnote-back')), { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
     await back.click();
     await expect(page).toHaveURL(/#fnref-1$/);
 });

@@ -308,7 +308,10 @@
                         {# What's commented on, filled in from the selection; inside the manuscript, where its controller can reach them. #}
                         <input type="hidden" name="quote" form="comment-new" data-manuscript-target="quote" data-unsaved-field="context">
                         <input type="hidden" name="line" form="comment-new" data-manuscript-target="line" data-unsaved-field="context">
-                        <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" data-manuscript-target="commentText" data-action="change->manuscript#showComment"></textarea>
+                        <div class="q-field">
+                            <p id="new-comment-passage" class="editor-comment__passage" data-manuscript-target="passageGone" data-text="{{ 'The text it\'s about has changed: “{quote}”'|trans({quote: '{quote}'}, 'quire-admin') }}" hidden></p>
+                            <textarea id="new-comment" name="message" form="comment-new" rows="2" placeholder="{{ 'Comment on “{quote}”'|trans({quote: '…'}, 'quire-admin') }}" aria-describedby="new-comment-passage" data-manuscript-target="commentText" data-action="change->manuscript#showComment"></textarea>
+                        </div>
                         <button type="submit" form="comment-new" class="q-btn q-btn--sm">{{ 'Comment'|trans({}, 'quire-admin') }}</button>
                     </div>
                 {% endif %}

@@ -326,7 +326,7 @@ await check('the keyboard reaches the skip link, then the banner', async () => {
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')), 'The first Tab doesn\'t reach the skip link.');
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.closest('[data-consent-banner]') !== null), 'The second Tab doesn\'t reach the banner.');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-consent-banner]'))), 'The second Tab doesn\'t reach the banner.');
     await context.close();
 });
 

@@ -17,6 +17,8 @@ const KEY = 'quire-unsaved';
 const LIMIT = 256 * 1024;
 // What a field holds now is said beside its name when it fits there
 const SHORT = 60;
+// Milliseconds until the line's words are there: a live region speaks what changes in it
+const SAID_AFTER = 50;
 const DAY = 24 * 60 * 60 * 1000;
 const NOT_TYPED = ['submit', 'button', 'reset', 'image'];
 
@@ -261,8 +263,8 @@ function keep(store, guard) {
         delete store.forms[guard.key];
     }
 
-    // Nothing of it, only that there was something
-    store.forms[guard.mark] = { time: Date.now(), action: guard.path, nothing: true };
+    // Nothing of it, only that there was something, and in how many fields
+    store.forms[guard.mark] = { time: Date.now(), action: guard.path, nothing: true, count: guard.unplaced.length + changed.filter((field) => !isContext(field)).length };
     write(store);
 
     return guard.mark;
@@ -313,9 +315,16 @@ function say(guard, { text, more = [], labels = [], fields = [], heading = null,
     }
 
     guard.line.className = `q-notice unsaved-line${warn ? ' q-notice--warning' : ''}`;
-    const status = document.createElement('p');
+    const status = document.createElement('div');
+    status.className = 'unsaved-line__status';
     status.setAttribute('role', 'status');
     const parts = [status];
+    const paragraph = (words) => {
+        const element = document.createElement('p');
+        element.textContent = words;
+
+        return element;
+    };
     const list = (entries) => {
         const element = document.createElement('ul');
         element.append(...entries.map((entry) => {
@@ -328,22 +337,14 @@ function say(guard, { text, more = [], labels = [], fields = [], heading = null,
         return element;
     };
 
-    if (labels.length > 0) {
-        parts.push(list(labels.map((label) => [label])));
-
-        // The sentence before leads into the list, so others come after it
-        if (more.length > 0) {
-            const after = document.createElement('p');
-            after.textContent = more.join(' ');
-            parts.push(after);
-        }
-    }
+    // The sentence leads into the list of what changed, so others come after it
+    const said = labels.length > 0
+        ? [paragraph(text), list(labels.map((label) => [label])), ...(more.length > 0 ? [paragraph(more.join(' '))] : [])]
+        : [paragraph([text, ...more].join(' '))];
 
     if (fields.length > 0) {
         if (heading) {
-            const paragraph = document.createElement('p');
-            paragraph.textContent = heading;
-            parts.push(paragraph);
+            parts.push(paragraph(heading));
         }
 
         parts.push(list(fields.map((field) => {
@@ -374,17 +375,20 @@ function say(guard, { text, more = [], labels = [], fields = [], heading = null,
     parts.push(actions);
     guard.line.replaceChildren(...parts);
     // A live region speaks what changes in it, so its words come after it
-    setTimeout(() => { status.textContent = (labels.length > 0 ? [text] : [text, ...more]).join(' '); }, 50);
+    setTimeout(() => status.replaceChildren(...said), SAID_AFTER);
 }
 
 function discard(guard, line) {
-    const values = typedFields(guard).map((field) => [field.key, valueOf(field), wordsOf(field)]);
+    const typedValues = typedFields(guard).map((field) => [field.key, valueOf(field), wordsOf(field)]);
+    // What the page filled in beside it, e.g. the passage of a comment, which may be another by the time of "Undo".
+    // It goes first, as the widget of what's typed reads it
+    const context = [...fieldsOf(guard.form).values()].filter(isContext).map((field) => [field.key, valueOf(field), wordsOf(field)]);
     const { unplaced } = guard;
     const all = (entries) => {
         const fields = fieldsOf(guard.form);
         entries.forEach(([key, value, words]) => fields.has(key) && !fields.get(key).controls.some((control) => control.type === 'file' && value !== '') && put(fields.get(key), value, words));
     };
-    all(values.map(([key]) => [key, guard.origins.get(key)]));
+    all(typedValues.map(([key]) => [key, guard.origins.get(key)]));
     guard.unplaced = [];
     const { always } = guard;
     guard.always = false;
@@ -393,7 +397,7 @@ function discard(guard, line) {
     write(store);
 
     const undo = button(word('undo'), () => {
-        all(values);
+        all([...context, ...typedValues]);
         guard.unplaced = unplaced;
         guard.always = always;
         const again = discardButton(guard, line);
@@ -419,6 +423,11 @@ const discardButton = (guard, line) => button(word('discard'), () => discard(gua
 /** Puts back what was kept of a form, and says so above it. */
 function putBack(guard, record) {
     if (record.nothing) {
+        // After a full page load the browser may have filled in all of it again
+        if (record.count > 0 && typedFields(guard).length >= record.count) {
+            return;
+        }
+
         const close = button(word('close'), () => {
             guard.line.remove();
             guard.line = null;
@@ -542,8 +551,16 @@ async function ask(changed) {
     dialog.remove();
 
     if (dialog.returnValue !== 'leave') {
-        // A click outside, or this dialog, closed the small form it's about
-        changed[0].form.closest('[popover]:not(:popover-open)')?.showPopover();
+        const [guard] = changed;
+        // The box at the top would lie over the form
+        const search = document.querySelector('.intent-dialog[open]');
+        search?.close();
+        // A click outside, or a dialog, closed the small form it's about
+        guard.form.closest('[popover]:not(:popover-open)')?.showPopover();
+
+        if (search) {
+            (guard.at?.isConnected ? guard.at : typedFields(guard)[0]?.controls[0])?.focus();
+        }
 
         return false;
     }
@@ -701,7 +718,7 @@ function start(first = false) {
     passing = false;
     signingOut = false;
     const template = document.getElementById('quire-unsaved');
-    page = template ? { user: template.dataset.user, seeingAs: template.hasAttribute('data-seeing-as'), signOut: template.dataset.signOut, texts: JSON.parse(template.dataset.texts) } : null;
+    page = template ? { user: template.dataset.user, seeingAs: template.hasAttribute('data-seeing-as'), signOut: template.dataset.signOut, refused: template.hasAttribute('data-refused'), texts: JSON.parse(template.dataset.texts) } : null;
 
     if (!page) {
         guards = [];
@@ -711,7 +728,8 @@ function start(first = false) {
 
     const store = read();
     const navigation = first ? performance.getEntriesByType('navigation')[0] : null;
-    const wrong = refused !== null || (navigation?.responseStatus ?? 200) >= 400;
+    // The page itself says so (RefusedPageListener): not every browser tells the status it came with
+    const wrong = refused !== null || (first && page.refused);
 
     if (store.sent) {
         // Saved, unless something says it wasn't. When in doubt it's kept: what the page already has is dropped below
@@ -748,6 +766,8 @@ function start(first = false) {
             secrets: new WeakSet([...element.elements].filter(isSecret)),
             unplaced: [],
             line: null,
+            // The field last typed in
+            at: null,
             always: false,
             sent: false,
             forgotten: false,
@@ -779,7 +799,24 @@ function start(first = false) {
 
         const record = store.forms[guard.key] ?? store.forms[guard.mark];
 
-        if (record) {
+        if (record?.nothing && first) {
+            // Not looked at yet, so what's stored stays as it is, also when the page is left before that
+            guard.sent = true;
+            filledIn().then(() => {
+                // A link was faster than the page: its note is for the next time
+                if (!guards.includes(guard)) {
+                    return;
+                }
+
+                guard.sent = false;
+                const now = read();
+                drop(now, guard);
+                write(now);
+                fresh();
+                putBack(guard, record);
+                setTimeout(bringIntoView, SAID_AFTER + 10);
+            });
+        } else if (record) {
             drop(store, guard);
             fresh();
             putBack(guard, record);
@@ -789,6 +826,17 @@ function start(first = false) {
     write(store);
     refused = null;
     restoring = false;
+}
+
+/** When the browser has filled in what it remembers of a page it loaded whole: after "load", before "pageshow". */
+function filledIn() {
+    return new Promise((resolve) => {
+        if (document.readyState === 'complete') {
+            setTimeout(resolve);
+        } else {
+            window.addEventListener('pageshow', () => setTimeout(resolve), { once: true });
+        }
+    });
 }
 
 /** Back shows the page as the server has it now, not a copy of it. */
@@ -803,6 +851,7 @@ const typed = (event) => {
     if (guard) {
         guard.forgotten = false;
         guard.sent = false;
+        guard.at = event.target;
 
         if (isChanged(guard)) {
             fresh();
@@ -841,7 +890,11 @@ document.addEventListener('turbo:visit', (event) => {
     restoring = event.detail.action === 'restore';
 });
 // After the page went to where it was scrolled to
-document.addEventListener('turbo:load', () => requestAnimationFrame(bringIntoView));
+document.addEventListener('turbo:load', () => {
+    requestAnimationFrame(bringIntoView);
+    // Its words make it higher
+    setTimeout(bringIntoView, SAID_AFTER + 10);
+});
 document.addEventListener('turbo:before-render', keepAll);
 document.addEventListener('turbo:render', () => {
     if (document.documentElement.hasAttribute('data-turbo-preview')) {

@@ -254,7 +254,7 @@ test('menus and the intent bar close as they are expected to, and stay closed', 
     const entry = last.locator('.q-menu__panel li').last();
     await expect(entry).toBeVisible();
     const box = await entry.boundingBox();
-    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.q-menu__panel') !== null, [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+    expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.q-menu__panel')), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
     await page.keyboard.press('Escape');
 
     // The intent bar: Esc and a click beside it close it, and it doesn't open again by itself.

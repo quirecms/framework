@@ -1524,3 +1524,4 @@
 "We kept what you typed, but this field has changed since. Check it before you save:": "Deine Eingaben sind noch da, aber dieses Feld wurde inzwischen geändert. Prüfe es, bevor du speicherst:"
 "We kept what you typed, but these fields have changed since. Check them before you save:": "Deine Eingaben sind noch da, aber diese Felder wurden inzwischen geändert. Prüfe sie, bevor du speicherst:"
 "{label}, now “{value}”": "{label}, jetzt „{value}“"
+"The text it's about has changed: “{quote}”": "Der Text, um den es geht, wurde geändert: „{quote}“"
