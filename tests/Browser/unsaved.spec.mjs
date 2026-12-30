@@ -526,6 +526,36 @@ test('a request that the browser filled in again itself is not said to be lost, 
     expect(await kept(page) ?? '').not.toContain('kim');
 });
 
+test('a note that something was lost waits when a link is faster than the page', async ({ page, context }) => {
+    page.on('dialog', (dialog) => dialog.accept());
+    await keptSignedIn(page, context);
+    await page.goto('/admin/personal-data/new');
+    await page.locator('#email').fill('kim@tournament.example');
+    await page.goto('/admin/audit');
+    // A page that goes on loading while it's there already
+    await page.route('**/slow.png', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await route.abort().catch(() => {});
+    });
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+        if (location.pathname === '/admin/personal-data/new') {
+            const image = new Image();
+            image.src = '/slow.png';
+            document.body.append(image);
+        }
+    }));
+    await page.goBack({ waitUntil: 'commit' });
+    await expect(page.locator('#email')).toBeVisible();
+    await page.waitForFunction(() => window.Turbo && document.readyState === 'interactive');
+    await page.locator('.q-rail').getByRole('link', { name: 'Home' }).click();
+    await expect(page.locator('#email')).toHaveCount(0);
+    await page.waitForFunction(() => document.readyState === 'complete');
+    await page.waitForTimeout(200);
+    expect(await kept(page)).toContain('nothing');
+    await page.goBack();
+    await expect(line(page)).toContainText("What you typed here wasn't kept");
+});
+
 test('what was lost in one form is said there, beside another that is unchanged', async ({ page }) => {
     await page.goto('/admin/roles');
     // A code, which is never kept

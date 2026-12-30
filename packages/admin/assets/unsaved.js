@@ -803,6 +803,11 @@ function start(first = false) {
             // Not looked at yet, so what's stored stays as it is, also when the page is left before that
             guard.sent = true;
             filledIn().then(() => {
+                // A link was faster than the page: its note is for the next time
+                if (!guards.includes(guard)) {
+                    return;
+                }
+
                 guard.sent = false;
                 const now = read();
                 drop(now, guard);
