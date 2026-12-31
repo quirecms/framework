@@ -19,6 +19,8 @@ final class DashboardTest extends AdminTestCase
 
     public function testHomeSaysWhatNeedsTheUserAndHowTheWeekGoes(): void
     {
+        // Who joined comes from the log, where tests that committed left people too.
+        $this->connection()->executeStatement('DELETE FROM quire.audit_entry');
         $grace = $this->createUser('Grace Hopper', ['editor']);
         $ada = $this->signIn($this->createUser('Ada Lovelace', ['admin']));
         $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now(); // a Wednesday, mid-day
