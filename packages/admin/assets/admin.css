@@ -12,69 +12,61 @@
 
     /* --- Content: heading, tabs, facets ---------------------------------------------- */
     .content-head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); }
-    .content-views { margin-bottom: var(--q-space-4); }
 
-    .content-layout { display: grid; grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr); gap: var(--q-space-5); align-items: start; }
-    .content-layout > :only-child { grid-column: 1 / -1; }
-    .content-main { min-width: 0; }
+    /* A list's top row: the search, then a menu for each filter */
+    .content-bar { position: relative; align-items: center; }
+    .content-search { flex: 1 1 14rem; min-width: 0; margin: 0; }
+    .content-search .q-toolbar__search { display: block; }
+    .content-search__syntax { color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
+    .content-chips { align-items: center; }
 
-    .content-facets { position: sticky; top: 4.5rem; padding: var(--q-inset); }
-    .content-facets__groups { display: grid; gap: var(--q-space-5); }
-    .content-facets__summary { display: none; }
-    .facet__title { margin: 0 0 var(--q-space-2); color: var(--q-muted); font: 600 var(--q-text-xs) / 1.4 var(--q-font); letter-spacing: 0.08em; text-transform: uppercase; }
-    .facet__options { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    /* Looks like a select: what it's about, and what's chosen */
+    .content-filter { min-width: 0; }
+    .content-filter > summary { display: flex; align-items: center; gap: var(--q-space-1); min-height: 2.5rem; padding: var(--q-space-1) var(--q-space-3); border: 1px solid var(--q-line-strong); border-radius: var(--q-radius-sm); background: var(--q-raised); color: var(--q-ink); white-space: nowrap; }
+    .content-filter > summary::after { content: ""; flex: none; width: 0.4rem; height: 0.4rem; margin: -0.2rem 0 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateX(0.15rem) rotate(45deg); }
+    .content-filter > summary:hover, .content-filter[open] > summary { border-color: var(--q-muted); background: var(--q-surface); }
+    .content-filter--chosen > summary { border-color: var(--q-accent); background: var(--q-accent-soft); font-weight: 600; }
+    .content-filter__panel { max-width: min(24rem, calc(100vw - 2rem)); max-height: min(24rem, 60vh); overflow-y: auto; }
+    .content-filter__view { justify-content: space-between; }
+    .content-filter__view[aria-current="page"] { background: var(--q-accent-soft); font-weight: 650; }
+    .facet__chosen { overflow: hidden; max-width: 12rem; text-overflow: ellipsis; }
+    .facet__colon { margin-left: calc(-1 * var(--q-space-1)); }
 
-    .facet__option {
-        display: grid;
-        grid-template-columns: auto auto 1fr auto;
-        align-items: center;
-        gap: var(--q-space-2);
-        min-height: var(--q-target);
-        padding: 0 var(--q-space-1);
-        border-radius: var(--q-radius-sm);
-        color: var(--q-ink);
-        text-decoration: none;
-    }
-
-    .facet__option:hover { background: var(--q-paper); }
-    .facet__option:not(:has(.q-thread)) { grid-template-columns: auto 1fr auto; }
+    .facet__options .facet__option { display: grid; grid-template-columns: auto auto 1fr auto; }
+    .facet__options .facet__option:not(:has(.q-thread)) { grid-template-columns: auto 1fr auto; }
     .facet__box { width: 1.125rem; height: 1.125rem; border: 1.5px solid var(--q-muted); border-radius: 0.25rem; background: var(--q-raised); }
     .facet__option--chosen .facet__box { border-color: var(--q-accent); background: var(--q-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 85% no-repeat; }
-    .facet__label { overflow-wrap: anywhere; }
+    .facet__label { overflow-wrap: break-word; }
     .facet__count { color: var(--q-muted); font-size: var(--q-text-sm); font-variant-numeric: tabular-nums; }
-    .facet__more summary { padding: var(--q-space-1); color: var(--q-muted); }
-    .facet--filters { display: grid; gap: var(--q-space-5); }
 
-    .content-search { flex-wrap: nowrap; }
-    .content-search .q-toolbar__search { flex: 1 1 12rem; }
-    .content-search__syntax { align-self: center; color: var(--q-muted); font-size: var(--q-text-sm); white-space: nowrap; }
-
-    @media (max-width: 64rem) {
-        .content-layout { grid-template-columns: minmax(0, 1fr); }
-        .content-facets { position: static; }
-        .content-facets__groups { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
-    }
-
-    @media (max-width: 40rem) {
-        .content-search { flex-wrap: wrap; }
-        .content-search__syntax { display: none; }
-        .content-facets { padding: var(--q-space-2) var(--q-space-4); }
-        .content-facets__summary { display: flex; align-items: center; gap: var(--q-space-2); min-height: var(--q-target); font-weight: 600; cursor: pointer; }
-        .content-facets__toggle[open] .content-facets__summary { margin-bottom: var(--q-space-3); }
+    @media (max-width: 43.75rem) {
+        .content-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .content-search { grid-column: 1 / -1; }
+        /* Their panels are as wide as the row, whichever column opens one */
+        .content-filter { position: static; }
+        .content-filter > summary > span:not(.q-sr) { overflow: hidden; min-width: 0; max-width: none; text-overflow: ellipsis; }
+        .content-filter--chosen > summary { padding-inline: var(--q-space-2) var(--q-space-3); font-size: var(--q-text-sm); }
+        /* There's room for one: what's chosen, with the filter's name for screen readers */
+        .content-filter--chosen > summary > :is(.facet__title, .facet__colon) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
+        .content-filter__panel { right: var(--q-space-4); left: var(--q-space-4); max-width: none; }
     }
 
     /* --- Content lists ------------------------------------------------------------- */
     .bulk { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); }
     .bulk label { display: flex; flex-direction: column; gap: var(--q-space-1); color: var(--q-muted); font-size: var(--q-text-sm); }
 
-    .content-list__table tbody tr:hover { background: color-mix(in srgb, var(--q-paper) 60%, transparent); }
+    .content-list__table tbody tr:not(.is-selected):hover { background: color-mix(in srgb, var(--q-paper) 60%, transparent); }
+    .content-list > .q-empty { margin: 0; padding: var(--q-inset); }
     .content-list__select { width: 2.75rem; }
     .content-list__table input[type="checkbox"] { display: block; }
     .content-list__title { display: inline-block; color: var(--q-ink); font-weight: 600; text-decoration: none; }
     .content-list__title:hover { color: var(--q-accent); text-decoration: underline; }
     .content-list__actions, .content-list__next, .content-list__table time { white-space: nowrap; }
-    /* Where the filters take room, the next step goes before the publication date. */
-    @media (max-width: 100rem) {
+    .content-list__table [data-column="author"] { white-space: nowrap; }
+    /* The step's text starts where its heading does. */
+    .content-list__next .q-btn { margin-left: calc(-1 * var(--q-space-3)); }
+    /* Where there's no room for both dates, the next step goes before the publication date. */
+    @media (max-width: 80rem) {
         .content-list__table [data-column="published_at"] { display: none; }
     }
 
@@ -90,11 +82,36 @@
     /* With JavaScript, the bar shows when something is selected. */
     .q-selection.is-enhanced:not(.is-active) { display: none; }
     .content-list__menu .q-menu__panel { z-index: 3; min-width: 12rem; }
-    .content-list__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2) var(--q-space-4); margin-top: var(--q-space-4); }
+    .content-list__footer { gap: var(--q-space-2) var(--q-space-4); }
     .content-list__footer p { margin: 0; }
     /* "Loads more as you scroll" only where it does. */
     .content-list__footer:not(.is-infinite) .content-list__scroll-hint { display: none; }
     .content-list__keys kbd { padding: 0 var(--q-space-1); border: 1px solid var(--q-line); border-radius: 0.25rem; background: var(--q-raised); font: inherit; font-size: var(--q-text-xs); }
+
+    @media (max-width: 64rem) {
+        .content-list__table [data-column="author"] { display: none; }
+    }
+
+    /* On narrow screens, a row is two lines: the title and its menu, then where it is and the next step. */
+    @media (max-width: 56.25rem) {
+        .content-list__table, .content-list__table :is(thead, tbody) { display: block; }
+        .content-list__table tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--q-space-3); padding: var(--q-space-2) var(--q-inset); border-bottom: 1px solid var(--q-line); }
+        .content-list__table tbody tr:last-child { border-bottom: 0; }
+        .content-list__table tr > :is(th, td) { width: auto; height: auto; padding: 0; border: 0; }
+        .content-list__table tbody td[data-column]:not([data-column="status"]) { display: none; }
+        .content-list__table .content-list__select { grid-row: 1; }
+        .content-list__table th[scope="row"] { grid-column: 2 / 4; overflow-wrap: anywhere; }
+        .content-list__table td[data-column="status"] { grid-column: 2; grid-row: 2; }
+        .content-list__next { grid-column: 3 / 5; grid-row: 2; justify-self: end; }
+        .content-list__next .q-btn { margin: 0 calc(-1 * var(--q-space-3)) 0 0; }
+        .content-list__actions { grid-column: 4; grid-row: 1; }
+        .content-list__table tr.content-list__group { display: flex; min-height: 2.5rem; background: var(--q-paper); }
+
+        /* The headings: only what sorts, in a row */
+        .content-list__table thead tr { display: flex; flex-wrap: wrap; min-height: 2.5rem; }
+        .content-list__table thead [data-column="published_at"] { display: block; }
+        .content-list__table thead tr > :not(.content-list__select, :has(a)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    }
 
     /* --- Content: "In motion" -------------------------------------------------------- */
     .content-board { display: grid; grid-template-columns: repeat(4, minmax(14rem, 1fr)); gap: var(--q-space-5); align-items: start; overflow-x: auto; }

@@ -54,6 +54,7 @@ return [
         ->get('/', 'quire_admin_dashboard', DashboardController::class)
         ->get('/content/{type}', 'quire_admin_content', ContentListController::class)
         ->post('/content/{type}', 'quire_admin_content_action', [ContentListController::class, 'act'])
+        ->post('/content/{type}/undo', 'quire_admin_content_list_undo', [ContentListController::class, 'undo'])
         ->get('/content/{type}/new', 'quire_admin_content_new', [ContentEditController::class, 'new'])
         ->post('/content/{type}/new', 'quire_admin_content_create', [ContentEditController::class, 'create'])
         ->post('/content/{type}/preview/page', 'quire_admin_content_preview_page', [ContentEditController::class, 'previewPage'])

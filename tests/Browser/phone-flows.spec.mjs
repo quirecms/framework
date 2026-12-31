@@ -125,6 +125,36 @@ test('the site\'s pages are folded above the page, and open with the keyboard to
     await expect(look).toBeHidden();
 });
 
+test('a list fits a phone: two lines a row, still a table', async ({ page }) => {
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+
+        for (const type of ['post', 'page', 'publication']) {
+            await page.goto(`/admin/content/${type}`, { waitUntil: 'networkidle' });
+            const frame = page.locator('.content-list__frame');
+            expect(await frame.evaluate((element) => element.scrollWidth <= element.clientWidth), `${type} at ${width} px`).toBe(true);
+            await expect(page.getByRole('table')).toBeVisible();
+            await expect(page.getByRole('rowheader').last()).toBeVisible();
+        }
+    }
+});
+
+test('a chosen filter is readable on a phone', async ({ page }) => {
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/admin/content/post?f[status][]=draft&f[checks][]=any', { waitUntil: 'networkidle' });
+
+        for (const [name, value] of [['Where it is', 'Draft'], ['To check', 'Any problem']]) {
+            const button = page.locator('.facet summary', { hasText: name });
+            await expect(button).toHaveText(`${name}: ${value}`);
+            const chosen = button.locator('.facet__chosen');
+            await expect(chosen).toBeVisible();
+            expect(await chosen.evaluate((element) => element.scrollWidth <= element.clientWidth), `${value} at ${width} px`).toBe(true);
+            expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth), `${name}'s button at ${width} px`).toBe(true);
+        }
+    }
+});
+
 test('nothing on a touch screen asks for keys', async ({ page }) => {
     await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
     await expect(page.locator('main').getByRole('switch', { name: 'Single-key shortcuts' })).toBeVisible();

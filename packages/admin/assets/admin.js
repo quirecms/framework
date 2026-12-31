@@ -57,7 +57,7 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('turbo:before-cache', () => closeMenus());
 
 // A menu inside something that scrolls (a table's frame) would be cut off by it: its panel is placed
-// over the page instead (position: fixed), below its button, or above when there's no room below
+// over the page instead (position: fixed), and so does one that would pass the window's right edge, below its button, or above when there's no room below
 // (the bars at the top, and at the bottom on phones, taken away).
 const clipped = (element) => {
     for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
@@ -72,7 +72,7 @@ const clipped = (element) => {
 const placeMenu = (menu) => {
     const panel = menu.querySelector('.q-menu__panel');
 
-    if (!panel || !menu.open || !clipped(menu)) {
+    if (!panel || !menu.open || (panel.style.position !== 'fixed' && !clipped(menu) && panel.getBoundingClientRect().right <= document.documentElement.clientWidth)) {
         return;
     }
 
@@ -285,19 +285,33 @@ application.register('content-list', class extends Controller {
     };
 });
 
-// A disclosure that starts closed on phones (where the list should come first) and open elsewhere.
-application.register('phone-closed', class extends Controller {
-    connect() {
-        if (window.matchMedia('(max-width: 40rem)').matches) {
-            this.element.open = false;
-        }
+// Choosing a list's filter loads the list anew: its menu opens again, on the value just chosen, so several are
+// chosen in one go. With one value at a time (no box to tick), the focus goes back to the menu's button.
+let filterChosen = null;
+document.addEventListener('click', (event) => {
+    const option = event.target.closest?.('.content-filter .facet__option');
+    filterChosen = option && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+        ? { filter: option.closest('.content-filter').dataset.filter, value: option.dataset.value }
+        : null;
+});
+document.addEventListener('turbo:load', () => {
+    const chosen = filterChosen;
+    filterChosen = null;
+    const menu = chosen && [...document.querySelectorAll('.content-filter')].find((filter) => filter.dataset.filter === chosen.filter);
+
+    if (!menu) {
+        return;
     }
+
+    menu.open = true;
+    const option = [...menu.querySelectorAll('.facet__option')].find((link) => link.dataset.value === chosen.value);
+    (option ?? menu.querySelector('summary')).focus({ preventScroll: true });
 });
 
 // The next page of a content list, as you come near its end: its rows are appended (a Turbo Stream).
 // Without JavaScript, or until then, the link goes to the next page.
 application.register('infinite-scroll', class extends Controller {
-    static values = { url: String };
+    static values = { url: String, loading: String, failed: String };
 
     connect() {
         this.element.closest('.content-list__footer')?.classList.add('is-infinite');
@@ -326,18 +340,47 @@ application.register('infinite-scroll', class extends Controller {
         }
 
         this.loading = true;
+        const label = this.element.textContent;
         this.element.setAttribute('aria-busy', 'true');
+        this.element.textContent = this.loadingValue || label;
 
         try {
             const response = await fetch(this.urlValue, { headers: { Accept: 'text/vnd.turbo-stream.html' } });
 
-            if (response.ok) {
-                window.Turbo.renderStreamMessage(await response.text());
+            // Signed out meanwhile, it's the sign-in page: no rows either
+            if (!response.ok || !(response.headers.get('Content-Type') ?? '').includes('turbo-stream')) {
+                throw new Error(`The next page answered ${response.status}.`);
             }
-        } finally {
-            this.loading = false;
+
+            this.keepFocus();
+            window.Turbo.renderStreamMessage(await response.text());
+        } catch {
+            this.element.textContent = this.failedValue || label;
             this.element.removeAttribute('aria-busy');
+            document.getElementById('content-added')?.replaceChildren(this.element.textContent);
+            this.loading = false;
         }
+    }
+
+    // The rows replace this button too: a focus on it goes to the first of them.
+    keepFocus() {
+        const rows = document.getElementById('content-rows');
+        const last = rows?.lastElementChild;
+
+        if (!last || document.activeElement !== this.element) {
+            return;
+        }
+
+        new MutationObserver((changes, observer) => {
+            observer.disconnect();
+            let row = last.nextElementSibling;
+
+            while (row && !row.querySelector('.content-list__title')) {
+                row = row.nextElementSibling;
+            }
+
+            row?.querySelector('.content-list__title').focus({ preventScroll: true });
+        }).observe(rows, { childList: true });
     }
 });
 

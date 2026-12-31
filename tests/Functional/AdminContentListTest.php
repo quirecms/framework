@@ -106,11 +106,13 @@ final class AdminContentListTest extends WebTestCase
         $this->post('Plain post');
 
         $crawler = $this->client->request('GET', '/admin/content/post');
-        self::assertSame(['', 'yes', 'no'], $crawler->filter('select[name="filter[quire-fixture-hello.featured]"] option')->each(static fn (Crawler $o): string => (string) $o->attr('value')));
+        $filter = static fn (Crawler $crawler): Crawler => $crawler->filter('.facet')->reduce(static fn (Crawler $facet): bool => $facet->selectLink('Not featured')->count() > 0);
+        self::assertSame(['Featured', 'Not featured'], $filter($crawler)->filter('.facet__option')->each(static fn (Crawler $o): string => $o->text()));
 
-        $form = $crawler->filter('form.facet--filters')->form(['filter[quire-fixture-hello.featured]' => 'yes']);
-        self::assertSame(['Featured post'], $this->titles($crawler = $this->client->submit($form)));
-        self::assertSame('yes', $crawler->filter('select[name="filter[quire-fixture-hello.featured]"] option[selected]')->attr('value'), 'The choice is kept.');
+        self::assertSame(['Featured post'], $this->titles($crawler = $this->client->click($filter($crawler)->selectLink('Featured')->link())));
+        self::assertStringEndsWith(': Featured', $filter($crawler)->filter('summary')->text(), 'The choice is kept.');
+        self::assertSame(['Plain post'], $this->titles($this->client->click($filter($crawler)->selectLink('Not featured')->link())), 'One value at a time.');
+        self::assertCount(2, $this->titles($this->client->click($filter($crawler)->filter('[aria-current=true]')->link())), 'Choosing it again takes it off.');
         self::assertSame(['Plain post'], $this->titles($this->client->request('GET', '/admin/content/post?filter[quire-fixture-hello.featured]=no')));
         self::assertCount(2, $this->titles($this->client->request('GET', '/admin/content/post?filter[quire-fixture-hello.featured]=maybe')), 'An unknown value doesn\'t filter.');
     }
@@ -157,7 +159,7 @@ final class AdminContentListTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/content/post');
         self::assertSame(['php 2', 'cms 1'], $this->facet($crawler, 'Tags'), 'Each value of a list, the most frequent first.');
-        self::assertSame(['No 2', 'Yes 1'], $this->facet($crawler, 'Featured'));
+        self::assertSame(['No 2', 'Yes 1'], \array_slice($this->facet($crawler, 'Featured'), 0, 2), 'The field; an extension\'s filter has the same name.');
 
         $crawler = $this->client->request('GET', '/admin/content/post?f[fields.tags][]=cms&sort=title');
         self::assertSame(['PHP news'], $this->titles($crawler));

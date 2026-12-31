@@ -43,13 +43,19 @@ final class ContentListTest extends AdminTestCase
         $this->signIn('editor');
 
         $crawler = $this->client->request('GET', '/admin/content/post');
-        self::assertSame(['Everything 3', 'Trash 1'], $crawler->filter('.q-views a')->each(static fn (Crawler $a): string => $a->text()), 'Tabs without items are left out.');
+        self::assertSame(['Everything 3', 'Trash 1'], $crawler->filter('.content-views a')->each(static fn (Crawler $a): string => $a->text()), 'Views without items are left out.');
         self::assertSame(['Draft 1', 'In review 0', 'Scheduled 0', 'Published 1', 'Archived 1'], $crawler->filter('.facet')->first()->filter('.facet__option')->each(static fn (Crawler $a): string => $a->text()), 'Where items are, as in their lifecycle.');
         self::assertSame(['Archived one', 'Published one', 'Draft one'], $this->titles($crawler), 'The latest change first.');
 
         self::assertSame(['Draft one'], $this->titles($crawler = $this->client->request('GET', '/admin/content/post?f[status][]=draft')));
         self::assertSame(['Draft (chosen) 1', 'In review 0', 'Scheduled 0', 'Published 1', 'Archived 1'], $crawler->filter('.facet')->first()->filter('.facet__option')->each(static fn (Crawler $a): string => $a->text()), 'A facet counts without its own filter.');
-        self::assertSame(['Where it is: Draft'], $crawler->filter('.q-chip')->each(static fn (Crawler $a): string => trim(str_replace(['×', '(remove)'], '', $a->text()))), 'Chosen values are chips that take them off.');
+        self::assertSame('Where it is: Draft', $crawler->filter('.facet summary')->first()->text(), 'The filter says what\'s chosen.');
+        self::assertCount(0, $crawler->filter('.q-chip'), 'One needs no chip.');
+        $crawler = $this->client->request('GET', '/admin/content/post?f[status][]=draft&f[status][]=archived');
+        self::assertSame('Where it is: 2 chosen', $crawler->filter('.facet summary')->first()->text());
+        self::assertSame(['Where it is: Draft', 'Where it is: Archived'], $crawler->filter('.q-chip')->each(static fn (Crawler $a): string => trim(str_replace(['×', '(remove)'], '', $a->text()))), 'Several are chips that take them off.');
+        self::assertSame(['Archived one'], $this->titles($this->client->click($crawler->filter('.q-chip')->first()->link())));
+        self::assertCount(3, $this->titles($this->client->click($crawler->filter('.content-chips')->selectLink('Clear the filters')->link())));
         self::assertSame(['Archived one', 'Draft one'], $this->titles($this->client->request('GET', '/admin/content/post?f[status][]=draft&f[status][]=archived&sort=title')), 'Values of a facet: any of them.');
         self::assertSame(['Trashed one'], $this->titles($crawler = $this->client->request('GET', '/admin/content/post?view=trash')));
         self::assertSame(['Restore', 'Delete permanently'], $this->rowActions($crawler, 0));
@@ -66,7 +72,8 @@ final class ContentListTest extends AdminTestCase
         self::assertSame(['Markdown editor', 'Gardening'], $this->titles($crawler = $this->client->request('GET', '/admin/content/post?q=mar')), 'Best matches first: the title weighs most.');
         self::assertSame('mar', $crawler->filter('main input[name=q]')->attr('value'));
         self::assertSame([], $this->titles($crawler = $this->client->request('GET', '/admin/content/post?q=zzz')));
-        self::assertSelectorTextSame('.q-empty', 'Nothing matches.');
+        self::assertSelectorTextSame('.q-empty', 'Nothing matches. Clear the filters');
+        self::assertCount(3, $this->titles($this->client->click($crawler->filter('.q-empty a')->link())));
     }
 
     public function testSortingByAColumn(): void
@@ -108,6 +115,7 @@ final class ContentListTest extends AdminTestCase
         self::assertStringContainsString('<turbo-stream action="append" target="content-rows">', $stream);
         self::assertSame(2, substr_count($stream, 'class="content-list__title"'));
         self::assertStringContainsString('Showing 1–52 of 52', $stream);
+        self::assertStringContainsString('2 more rows: 52 of 52 shown.', $stream, 'Said to screen readers.');
 
         // Without JavaScript, a link to it.
         $crawler = $this->client->click($crawler->filter('a[rel=next]')->link());
@@ -131,8 +139,58 @@ final class ContentListTest extends AdminTestCase
         self::assertResponseRedirects('/admin/content/post?f%5Bstatus%5D%5B0%5D=draft&sort=title', 303);
         self::assertSame(Status::PUBLISHED, $this->service(ContentRepository::class)->get($draft->id)->status);
 
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success span', 'Published “Draft”.');
+        self::assertSame('/blog/draft', parse_url((string) $crawler->filter('.q-notice--success a')->attr('href'), \PHP_URL_PATH), 'View it.');
+
+        // Back as it was, on the same list.
+        $undo = $crawler->filter('form[data-undo]')->form();
+        $this->client->submit($undo);
+        self::assertResponseRedirects('/admin/content/post?f%5Bstatus%5D%5B0%5D=draft&sort=title', 303);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', '“Draft” is off the site again.');
+        self::assertSame(['Draft'], $this->titles($crawler));
+        self::assertSame('—', $crawler->filter('td[data-column=published_at]')->text(), 'Off the site, it isn\'t published, though it keeps the date.');
+
+        // Once: what it changed was changed since.
+        $this->client->submit($undo);
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Publish: done for 1 item.');
+        self::assertSelectorTextContains('.q-notice--error', 'It couldn’t be undone');
+        self::assertSame(Status::DRAFT, $this->service(ContentRepository::class)->get($draft->id)->status);
+    }
+
+    public function testOnlyOnesOwnChangesFromAListAreUndoneThere(): void
+    {
+        $draft = $this->post('Draft');
+        $this->signIn('editor');
+        $crawler = $this->client->request('GET', '/admin/content/post');
+        $this->client->submit($crawler->filter(\sprintf('button[value="transition:publish|%s"]', $draft->id))->form());
+        $entry = (string) $this->client->followRedirect()->filter('form[data-undo] input[name="entries[]"]')->attr('value');
+
+        $this->signIn($this->createUser('Lin', ['editor']));
+        $token = (string) $this->client->request('GET', '/admin/content/post')->filter('form.content-list input[name=_token]')->attr('value');
+        $this->client->request('POST', '/admin/content/post/undo', ['_token' => $token, 'entries' => [$entry]]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/admin/content/post/undo', ['_token' => 'nope', 'entries' => [$entry]]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(Status::PUBLISHED, $this->service(ContentRepository::class)->get($draft->id)->status);
+
+        $this->client->request('POST', '/admin/content/post/undo', ['_token' => $token, 'entries' => ['0199b2c0-0000-7000-8000-000000000000']]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.q-notice--error', 'the entry is gone.');
+    }
+
+    public function testWhatCantBeTakenBackHasNoUndo(): void
+    {
+        $gone = $this->post('Gone');
+        $this->service(ContentWriter::class)->trash($gone->id, $gone->version);
+        $this->signIn('editor');
+        $token = (string) $this->client->request('GET', '/admin/content/post?view=trash')->filter('form.content-list input[name=_token]')->attr('value');
+
+        $this->client->request('POST', '/admin/content/post', ['_token' => $token, 'state' => 'view=trash', 'action' => 'purge', 'ids' => [$gone->id]]);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', 'Delete permanently: done for 1 item.');
+        self::assertCount(0, $crawler->filter('form[data-undo]'));
     }
 
     public function testBulkActionsOnTheSelectedItems(): void
@@ -149,13 +207,23 @@ final class ContentListTest extends AdminTestCase
         $this->client->request('POST', '/admin/content/post', ['_token' => $token, 'action' => 'transition:publish', 'ids' => [$one->id, $two->id]]);
         $this->client->followRedirect();
 
-        self::assertSelectorTextSame('.q-notice--success', 'Publish: done for 1 item.');
+        self::assertSelectorTextSame('.q-notice--success span', 'Published “One”.');
         self::assertSelectorTextSame('.q-notice--error', 'Publish wasn\'t possible for “Two”: This isn\'t possible for it now.', 'It\'s published already.');
 
         $this->client->request('POST', '/admin/content/post', ['_token' => $token, 'action' => 'trash', 'ids' => [$one->id, $three->id]]);
         $repository = $this->service(ContentRepository::class);
         self::assertNotNull($repository->get($one->id)->deletedAt);
         self::assertNotNull($repository->get($three->id)->deletedAt);
+
+        // Several at once are taken back at once.
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success span', 'Moved 2 items to the trash.');
+        $this->client->submit($crawler->filter('form[data-undo]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', '2 undone.');
+        self::assertNull($repository->get($one->id)->deletedAt);
+        self::assertNull($repository->get($three->id)->deletedAt);
+        $this->client->request('POST', '/admin/content/post', ['_token' => $token, 'action' => 'trash', 'ids' => [$one->id, $three->id]]);
 
         $this->client->request('POST', '/admin/content/post', ['_token' => $token, 'action' => 'restore', 'ids' => [$one->id]]);
         self::assertNull($repository->get($one->id)->deletedAt);

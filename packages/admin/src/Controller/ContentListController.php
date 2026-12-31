@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Quire\Action\Exception\ActionDeniedException;
 use Quire\Admin\Content\ContentBoard;
 use Quire\Admin\Content\ContentCalendar;
 use Quire\Admin\Content\ContentFacets;
 use Quire\Admin\Content\ContentLists;
 use Quire\Admin\Content\Job\ApplyToMatching;
+use Quire\Admin\Content\ListChanges;
 use Quire\Admin\Content\ListState;
 use Quire\Admin\Content\NextSteps;
 use Quire\Admin\Preferences\UnderTheHood;
@@ -59,6 +61,7 @@ final readonly class ContentListController
 
     public function __construct(
         private ContentLists $lists,
+        private ListChanges $changes,
         private ContentFacets $facets,
         private NextSteps $nextSteps,
         private ContentBoard $board,
@@ -141,10 +144,11 @@ final readonly class ContentListController
         $response = new Response($this->twig->render('@quire_admin/content/list.html.twig', [
             ...$variables,
             'views' => array_map(fn (array $view): array => [...$view, 'url' => $this->url($definition, new ListState(view: $view['id'], mode: $state->mode)), 'current' => $view['id'] === $state->view], $this->lists->views($definition)),
-            'groups' => $this->facetGroups($definition, $state),
+            'groups' => [...$this->facetGroups($definition, $state), ...$this->filterGroups($definition, $state)],
             'chips' => $this->chips($definition, $state),
             'syntax' => $this->hood->isOn() ? $state->syntax($aliases) : '',
-            'filters' => $this->lists->filters($definition),
+            'clear_url' => $this->url($definition, $state->with(page: 1, facets: [], filters: [])),
+            'clear_all_url' => $this->url($definition, $state->with(q: '', page: 1, facets: [], filters: [])),
             'bulk_actions' => $this->lists->bulkActions($definition, ContentLists::TRASH === $state->view),
             'previous_url' => $page->hasPreviousPage() ? $this->url($definition, $state->with(page: min($page->page, $page->pageCount() + 1) - 1)) : null,
             'action_url' => $this->urls->generate('quire_admin_content_action', ['type' => $definition->id]),
@@ -163,8 +167,7 @@ final readonly class ContentListController
             throw new AccessDeniedHttpException('The form expired. Reload the page and try again.');
         }
 
-        parse_str($request->request->getString('state'), $query);
-        $state = ListState::fromRequest(new Request($query), $this->lists->facets($definition), array_keys($this->lists->filters($definition)), $this->facets->aliases($definition));
+        $state = $this->postedState($request, $definition);
         $back = new RedirectResponse($this->url($definition, $state), Response::HTTP_SEE_OTHER);
         $session = $request->getSession();
         \assert($session instanceof FlashBagAwareSessionInterface);
@@ -201,8 +204,15 @@ final readonly class ContentListController
 
         $result = $this->lists->apply($definition, $action, $ids);
 
-        if ($result['done'] > 0) {
-            $session->getFlashBag()->add('success', $this->translator->trans('list.done', ['action' => $result['label'], 'count' => $result['done']], 'quire-admin'));
+        if ([] !== $result['items']) {
+            $session->getFlashBag()->add('undo', [
+                ...$this->changes->done($action, $result['label'], $result['items']),
+                'then' => 'undo',
+                'route' => 'quire_admin_content_list_undo',
+                'parameters' => ['type' => $definition->id],
+                'state' => http_build_query($state->toQuery()),
+                'token' => self::CSRF_TOKEN,
+            ]);
         }
 
         foreach ($result['failed'] as $failure) {
@@ -210,6 +220,47 @@ final readonly class ContentListController
         }
 
         return $back;
+    }
+
+    /**
+     * Takes back what was just done from the list, and goes back to it.
+     */
+    public function undo(Request $request, string $type): RedirectResponse
+    {
+        $definition = $this->type($type);
+
+        if (!$this->csrf->isTokenValid(new CsrfToken(self::CSRF_TOKEN, $request->request->getString('_token')))) {
+            throw new AccessDeniedHttpException('The form expired. Reload the page and try again.');
+        }
+
+        try {
+            $result = $this->changes->undo(array_values(array_filter($request->request->all('entries'), \is_string(...))));
+        } catch (ActionDeniedException $e) {
+            throw new AccessDeniedHttpException($e->getMessage(), $e);
+        }
+
+        $session = $request->getSession();
+        \assert($session instanceof FlashBagAwareSessionInterface);
+
+        if (null !== $result['undone']) {
+            $session->getFlashBag()->add('success', $result['undone']);
+        }
+
+        if ([] !== $result['problems']) {
+            $session->getFlashBag()->add('error', $this->translator->trans('It couldn’t be undone: {problem}', ['problem' => implode(' ', $result['problems'])], 'quire-admin'));
+        }
+
+        return new RedirectResponse($this->url($definition, $this->postedState($request, $definition)), Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * What the list showed when its form was sent.
+     */
+    private function postedState(Request $request, ContentTypeDefinition $type): ListState
+    {
+        parse_str($request->request->getString('state'), $query);
+
+        return ListState::fromRequest(new Request($query), $this->lists->facets($type), array_keys($this->lists->filters($type)), $this->facets->aliases($type));
     }
 
     /**
@@ -305,7 +356,33 @@ final readonly class ContentListController
     }
 
     /**
-     * The chosen facets' values, as chips in the search box that take them off.
+     * Extensions' filters, as facets of which one value is chosen at a time.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function filterGroups(ContentTypeDefinition $type, ListState $state): array
+    {
+        $groups = [];
+
+        foreach ($this->lists->filters($type) as $id => $filter) {
+            $options = [];
+            /** @var array<int|string, string> $choices A value such as "1" is an integer as a key */
+            $choices = $filter->choices();
+
+            foreach ($choices as $value => $label) {
+                $checked = (string) $value === ($state->filters[$id] ?? null);
+                $filters = $checked ? array_diff_key($state->filters, [$id => true]) : [...$state->filters, $id => (string) $value];
+                $options[] = ['value' => (string) $value, 'label' => $label, 'count' => null, 'stage' => null, 'checked' => $checked, 'url' => $this->url($type, $state->with(page: 1, filters: $filters))];
+            }
+
+            $groups[] = ['id' => $id, 'label' => $filter->label(), 'options' => $options];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * The chosen filters' values, as chips that take them off.
      *
      * @return list<array{label: string, url: string}>
      */
@@ -319,6 +396,12 @@ final readonly class ContentListController
             }
         }
 
+        foreach ($this->lists->filters($type) as $id => $filter) {
+            if (isset($state->filters[$id]) && null !== $label = $filter->choices()[$state->filters[$id]] ?? null) {
+                $chips[] = ['label' => $filter->label().': '.$label, 'url' => $this->url($type, $state->with(page: 1, filters: array_diff_key($state->filters, [$id => true])))];
+            }
+        }
+
         return $chips;
     }
 
@@ -328,12 +411,12 @@ final readonly class ContentListController
         $name = match (true) {
             $field instanceof \Quire\Content\Field\FieldDefinition => $field->label ?? ucfirst(str_replace('_', ' ', $field->name)),
             'status' === $facet => $this->translator->trans('Where it is', [], 'quire-admin'),
-            'checks' === $facet => $this->translator->trans('Something to check', [], 'quire-admin'),
+            'checks' === $facet => $this->translator->trans('To check', [], 'quire-admin'),
             default => $this->translator->trans('Language', [], 'quire-admin'),
         };
         $shown = match ($facet) {
             'status' => 'review' === $value ? $this->translator->trans('In review', [], 'quire-admin') : $this->lists->statusLabel($value),
-            'checks' => 'any' === $value ? $this->translator->trans('any', [], 'quire-admin') : $this->facets->checkLabel($value, $value),
+            'checks' => 'any' === $value ? $this->translator->trans('Any problem', [], 'quire-admin') : $this->facets->checkLabel($value, $value),
             default => $value,
         };
 

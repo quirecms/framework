@@ -582,6 +582,7 @@
     .q-card__note { flex-basis: 100%; }
     .q-card__head > :is(.q-meta, .q-help):not(.q-card__note, :last-child) { margin-right: auto; }
     .q-card__bar.q-views { margin: 0; }
+    .q-card--parts .q-selection { margin: 0; padding: var(--q-space-2) var(--q-inset); border-width: 0; border-radius: 0; }
     .q-card__body { padding: var(--q-inset); }
     .q-card__bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); margin: 0; padding: var(--q-space-3) var(--q-inset); }
     .q-card--parts .q-scroll { border-width: 0; border-radius: 0 0 var(--q-radius) var(--q-radius); background: none; }
@@ -747,6 +748,8 @@
     .q-notice--success, .q-notice--warning, .q-notice--error { border-color: currentColor; }
 
     .q-notice--success { color: var(--q-accent-strong); background: var(--q-accent-soft); }
+    /* On a tint, a link takes the stronger color, to stay readable */
+    .q-notice--success a, .q-selection .q-link-btn { color: var(--q-accent-strong); }
     .q-notice--warning { color: var(--q-warn); background: var(--q-warn-soft); }
     .q-notice--error { color: var(--q-danger); background: var(--q-danger-soft); }
 

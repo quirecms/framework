@@ -55,7 +55,6 @@
 'View': 'View'
 'Actions': 'Actions'
 'Search': 'Search'
-'Any': 'Any'
 'Action for the selected items': 'Action for the selected items'
 'Choose an action': 'Choose an action'
 'Apply': 'Apply'
@@ -586,14 +585,12 @@
 'Show as': 'Show as'
 'Show more': 'Show more'
 'Showing {from}–{to} of {total}': 'Showing {from}–{to} of {total, number}'
-'Something to check': 'Something to check'
 'The filters, as you can type them': 'The filters, as you can type them'
 'This month': 'This month'
 'Where it is': 'Where it is'
 'Without a date': 'Without a date'
 'You': 'You'
 'all {count}': 'all {count}'
-'any': 'any'
 'calendar.changes': 'changes to publish'
 'calendar.live': 'published'
 'calendar.scheduled': 'scheduled'
@@ -1538,3 +1535,16 @@
 "None has worked yet.": "None has worked yet."
 "Whoever runs the site sets up regular backups on its server, and copies them somewhere else.": "Whoever runs the site sets up regular backups on its server, and copies them somewhere else."
 "Run this on the server, regularly, and copy the file somewhere else:": "Run this on the server, regularly, and copy the file somewhere else:"
+"list.did.publish": "{count, plural, =1 {Published “{title}”.} other {Published # items.}}"
+"list.did.unpublish": "{count, plural, =1 {“{title}” is off the site: only people who edit can see it.} other {# items are off the site: only people who edit can see them.}}"
+"list.did.trash": "{count, plural, =1 {Moved “{title}” to the trash.} other {Moved # items to the trash.}}"
+"list.did.restore": "{count, plural, =1 {Restored “{title}” from the trash.} other {Restored # items from the trash.}}"
+"list.undid.publish": "{count, plural, =1 {“{title}” is off the site again.} other {# items are off the site again.}}"
+"View it": "View it"
+"Clear the filters": "Clear the filters"
+"Loading…": "Loading…"
+"Couldn’t load more. Try again.": "Couldn’t load more. Try again."
+"{count, plural, one {# more row} other {# more rows}}: {shown} of {total} shown.": "{count, plural, one {# more row} other {# more rows}}: {shown} of {total} shown."
+"To check": "To check"
+"Any problem": "Any problem"
+"{count} chosen": "{count} chosen"

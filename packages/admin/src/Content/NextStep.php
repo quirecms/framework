@@ -16,7 +16,7 @@ final readonly class NextStep
      * @param string      $label   What to do, translated, e.g. "Review changes"
      * @param string|null $url     Where to do it
      * @param string|null $action  Or the list's action that does it at once
-     * @param bool        $primary Whether it's the main thing to do (a filled button), not a suggestion
+     * @param bool        $primary No longer has an effect: every next step looks the same in the lists
      */
     public function __construct(
         public string $label,

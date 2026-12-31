@@ -55,11 +55,11 @@ final class ContentScreensTest extends AdminTestCase
         $this->signIn('editor');
 
         $crawler = $this->client->request('GET', '/admin/content/post?sort=title');
-        self::assertSame(['Where it is', 'Something to check', 'Language'], $crawler->filter('.facet__title')->each(static fn (Crawler $title): string => $title->text()));
-        self::assertSame(['any 1', 'Image without a description 1'], $this->options($crawler, 'Something to check'));
+        self::assertSame(['Where it is', 'To check', 'Language'], $crawler->filter('.facet__title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertSame(['Any problem 1', 'Image without a description 1'], $this->options($crawler, 'To check'));
         self::assertSame(['English 2', 'German 1'], $this->options($crawler, 'Language'));
         self::assertSame(['Image without a description'], $crawler->filter('tbody .q-tag--warn')->each(static fn (Crawler $tag): string => $tag->text()), 'A finding, named after the title.');
-        self::assertSame(['Fix it', '—', 'Publish'], $crawler->filter('.content-list__next')->each(static fn (Crawler $cell): string => $cell->filter('.q-btn')->count() > 0 ? trim(str_replace($cell->filter('.q-sr')->text(), '', $cell->filter('.q-btn')->text())) : $cell->text()));
+        self::assertSame(['Fix it', '', 'Publish'], $crawler->filter('.content-list__next')->each(static fn (Crawler $cell): string => $cell->filter('.q-btn')->count() > 0 ? trim(str_replace($cell->filter('.q-sr')->text(), '', $cell->filter('.q-btn')->text())) : $cell->text()));
         self::assertStringEndsWith('#checks', (string) $crawler->filter('.content-list__next a')->attr('href'), 'Fixing starts at the findings.');
 
         self::assertSame(['Chart'], $this->titles($this->client->request('GET', '/admin/content/post?f[checks][]=any')));
@@ -83,7 +83,7 @@ final class ContentScreensTest extends AdminTestCase
 
         $this->client->request('POST', '/admin/content/post', ['_token' => (string) $form->filter('input[name=_token]')->attr('value'), 'state' => (string) $form->filter('input[name=state]')->attr('value'), 'action' => 'transition:publish', 'all_matching' => '1']);
         $this->client->followRedirect();
-        self::assertNotice('success', 'Publish: done for 3 items.');
+        self::assertSelectorTextSame('.q-notice--success span', 'Published 3 items.');
         self::assertSame(4, $this->service(ContentRepository::class)->query('post')->count());
 
         // More than a request should do: in the background, as the user who chose it.
@@ -194,7 +194,7 @@ final class ContentScreensTest extends AdminTestCase
      */
     private function tabs(Crawler $crawler): array
     {
-        return $crawler->filter('.q-views a')->each(static fn (Crawler $tab): string => $tab->text());
+        return $crawler->filter('.content-views a')->each(static fn (Crawler $tab): string => $tab->text());
     }
 
     /**
