@@ -55,8 +55,9 @@
     {% endif %}
 
     <div class="editor">
-        <form method="post" action="{{ user ? path('quire_admin_user', {id: user.id}) : path('quire_admin_user_new') }}" class="settings-form" novalidate>
+        <form method="post" action="{{ user ? path('quire_admin_user', {id: user.id}) : path('quire_admin_user_new') }}" class="settings-form q-card q-card--parts" novalidate>
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+            <div class="q-card__body">
             <fieldset class="q-plain"{% if locked %} disabled{% endif %}>
             <legend class="q-sr">{{ 'Account'|trans({}, 'quire-admin') }}</legend>
 
@@ -122,10 +123,10 @@
             {% endif %}
 
             </fieldset>
-
-            <div class="editor__buttons">
+            </div>
+            <div class="q-card__foot">
                 <button type="submit" class="q-btn"{% if locked %} disabled{% endif %}>{{ user ? 'Save'|trans({}, 'quire-admin') : 'Add the user'|trans({}, 'quire-admin') }}</button>
-                <a href="{{ path('quire_admin_users') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_users') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>
 

@@ -97,6 +97,9 @@ for (const [name, path] of Object.entries(screens)) {
         await page.evaluate(() => document.fonts.ready);
         // The pointer stays where signing in clicked: off the page, so nothing is shown hovered.
         await page.mouse.move(0, 0);
+        // On a new page, "monospace" is another font until the first full-page screenshot, and code wraps
+        // differently: this one, which nobody sees, settles it.
+        if (!dialogs.includes(name)) await page.screenshot({ fullPage: true });
 
         await expect(page).toHaveScreenshot(`${name}.png`, {
             // A dialog covers what's on screen, not the whole page.

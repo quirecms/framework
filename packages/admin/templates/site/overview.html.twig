@@ -17,7 +17,7 @@
         {% endfor %}
     {% endset %}
     {% if part.folded %}
-        <details class="settings-doc__part settings-doc__fold" id="part-{{ part.id }}">
+        <details class="settings-doc__part settings-doc__fold q-fold" id="part-{{ part.id }}">
             <summary><h3 class="settings-doc__title">{{ part.label }}</h3> <span class="q-meta">{{ part.summary }}</span></summary>
             {{ sections }}
         </details>
@@ -33,8 +33,9 @@
 {% import _self as overview %}
 {% import '@quire_admin/_ui.html.twig' as ui %}
 <div class="site-overview">
-    <section class="q-card" aria-labelledby="now-heading">
-        <div class="home-card__head">
+<div class="q-card q-card--parts">
+    <section aria-labelledby="now-heading">
+        <div class="q-card__head">
             <h2 id="now-heading" class="home-card__title">{{ 'Your site right now'|trans({}, domain) }}</h2>
             <p class="q-meta">{{ 'Worked out from your settings, extensions and server'|trans({}, domain) }}</p>
         </div>
@@ -55,25 +56,26 @@
         {% endif %}
     </section>
 
-    <section class="q-card settings-doc" id="general" aria-labelledby="general-heading">
-        <div class="home-card__head">
+    <section id="general" aria-labelledby="general-heading">
+        <div class="q-card__head">
             <h2 id="general-heading" class="home-card__title">{{ 'General'|trans({}, domain) }}</h2>
             <p class="q-meta">{{ 'Choose a value to change it'|trans({}, domain) }} · <a href="{{ path('quire_admin_settings', {group: 'site'}) }}">{{ 'all as forms'|trans({}, domain) }}</a></p>
             {# The one search: the bar, opened with the words that find settings; a page of its own without JavaScript #}
             <a class="q-btn q-btn--ghost q-btn--sm site-find" href="{{ path('quire_admin_find', {q: 'set'}) }}" data-find-words="set " aria-keyshortcuts="Control+K">{{ 'Find a setting'|trans({}, domain) }} <kbd aria-hidden="true">Ctrl K</kbd></a>
         </div>
-        {% for part in document.general %}{{ overview.part(part, back) }}{% endfor %}
+        <div class="site-fold__body settings-doc">{% for part in document.general %}{{ overview.part(part, back) }}{% endfor %}</div>
     </section>
 
     {% if document.more is not empty %}
-        <details class="q-card site-fold" id="more">
+        <details class="site-fold q-fold" id="more">
             <summary><h2 class="home-card__title">{{ 'Content, addresses and accounts'|trans({}, domain) }}</h2></summary>
-            <div class="settings-doc">{% for part in document.more %}{{ overview.part(part, back, true) }}{% endfor %}</div>
+            <div class="site-fold__body settings-doc">{% for part in document.more %}{{ overview.part(part, back, true) }}{% endfor %}</div>
         </details>
     {% endif %}
 
-    <details class="q-card site-fold" id="changed">
+    <details class="site-fold q-fold" id="changed">
         <summary><h2 class="home-card__title">{{ 'Changed from the defaults'|trans({}, domain) }}</h2> <span class="q-meta">{{ changed|length }}</span></summary>
+        <div class="site-fold__body">
         {% if changed is empty %}
             <p class="q-empty">{{ 'Everything is as it comes.'|trans({}, domain) }}</p>
         {% else %}
@@ -103,7 +105,9 @@
             <pre class="settings-move__yaml" tabindex="0" aria-label="{{ 'The changes, as a file'|trans({}, domain) }}"><code># settings.yaml ({{ 'changed values'|trans({}, domain) }})
 {{ exported }}</code></pre>
         {% endif %}
+        </div>
     </details>
+</div>
 
     {% if document.general|filter(part => part.id == 'others') is not empty %}
         <p class="q-meta">{{ 'Settings of a feature, e.g. forms or privacy, are on that feature\'s page. If there\'s no page you can open, they\'re under “Other extensions”. The search at the top finds every setting.'|trans({}, domain) }}</p>

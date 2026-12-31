@@ -63,6 +63,7 @@
 'The trash is empty.': 'Der Papierkorb ist leer.'
 'Nothing here yet.': 'Hier gibt es noch nichts.'
 'Show': 'Anzeigen'
+'Hide': 'Ausblenden'
 'page {page} of {pages}': 'Seite {page} von {pages}'
 'Page {page} of {pages}': 'Seite {page} von {pages}'
 'Pages': 'Seiten'
@@ -547,6 +548,7 @@
 'Components': 'Komponenten'
 'Colors': 'Farben'
 'Buttons': 'Schaltflächen'
+'Panels': 'Bereiche'
 'Status and tags': 'Status und Markierungen'
 'Notices': 'Hinweise'
 'Tables': 'Tabellen'
@@ -618,6 +620,7 @@
 'check.core.title-length': 'Langer Titel'
 'list.background': '{action}: {count, plural, one {# Eintrag wird} other {# Einträge werden}} im Hintergrund bearbeitet. Die Aktivität zeigt jeden, sobald er erledigt ist.'
 '+{count} more': '+{count} weitere'
+'Nothing in {month}': 'Nichts im {month}'
 'Address': 'Adresse'
 'Ask for review': 'Um Prüfung bitten'
 'Comment on the selected text': 'Den ausgewählten Text kommentieren'
@@ -656,7 +659,6 @@
 'The theme couldn''t show the card: {problem}': 'Das Theme konnte die Karte nicht zeigen: {problem}'
 'Version {number}: {label}': 'Version {number}: {label}'
 'Versions': 'Versionen'
-'Visitors see the published version until you publish these': 'Besucher sehen die veröffentlichte Fassung, bis du diese veröffentlichst'
 'When shared': 'Beim Teilen'
 'Where it will appear': 'Wo es erscheinen wird'
 'Write, or type / to add a heading, image, link to another item…': 'Schreib, oder tippe / für eine Überschrift, ein Bild, einen Link zu einem anderen Eintrag …'
@@ -865,7 +867,6 @@
 "Where and when": "Wo und wann"
 "Who did what": "Wer hat was getan"
 "one day chosen": "ein Tag gewählt"
-"show {count}": "{count} zeigen"
 "some days chosen": "einige Tage gewählt"
 "today": "heute"
 "{count, plural, one {# action} other {# actions}}": "{count, plural, one {# Aktion} other {# Aktionen}}"
@@ -1384,7 +1385,6 @@
 "Published · someone published again since you opened it": "Veröffentlicht · seit dem Öffnen hat jemand erneut veröffentlicht"
 "Published · your edits are saved as a draft as you write": "Veröffentlicht · deine Änderungen werden beim Schreiben als Entwurf gespeichert"
 "Published · what you save is what visitors see": "Veröffentlicht · was du speicherst, sehen auch Besucher"
-"visitors see the published version until you choose “Publish changes”": "Besucher sehen die veröffentlichte Fassung, bis du „Änderungen veröffentlichen“ wählst"
 "{filled} of {count} filled": "{filled} von {count} ausgefüllt"
 "Its homepage shows [the page]": "Ihre Startseite zeigt [die Seite]"
 "{page}.": "{page}."
@@ -1416,6 +1416,7 @@
 "{title} (copy)": "{title} (Kopie)"
 "Duplicated: this is the copy.": "Dupliziert: Das ist die Kopie."
 "More…": "Mehr …"
+"Only the text, without its versions and details.": "Nur der Text, ohne seine Versionen und Details."
 "Takes it off the site. Your changes stay.": "Nimmt es von der Website. Deine Änderungen bleiben."
 "Duplicate": "Duplizieren"
 "A new draft of what you see here.": "Ein neuer Entwurf von dem, was du hier siehst."

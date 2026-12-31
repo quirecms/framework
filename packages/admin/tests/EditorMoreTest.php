@@ -26,14 +26,20 @@ final class EditorMoreTest extends AdminTestCase
         $published = $this->content('post', 'Opening hours')->published()->create();
         $draft = $this->content('post', 'Plans')->create();
 
-        self::assertSame(['Unpublish', 'Duplicate'], $this->more($this->client->request('GET', $this->editor($published))));
+        self::assertSame(['Save changes', 'Ask for review', 'Unpublish', 'Duplicate'], $this->more($this->client->request('GET', $this->editor($published))), 'Changes are saved as they\'re written, so saving them is here.');
         self::assertSame(['Duplicate'], $this->more($this->client->request('GET', $this->editor($draft))), 'A draft isn\'t on the site.');
 
         $this->service(Permissions::class)->revoke(Role::EDITOR, ['content.post.create']);
-        self::assertSame(['Unpublish'], $this->more($this->client->request('GET', $this->editor($published))));
+        self::assertSame(['Save changes', 'Ask for review', 'Unpublish'], $this->more($this->client->request('GET', $this->editor($published))));
 
         $this->service(Permissions::class)->revoke(Role::EDITOR, ['content.post.publish']);
-        self::assertCount(0, $this->client->request('GET', $this->editor($published))->filter('.editor-more'), 'Nothing to offer, no More….');
+        $crawler = $this->client->request('GET', $this->editor($published));
+        self::assertSame(['Save changes'], $this->more($crawler));
+        self::assertCount(1, $crawler->filter('.editor-bar__actions > button[name=intent][value=submit]'), 'Who can\'t publish asks for a review next: that stays in the bar.');
+
+        $crawler = $this->client->request('GET', $this->editor($draft));
+        self::assertCount(0, $crawler->filter('.editor-more'), 'Nothing to offer, no More….');
+        self::assertCount(1, $crawler->filter('.editor-bar__actions > button[name=intent][value=save]'), 'A draft isn\'t saved as it\'s written: saving stays in the bar.');
     }
 
     public function testUnpublishKeepsThePersonsChangesAndIsUndone(): void

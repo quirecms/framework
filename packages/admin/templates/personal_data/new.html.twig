@@ -8,8 +8,9 @@
 {% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
 
 {% block content %}
-    <form method="post" action="{{ path('quire_admin_personal_data_new') }}" class="settings-form" data-unsaved="private" data-unsaved-lost="{{ 'What you typed here wasn\'t kept, because it\'s about another person. Please enter it again.'|trans({}, 'quire-admin') }}">
+    <form method="post" action="{{ path('quire_admin_personal_data_new') }}" class="settings-form q-card q-card--parts" data-unsaved="private" data-unsaved-lost="{{ 'What you typed here wasn\'t kept, because it\'s about another person. Please enter it again.'|trans({}, 'quire-admin') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_personal_data') }}">
+        <div class="q-card__body">
         <fieldset class="q-field">
             <legend>{{ 'What they ask for'|trans({}, 'quire-admin') }}</legend>
             <ul class="q-choices">
@@ -46,9 +47,10 @@
             {% if errors.note is defined %}<p class="q-error" id="note-error">{{ errors.note }}</p>{% endif %}
             <textarea id="note" name="note" rows="2" maxlength="1000" aria-describedby="note-help{% if errors.note is defined %} note-error{% endif %}"{% if errors.note is defined %} aria-invalid="true"{% endif %}>{{ values.note }}</textarea>
         </fieldset>
-        <div class="editor__buttons">
+        </div>
+        <div class="q-card__foot">
             <button type="submit" class="q-btn">{{ 'Start the request'|trans({}, 'quire-admin') }}</button>
-            <a href="{{ path('quire_admin_personal_data') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_personal_data') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
         </div>
     </form>
 {% endblock %}

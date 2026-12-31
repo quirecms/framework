@@ -18,9 +18,10 @@
     {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
     {% if moving %}<p class="q-notice q-notice--info" role="status">{{ 'A change is still moving data in the background. Other changes wait until it has finished.'|trans({}, domain) }}</p>{% endif %}
 
-    <form method="post" action="{{ new ? path('quire_forms_builder_new') : path('quire_forms_builder', {name: values.name}) }}" class="settings-form schema-form" data-unsaved="rows" novalidate>
+    <form method="post" action="{{ new ? path('quire_forms_builder_new') : path('quire_forms_builder', {name: values.name}) }}" class="settings-form q-card q-card--parts schema-form" data-unsaved="rows" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('quire_forms_builder') }}">
         <input type="hidden" name="base" value="{{ base }}" data-unsaved-version>
+        <div class="q-card__body">
         <fieldset class="q-plain"{% if read_only %} disabled{% endif %}>
             <legend class="q-sr">{{ 'Form'|trans({}, domain) }}</legend>
             <div class="q-field">
@@ -71,12 +72,13 @@
             {% endembed %}
             <p class="q-help">{{ 'To add more fields, save, then fill in the new empty row.'|trans({}, domain) }}</p>
         </fieldset>
+        </div>
         {% if not read_only %}
-            <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, domain) }}</p>
-            <div class="editor__buttons">
+            <div class="q-card__foot">
                 <button type="submit" class="q-btn">{{ 'Save and rebuild'|trans({}, domain) }}</button>
-                <a href="{{ path('quire_forms_admin') }}">{{ 'Cancel'|trans({}, domain) }}</a>
-            </div>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_forms_admin') }}">{{ 'Cancel'|trans({}, domain) }}</a>
+                        <p class="q-help q-actions__apart">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, domain) }}</p>
+        </div>
         {% endif %}
     </form>
 {% endblock %}

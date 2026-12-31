@@ -18,6 +18,11 @@
     {% for name, value in state %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
 {% endmacro %}
 
+{% block actions %}
+    {# With the script: a label of the file control, which is then out of sight (see media-upload) #}
+    <div class="q-page-head__actions"><label class="q-btn media-upload__open" for="media-files" data-media-upload-open hidden>{{ 'Upload'|trans({}, 'quire-media') }}</label></div>
+{% endblock %}
+
 {% block content %}
     <form method="post" action="{{ path('quire_media_library_upload') }}" enctype="multipart/form-data" class="q-card media-upload" data-unsaved="off"
           data-controller="media-upload" data-action="change->media-upload#chosen submit->media-upload#send"
@@ -58,10 +63,10 @@
         </form>
     {% endif %}
 
-    <div class="q-toolbar q-toolbar--bar">
+    <div class="q-toolbar q-toolbar--bar media-bar">
         <form method="get" action="{{ path('quire_media_library') }}" class="media-search" role="search" aria-label="{{ 'Files'|trans({}, domain) }}">
             {% if state.show is defined %}<input type="hidden" name="show" value="{{ state.show }}">{% endif %}
-            <label class="q-toolbar__search">{{ 'Search'|trans({}, domain) }}<input type="search" name="q" value="{{ state.q ?? '' }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
+            <label class="q-toolbar__search"><span class="q-sr">{{ 'Search'|trans({}, domain) }}</span><input type="search" name="q" value="{{ state.q ?? '' }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
             <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, domain) }}</button>
         </form>
         <nav class="q-seg media-filter" aria-label="{{ 'Show'|trans({}, domain) }}">
@@ -187,7 +192,7 @@
                 {% if manages and not file.isTrashed and not asks_deletion %}
                     <p class="q-inline media-panel__actions">
                         {% if uses.total > 0 %}<a class="q-btn q-btn--ghost" href="{{ path('quire_media_library_replace', {id: file.id}) }}">{{ 'Replace everywhere…'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a>{% endif %}
-                        <a class="q-btn q-btn--ghost q-btn--danger" href="{{ path('quire_media_library', state|merge({file: file.id, ask: 'delete'})) }}#media-ask">{{ 'Delete…'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a>
+                        <a class="q-btn q-btn--text q-btn--danger q-actions__apart" href="{{ path('quire_media_library', state|merge({file: file.id, ask: 'delete'})) }}#media-ask">{{ 'Delete…'|trans({}, domain) }}<span class="q-sr"> {{ file.name }}</span></a>
                     </p>
                 {% endif %}
             </section>

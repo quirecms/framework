@@ -115,7 +115,7 @@ final class SubmissionsAdminTest extends ExtensionTestCase
         self::assertNotNull($this->service(Submissions::class)->find($id));
 
         $crawler = $this->client->request('GET', '/admin/forms/contact/'.$id.'/delete');
-        $this->client->submit($crawler->filter('form.settings-form')->form());
+        $this->client->submit($crawler->filter('.confirm-page form')->form());
         self::assertResponseRedirects('/admin/forms/contact');
         self::assertNull($this->service(Submissions::class)->find($id));
         $entry = $this->assertAudited(SubmissionsController::AUDIT_DELETED, $id);

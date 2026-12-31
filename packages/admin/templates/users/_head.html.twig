@@ -1,6 +1,6 @@
 {#
-    The head of the People pages, the same on each: what the page is, a switch between people, roles and
-    checking access, and the page's own actions (the "actions" block, when embedded). Variables: title,
+    The head of the People pages, the same on each: what the page is, the page's own actions (the "actions"
+    block, when embedded), and tabs for people, roles and checking access. Variables: title,
     count (optional), current (users, roles or access: the one the page is under).
 #}
 <header class="q-page-head">
@@ -10,12 +10,14 @@
     </div>
     <div class="q-page-head__actions">
         {% block actions %}{% endblock %}
-        <nav class="section-switch" aria-label="{{ 'section.users'|trans({}, 'quire-admin') }}">
-            {% for page, entry in {users: ['section.users', 'quire.users.manage'], roles: ['Roles', 'quire.permissions.manage'], access: ['Check access', 'quire.permissions.manage']} %}
-                {% if is_granted(entry[1]) %}
-                    <a href="{{ path(page == 'access' ? 'quire_admin_access' : 'quire_admin_' ~ page) }}"{% if page == current %} aria-current="page"{% endif %}>{{ entry[0]|trans({}, 'quire-admin') }}</a>
-                {% endif %}
-            {% endfor %}
-        </nav>
     </div>
 </header>
+<nav class="q-tabs" aria-label="{{ 'section.users'|trans({}, 'quire-admin') }}">
+    <ul>
+        {% for page, entry in {users: ['section.users', 'quire.users.manage'], roles: ['Roles', 'quire.permissions.manage'], access: ['Check access', 'quire.permissions.manage']} %}
+            {% if is_granted(entry[1]) %}
+                <li><a href="{{ path(page == 'access' ? 'quire_admin_access' : 'quire_admin_' ~ page) }}"{% if page == current %} aria-current="page"{% endif %}>{{ entry[0]|trans({}, 'quire-admin') }}</a></li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</nav>

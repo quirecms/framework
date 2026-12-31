@@ -31,11 +31,27 @@
                 <button class="q-btn q-btn--ghost q-btn--danger">Move to trash</button>
                 <button class="q-btn" disabled>Disabled</button>
                 <button class="q-btn q-btn--sm">Small</button>
+                <button class="q-btn q-btn--text">Edit</button>
                 <button class="q-link-btn">A link-like button</button>
                 <span class="q-seg"><button aria-pressed="true">Board</button><button aria-pressed="false">List</button><button aria-pressed="false">Calendar</button></span>
             </div>
-            <pre class="q-code">&lt;button class="q-btn"&gt;…&lt;/button&gt;  q-btn--ghost  q-btn--soft  q-btn--danger  q-btn--ghost q-btn--danger  q-btn--sm  q-link-btn  q-seg
-Hover, press (:active), keyboard focus and disabled look alike for every kind.</pre>
+            <pre class="q-code">&lt;button class="q-btn"&gt;…&lt;/button&gt;  q-btn--ghost  q-btn--soft  q-btn--danger  q-btn--ghost q-btn--danger  q-btn--sm  q-btn--text  q-link-btn  q-seg
+Hover, press (:active), keyboard focus and disabled look alike for every kind. What's chosen looks alike too: aria-pressed="true" or aria-current="page".</pre>
+        </section>
+
+        <section class="q-card q-card--parts" aria-labelledby="ui-panels">
+            <div class="q-card__head"><h2 id="ui-panels" class="q-card__title">{{ 'Panels'|trans({}, 'quire-admin') }}</h2><a class="q-link-btn" href="#ui-panels">Its action</a></div>
+            <div class="q-card__body">
+                <p>A panel's parts are divided by lines. A panel never holds another one.</p>
+                <pre class="q-code">&lt;section class="q-card q-card--parts"&gt;  q-card__head  q-card__bar  q-card__body  q-card__foot
+&lt;div class="q-card"&gt; when it has no parts; q-card--spaced for 20 px between its blocks
+Spaces: --q-space-1 to --q-space-6 (4, 8, 12, 16, 20, 32 px), --q-inset inside a panel. Corners: --q-radius for panels, --q-radius-sm for controls. --q-shadow-float only for what floats, e.g. a menu.</pre>
+            </div>
+            <details class="q-fold q-card__body">
+                <summary>A fold</summary>
+                <pre class="q-code">&lt;details class="q-fold"&gt;&lt;summary&gt;…&lt;/summary&gt;…&lt;/details&gt;</pre>
+            </details>
+            <div class="q-card__foot"><button class="q-btn">Save</button><button class="q-btn q-btn--ghost">Cancel</button><button class="q-btn q-btn--text q-btn--danger q-actions__apart">Delete</button></div>
         </section>
 
         <section class="q-card" aria-labelledby="ui-status">
@@ -91,7 +107,7 @@ Hover, press (:active), keyboard focus and disabled look alike for every kind.</
                 <textarea id="ui-summary" rows="2" aria-describedby="ui-summary-help"></textarea>
             </div>
             <div class="q-field q-field--check"><input type="checkbox" id="ui-featured"><label for="ui-featured">Featured</label></div>
-            <pre class="q-code">q-field  q-field--check  q-help  q-error  q-error-summary  q-fieldset  q-toolbar  q-form-row (+ q-form-row__actions)  q-inline  q-choices  q-stack</pre>
+            <pre class="q-code">q-field  q-field--check  q-check (a checkbox in its label)  q-help  q-error  q-error-summary  q-fieldset  q-toolbar  q-form-row (+ q-form-row__actions)  q-inline  q-choices  q-stack  q-actions (+ q-actions__apart)</pre>
         </section>
 
         <section class="q-card" aria-labelledby="ui-lists">

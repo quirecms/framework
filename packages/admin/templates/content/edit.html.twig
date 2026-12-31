@@ -45,7 +45,7 @@
           {% if not item %}data-content-editor-slug-from-title-value="true"{% endif %}
           data-content-editor-to-check-value="{{ '{count} to check'|trans({count: '{count}'}, 'quire-admin') }}"
           {% if changes %}data-content-editor-autosave-value="true" data-content-editor-saved-value="{{ 'saved {time}'|trans({time: '{time}'}, 'quire-admin') }}" data-content-editor-unsaved-value="{{ 'Not saved: {problem}'|trans({}, 'quire-admin') }}" data-content-editor-conflict-value="{{ 'Not saved: your changes were saved elsewhere meanwhile, e.g. in another tab. Save to see them.'|trans({}, 'quire-admin') }}" data-content-editor-live-changed-value="{{ 'saved {time}. Someone published changes since you opened this: they\'re kept, and yours are combined with them when you publish.'|trans({time: '{time}'}, 'quire-admin') }}"{% endif %}>
-    <div class="editor-bar q-card">
+    <div class="editor-bar">
         <a class="editor-bar__back" href="{{ path('quire_admin_content', {type: type.id}) }}"><span aria-hidden="true">←</span> {{ plural }}</a>
         {{ ui.thread(pending and pending.state.value == 'in_review' ? 'review' : stage, true) }}
         <div class="editor-bar__state">
@@ -55,14 +55,10 @@
             <p class="editor-bar__short" data-content-editor-target="short">{{ words.short(state, item) }}</p>
             <p class="editor-bar__detail q-meta">
                 {% if state.state == 'changes' %}
-                    {{ 'Visitors see the published version until you publish these'|trans({}, 'quire-admin') }}
-                    {%- if pending.state.value == 'in_review' %} · {{ 'waiting for a review'|trans({}, 'quire-admin') }}{% elseif pending.state.value == 'changes_requested' %} · {{ 'changes were asked for'|trans({}, 'quire-admin') }}{% elseif pending.state.value == 'approved' %} · {{ 'approved'|trans({}, 'quire-admin') }}{% endif %}
-                    {%- if pending.publishAt %} · {{ 'to be published {when}'|quire_trans_html({when: pending.publishAt|quire_admin_when}, 'quire-admin') }}{% endif %}
-                    · <span data-content-editor-target="status" role="status">{{ 'saved {when}'|quire_trans_html({when: pending.updatedAt|quire_admin_when}, 'quire-admin') }}</span>
-                {% elseif item %}
-                    {{ 'saved {when}'|quire_trans_html({when: (pending ?? item).updatedAt|quire_admin_when}, 'quire-admin') }}
-                    {% if state.isLive %}· <span data-content-editor-target="status" role="status">{{ 'visitors see the published version until you choose “Publish changes”'|trans({}, 'quire-admin') }}</span>{% endif %}
+                    {% if pending.state.value == 'in_review' %}{{ 'waiting for a review'|trans({}, 'quire-admin') }} · {% elseif pending.state.value == 'changes_requested' %}{{ 'changes were asked for'|trans({}, 'quire-admin') }} · {% elseif pending.state.value == 'approved' %}{{ 'approved'|trans({}, 'quire-admin') }} · {% endif %}
+                    {% if pending.publishAt %}{{ 'to be published {when}'|quire_trans_html({when: pending.publishAt|quire_admin_when}, 'quire-admin') }} · {% endif %}
                 {% endif %}
+                {% if item %}<span{% if changes %} data-content-editor-target="status" role="status"{% endif %}>{{ 'saved {when}'|quire_trans_html({when: (pending ?? item).updatedAt|quire_admin_when}, 'quire-admin') }}</span>{% endif %}
             </p>
             {% if changes %}
                 {# What the bar says once autosaving has changes visitors don't see, or once they're taken back #}
@@ -80,17 +76,18 @@
             {# On phones: from writing to the rest, and back (see the content-editor controller). #}
             <button type="button" class="q-btn q-btn--sm editor-bar__step" data-content-editor-target="stepButton" data-action="content-editor#step" data-next="{{ 'Next'|trans({}, 'quire-admin') }}" data-back="{{ 'Back to the text'|trans({}, 'quire-admin') }}">{{ 'Next'|trans({}, 'quire-admin') }}</button>
             <div class="editor-bar__actions">
-                <button type="button" class="q-btn q-btn--ghost q-btn--sm editor-bar__focus" data-action="content-editor#focus" data-content-editor-target="focusButton" aria-pressed="false" hidden>{{ 'Focus'|trans({}, 'quire-admin') }}</button>
+                {# What's asked for less often is in More…, so the bar stays one line #}
+                {% set in_more = changes or (more is not empty and (more.unpublish or more.duplicate)) %}
+                {% set may_submit = changes and (pending is null or pending.state.value in ['editing', 'changes_requested']) %}
+                {# Who can't publish without a review asks for one: that's what they do next #}
+                {% set review_next = may_submit and (changes.approval or not changes.may_publish) %}
+                {% if not in_more %}<button type="button" class="q-btn q-btn--ghost editor-bar__focus" data-action="content-editor#focus" data-content-editor-target="focusButton" aria-pressed="false" hidden>{{ 'Focus'|trans({}, 'quire-admin') }}</button>{% endif %}
                 {# What's on screen, saved or not, in a new tab; files stay behind (only their names go). #}
                 <button type="submit" form="editor-form" class="q-btn q-btn--ghost" formaction="{{ path('quire_admin_content_preview_page', {type: type.id}) }}" formmethod="post" formtarget="_blank" formenctype="application/x-www-form-urlencoded" formnovalidate data-turbo="false">{{ 'Preview'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ 'opens in a new tab'|trans({}, 'quire-admin') }})</span></button>
-                {% if changes %}
-                    {# Changes are saved as they're written; without JavaScript, with this. #}
-                    <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="save">{{ 'Save changes'|trans({}, 'quire-admin') }}</button>
-                    {% if pending is null or pending.state.value in ['editing', 'changes_requested'] %}
-                        <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="submit">{{ 'Ask for review'|trans({}, 'quire-admin') }}</button>
-                    {% endif %}
-                {% else %}
+                {% if not changes %}
                     <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="save">{{ 'Save'|trans({}, 'quire-admin') }}</button>
+                {% elseif review_next %}
+                    <button type="submit" form="editor-form" class="q-btn q-btn--ghost" name="intent" value="submit">{{ 'Ask for review'|trans({}, 'quire-admin') }}</button>
                 {% endif %}
                 {% set publish_label = state.isLive ? 'Publish changes'|trans({}, 'quire-admin') : 'Publish'|trans({}, 'quire-admin') %}
                 {# Marked, not disabled: it still opens, and says why there's nothing to do #}
@@ -103,7 +100,7 @@
                     <div data-content-editor-target="checks">{{ include('@quire_admin/content/_checks.html.twig') }}</div>
                     {% if changes %}
                         <p class="q-help" data-content-editor-target="nothingNew"{% if state.hasSomethingToPublish %} hidden{% endif %}>{{ 'Nothing new to publish'|trans({}, 'quire-admin') }}</p>
-                        <div data-content-editor-target="publishable"{% if not state.hasSomethingToPublish %} hidden{% endif %}>
+                        <div class="editor-popover__part" data-content-editor-target="publishable"{% if not state.hasSomethingToPublish %} hidden{% endif %}>
                         {% if changes.can_publish is same as(true) %}
                             {{ include('@quire_admin/content/_reader_note.html.twig', {form: 'editor-form'}) }}
                             <button type="submit" form="editor-form" class="q-btn" name="intent" value="publish_changes">{{ 'Publish changes now'|trans({}, 'quire-admin') }}</button>
@@ -140,19 +137,34 @@
                         {% endfor %}
                     {% endif %}
                 </div>
-                {% if more is not empty and (more.unpublish or more.duplicate) %}
+                {% if in_more %}
                     {# Stays in reach on phones while writing too #}
                     <div class="editor-more">
                         <button type="button" class="q-btn q-btn--ghost editor-more__button" popovertarget="more-popover">{{ 'More…'|trans({}, 'quire-admin') }}</button>
                         <div class="editor-popover q-card editor-more__menu" id="more-popover" popover>
-                            {% if more.unpublish %}
+                            {% if changes %}
+                                {# Changes are saved as they're written; without JavaScript, with this. #}
+                                <div class="editor-more__item">
+                                    <button type="submit" form="editor-form" class="q-link-btn" name="intent" value="save">{{ 'Save changes'|trans({}, 'quire-admin') }}</button>
+                                </div>
+                                {% if may_submit and not review_next %}
+                                    <div class="editor-more__item">
+                                        <button type="submit" form="editor-form" class="q-link-btn" name="intent" value="submit">{{ 'Ask for review'|trans({}, 'quire-admin') }}</button>
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                            <div class="editor-more__item editor-more__item--focus" data-needs-script hidden>
+                                <button type="button" class="q-link-btn" data-action="content-editor#focus" data-content-editor-target="focusButton" aria-pressed="false">{{ 'Focus'|trans({}, 'quire-admin') }}</button>
+                                <p class="q-help">{{ 'Only the text, without its versions and details.'|trans({}, 'quire-admin') }}</p>
+                            </div>
+                            {% if more.unpublish ?? false %}
                                 <form method="post" action="{{ path('quire_admin_content_unpublish', {type: type.id, id: item.id}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
                                     <button type="submit" class="q-link-btn">{{ 'transition.unpublish'|trans({}, 'quire-admin') }}</button>
                                     <p class="q-help">{{ 'Takes it off the site. Your changes stay.'|trans({}, 'quire-admin') }}</p>
                                 </form>
                             {% endif %}
-                            {% if more.duplicate %}
+                            {% if more.duplicate ?? false %}
                                 <form method="post" action="{{ path('quire_admin_content_duplicate', {type: type.id, id: item.id}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_editor') }}">
                                     <button type="submit" class="q-link-btn">{{ 'Duplicate'|trans({}, 'quire-admin') }}</button>
@@ -167,7 +179,7 @@
     </div>
 
     {% if scrubber and scrubber.versions is not empty %}
-        <nav class="editor-versions q-card" aria-label="{{ 'Versions'|trans({}, 'quire-admin') }}">
+        <nav class="editor-versions" aria-label="{{ 'Versions'|trans({}, 'quire-admin') }}">
             <span class="editor-versions__count">{{ '{count, plural, one {# version} other {# versions}}'|trans({count: scrubber.count}, 'quire-admin') }}</span>
             <ol class="editor-versions__line">
                 {% set stops = scrubber.versions|length + (pending ? 1 : 0) %}
@@ -320,9 +332,9 @@
 
         <div class="editor__side editor-aside">
             {# Folded, with its address as its one line #}
-            <details class="q-card editor-panel editor-fold">
+            <details class="q-card editor-panel editor-fold q-fold">
                 <summary class="editor-fold__summary">
-                    <h2 id="placement-heading" class="editor-panel__title"><span class="editor-fold__chevron" aria-hidden="true">▸</span>{{ 'Where it will appear'|trans({}, 'quire-admin') }}</h2>
+                    <h2 id="placement-heading" class="editor-panel__title">{{ 'Where it will appear'|trans({}, 'quire-admin') }}</h2>
                     <span class="q-meta editor-fold__line">{% if placement.has_page and placement.url %}<span data-content-editor-target="address">{{ placement.address }}</span>{% else %}{{ 'No page of its own'|trans({}, 'quire-admin') }}{% endif %}</span>
                 </summary>
                 <div data-content-editor-target="placement">{{ include('@quire_admin/content/_placement.html.twig') }}</div>
@@ -368,7 +380,7 @@
                         <div class="editor-add-details" data-field-kinds-target="add" hidden></div>
                         {% set filled = other_kinds|map((list, group) => {label: groups[group].choices is not empty ? groups[group].choices|join(' / ') : groups[group].label, count: list|filter(e => e.filled)|length})|filter(g => g.count > 0) %}
                         {# Without JavaScript, the way to the fields of other kinds; with it, only while some have values #}
-                        <details class="editor-other-kinds" data-field-kinds-target="others">
+                        <details class="editor-other-kinds q-fold" data-field-kinds-target="others">
                             <summary data-field-kinds-target="othersSummary">
                                 {%- if filled is not empty -%}
                                     {{ 'Fields of other kinds with values: {groups}'|trans({groups: filled|map(g => g.label ~ ' (' ~ g.count ~ ')')|join(', ')}, 'quire-admin') }}
@@ -386,8 +398,11 @@
                 </fieldset>
 
                 {% set place = changes ? ' form="place-form"' : '' %}
-                <fieldset class="editor-panel__group"{% if readonly or (changes and not changes.may_publish) %} disabled{% endif %}>
-                    <legend>{{ 'Address and place'|trans({}, 'quire-admin') }}</legend>
+                {# Folded, unless something in it needs correcting #}
+                <details class="editor-panel__group editor-fold q-fold"{% if errors.slug is defined or errors.has_page is defined or errors.author_id is defined or errors.parent_id is defined or errors.position is defined %} open{% endif %}>
+                <summary class="editor-fold__summary"><span class="editor-fold__title">{{ 'Address and place'|trans({}, 'quire-admin') }}</span></summary>
+                <fieldset{% if readonly or (changes and not changes.may_publish) %} disabled{% endif %}>
+                    <legend class="q-sr">{{ 'Address and place'|trans({}, 'quire-admin') }}</legend>
                     {% if changes %}<p class="q-help">{{ 'These change the published item right away.'|trans({}, 'quire-admin') }}</p>{% endif %}
                     <div class="q-field">
                         {{ _self.field('slug', 'Slug'|trans({}, 'quire-admin'), errors.slug ?? null) }}
@@ -438,6 +453,7 @@
                         <button type="submit" form="place-form" class="q-btn q-btn--ghost">{{ 'Save address and place'|trans({}, 'quire-admin') }}</button>
                     {% endif %}
                 </fieldset>
+                </details>
 
                 {% if changes and changes.earlier is not empty %}
                     <div class="editor-panel__group">
@@ -540,9 +556,9 @@
 {% macro group(name, list, group, kind, heading = null) %}
     {% if name and not group.field %}
         {# A group without a condition: folded, with how much of it is filled; open when it has an error #}
-        <details class="editor-fold editor-fold--group" data-position="{{ group.position }}"{% if list|filter(e => e.error)|length %} open{% endif %}>
+        <details class="editor-fold editor-fold--group q-fold" data-position="{{ group.position }}"{% if list|filter(e => e.error)|length %} open{% endif %}>
             <summary class="editor-fold__summary">
-                <span class="editor-fold__title"><span class="editor-fold__chevron" aria-hidden="true">▸</span>{{ group.label }}</span>
+                <span class="editor-fold__title">{{ group.label }}</span>
                 <span class="q-meta editor-fold__line">{{ '{filled} of {count} filled'|trans({filled: list|filter(e => e.filled)|length, count: list|length}, 'quire-admin') }}</span>
             </summary>
             <fieldset class="q-fieldset">

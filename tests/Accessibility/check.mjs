@@ -60,8 +60,8 @@ for (const colorScheme of ['light', 'dark']) {
                 continue;
             }
 
-            // What the site's overview folds away is checked too, as opened, the links under a menu's link, the menu editor's Move, and a file field's library
-            await checked.evaluate(() => document.querySelectorAll('.site-fold, .settings-doc__fold, .qd-nav-sub, .menu-row__move, .media-field__library').forEach((fold) => { fold.open = true; }));
+            // What the admin's pages fold away is checked too, as opened, the links under a menu's link, the menu editor's Move, and a file field's library
+            await checked.evaluate(() => document.querySelectorAll('.q-fold, .site-fold, .settings-doc__fold, .qd-nav-sub, .menu-row__move, .media-field__library').forEach((fold) => { fold.open = true; }));
             // And the editor's More…, as opened
             await checked.evaluate(() => document.querySelector('#more-popover')?.showPopover());
 

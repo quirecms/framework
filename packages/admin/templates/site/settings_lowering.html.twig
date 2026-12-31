@@ -20,9 +20,9 @@
         </div>
         <form method="post" action="{{ action }}" data-unsaved="saves">
             {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-            <div class="editor__buttons">
+            <div class="q-actions">
                 <button type="submit" class="q-btn">{{ 'Save and delete'|trans({}, 'quire-admin') }}</button>
-                <a href="{{ cancel }}" data-protected-cancel autofocus>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ cancel }}" data-protected-cancel autofocus>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>
     </section>

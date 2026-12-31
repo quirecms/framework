@@ -127,6 +127,11 @@ final class ContentScreensTest extends AdminTestCase
         self::assertCount(1, array_filter($entries, static fn (string $entry): bool => str_contains($entry, '--scheduled') && str_contains($entry, 'Coming')));
         self::assertCount(1, array_filter($entries, static fn (string $entry): bool => str_contains($entry, '--changes') && str_contains($entry, 'Out now')), 'Changes scheduled to be published, too.');
         self::assertSelectorExists('.content-calendar__day[aria-current=date]');
+        self::assertSelectorNotExists('.content-calendar__none');
+
+        $this->client->request('GET', '/admin/content/post?mode=calendar&month=2026-11');
+        self::assertSelectorTextSame('.content-calendar__none', 'Nothing in November 2026');
+        self::assertSelectorExists('.content-calendar--empty');
     }
 
     public function testTheHeadIsTheSameForEachWayOfShowing(): void

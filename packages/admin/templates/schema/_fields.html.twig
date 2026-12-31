@@ -40,7 +40,7 @@
                     <label for="field-{{ i }}-help">{{ 'Help'|trans({}, 'quire-admin') }}</label>
                     <input type="text" id="field-{{ i }}-help" name="{{ prefix }}[help]" value="{{ field.help }}" maxlength="500">
                 </div>
-                <details class="schema-field__options">
+                <details class="schema-field__options q-fold">
                     <summary>{{ 'Options'|trans({}, 'quire-admin') }}</summary>
                     <p class="q-help">{{ 'Only the options of the field\'s type are kept.'|trans({}, 'quire-admin') }}</p>
                     <div class="schema-field__grid">

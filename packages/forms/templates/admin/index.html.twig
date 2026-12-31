@@ -8,32 +8,37 @@
 
 {% block title %}{{ 'Forms'|trans({}, domain) }}{% endblock %}
 
+{% block actions %}
+    {% if may_build %}<div class="q-page-head__actions"><a class="q-btn" href="{{ path('quire_forms_builder_new') }}">{{ 'Add a form'|trans({}, 'quire-forms') }}</a></div>{% endif %}
+{% endblock %}
+
 {% block content %}
-    {% if may_build %}<p><a class="q-btn" href="{{ path('quire_forms_builder_new') }}">{{ 'Add a form'|trans({}, domain) }}</a></p>{% endif %}
     <p class="q-help">{{ 'Submissions are kept as long as each form tells visitors, then removed. Put a form in a page with [[form name=…]].'|trans({}, domain) }}</p>
     {% if forms is empty %}
         <p>{{ 'The site has no forms yet.'|trans({}, domain) }}</p>
     {% else %}
-        <table class="q-table">
-            <caption class="q-sr">{{ 'Forms'|trans({}, domain) }}</caption>
-            <thead><tr>
-                <th scope="col">{{ 'Form'|trans({}, domain) }}</th>
-                <th scope="col">{{ 'Submissions'|trans({}, domain) }}</th>
-            </tr></thead>
-            <tbody>
-                {% for form in forms %}
-                    <tr>
-                        <th scope="row">
-                            <a href="{{ path('quire_forms_admin_form', {name: form.name}) }}">{{ form.label }}</a>
-                            <code class="q-meta">[[form name={{ form.name }}]]</code>
-                            {% if not form.built %}<span class="q-tag">{{ form.made_here ? 'not built'|trans({}, domain) : 'no longer on the site'|trans({}, domain) }}</span>{% endif %}
-                            {% if may_build and form.made_here %}<a class="q-meta" href="{{ path('quire_forms_builder', {name: form.name}) }}">{{ 'Change the form'|trans({}, domain) }}<span class="q-sr"> ({{ form.label }})</span></a>{% endif %}
-                        </th>
-                        <td>{{ form.count }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="q-scroll">
+            <table class="q-table">
+                <caption class="q-sr">{{ 'Forms'|trans({}, domain) }}</caption>
+                <thead><tr>
+                    <th scope="col">{{ 'Form'|trans({}, domain) }}</th>
+                    <th scope="col">{{ 'Submissions'|trans({}, domain) }}</th>
+                </tr></thead>
+                <tbody>
+                    {% for form in forms %}
+                        <tr>
+                            <th scope="row">
+                                <a href="{{ path('quire_forms_admin_form', {name: form.name}) }}">{{ form.label }}</a>
+                                <code class="q-meta">[[form name={{ form.name }}]]</code>
+                                {% if not form.built %}<span class="q-tag">{{ form.made_here ? 'not built'|trans({}, domain) : 'no longer on the site'|trans({}, domain) }}</span>{% endif %}
+                                {% if may_build and form.made_here %}<a class="q-meta" href="{{ path('quire_forms_builder', {name: form.name}) }}">{{ 'Change the form'|trans({}, domain) }}<span class="q-sr"> ({{ form.label }})</span></a>{% endif %}
+                            </th>
+                            <td>{{ form.count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
     {{ quire_admin_settings_card('quire-forms', sentences) }}
 {% endblock %}

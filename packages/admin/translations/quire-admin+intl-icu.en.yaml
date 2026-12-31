@@ -65,6 +65,7 @@
 'The trash is empty.': 'The trash is empty.'
 'Nothing here yet.': 'Nothing here yet.'
 'Show': 'Show'
+'Hide': 'Hide'
 'page {page} of {pages}': 'page {page} of {pages}'
 'Page {page} of {pages}': 'Page {page} of {pages}'
 'Pages': 'Pages'
@@ -549,6 +550,7 @@
 'Components': 'Components'
 'Colors': 'Colors'
 'Buttons': 'Buttons'
+'Panels': 'Panels'
 'Status and tags': 'Status and tags'
 'Notices': 'Notices'
 'Tables': 'Tables'
@@ -620,6 +622,7 @@
 'check.core.title-length': 'Long title'
 'list.background': '{action}: {count, plural, one {# item is} other {# items are}} being done in the background. The activity log shows each one as it''s done.'
 '+{count} more': '+{count} more'
+'Nothing in {month}': 'Nothing in {month}'
 'Address': 'Address'
 'Ask for review': 'Ask for review'
 'Comment on the selected text': 'Comment on the selected text'
@@ -658,7 +661,6 @@
 'The theme couldn''t show the card: {problem}': 'The theme couldn''t show the card: {problem}'
 'Version {number}: {label}': 'Version {number}: {label}'
 'Versions': 'Versions'
-'Visitors see the published version until you publish these': 'Visitors see the published version until you publish these'
 'When shared': 'When shared'
 'Where it will appear': 'Where it will appear'
 'Write, or type / to add a heading, image, link to another item…': 'Write, or type / to add a heading, image, link to another item…'
@@ -867,7 +869,6 @@
 "Where and when": "Where and when"
 "Who did what": "Who did what"
 "one day chosen": "one day chosen"
-"show {count}": "show {count}"
 "some days chosen": "some days chosen"
 "today": "today"
 "{count, plural, one {# action} other {# actions}}": "{count, plural, one {# action} other {# actions}}"
@@ -1386,7 +1387,6 @@
 "Published · someone published again since you opened it": "Published · someone published again since you opened it"
 "Published · your edits are saved as a draft as you write": "Published · your edits are saved as a draft as you write"
 "Published · what you save is what visitors see": "Published · what you save is what visitors see"
-"visitors see the published version until you choose “Publish changes”": "visitors see the published version until you choose “Publish changes”"
 "{filled} of {count} filled": "{filled} of {count} filled"
 "Its homepage shows [the page]": "Its homepage shows [the page]"
 "{page}.": "{page}."
@@ -1418,6 +1418,7 @@
 "{title} (copy)": "{title} (copy)"
 "Duplicated: this is the copy.": "Duplicated: this is the copy."
 "More…": "More…"
+"Only the text, without its versions and details.": "Only the text, without its versions and details."
 "Takes it off the site. Your changes stay.": "Takes it off the site. Your changes stay."
 "Duplicate": "Duplicate"
 "A new draft of what you see here.": "A new draft of what you see here."

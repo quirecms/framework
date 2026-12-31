@@ -9,16 +9,19 @@
 
 {% block title %}{{ 'Newsletter'|trans({}, domain) }}{% endblock %}
 
+{% block actions %}
+    <div class="q-page-head__actions"><a class="q-btn" href="{{ path('quire_newsletter_admin_new') }}">{{ 'Write an issue'|trans({}, 'quire-newsletter') }}</a></div>
+{% endblock %}
+
 {% block content %}
     {% if not bulk %}
         <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.'|trans({}, domain) }} {{ quire_admin_technical('MAILER_BULK_DSN') }}</p></div>
     {% endif %}
 
-    <section class="q-section">
-    <h2 id="newsletter-issues">{{ 'Issues'|trans({}, domain) }}</h2>
-    <p><a class="q-btn" href="{{ path('quire_newsletter_admin_new') }}">{{ 'Write an issue'|trans({}, domain) }}</a></p>
+    <section class="q-card q-card--parts" aria-labelledby="newsletter-issues">
+    <div class="q-card__head"><h2 id="newsletter-issues">{{ 'Issues'|trans({}, domain) }}</h2></div>
     {% if issues is empty %}
-        <p>{{ 'No issues yet.'|trans({}, domain) }}</p>
+        <p class="q-empty">{{ 'No issues yet.'|trans({}, domain) }}</p>
     {% else %}
         <div class="q-scroll" role="region" aria-labelledby="newsletter-issues" tabindex="0">
         <table class="q-table">
@@ -42,19 +45,21 @@
     {% endif %}
     </section>
 
-    <section class="q-section">
-    <h2 id="newsletter-subscribers">{{ 'Subscribers'|trans({}, domain) }}</h2>
-    <p class="q-help">{{ 'Nobody is subscribed until they confirm by email. Unconfirmed and unsubscribed addresses are deleted after 30 days.'|trans({}, domain) }}</p>
-    <nav aria-label="{{ 'Subscribers by status'|trans({}, domain) }}">
-        <ul class="q-choices">
+    <section class="q-card q-card--parts q-section" aria-labelledby="newsletter-subscribers">
+    <div class="q-card__head">
+        <h2 id="newsletter-subscribers">{{ 'Subscribers'|trans({}, domain) }}</h2>
+        <a href="{{ path('quire_newsletter_admin_export') }}">{{ 'Download all as CSV'|trans({}, domain) }}</a>
+        <p class="q-help q-card__note">{{ 'Nobody is subscribed until they confirm by email. Unconfirmed and unsubscribed addresses are deleted after 30 days.'|trans({}, domain) }}</p>
+    </div>
+    <nav class="q-card__bar q-views" aria-label="{{ 'Subscribers by status'|trans({}, domain) }}">
+        <ul>
             {% for name in ['subscribed', 'pending', 'unsubscribed'] %}
-                <li><a href="{{ path('quire_newsletter_admin', {status: name}) }}"{% if name == status %} aria-current="page"{% endif %}>{{ ('status.' ~ name)|trans({}, domain) }} ({{ counts[name] ?? 0 }})</a></li>
+                <li><a href="{{ path('quire_newsletter_admin', {status: name}) }}"{% if name == status %} aria-current="page"{% endif %}>{{ ('status.' ~ name)|trans({}, domain) }} <span class="q-views__count">{{ counts[name] ?? 0 }}</span></a></li>
             {% endfor %}
         </ul>
     </nav>
-    <p><a href="{{ path('quire_newsletter_admin_export') }}">{{ 'Download all as CSV'|trans({}, domain) }}</a></p>
     {% if subscribers is empty %}
-        <p>{{ 'None.'|trans({}, domain) }}</p>
+        <p class="q-empty">{{ 'None.'|trans({}, domain) }}</p>
     {% else %}
         <div class="q-scroll" role="region" aria-labelledby="newsletter-subscribers" tabindex="0">
         <table class="q-table">
@@ -79,10 +84,10 @@
         </table>
         </div>
         {% if page > 1 or more %}
-            <nav aria-label="{{ 'Pages'|trans({}, domain) }}"><p>
+            <nav class="q-pagination q-card__foot" aria-label="{{ 'Pages'|trans({}, domain) }}">
                 {% if page > 1 %}<a href="{{ path('quire_newsletter_admin', {status: status, page: page - 1}) }}">{{ 'Newer'|trans({}, domain) }}</a>{% endif %}
                 {% if more %}<a href="{{ path('quire_newsletter_admin', {status: status, page: page + 1}) }}">{{ 'Older'|trans({}, domain) }}</a>{% endif %}
-            </p></nav>
+            </nav>
         {% endif %}
     {% endif %}
     </section>

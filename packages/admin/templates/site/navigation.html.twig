@@ -11,7 +11,7 @@
 
 {% block actions %}
     {% if theme_menu %}
-        <div class="q-inline">
+        <div class="q-page-head__actions">
             <form method="post" action="{{ path('quire_navigation_preview') }}" data-turbo="false">
                 <input type="hidden" name="_token" value="{{ csrf_token(preview_token) }}">
                 <input type="hidden" name="back" value="/">
@@ -34,9 +34,9 @@
             <span class="menu-row__name">{{ row.name }}</span>
             <span class="menu-row__target">{{ row.target }}{% if row.external %} <span aria-hidden="true">↗</span><span class="q-sr"> ({{ 'leaves the site'|trans({}, 'quire-admin') }})</span>{% endif %}</span>
             <span class="menu-row__actions">
-                <a class="q-btn q-btn--ghost q-btn--sm" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: row.id}) }}#menu-form">{{ 'Edit'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></a>
+                <a class="q-btn q-btn--text q-btn--sm" href="{{ path('quire_admin_navigation_menu', {menu: theme_menu.name, item: row.id}) }}#menu-form">{{ 'Edit'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></a>
                 <details class="menu-row__move" data-action="keydown->menu-editor#closeMove focusout->menu-editor#leaveMove">
-                    <summary class="q-btn q-btn--ghost q-btn--sm">{{ 'Move'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></summary>
+                    <summary class="q-btn q-btn--text q-btn--sm">{{ 'Move'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></summary>
                     <form method="post" action="{{ path('quire_admin_navigation_change', {menu: theme_menu.name}) }}" class="menu-row__moves">
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
                         <input type="hidden" name="version" value="{{ version }}">
@@ -53,7 +53,7 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
                     <input type="hidden" name="version" value="{{ version }}">
                     <input type="hidden" name="id" value="{{ row.id }}">
-                    <button type="submit" name="do" value="remove" class="q-btn q-btn--ghost q-btn--sm q-link-btn--danger">{{ 'Remove'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></button>
+                    <button type="submit" name="do" value="remove" class="q-btn q-btn--text q-btn--danger q-btn--sm">{{ 'Remove'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ row.name }}</span></button>
                 </form>
             </span>
             {% if row.flag %}
@@ -144,10 +144,10 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_navigation') }}">
                         <input type="hidden" name="version" value="{{ version }}" data-unsaved-version>
                         {% if form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
-                        <fieldset class="q-fieldset">
+                        <fieldset class="q-plain">
                             <legend>{{ 'Goes to'|trans({}, 'quire-admin') }}</legend>
                             <div class="q-choices">
-                                <label class="q-field--check"><input type="radio" name="goes" value="content"{% if form.goes == 'content' %} checked{% endif %}> {{ 'A page or item'|trans({}, 'quire-admin') }}</label>
+                                <label class="q-check"><input type="radio" name="goes" value="content"{% if form.goes == 'content' %} checked{% endif %}> {{ 'A page or item'|trans({}, 'quire-admin') }}</label>
                                 <div class="q-field menu-form__choice">
                                     <label for="menu-content">{{ 'Page or item'|trans({}, 'quire-admin') }}</label>
                                     <div class="combobox" data-controller="combobox" data-combobox-url-value="{{ path('quire_admin_content_search', {types: search_types}) }}" data-combobox-labels-value="{{ combobox|json_encode }}">
@@ -158,7 +158,7 @@
                                     </div>
                                 </div>
                                 {% if form.lists is not empty %}
-                                    <label class="q-field--check"><input type="radio" name="goes" value="list"{% if form.goes == 'list' %} checked{% endif %}> {{ 'A list'|trans({}, 'quire-admin') }}</label>
+                                    <label class="q-check"><input type="radio" name="goes" value="list"{% if form.goes == 'list' %} checked{% endif %}> {{ 'A list'|trans({}, 'quire-admin') }}</label>
                                     <div class="q-field menu-form__choice">
                                         <label for="menu-list">{{ 'List'|trans({}, 'quire-admin') }}</label>
                                         <select id="menu-list" name="list">
@@ -167,7 +167,7 @@
                                         </select>
                                     </div>
                                 {% endif %}
-                                <label class="q-field--check"><input type="radio" name="goes" value="url"{% if form.goes == 'url' %} checked{% endif %}> {{ 'A link…'|trans({}, 'quire-admin') }}</label>
+                                <label class="q-check"><input type="radio" name="goes" value="url"{% if form.goes == 'url' %} checked{% endif %}> {{ 'A link…'|trans({}, 'quire-admin') }}</label>
                                 <div class="q-field menu-form__choice">
                                     <label for="menu-url">{{ 'Link'|trans({}, 'quire-admin') }}</label>
                                     <input type="text" id="menu-url" name="url" value="{{ form.url }}" inputmode="url" autocomplete="off" aria-describedby="menu-url-help"{% if form.errors|filter(e => e.field == 'url') is not empty %} aria-invalid="true"{% endif %}>

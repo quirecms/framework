@@ -39,7 +39,7 @@
                         </div>
                     {% endif %}
                     {% if theme.checks and theme.checks.warnings is not empty %}
-                        <details class="look__checks">
+                        <details class="look__checks q-fold">
                             <summary>{{ '{count, plural, one {# warning about the theme} other {# warnings about the theme}}'|trans({count: theme.checks.warnings|length}, 'quire-admin') }}</summary>
                             <ul>{% for warning in theme.checks.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
                         </details>

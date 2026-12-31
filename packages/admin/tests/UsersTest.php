@@ -42,10 +42,10 @@ final class UsersTest extends AdminTestCase
             $crawler = $this->client->request('GET', $page);
             self::assertResponseIsSuccessful($page);
             self::assertSame('People', $crawler->filter('.q-page-head__eyebrow')->text(), $page);
-            self::assertSame(['People', 'Roles', 'Check access'], $crawler->filter('.q-page-head .section-switch a')->each(static fn (Crawler $a): string => $a->text()), $page);
-            self::assertSame($current, $crawler->filter('.section-switch a[aria-current=page]')->text(), $page);
+            self::assertSame(['People', 'Roles', 'Check access'], $crawler->filter('nav.q-tabs a')->each(static fn (Crawler $a): string => $a->text()), $page);
+            self::assertSame($current, $crawler->filter('nav.q-tabs a[aria-current=page]')->text(), $page);
 
-            self::assertCount(0, $crawler->filter('.q-tabs'), $page.': one way between them');
+            self::assertCount(1, $crawler->filter('nav.q-tabs'), $page.': one way between them');
         }
     }
 

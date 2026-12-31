@@ -40,6 +40,8 @@ const step = async (said, run) => {
 const until = (condition, argument) => page.waitForFunction(condition, argument);
 const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
 const violations = async (said) => {
+    // From the top: where the page was scrolled to, the bar that stays in view may cover part of a button
+    await page.evaluate(() => scrollTo(0, 0));
     const { violations: found } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${said}: accessible, and no wider than the screen`, found.length === 0 && wide <= 0, `${found.map(({ id, nodes }) => `${id} ${nodes[0].target}`).join(', ')} ${wide}px`);

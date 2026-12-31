@@ -106,7 +106,7 @@ final class ChangesTest extends AdminTestCase
         $crawler = $this->client->request('GET', $this->editor($post));
         self::assertCount(0, $crawler->filter('button[value=publish_changes]'), 'Publishing takes the right to publish.');
         self::assertCount(0, $crawler->filter('#publish_at'));
-        self::assertNotNull($crawler->filter('fieldset.editor-panel__group')->last()->attr('disabled'), 'The address changes the item right away.');
+        self::assertNotNull($crawler->filter('details.editor-panel__group fieldset')->attr('disabled'), 'The address changes the item right away.');
 
         $this->client->submit($this->button($crawler, 'submit'), ['body' => str_replace('9 to 5', '9 to 6', self::BODY)]);
         $this->client->followRedirect();

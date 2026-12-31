@@ -31,7 +31,7 @@
     {% endif %}
     {% if offered is not empty %}
         {% set chosen = refused and refused.choose in offered|keys ? refused.choose : '' %}
-        <details class="media-field__library"
+        <details class="media-field__library q-fold"
             {%- if not offers_all %} data-controller="media-picker" data-media-picker-url-value="{{ path('quire_media_library_choices', {kinds: kinds|join(',')}) }}" data-media-picker-name-value="{{ control.name }}[choose]"
             data-media-picker-labels-value="{{ {
                 search: 'Search the library'|trans({}, 'quire-media'),

@@ -8,13 +8,15 @@
     {% if not bulk %}
         <div class="q-notice q-notice--warning" role="note"><p>{{ 'Issues can’t be sent: the site has no bulk email transport. Whoever runs the site sets it up.'|trans({}, domain) }} {{ quire_admin_technical('MAILER_BULK_DSN') }}</p></div>
     {% else %}
+        <div class="q-card confirm-page">
         <p>{{ '{count, plural, one {“{subject}” goes to # subscriber now, a batch a minute. An issue is sent once: it can’t be changed or sent again.} other {“{subject}” goes to # subscribers now, a batch a minute. An issue is sent once: it can’t be changed or sent again.}}'|trans({count: audience, subject: issue.subject}, domain) }}</p>
-        <form method="post" action="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}" class="settings-form">
+        <form method="post" action="{{ path('quire_newsletter_admin_send', {id: issue.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_newsletter_admin') }}">
-            <div class="editor__buttons">
+            <div class="q-actions">
                 <button type="submit" class="q-btn">{{ 'Send it now'|trans({}, domain) }}</button>
-                <a href="{{ path('quire_newsletter_admin_issue', {id: issue.id}) }}">{{ 'Cancel'|trans({}, domain) }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_newsletter_admin_issue', {id: issue.id}) }}">{{ 'Cancel'|trans({}, domain) }}</a>
             </div>
         </form>
+        </div>
     {% endif %}
 {% endblock %}

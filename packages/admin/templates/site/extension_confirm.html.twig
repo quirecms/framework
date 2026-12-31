@@ -28,7 +28,7 @@
             {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:backup']} only %}{% endif %}
         {% endif %}
 
-        <form method="post" action="{{ path('quire_admin_extension_act', {id: extension.id, action: action}) }}" class="settings-form">
+        <form method="post" action="{{ path('quire_admin_extension_act', {id: extension.id, action: action}) }}" class="q-card confirm-page">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
             {% if action == 'purge' %}
                 <div class="q-field">
@@ -38,9 +38,9 @@
                 </div>
             {% endif %}
             <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
-            <div class="editor__buttons">
+            <div class="q-actions">
                 <button type="submit" class="q-btn{% if action == 'purge' %} q-btn--danger{% endif %}">{{ ('extensions.action.' ~ action)|trans({}, 'quire-admin') }}</button>
-                <a href="{{ path('quire_admin_extensions') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_extensions') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>
     {% endif %}

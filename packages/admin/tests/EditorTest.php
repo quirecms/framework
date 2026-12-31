@@ -269,7 +269,7 @@ final class EditorTest extends AdminTestCase
         // Once published, they write changes, which someone who may publish publishes.
         $published = $this->service(ContentWriter::class)->transition($theirs->id, $this->service(ContentRepository::class)->get($theirs->id)->version, Status::PUBLISH);
         $crawler = $this->client->request('GET', '/admin/content/post/'.$published->id);
-        self::assertSame(['save', 'submit'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
+        self::assertSame(['submit', 'save'], $crawler->filter('.editor-page button[name=intent]')->each(static fn (Crawler $b): string => (string) $b->attr('value')));
         self::assertSelectorNotExists('fieldset.editor__main[disabled]');
     }
 

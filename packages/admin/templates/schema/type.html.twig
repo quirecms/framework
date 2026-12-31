@@ -17,9 +17,10 @@
     {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
     {% if moving %}<p class="q-notice q-notice--info" role="status">{{ 'A change is still moving data in the background. Other changes wait until it has finished.'|trans({}, 'quire-admin') }}</p>{% endif %}
 
-    <form method="post" action="{{ new ? path('quire_admin_schema_new') : path('quire_admin_schema_type', {name: values.name}) }}" class="settings-form schema-form" data-unsaved="rows" novalidate>
+    <form method="post" action="{{ new ? path('quire_admin_schema_new') : path('quire_admin_schema_type', {name: values.name}) }}" class="settings-form q-card q-card--parts schema-form" data-unsaved="rows" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_schema') }}">
         <input type="hidden" name="base" value="{{ base }}" data-unsaved-version>
+        <div class="q-card__body">
         <fieldset class="q-plain"{% if read_only %} disabled{% endif %}>
             <legend class="q-sr">{{ 'Content type'|trans({}, 'quire-admin') }}</legend>
             {% if values.existing %}
@@ -52,12 +53,13 @@
             {{ include('@quire_admin/schema/_fields.html.twig', {fields: values.fields, purge: read_only or new ? null : {route: 'quire_admin_schema_purge', name: values.name}}) }}
             <p class="q-help">{{ 'To add more fields, save, then fill in the new empty row.'|trans({}, 'quire-admin') }}</p>
         </fieldset>
+        </div>
         {% if not read_only %}
-            <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
-            <div class="editor__buttons">
+            <div class="q-card__foot">
                 <button type="submit" class="q-btn">{{ 'Save and rebuild'|trans({}, 'quire-admin') }}</button>
-                <a href="{{ path('quire_admin_schema') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
-            </div>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_schema') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                        <p class="q-help q-actions__apart">{{ 'The site is rebuilt, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
+        </div>
         {% endif %}
     </form>
 {% endblock %}

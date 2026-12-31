@@ -9,7 +9,6 @@
 
 {% block content %}
     <section class="q-card confirm-page">
-        <h1>{{ 'Confirm it\'s you'|trans({}, 'quire-admin') }}</h1>
         <p>{{ 'What you\'re about to do changes who may do what on the site, or runs new code on it. So that an open or stolen session isn\'t enough, show it\'s you. It holds for {minutes} minutes.'|trans({minutes: minutes}, 'quire-admin') }}</p>
 
         {% if by_password %}
@@ -21,14 +20,14 @@
                     {% if error %}<p class="q-error" id="confirm-password-error">{{ error|trans({}, 'quire-admin') }}</p>{% endif %}
                     <input type="password" id="confirm-password" name="password" autocomplete="current-password" required autofocus{% if error %} aria-invalid="true" aria-describedby="confirm-password-error"{% endif %}>
                 </div>
-                <div class="editor__buttons">
+                <div class="q-actions">
                     <button type="submit" class="q-btn">{{ 'Confirm'|trans({}, 'quire-admin') }}</button>
-                    <a href="{{ back }}">{{ 'Go back'|trans({}, 'quire-admin') }}</a>
+                    <a class="q-btn q-btn--ghost" href="{{ back }}">{{ 'Go back'|trans({}, 'quire-admin') }}</a>
                 </div>
             </form>
         {% else %}
             <p>{{ 'You sign in without a password here: sign out, sign in again, and come back to do it.'|trans({}, 'quire-admin') }}</p>
-            <p><a class="q-btn" href="{{ logout_path() }}" data-turbo="false">{{ 'Sign out'|trans({}, 'quire-admin') }}</a> <a href="{{ back }}">{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>
+            <p><a class="q-btn" href="{{ logout_path() }}" data-turbo="false">{{ 'Sign out'|trans({}, 'quire-admin') }}</a> <a class="q-btn q-btn--ghost" href="{{ back }}">{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>
         {% endif %}
     </section>
 {% endblock %}
