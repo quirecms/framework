@@ -40,6 +40,8 @@ const step = async (said, run) => {
 const until = (condition, argument) => page.waitForFunction(condition, argument);
 const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
 const violations = async (said) => {
+    // From the top: where the page was scrolled to, the bar that stays in view may cover part of a button
+    await page.evaluate(() => scrollTo(0, 0));
     const { violations: found } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${said}: accessible, and no wider than the screen`, found.length === 0 && wide <= 0, `${found.map(({ id, nodes }) => `${id} ${nodes[0].target}`).join(', ')} ${wide}px`);
@@ -181,9 +183,13 @@ await step('Choosing another file saves first', async () => {
 
 await step('Searching saves first', async () => {
     await page.locator(alt).first().fill('Typed, then searched');
+    // The text is saved first, then the search is sent
+    const saves = page.waitForResponse((response) => response.request().method() === 'POST');
+    const searches = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).searchParams.has('q'));
     // By the keyboard's Enter, without leaving the field first
     await page.evaluate(() => document.querySelector('.media-search').requestSubmit());
-    await page.waitForLoadState('networkidle');
+    await saves;
+    await searches;
     check('Searching saves the text', await textOf(first) === 'Typed, then searched');
 });
 

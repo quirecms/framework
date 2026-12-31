@@ -110,7 +110,7 @@
                     {% endfor %}
                 </ul>
             </nav>
-            <details class="activity-filters__more"{% if state.origin and state.origin != 'job' or (state.since and state.since != state.until) %} open{% endif %}>
+            <details class="activity-filters__more q-fold"{% if state.origin and state.origin != 'job' or (state.since and state.since != state.until) %} open{% endif %}>
                 <summary>{{ 'Where and when'|trans({}, 'quire-admin') }}</summary>
                 <form method="get" action="{{ path('quire_admin_audit') }}" class="activity-filters__form">
                     {% for name in ['q', 'area', 'actor', 'subject_type', 'subject', 'correlation'] %}
@@ -171,8 +171,8 @@
             {% if hood and first.undescribed %}<p class="q-meta">{{ quire_admin_technical(first.undescribed, count == 1 ? entry.subjectId : null) }}</p>{% endif %}
 
             {% if count > 1 %}
-                <details class="activity-card__all"{% if entry.action != 'user.signed_in' and count <= 5 %} open{% endif %}>
-                    <summary>{{ 'show {count}'|trans({count: count}, 'quire-admin') }}</summary>
+                <details class="activity-card__all q-fold"{% if entry.action != 'user.signed_in' and count <= 5 %} open{% endif %}>
+                    <summary>{{ 'all {count}'|trans({count: count}, 'quire-admin') }}</summary>
                     <ul>
                         {% for item in card.items %}
                             <li>{% if item.subject_url %}<a href="{{ item.subject_url }}">{{ item.summary }}</a>{% else %}{{ item.summary }}{% endif %} <span class="q-meta">{{ item.actor }} · {{ item.entry.lastAt|date('H:i', timezone) }}</span></li>

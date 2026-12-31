@@ -31,7 +31,7 @@
         {% if groups is not empty or filters is not empty %}
             <aside class="content-facets q-card" aria-label="{{ 'Filters'|trans({}, 'quire-admin') }}">
                 {# Closed on phones, so the list comes first; open elsewhere and without JavaScript. #}
-                <details class="content-facets__toggle" open data-controller="phone-closed">
+                <details class="content-facets__toggle q-fold" open data-controller="phone-closed">
                 <summary class="content-facets__summary">{{ 'Filters'|trans({}, 'quire-admin') }}{% if state.facets is not empty %} <span class="q-views__count">{{ state.facets|map(values => values|length)|reduce((sum, count) => sum + count, 0) }}</span>{% endif %}</summary>
                 <div class="content-facets__groups">
                 {% for group in groups %}
@@ -43,7 +43,7 @@
                             {% endfor %}
                         </ul>
                         {% if group.more > 0 %}
-                            <details class="facet__more">
+                            <details class="facet__more q-fold">
                                 <summary>{{ 'all {count}'|trans({count: group.options|length}, 'quire-admin') }}</summary>
                                 <ul class="facet__options">
                                     {% for option in group.options|slice(5) %}
@@ -78,7 +78,8 @@
         {% endif %}
 
         <div class="content-main">
-            <form class="q-toolbar q-toolbar--bar content-search" role="search" method="get" action="{{ path('quire_admin_content', {type: type.id}) }}">
+            <section class="q-card q-card--parts" aria-label="{{ plural }}">
+            <form class="q-card__bar content-search" role="search" method="get" action="{{ path('quire_admin_content', {type: type.id}) }}">
                 {{ _self.state_fields(state, ['q', 'page']) }}
                 {% for chip in chips %}
                     <a class="q-chip" href="{{ chip.url }}">{{ chip.label }} <span aria-hidden="true">×</span><span class="q-sr">{{ '(remove)'|trans({}, 'quire-admin') }}</span></a>
@@ -169,6 +170,7 @@
                     </div>
                 {% endif %}
             </form>
+            </section>
 
             <div class="content-list__footer">
                 <p id="content-showing" class="q-meta">{% include '@quire_admin/content/_showing.html.twig' %}</p>

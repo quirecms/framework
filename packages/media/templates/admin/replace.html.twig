@@ -29,20 +29,20 @@
                 <input type="hidden" name="with" value="{{ with.id }}">
                 <button type="submit" class="q-btn">{{ 'Replace everywhere'|trans({}, domain) }}</button>
                 <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library_replace', {id: file.id, q: q ?: null}) }}">{{ 'Choose another'|trans({}, domain) }}</a>
-                <a href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
             </form>
         </section>
     {% else %}
         <p>{{ 'Every item that uses it switches to the file you choose. You’ll see what that does first.'|trans({}, domain) }}</p>
         <form method="get" action="{{ path('quire_media_library_replace', {id: file.id}) }}" class="q-toolbar q-toolbar--bar" role="search" aria-label="{{ 'Files'|trans({}, domain) }}">
-            <label class="q-toolbar__search">{{ 'Search'|trans({}, domain) }}<input type="search" name="q" value="{{ q }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
+            <label class="q-toolbar__search"><span class="q-sr">{{ 'Search'|trans({}, domain) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ 'File name or alt text'|trans({}, domain) }}"></label>
             <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, domain) }}</button>
-            <a href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_media_library', {q: file.name, file: file.id}) }}#media-file">{{ 'Cancel'|trans({}, domain) }}</a>
         </form>
         {% if cards is empty %}
             <p class="q-empty">{{ 'No other file of this kind is in the library. Upload it in Media first.'|trans({}, domain) }} <a href="{{ path('quire_media_library') }}">{{ 'Media library'|trans({}, domain) }}</a></p>
         {% else %}
-            <h2 id="replace-files">{{ 'Use instead'|trans({}, domain) }}</h2>
+            <h2 id="replace-files" class="q-card__title">{{ 'Use instead'|trans({}, domain) }}</h2>
             <ul class="media-grid" aria-labelledby="replace-files">
                 {% for card in cards %}
                     <li><a class="media-card" href="{{ path('quire_media_library_replace', {id: file.id, with: card.id, q: q ?: null}) }}">{{ include('@quire_media/admin/_card.html.twig', {card: card}, with_context = false) }}</a></li>

@@ -10,6 +10,7 @@
 {% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
 
 {% block content %}
+    <div class="q-card q-card--spaced">
     <dl class="q-facts">
         <dt>{{ 'Status'|trans({}, 'quire-admin') }}</dt>
         <dd>{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</dd>
@@ -39,7 +40,7 @@
             </tbody>
         </table>
     {% elseif request.kind == 'export' and counts is not empty %}
-        <ul>
+        <ul class="q-list">
             {% for part, count in counts %}<li>{{ '{part}: {count, plural, one {# row} other {# rows}}'|trans({part: part, count: count.exported ?? 0}, 'quire-admin') }}</li>{% endfor %}
         </ul>
     {% endif %}
@@ -47,6 +48,7 @@
     {% if downloadable %}
         <p><a class="q-btn q-btn--ghost" href="{{ path('quire_admin_personal_data_download', {id: request.id}) }}">{{ 'Download the export'|trans({}, 'quire-admin') }}</a></p>
     {% endif %}
+    </div>
 
     {% if request.status == 'failed' %}
         <form method="post" action="{{ path('quire_admin_personal_data_act', {id: request.id, action: 'run'}) }}">

@@ -25,9 +25,9 @@
                 <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
             </div>
             <p class="q-help">{{ 'The site is rebuilt, which takes a few seconds; the values are removed in the background.'|trans({}, 'quire-admin') }}</p>
-            <div class="editor__buttons">
+            <div class="q-actions">
                 <button type="submit" class="q-btn q-btn--danger">{{ 'Remove the values'|trans({}, 'quire-admin') }}</button>
-                <a href="{{ path('quire_admin_schema_type', {name: type.name}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_schema_type', {name: type.name}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>
     {% endif %}

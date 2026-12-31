@@ -89,8 +89,8 @@ final class AdminTest extends NewsletterTestCase
         self::assertResponseRedirects();
         $page = $this->client->followRedirect();
         self::assertSelectorTextContains('[role="status"]', 'The draft was saved.');
-        self::assertStringContainsString('<strong>Three</strong>', $page->filter('.q-card')->html(), 'Previewed as subscribers get it.');
-        self::assertSelectorTextContains('a.q-btn', 'Send it to 2 subscribers');
+        self::assertStringContainsString('<strong>Three</strong>', $page->filter('.q-section .q-card')->html(), 'Previewed as subscribers get it.');
+        self::assertSelectorTextContains('.q-section a.q-btn', 'Send it to 2 subscribers');
 
         // Tried on oneself first: the bulk transport, a link that unsubscribes nobody
         $this->client->submit($page->selectButton('Send a test to me')->form());

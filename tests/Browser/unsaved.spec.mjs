@@ -349,6 +349,7 @@ test('a list typed into shows its choice again', async ({ page }) => {
 test('another form on the page counts as leaving, and an in-page link does not', async ({ page }) => {
     await openPerson(page, 'dmitri-novak');
     await page.locator('[name=display_name]').fill('Dmitri typed');
+    await page.locator('.q-account > summary').click();
     await page.getByRole('switch', { name: 'Developer details' }).or(page.getByRole('button', { name: 'Developer details' })).click();
     await expect(question(page)).toBeVisible();
     await page.keyboard.press('Escape');

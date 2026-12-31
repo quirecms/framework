@@ -111,8 +111,12 @@ test('changes to a published item save as they are written, and take notes in th
 
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
+    // The bar says when it was saved before this too: what tells is the save itself, and the state it leads to
+    const saved = page.waitForResponse((response) => (response.request().postData() ?? '').includes('autosave'), { timeout: 10_000 });
     await page.keyboard.type(' Streamed live.');
-    await expect(page.locator('[data-content-editor-target="status"]')).toHaveText(/^saved /, { timeout: 10_000 });
+    expect((await saved).status()).toBe(200);
+    await expect(page.locator('.editor-bar__headline')).toContainText('your changes aren\'t published yet');
+    await expect(page.locator('[data-content-editor-target="status"]')).toHaveText(/^saved /);
 
     // Now they're changes of their own: comment on a word of them.
     await page.reload({ waitUntil: 'networkidle' });
@@ -441,8 +445,9 @@ test('a relation is typed into with the keyboard, takes at most its limit, and i
     await expect(input).not.toBeFocused();
     await expect(list).toBeHidden();
 
-    // Saved as chosen
-    await page.locator('button[name="intent"][value="save"]').click();
+    // Saved as chosen: a published item's changes save as they're written, so its button is in More…
+    await page.locator('.editor-more__button').click();
+    await page.locator('#more-popover button[name="intent"][value="save"]').click();
     await page.waitForURL(/\/admin\/content\/publication\/[0-9a-f-]{36}$/);
     await expect(page.locator('.q-notice--success')).toBeVisible();
     await expect(chips).toHaveText([/^Hardening the Docker gate/]);
@@ -476,7 +481,7 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await page.goto('/admin/users?q=farah', { waitUntil: 'networkidle' });
     await page.getByRole('link', { name: 'Farah Novak' }).first().click();
     await page.waitForURL(/\/admin\/confirm\?back=/);
-    await expect(page.locator('.confirm-page h1')).toHaveText("Confirm it's you");
+    await expect(page.locator('main h1')).toHaveText("Confirm it's you");
 
     await page.fill('#confirm-password', 'not it');
     await page.getByRole('button', { name: 'Confirm' }).click();

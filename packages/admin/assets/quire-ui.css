@@ -2,8 +2,8 @@
  * Quire UI: the admin's design system. Design tokens first, then base styles and components,
  * in cascade layers, so an extension's or a site's own CSS (outside the layers) always wins.
  *
- * Scales (sizes, radii, shadows, easings) come from Open Props when the admin's importmap loaded it;
- * every token falls back to a value of its own, so nothing breaks without it.
+ * Sizes, spaces and corners are fixed values, a few steps of each; the easings come from Open Props when
+ * the admin's importmap loaded it, and fall back to a value of their own.
  *
  * Components are classes prefixed "q-", documented with examples at /admin/ui. Extensions' admin pages
  * use the same classes and get the same look; a few page-specific classes of the admin itself live in
@@ -60,37 +60,48 @@
         --q-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
         --q-font-serif: "Iowan Old Style", Charter, Georgia, serif;
         --q-text-scale: 1;
-        --q-text: 0.9375rem;
+        /* Five sizes, and no others: 12, 13, 15, 17 and 28 px. Only what's written in the editor has its own. */
+        --q-text-xs: 0.75rem;
         --q-text-sm: 0.8125rem;
-        --q-text-lg: 1.125rem;
+        --q-text: 0.9375rem;
+        --q-text-lg: 1.0625rem;
+        --q-text-title: 1.75rem;
         --q-leading: 1.5;
 
-        /* Space, shape, depth, motion (from Open Props where loaded) */
+        /* Space: steps of 4, 8, 12, 16, 20, 24 and 32 px. 20 px is between panels, inside them at the sides,
+           and from a field to the next one's label. Corners: 12 px on panels, 8 px on controls. */
         --q-density: 1;
-        --q-space-1: calc(var(--size-1, 0.25rem) * var(--q-density));
-        --q-space-2: calc(var(--size-2, 0.5rem) * var(--q-density));
-        --q-space-3: calc(var(--size-3, 1rem) * 0.75 * var(--q-density));
-        --q-space-4: calc(var(--size-3, 1rem) * var(--q-density));
-        --q-space-5: calc(var(--size-5, 1.5rem) * var(--q-density));
-        --q-space-6: calc(var(--size-7, 2rem) * var(--q-density));
-        --q-radius: var(--radius-3, 0.75rem);
-        --q-radius-sm: var(--radius-2, 0.5rem);
+        --q-space-1: calc(0.25rem * var(--q-density));
+        --q-space-2: calc(0.5rem * var(--q-density));
+        --q-space-3: calc(0.75rem * var(--q-density));
+        --q-space-4: calc(1rem * var(--q-density));
+        --q-space-5: calc(1.25rem * var(--q-density));
+        --q-space-6: calc(2rem * var(--q-density));
+        --q-page-top: calc(1.5rem * var(--q-density));
+        --q-inset: var(--q-space-5); /* inside a panel, from its edge */
+        --q-radius: 0.75rem;
+        --q-radius-sm: 0.5rem;
         --q-radius-round: var(--radius-round, 1e5px);
-        --q-shadow: 0 1px 2px rgb(31 26 46 / 0.06), 0 10px 28px rgb(31 26 46 / 0.07);
+        /* Only what floats over the page has a shadow: menus, popovers and dialogs. Panels have their line. */
+        --q-shadow-float: 0 1px 2px rgb(31 26 46 / 0.08), 0 12px 32px rgb(31 26 46 / 0.16);
+        --q-shadow: none;
         --q-ease: var(--ease-3, cubic-bezier(0.25, 0, 0.3, 1));
         --q-duration: 0.18s;
         --q-target: 1.5rem;
-        --q-rail: 6rem;
+        --q-rail: 5.25rem;
+        /* People, and the account that is signed in */
+        --q-avatar: light-dark(#e4e0ee, #3a3450);
+        --q-account: #1c194b;
     }
 
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
 
     @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) { --q-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35); }
+        :root:not([data-theme="light"]) { --q-shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45); }
     }
 
-    :root[data-theme="dark"] { --q-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35); }
+    :root[data-theme="dark"] { --q-shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45); }
 
     /* High contrast: chosen, or asked for by the system. */
     :root[data-contrast="high"] {
@@ -104,7 +115,7 @@
         --q-accent: light-dark(#005a50, #7ff0e0);
         --q-accent-soft: light-dark(#ffffff, #000000);
         --q-draft-ink: light-dark(#2b2b2b, #e0e0e0);
-        --q-shadow: none;
+        --q-shadow-float: none;
     }
 
     @media (prefers-contrast: more) {
@@ -118,6 +129,10 @@
     :root[data-text="lg"] { --q-text-scale: 1.125; }
     :root[data-text="xl"] { --q-text-scale: 1.25; }
     :root[data-density="compact"] { --q-density: 0.75; }
+
+    @media (max-width: 48rem) {
+        :root { --q-inset: var(--q-space-4); }
+    }
 }
 
 /* Fonts shipped with the admin (OFL, see fonts/): Inter for the interface, Bricolage Grotesque for headings. */
@@ -152,9 +167,9 @@
     }
 
     h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
-    h1 { font: 700 1.875rem / 1.15 var(--q-font-display); }
-    h2 { font: 700 1.125rem / 1.3 var(--q-font-display); }
-    h3 { font-size: 1rem; font-weight: 600; }
+    h1 { font: 650 var(--q-text-title) / 2.25rem var(--q-font-display); }
+    h2 { font: 650 var(--q-text-lg) / 1.5rem var(--q-font-display); }
+    h3 { font-size: var(--q-text); font-weight: 600; }
 
     a { color: var(--q-accent); text-underline-offset: 0.15em; }
 
@@ -164,16 +179,16 @@
     [hidden] { display: none !important; }
 
     kbd {
-        padding: 0 0.35em;
+        padding: 0 var(--q-space-1);
         border: 1px solid var(--q-line);
         border-bottom-width: 2px;
         border-radius: 0.35rem;
         background: var(--q-raised);
         color: var(--q-muted);
-        font: 500 0.75rem var(--q-font-mono);
+        font: 500 var(--q-text-xs) var(--q-font-mono);
     }
 
-    code { font-family: var(--q-font-mono); font-size: 0.875em; }
+    code { font-family: var(--q-font-mono); font-size: var(--q-text-sm); }
 
     input[type="search"], input[type="text"], input[type="email"], input[type="password"], input[type="url"],
     input[type="tel"], input[type="number"], input[type="date"], input[type="datetime-local"], input[type="time"],
@@ -189,8 +204,12 @@
 
     textarea { width: 100%; line-height: var(--q-leading); }
     select, input { max-width: 100%; }
+    p { margin: 0 0 var(--q-space-3); }
+    p:last-child { margin-bottom: 0; }
 
     input[type="checkbox"], input[type="radio"] {
+        flex: none;
+        margin: 0;
         inline-size: 1.125rem;
         block-size: 1.125rem;
         accent-color: var(--q-accent);
@@ -198,6 +217,7 @@
 
     [aria-invalid="true"] { border-color: var(--q-danger) !important; box-shadow: 0 0 0 1px var(--q-danger); }
 
+    legend { padding: 0; }
     fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
     .turbo-progress-bar { background: var(--q-accent); }
@@ -279,8 +299,8 @@
     .q-rail__brand {
         display: grid;
         place-items: center;
-        width: 2.75rem;
-        height: 2.75rem;
+        width: 2.25rem;
+        height: 2.25rem;
         margin-bottom: var(--q-space-3);
         border-radius: var(--q-radius-sm);
     }
@@ -293,18 +313,18 @@
     .q-rail__nav { margin: 0; padding: 0; list-style: none; }
 
     /* How many things wait for the user, on Home */
-    .q-rail__badge { position: absolute; top: 0.2rem; left: calc(50% + 0.3rem); display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--q-scheduled); color: #1d1a24; font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+    .q-rail__badge { position: absolute; top: 0.2rem; left: calc(50% + 0.3rem); display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--q-scheduled); color: #1d1a24; font-size: var(--q-text-xs); font-weight: 700; line-height: 1; }
 
     .q-rail__item {
         position: relative;
         display: grid;
         justify-items: center;
         gap: 0.25rem;
-        width: 4.75rem;
-        padding: 0.55rem 0.25rem 0.45rem;
-        border-radius: 0.8rem;
+        width: 4.25rem;
+        padding: 0.5rem 0.25rem;
+        border-radius: var(--q-radius-sm);
         color: var(--q-muted);
-        font-size: 0.75rem;
+        font-size: var(--q-text-xs);
         font-weight: 500;
         text-align: center;
         text-decoration: none;
@@ -333,7 +353,7 @@
         border-radius: var(--q-radius-round);
         background: var(--q-scheduled);
         color: #2a1c00;
-        font-size: 0.7rem;
+        font-size: var(--q-text-xs);
         font-weight: 700;
         line-height: 1.15rem;
     }
@@ -345,7 +365,7 @@
         display: flex;
         align-items: center;
         gap: var(--q-space-4);
-        min-height: 3.75rem;
+        min-height: 3.5rem;
         padding: var(--q-space-2) var(--q-space-6);
         background: color-mix(in srgb, var(--q-paper) 92%, transparent);
         backdrop-filter: blur(10px);
@@ -354,12 +374,13 @@
 
     .q-topbar__site { display: flex; align-items: center; gap: var(--q-space-2); font-weight: 600; white-space: nowrap; }
     .q-topbar__site a { color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 400; }
+    .q-topbar .q-avatar { background: var(--q-account); color: #fff; }
     .q-topbar__end { display: flex; align-items: center; gap: var(--q-space-3); margin-left: auto; }
 
     .q-live-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--q-live); box-shadow: 0 0 0 3px var(--q-accent-soft); }
 
     /* As wide as the window: pages that read better narrower (forms, prose) set their own measure. */
-    .q-main { padding: var(--q-space-6); }
+    .q-main { padding: var(--q-page-top) var(--q-space-6) 4rem; }
     .q-main:focus { outline: none; }
 
     /* --- Menus that open (details/summary): work without JavaScript ---------------- */
@@ -377,7 +398,7 @@
         background: var(--q-surface);
         border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
-        box-shadow: var(--q-shadow);
+        box-shadow: var(--q-shadow-float);
     }
 
     .q-menu__panel--end { right: 0; }
@@ -406,6 +427,8 @@
     .q-menu__panel .q-menu__danger { color: var(--q-danger); }
     .q-menu__panel .q-menu__danger:hover { background: var(--q-danger-soft); }
     .q-menu__panel .q-menu__danger:active { background: color-mix(in oklab, var(--q-danger-soft) 80%, var(--q-danger)); }
+    .q-menu__panel form { margin: 0; }
+    .q-menu__panel .q-account__hood { justify-content: space-between; }
     .q-menu__label { padding: var(--q-space-1) var(--q-space-3); color: var(--q-muted); font-size: var(--q-text-sm); }
 
     /* The "New" button in the rail */
@@ -416,31 +439,33 @@
         width: 4rem;
         height: 3.25rem;
         margin-bottom: var(--q-space-3);
-        border-radius: 1rem;
+        border-radius: var(--q-radius-sm);
         background: var(--q-accent);
         color: var(--q-accent-ink);
-        font-size: 0.8rem;
+        font-size: var(--q-text-sm);
         font-weight: 600;
         line-height: 1.1;
-        box-shadow: 0 6px 16px color-mix(in srgb, var(--q-accent) 35%, transparent);
     }
 
-    .q-new { transition: background-color 0.12s var(--q-ease), box-shadow 0.12s var(--q-ease), transform 0.12s var(--q-ease); }
-    .q-new:hover { background: color-mix(in oklab, var(--q-accent) 86%, var(--q-ink)); box-shadow: 0 8px 20px color-mix(in srgb, var(--q-accent) 45%, transparent); }
-    .q-new:active, .q-menu[open] > .q-new { background: color-mix(in oklab, var(--q-accent) 74%, var(--q-ink)); box-shadow: none; transform: translateY(1px); }
+    .q-new { transition: background-color 0.12s var(--q-ease), transform 0.12s var(--q-ease); }
+    .q-new:hover { background: color-mix(in oklab, var(--q-accent) 86%, var(--q-ink)); }
+    .q-new:active, .q-menu[open] > .q-new { background: color-mix(in oklab, var(--q-accent) 74%, var(--q-ink)); transform: translateY(1px); }
     .q-new svg { width: 1.375rem; height: 1.375rem; }
 
     /* --- Page heading and section tabs -------------------------------------------- */
-    .q-page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--q-space-4); margin-bottom: var(--q-space-5); }
-    .q-page-head__eyebrow { margin: 0 0 var(--q-space-1); color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-    .q-page-head h1 { margin: 0; font: 700 clamp(1.75rem, 3vw, 2.25rem) / 1.15 var(--q-font-display); }
-    .q-page-head__count { color: var(--q-muted); font: 500 0.6em var(--q-font); font-variant-numeric: tabular-nums; }
+    .q-page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--q-space-2) var(--q-space-4); min-height: 2.5rem; margin-bottom: var(--q-space-4); }
+    .q-page-head__eyebrow { margin: 0; color: var(--q-muted); font-size: var(--q-text-xs); font-weight: 650; line-height: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .q-page-head h1 { margin: 0; }
+    /* A line about the page, under its title */
+    .q-page-head__lead { max-width: 46rem; margin: var(--q-space-1) 0 0; color: var(--q-muted); }
+    .q-page-head:has(.q-page-head__lead) { margin-bottom: var(--q-space-5); }
+    .q-page-head__count { color: var(--q-muted); font: 500 var(--q-text-lg) var(--q-font); font-variant-numeric: tabular-nums; }
     /* On phones, the page's buttons share the width. */
     @media (max-width: 48rem) {
         .q-page-head__actions > .q-btn { flex: 1 1 auto; }
     }
 
-    .q-page-head__actions, .q-page-head__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2) var(--q-space-4); margin: 0; }
+    .q-page-head__actions, .q-page-head__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); margin: 0; }
 
     .q-tabs ul, .q-views ul { display: flex; flex-wrap: wrap; gap: var(--q-space-1); margin: 0; padding: 0; list-style: none; }
 
@@ -461,15 +486,12 @@
     .q-tabs a:hover { color: var(--q-ink); }
 
     .q-views a[aria-current="page"] {
-        background: var(--q-surface);
-        border-color: var(--q-line);
         color: var(--q-ink);
-        box-shadow: var(--q-shadow);
     }
 
     .q-views { margin-bottom: var(--q-space-4); }
-    .q-views__count { color: var(--q-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-    .q-views__count--attention { display: inline-grid; place-items: center; min-width: 1.4em; padding: 0 0.35em; border-radius: 999px; background: var(--q-warn-soft); color: var(--q-warn); font-weight: 700; }
+    .q-views__count { color: var(--q-muted); font-size: var(--q-text-xs); font-variant-numeric: tabular-nums; }
+    .q-views__count--attention { display: inline-grid; place-items: center; min-width: 1.25rem; padding: 0 var(--q-space-1); border-radius: 999px; background: var(--q-warn-soft); color: var(--q-warn); font-weight: 700; }
 
     /* A chosen filter in a search box: a link that takes it off */
     .q-chip {
@@ -511,54 +533,82 @@
     .q-selection__actions [hidden] { display: none; }
 
     /* Section tabs: a line under the page head. Views (q-views) are pills inside a page. */
-    .q-tabs { margin: calc(-1 * var(--q-space-2)) 0 var(--q-space-5); border-bottom: 1px solid var(--q-line); }
-    .q-tabs ul { gap: var(--q-space-4); }
-    .q-tabs a { padding-inline: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -1px; }
+    .q-tabs { margin: 0 0 var(--q-space-5); border-bottom: 1px solid var(--q-line); }
+    .q-page-head:has(+ .q-tabs) { margin-bottom: var(--q-space-2); }
+    .q-tabs ul { gap: 0 var(--q-space-5); }
+    .q-tabs a { min-height: 2.5rem; padding-inline: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; }
     .q-tabs a:hover { background: none; }
-    .q-tabs a[aria-current="page"] { background: none; border-bottom-color: var(--q-accent); box-shadow: none; color: var(--q-ink); font-weight: 600; }
+    .q-tabs a[aria-current="page"] { background: none; border-bottom-color: var(--q-accent); color: var(--q-ink); font-weight: 650; }
 
     /* --- Cards --------------------------------------------------------------------- */
     .q-card {
-        padding: var(--q-space-4) var(--q-space-5);
+        padding: var(--q-inset);
         background: var(--q-surface);
         border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
-        box-shadow: var(--q-shadow);
     }
 
-    .q-card__title { margin: 0 0 var(--q-space-3); font: 700 1.0625rem var(--q-font-display); }
+    /* A panel's title stands as far from the top with a line under it as without */
+    :is(.q-card, .q-panel):not(.q-card--parts):has(> :is(h2, .q-card__title, legend:not(.q-sr)):first-child) { padding-top: var(--q-space-4); }
+
+    .q-card > .q-code:last-child, .q-card__body > .q-code:last-child { margin-bottom: 0; }
+    .q-card__title { margin: 0 0 var(--q-space-3); font: 650 var(--q-text-lg) / 1.5rem var(--q-font-display); }
     .q-card__subtitle { margin: var(--q-space-3) 0 var(--q-space-1); color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 600; }
     .q-card__actions { display: grid; justify-items: start; gap: var(--q-space-2); }
 
     .q-cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-        gap: var(--q-space-4);
+        gap: var(--q-space-5);
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
+    /*
+     * A panel in parts: a head, the body, a foot with the buttons, and bars of search and filters, each up to
+     * the panel's edges and with a line between them. Never a panel inside a panel.
+     */
+    .q-card--parts { padding: 0; }
+    .q-card--parts > :not(input, template, .q-sr) ~ :not(input, template, .q-sr) { border-top: 1px solid var(--q-line); }
+    .q-card--parts > .q-notice { margin: var(--q-space-3) var(--q-inset); border: 1px solid; }
+    .q-card--parts > .q-empty { margin: 0; padding: var(--q-inset); }
+    /* Blocks one under the other in a panel */
+    .q-card--spaced { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
+    .q-card--spaced > * { margin: 0; }
+    .q-card__head, .q-card__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); min-height: 3.5rem; padding: var(--q-space-3) var(--q-inset); }
+    .q-card__head { justify-content: space-between; }
+    .q-card__head > * { margin: 0; }
+    .q-card__note { flex-basis: 100%; }
+    .q-card__head > :is(.q-meta, .q-help):not(.q-card__note, :last-child) { margin-right: auto; }
+    .q-card__bar.q-views { margin: 0; }
+    .q-card__body { padding: var(--q-inset); }
+    .q-card__bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); margin: 0; padding: var(--q-space-3) var(--q-inset); }
+    .q-card--parts .q-scroll { border-width: 0; border-radius: 0 0 var(--q-radius) var(--q-radius); background: none; }
+
     .q-panel {
         display: grid;
-        gap: var(--q-space-3);
-        padding: var(--q-space-4) !important;
+        gap: var(--q-space-5);
+        padding: var(--q-inset);
         background: var(--q-surface);
-        border: 1px solid var(--q-line) !important;
+        border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
-        box-shadow: var(--q-shadow);
     }
 
-    .q-panel h2, .q-panel legend { float: left; width: 100%; margin: 0 0 var(--q-space-2); padding: 0; font: 600 1rem var(--q-font); }
+    .q-panel h2, .q-panel legend:not(.q-sr) { float: left; width: 100%; margin: 0 0 var(--q-space-2); padding: 0; font: 650 var(--q-text-lg) / 1.5rem var(--q-font-display); }
 
-    .q-section { margin-top: var(--q-space-6); }
+    .q-panel > :is(h2, legend, p) { margin-bottom: 0; }
+    /* What a page says before its first panel */
+    :is(.q-main, .q-site__page) > .q-help:not(:last-child) { margin-bottom: var(--q-space-5); }
+    :is(.q-main, .q-site__page) > .q-help + .q-help { margin-top: calc(-1 * var(--q-space-3)); }
+
+    .q-section { margin-top: var(--q-space-5); }
     .q-section > h2 { margin-bottom: var(--q-space-3); }
 
     /* --- Buttons ------------------------------------------------------------------- */
     /*
      * Every variant sets the same few properties (--_bg, --_ink, --_line and their :hover and :active
-     * shades), so the states behave alike everywhere: a hover darkens (lightens, in dark) and lifts a
-     * little, a press sinks, the keyboard's focus is a ring that doesn't move anything, and a disabled
+     * shades), so the states behave alike everywhere: a hover darkens (lightens, in dark), a press sinks, the keyboard's focus is a ring that doesn't move anything, and a disabled
      * button doesn't respond. Combinations, e.g. ghost + danger, set them too.
      */
     .q-btn {
@@ -569,7 +619,6 @@
         --_hover-line: var(--_hover-bg);
         --_active-bg: color-mix(in oklab, var(--_bg) 74%, var(--q-ink));
         --_ring: var(--q-focus);
-        --_lift: 0 1px 2px rgb(31 26 46 / 0.08), 0 3px 10px color-mix(in srgb, var(--_bg) 30%, transparent);
 
         display: inline-flex;
         align-items: center;
@@ -595,7 +644,7 @@
 
     .q-btn > svg { flex: none; width: 1.125rem; height: 1.125rem; }
 
-    .q-btn:hover { background: var(--_hover-bg); border-color: var(--_hover-line); box-shadow: var(--_lift); }
+    .q-btn:hover { background: var(--_hover-bg); border-color: var(--_hover-line); }
     .q-btn:active { background: var(--_active-bg); border-color: var(--_active-bg); box-shadow: none; transform: translateY(1px); }
     .q-btn:focus-visible { outline: 2px solid var(--_ring); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--_ring) 18%, transparent); }
 
@@ -608,7 +657,7 @@
     }
 
     /* Pressed (a toggle that's on), e.g. focus mode */
-    .q-btn[aria-pressed="true"] { --_bg: var(--q-ink); --_ink: var(--q-paper); --_line: var(--q-ink); }
+    .q-btn[aria-pressed="true"] { --_bg: var(--q-accent-soft); --_ink: var(--q-ink); --_line: var(--q-line-strong); box-shadow: inset 0 -2px 0 var(--q-accent); }
 
     .q-btn--ghost {
         --_bg: transparent;
@@ -617,7 +666,6 @@
         --_hover-bg: color-mix(in srgb, var(--q-ink) 6%, transparent);
         --_hover-line: color-mix(in srgb, var(--q-ink) 70%, var(--q-line-strong));
         --_active-bg: color-mix(in srgb, var(--q-ink) 11%, transparent);
-        --_lift: none;
     }
 
     .q-btn--soft {
@@ -626,7 +674,6 @@
         --_line: transparent;
         --_hover-bg: color-mix(in oklab, var(--q-accent-soft) 82%, var(--q-accent));
         --_active-bg: color-mix(in oklab, var(--q-accent-soft) 68%, var(--q-accent));
-        --_lift: none;
     }
 
     .q-btn--danger {
@@ -647,6 +694,10 @@
     }
 
     .q-btn--ghost.q-btn--danger:active { border-color: var(--q-danger); }
+
+    /* Beside the page's main action, or in a row: words, not a box */
+    .q-btn--text { --_bg: transparent; --_ink: var(--q-accent-strong); --_line: transparent; --_hover-bg: color-mix(in srgb, var(--q-ink) 6%, transparent); --_active-bg: color-mix(in srgb, var(--q-ink) 11%, transparent); }
+    .q-btn--text.q-btn--danger { --_ink: var(--q-danger); --_hover-bg: var(--q-danger-soft); --_active-bg: color-mix(in oklab, var(--q-danger-soft) 80%, var(--q-danger)); }
 
     .q-btn--sm { min-height: 2rem; padding: 0 var(--q-space-3); font-size: var(--q-text-sm); }
 
@@ -671,21 +722,29 @@
     .q-link-btn--danger:hover { color: color-mix(in oklab, var(--q-danger) 80%, var(--q-ink)); }
 
     .q-seg { display: inline-flex; overflow: hidden; border: 1px solid var(--q-line-strong); border-radius: var(--q-radius-sm); background: var(--q-surface); }
-    .q-seg > * { min-height: 2.25rem; padding: var(--q-space-1) var(--q-space-3); border: 0; background: none; color: var(--q-ink); font: inherit; font-size: var(--q-text-sm); text-decoration: none; display: inline-flex; align-items: center; }
+    .q-seg > * { min-height: calc(2.5rem - 2px); padding: var(--q-space-1) var(--q-space-3); border: 0; background: none; color: var(--q-ink); font: inherit; font-size: var(--q-text-sm); text-decoration: none; display: inline-flex; align-items: center; gap: var(--q-space-1); }
     .q-seg > * { cursor: pointer; transition: background-color var(--q-duration) var(--q-ease), color var(--q-duration) var(--q-ease); }
     .q-seg > * + * { border-left: 1px solid var(--q-line-strong); }
     .q-seg > :hover { background: color-mix(in srgb, var(--q-ink) 6%, transparent); }
     .q-seg > :active { background: color-mix(in srgb, var(--q-ink) 11%, transparent); }
     .q-seg > :focus-visible { outline-offset: -3px; }
-    .q-seg > [aria-pressed="true"], .q-seg > [aria-current="page"] { background: var(--q-ink); color: var(--q-paper); }
+    /* What's chosen looks the same everywhere: a soft fill, the text in ink, and a line under it. */
+    .q-seg > [aria-pressed="true"], .q-seg > [aria-current="page"], .q-views a[aria-current="page"] { background: var(--q-accent-soft); color: var(--q-ink); font-weight: 650; box-shadow: inset 0 -2px 0 var(--q-accent); }
+
+    @media (forced-colors: active) {
+        .q-seg > [aria-pressed="true"], .q-seg > [aria-current="page"], .q-views a[aria-current="page"], .q-btn[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    }
 
     /* --- Notices and the command behind an action -------------------------------- */
     .q-notice {
-        margin: 0 0 var(--q-space-4);
-        padding: var(--q-space-3) var(--q-space-4);
-        border: 1px solid currentColor;
+        margin: 0 0 var(--q-space-5);
+        padding: var(--q-space-3) var(--q-inset);
+        border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
+        background: var(--q-surface);
     }
+
+    .q-notice--success, .q-notice--warning, .q-notice--error { border-color: currentColor; }
 
     .q-notice--success { color: var(--q-accent-strong); background: var(--q-accent-soft); }
     .q-notice--warning { color: var(--q-warn); background: var(--q-warn-soft); }
@@ -704,7 +763,7 @@
     }
 
     .q-command__label { flex: 0 0 100%; color: var(--q-muted); font-size: var(--q-text-sm); }
-    .q-command__text { flex: 1 1 20rem; min-width: 0; font-family: var(--q-font-mono); font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .q-command__text { flex: 1 1 20rem; min-width: 0; font-family: var(--q-font-mono); font-size: var(--q-text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
 
     .q-code {
         overflow-x: auto;
@@ -712,12 +771,14 @@
         border-radius: var(--q-radius-sm);
         background: var(--q-code-bg);
         color: var(--q-code-ink);
-        font: 0.8125rem / 1.7 var(--q-font-mono);
+        font: var(--q-text-sm) / 1.7 var(--q-font-mono);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 
     /* --- Status: the lifecycle thread and its label --------------------------------- */
+    /* In a table, smaller text in the middle of its row: on the line of the text beside it */
+    .q-table .q-status { position: relative; top: -1px; }
     .q-thread { display: inline-flex; gap: 3px; align-items: center; vertical-align: middle; }
     .q-thread i { width: 0.8rem; height: 0.3125rem; border-radius: 3px; background: var(--q-line); }
     .q-thread--draft i:nth-child(-n+1) { background: var(--q-draft); }
@@ -736,13 +797,13 @@
     .q-tag {
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
-        padding: 0.0625rem 0.55rem;
+        gap: var(--q-space-1);
+        padding: 0.0625rem 0.5rem;
         border: 1px solid var(--q-line);
-        border-radius: 0.4rem;
+        border-radius: 0.375rem;
         background: var(--q-paper);
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: var(--q-text-xs);
+        font-weight: 550;
         white-space: nowrap;
     }
 
@@ -760,12 +821,12 @@
         display: inline-grid;
         flex: none;
         place-items: center;
-        width: 1.875rem;
-        height: 1.875rem;
+        width: 2rem;
+        height: 2rem;
         border-radius: 50%;
-        background: var(--q-review);
-        color: var(--q-paper);
-        font-size: 0.7rem;
+        background: var(--q-avatar);
+        color: var(--q-ink);
+        font-size: var(--q-text-xs);
         font-weight: 700;
     }
 
@@ -779,16 +840,17 @@
         background: var(--q-surface);
         border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
-        box-shadow: var(--q-shadow);
     }
 
     /* Inside a card: no frame of its own */
     .q-scroll--plain { background: none; border: 0; border-radius: 0; box-shadow: none; }
 
     .q-table { width: 100%; border-collapse: collapse; }
-    .q-table th, .q-table td { padding: var(--q-space-3) var(--q-space-4); border-bottom: 1px solid var(--q-line); text-align: left; vertical-align: middle; }
+    .q-table th, .q-table td { height: calc(3.25rem * var(--q-density)); padding: var(--q-space-2) var(--q-space-3); border-bottom: 1px solid var(--q-line); text-align: left; vertical-align: middle; }
     .q-table tr:last-child > * { border-bottom: 0; }
-    .q-table thead th { color: var(--q-muted); font-size: 0.75rem; font-weight: 600; }
+    .q-table tr > :first-child { padding-left: var(--q-space-5); }
+    .q-table tr > :last-child { padding-right: var(--q-space-5); }
+    .q-table thead th { height: calc(2.5rem * var(--q-density)); padding-block: 0; color: var(--q-muted); font-size: var(--q-text-xs); font-weight: 600; }
     .q-table tbody th { font-weight: normal; }
     .q-table .q-num { text-align: right; font-variant-numeric: tabular-nums; }
     .q-table th[aria-sort] a::after { content: " ↑"; }
@@ -797,7 +859,7 @@
 
     /* --- Lists, facts, chips, empty states ------------------------------------------ */
     .q-list { margin: 0; padding: 0; list-style: none; }
-    .q-list li { display: flex; flex-direction: column; gap: 0.15rem; padding: var(--q-space-2) 0; border-bottom: 1px dashed var(--q-line); }
+    .q-list li { display: flex; flex-direction: column; padding: var(--q-space-3) 0; border-bottom: 1px solid var(--q-line); }
     .q-list li:last-child { border-bottom: 0; }
 
     .q-meta, .q-empty { color: var(--q-muted); font-size: var(--q-text-sm); }
@@ -817,33 +879,46 @@
     .q-prose blockquote { margin-left: 0; padding-left: var(--q-space-4); border-left: 3px solid var(--q-line); color: var(--q-muted); }
 
     /* --- Forms ---------------------------------------------------------------------- */
-    .q-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-3); margin-bottom: var(--q-space-4); }
+    .q-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); margin-bottom: var(--q-space-5); }
     .q-toolbar label { display: flex; flex-direction: column; gap: var(--q-space-1); max-width: 100%; color: var(--q-muted); font-size: var(--q-text-sm); }
     .q-toolbar__search { flex: 1 1 16rem; }
     .q-toolbar__search input { width: 100%; padding-left: 2.25rem; background: var(--q-raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23625b70' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E") no-repeat 0.7rem center; }
     /* A bar of search and filters, e.g. above a list */
-    .q-toolbar--bar { align-items: end; padding: var(--q-space-3); background: var(--q-surface); border: 1px solid var(--q-line); border-radius: var(--q-radius); box-shadow: var(--q-shadow); }
+    .q-toolbar--bar { align-items: end; padding: var(--q-space-3) var(--q-inset); background: var(--q-surface); border: 1px solid var(--q-line); border-radius: var(--q-radius); }
 
-    .q-field { display: grid; gap: var(--q-space-1); }
-    .q-field > label { font-weight: 600; }
-    .q-field input:not([type="checkbox"], [type="radio"], [type="hidden"]), .q-field select { width: 100%; }
-    .q-field--check { grid-template-columns: auto 1fr; align-items: center; }
-    .q-field--check > label { grid-column: 2; grid-row: 1; font-weight: 500; }
-    .q-field--check > .q-help, .q-field--check > .q-error { grid-column: 1 / -1; }
+    /*
+     * A field: its label, help and control, 4 px apart; 20 px to the next field's label, wherever they stand
+     * (in a form, a fieldset or a panel). In a grid or a flex row, its gap does that instead.
+     */
+    .q-field { display: grid; gap: var(--q-space-1); min-width: 0; }
+    .q-field + .q-field, .q-field + .q-plain, .q-plain + .q-field, .q-plain + .q-plain, .q-field + .q-fieldset, .q-fieldset + .q-field, .q-fieldset + .q-fieldset { margin-top: var(--q-space-5); }
+    :is(.q-form-row, .q-inline, .q-toolbar, .q-fieldset, .q-panel, .q-stack) > :is(.q-field, .q-plain, .q-fieldset) { margin-top: 0; }
+    .q-field > label, .q-field > legend { padding: 0; font-weight: 600; }
+    .q-field input:not([type="checkbox"], [type="radio"], [type="hidden"]), .q-field select, .q-field textarea { width: 100%; max-width: 40rem; }
+    /* Numbers and dates are as wide as what's in them */
+    .q-field input:is([type="number"], [type="date"], [type="time"], [type="datetime-local"]) { width: auto; justify-self: start; }
+    .q-field--check { grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-1) var(--q-space-3); align-items: start; }
+    .q-field--check > input { margin-top: calc((1lh - 1.125rem) / 2); }
+    .q-field--check > label { grid-column: 2; grid-row: 1; font-weight: 400; }
+    .q-field--check > .q-help, .q-field--check > .q-error { grid-column: 2; }
+
+    /* The browser's button for choosing a file, as a button of the admin */
+    input[type="file"]::file-selector-button { min-height: 2.5rem; margin-inline-end: var(--q-space-3); padding: var(--q-space-1) var(--q-space-4); border: 1px solid var(--q-line-strong); border-radius: var(--q-radius-sm); background: var(--q-surface); color: var(--q-ink); font: inherit; font-weight: 600; cursor: pointer; }
+    input[type="file"]:hover::file-selector-button { background: color-mix(in srgb, var(--q-ink) 6%, var(--q-surface)); }
 
     .q-help { margin: 0; color: var(--q-muted); font-size: var(--q-text-sm); }
     .q-error { margin: 0; color: var(--q-danger); font-weight: 600; }
 
     .q-fieldset {
         display: grid;
-        gap: var(--q-space-4);
-        padding: var(--q-space-4) !important;
+        gap: var(--q-space-5);
+        padding: var(--q-inset);
         background: var(--q-surface);
-        border: 1px solid var(--q-line) !important;
+        border: 1px solid var(--q-line);
         border-radius: var(--q-radius);
     }
 
-    .q-fieldset legend { float: left; width: 100%; margin: 0 0 var(--q-space-2); padding: 0; font-weight: 600; }
+    .q-fieldset legend:not(.q-sr) { float: left; width: 100%; margin: 0 0 var(--q-space-2); padding: 0; font-weight: 600; }
 
     .q-error-summary {
         margin-bottom: var(--q-space-4);
@@ -859,19 +934,42 @@
 
     /* A page's blocks one under the other, with room between them (cards, tables, forms). */
     .q-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
-    .q-stack > .q-help { margin-bottom: calc(-1 * var(--q-space-3)); }
 
     /* Fields side by side, aligned at their labels, whatever help is under them; the buttons (in
        .q-form-row__actions) in line with the inputs. On narrow screens, one under the other. */
-    .q-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--q-space-3) var(--q-space-4); align-items: start; }
+    .q-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--q-space-5); align-items: start; }
+    .q-toolbar__search input, .q-toolbar input { font-size: var(--q-text); }
     .q-form-row__actions { display: flex; flex-wrap: wrap; gap: var(--q-space-2); padding-top: calc(1lh + var(--q-space-1)); }
 
-    .q-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-3); }
+    .q-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--q-space-2); }
+
+    /* A form's buttons, 20 px under its last field; what destroys something at the far end, in words */
+    .q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); margin: var(--q-space-5) 0 0; }
+    .q-actions__apart { margin-left: auto; }
+
+    /* A fold: the whole row opens it, and says "Show" or "Hide" at its end, in the page's language (the
+       layout sets the words). They're decoration: <details> tells screen readers whether it's open. */
+    .q-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--q-space-2); min-height: var(--q-target); list-style: none; cursor: pointer; }
+    .q-fold > summary::-webkit-details-marker { display: none; }
+    .q-fold > summary::after { content: var(--q-show, "+") / ""; margin-left: auto; color: var(--q-accent-strong); font-size: var(--q-text-sm); font-weight: 500; }
+    .q-fold[open] > summary::after { content: var(--q-hide, "−") / ""; }
+    .q-fold > summary:hover::after { text-decoration: underline; }
 
     .q-choices { display: grid; gap: var(--q-space-2); margin: 0; padding: 0; list-style: none; }
-    .q-choices li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); }
-    .q-choices input { margin: 0; }
-    .q-choices label { font-weight: normal; }
+    /* The control stands before the text, and what wraps lines up with the text */
+    .q-choices li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--q-space-1) var(--q-space-3); padding-left: calc(1.125rem + var(--q-space-3)); }
+    .q-choices li > :is(input[type="checkbox"], input[type="radio"]) { align-self: flex-start; margin: calc((1lh - 1.125rem) / 2) 0 0 calc(-1 * (1.125rem + var(--q-space-3))); font: inherit; }
+    .q-choices label { max-width: 100%; font-weight: normal; }
+    .q-choices .q-field > label { font-weight: 600; }
+
+    /* A checkbox or radio inside its label */
+    .q-check { display: flex; align-items: flex-start; gap: var(--q-space-3); font-weight: 400; cursor: pointer; }
+    .q-field .q-check { font-weight: 400; }
+    legend + :is(.q-check, .q-choices) { margin-top: var(--q-space-1); }
+    .q-choices + .q-field { margin-top: var(--q-space-5); }
+    .q-check > input { margin-top: calc((1lh - 1.125rem) / 2); font: inherit; }
+    .q-check + .q-check { margin-top: var(--q-space-2); }
+    .q-field + .q-check, .q-check + .q-field, .q-check + .q-plain, .q-field + .q-notice { margin-top: var(--q-space-5); }
     .q-choices code { overflow-wrap: anywhere; }
 
     /* A switch: a checkbox, or a form's button with aria-pressed. */
@@ -896,14 +994,14 @@
     /* Off is an outline with its knob on the left, on is filled with it on the right: told apart without colour. */
     .q-switch__track { position: relative; flex: none; width: 2.5rem; height: 1.5rem; margin: 0; border: 2px solid var(--q-muted); border-radius: 999px; background: none; appearance: none; transition: background-color var(--q-duration) var(--q-ease), border-color var(--q-duration) var(--q-ease); }
     .q-switch__track::after { content: ""; position: absolute; top: 50%; left: 0.2rem; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--q-muted); transform: translateY(-50%); transition: left var(--q-duration) var(--q-ease), background-color var(--q-duration) var(--q-ease); }
-    .q-switch[aria-pressed="true"] .q-switch__track, .q-switch__track:checked { border-color: var(--q-accent); background: var(--q-accent); }
-    .q-switch[aria-pressed="true"] .q-switch__track::after, .q-switch__track:checked::after { left: calc(100% - 1.1rem); background: var(--q-surface); }
+    [aria-pressed="true"] > .q-switch__track, .q-switch__track:checked { border-color: var(--q-accent); background: var(--q-accent); }
+    [aria-pressed="true"] > .q-switch__track::after, .q-switch__track:checked::after { left: calc(100% - 1.1rem); background: var(--q-surface); }
 
     @media (forced-colors: active) {
         .q-switch__track { border-color: ButtonText; }
         .q-switch__track::after { background: ButtonText; forced-color-adjust: none; }
-        .q-switch[aria-pressed="true"] .q-switch__track, .q-switch__track:checked { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
-        .q-switch[aria-pressed="true"] .q-switch__track::after, .q-switch__track:checked::after { background: HighlightText; }
+        [aria-pressed="true"] > .q-switch__track, .q-switch__track:checked { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+        [aria-pressed="true"] > .q-switch__track::after, .q-switch__track:checked::after { background: HighlightText; }
     }
 
     .q-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-4); margin-top: var(--q-space-4); }
@@ -911,6 +1009,7 @@
 
     /* --- Phones: the rail becomes a bar at the bottom ------------------------------- */
     @media (max-width: 48rem) {
+        .q-form-row__actions { padding-top: 0; }
         /* The rail is a bar at the bottom: no rail's colour down the side. */
         .q-shell { grid-template-columns: minmax(0, 1fr); background: none; }
 
@@ -927,17 +1026,13 @@
         }
 
         .q-rail__brand, .q-rail__spacer, .q-rail__end { display: none; }
-        .q-rail__item { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 0.1rem; font-size: 0.6875rem; }
+        .q-rail__item { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 0.1rem; font-size: var(--q-text-xs); }
         .q-new { width: 3rem; height: 3rem; margin: 0; border-radius: 50%; font-size: 0; }
         .q-new svg { width: 1.5rem; height: 1.5rem; }
         .q-menu__panel--side { left: 0; top: auto; bottom: calc(100% + var(--q-space-2)); }
         .q-topbar { padding: var(--q-space-2) var(--q-space-4); }
         .q-topbar__site a { display: none; }
         .q-main { padding: var(--q-space-4) var(--q-space-4) 6rem; }
-    }
-
-    /* No room for the switch with its name: it's in the preferences. */
-    @media (max-width: 40rem) {
-        .q-topbar__hood { display: none; }
+        .q-card__head, .q-card__foot, .q-card__bar { padding-inline: var(--q-space-4); }
     }
 }

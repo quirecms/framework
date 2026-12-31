@@ -10,9 +10,10 @@
 
 {% block content %}
     {% if error %}<p class="q-notice q-notice--error" role="alert">{{ error }}</p>{% endif %}
+    <div class="q-card confirm-page">
     <p>{{ 'Deleting {name} can\'t be undone. Suspending keeps them, without letting them sign in.'|trans({name: user.displayName}, 'quire-admin') }}</p>
 
-    <form method="post" action="{{ path('quire_admin_user_delete', {id: user.id}) }}" class="settings-form">
+    <form method="post" action="{{ path('quire_admin_user_delete', {id: user.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
         {% if content_count > 0 %}
             <div class="q-field">
@@ -24,9 +25,10 @@
                 </select>
             </div>
         {% endif %}
-        <div class="editor__buttons">
+        <div class="q-actions">
             <button type="submit" class="q-btn q-btn--danger">{{ 'Delete {name}'|trans({name: user.displayName}, 'quire-admin') }}</button>
-            <a href="{{ path('quire_admin_user', {id: user.id}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_user', {id: user.id}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
         </div>
     </form>
+    </div>
 {% endblock %}

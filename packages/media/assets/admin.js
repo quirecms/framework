@@ -179,6 +179,8 @@ media.push(['media-upload', (Controller) => class extends Controller {
         // A copy kept for "Back" would show an alt text or a trash as it was, and take the focus from what was chosen
         window.Turbo?.cache.exemptPageFromCache();
         this.buttonTarget.hidden = true;
+        this.element.classList.add('is-enhanced');
+        document.querySelector('[data-media-upload-open]').hidden = false;
         this.helpTarget.textContent = this.labelsValue.help;
         this.hint = document.createElement('p');
         this.hint.className = 'q-help';
@@ -214,6 +216,7 @@ media.push(['media-upload', (Controller) => class extends Controller {
         window.removeEventListener('paste', this.paste);
         this.hint.remove();
         this.buttonTarget.hidden = false;
+        this.element.classList.remove('is-enhanced');
     }
 
     chosen() {

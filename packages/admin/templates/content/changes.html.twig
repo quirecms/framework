@@ -112,7 +112,7 @@
                 </table>
             {% endif %}
             {% if diff.properties is not empty %}
-                <details class="review-diff__also"{% if rows is empty %} open{% endif %}>
+                <details class="review-diff__also q-fold"{% if rows is empty %} open{% endif %}>
                     <summary><strong>{{ 'Also changed'|trans({}, 'quire-admin') }}</strong> {{ diff.properties|map(property => property.name)|join(' · ') }}</summary>
                     {{ include('@quire_admin/content/_diff.html.twig', {diff: diff|merge({lines: []}), caption: 'Also changed'|trans({}, 'quire-admin')}) }}
                 </details>

@@ -30,9 +30,10 @@
         </div>
     {% endif %}
 
-    <form method="post" action="{{ path('quire_admin_settings_save', {group: group}) }}" class="settings-form" novalidate>
+    <form method="post" action="{{ path('quire_admin_settings_save', {group: group}) }}" class="settings-form q-card q-card--parts" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
         {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+        <div class="q-card__body">
         {% for entry in entries %}
             {% set id = 'setting-' ~ entry.definition.key|replace({'.': '-'}) %}
             {% if entry.fieldset %}<fieldset class="q-field"{% if entry.help %} aria-describedby="{{ id }}-help"{% endif %}>{% else %}<div class="q-field form-field--{{ entry.definition.type.value }}">{% endif %}
@@ -54,7 +55,8 @@
                 {% endif %}
             {% if entry.fieldset %}</fieldset>{% else %}</div>{% endif %}
         {% endfor %}
-        <div class="editor__buttons">
+        </div>
+        <div class="q-card__foot">
             <button type="submit" class="q-btn">{{ 'Save settings'|trans({}, 'quire-admin') }}</button>
         </div>
     </form>

@@ -631,6 +631,7 @@ application.register('content-editor', class extends Controller {
         }
 
         if (this.hasFocusButtonTarget) {
+            this.focusButtonTarget.closest('[data-needs-script]')?.removeAttribute('hidden');
             this.focusButtonTarget.hidden = false;
             this.setFocus(this.stored('quire-admin-focus') === '1');
         }
@@ -657,6 +658,7 @@ application.register('content-editor', class extends Controller {
             this.step();
         }
 
+        this.slugTarget.closest('details').open = true;
         this.slugTarget.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         this.slugTarget.focus({ preventScroll: true });
         this.slugTarget.select();
@@ -692,6 +694,7 @@ application.register('content-editor', class extends Controller {
     focus() {
         const on = this.focusButtonTarget.getAttribute('aria-pressed') !== 'true';
         this.setFocus(on);
+        this.focusButtonTarget.closest('[popover]')?.hidePopover();
 
         try {
             localStorage.setItem('quire-admin-focus', on ? '1' : '0');

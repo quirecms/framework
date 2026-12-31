@@ -33,7 +33,7 @@
                     {% if revision.message %} · {{ revision.message }}{% endif %}
                 </p>
                 {% if entry.diff %}
-                    <details>
+                    <details class="q-fold">
                         <summary>{{ 'What it changed'|trans({}, 'quire-admin') }}</summary>
                         {{ include('@quire_admin/content/_diff.html.twig', {diff: entry.diff, caption: 'What it changed'|trans({}, 'quire-admin')}) }}
                     </details>

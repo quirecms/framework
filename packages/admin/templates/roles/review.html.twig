@@ -11,6 +11,7 @@
 {% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: 'Change what “{role}” may do?'|trans({role: label}, 'quire-admin'), current: 'roles'}) }}{% endblock %}
 
 {% block content %}
+<div class="q-card confirm-page">
     <p>
         {% if users is null %}
             <strong>{{ 'This applies to everyone, including visitors who aren\'t signed in.'|trans({}, 'quire-admin') }}</strong>
@@ -44,9 +45,10 @@
         <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_roles') }}">
         <input type="hidden" name="version" value="{{ version }}">
         {% for name in target %}<input type="hidden" name="abilities[]" value="{{ name }}">{% endfor %}
-        <div class="editor__buttons">
+        <div class="q-actions">
             <button type="submit" class="q-btn">{{ 'Save'|trans({}, 'quire-admin') }}</button>
-            <a href="{{ path('quire_admin_role', {role: role}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_role', {role: role}) }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
         </div>
     </form>
+</div>
 {% endblock %}

@@ -16,7 +16,9 @@
         </nav>
     </div>
 
-    <table class="content-calendar">
+    {% set empty = calendar.weeks|reduce((all, week) => all and week|filter(day => day.inMonth and day.entries is not empty) is empty, true) %}
+    {% if empty %}<p class="q-empty content-calendar__none">{{ 'Nothing in {month}'|trans({month: month|quire_admin_date('LLLL y')}, 'quire-admin') }}</p>{% endif %}
+    <table class="content-calendar{% if empty %} content-calendar--empty{% endif %}">
         <caption class="q-sr">{{ month|quire_admin_date('LLLL y') }}</caption>
         <thead>
             <tr>
@@ -36,7 +38,7 @@
                                     {% for entry in day.entries|slice(0, 4) %}{{ _self.entry(type, entry) }}{% endfor %}
                                 </ul>
                                 {% if day.entries|length > 4 %}
-                                    <details class="content-calendar__more">
+                                    <details class="content-calendar__more q-fold">
                                         <summary>{{ '+{count} more'|trans({count: day.entries|length - 4}, 'quire-admin') }}</summary>
                                         <ul class="content-calendar__entries">
                                             {% for entry in day.entries|slice(4) %}{{ _self.entry(type, entry) }}{% endfor %}

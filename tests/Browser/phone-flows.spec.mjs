@@ -7,6 +7,55 @@ import { signIn } from './sign-in.mjs';
 
 test.beforeEach(async ({ page }) => signIn(page));
 
+test('Focus, chosen on a wider screen, leaves a phone its second step', async ({ page }) => {
+    await page.goto('/admin');
+    await page.evaluate(() => localStorage.setItem('quire-admin-focus', '1'));
+    await page.goto('/admin/content/post/new', { waitUntil: 'networkidle' });
+    await expect(page.locator('.editor-page')).toHaveClass(/is-focused/);
+    await page.locator('.editor-bar__step').tap();
+    await expect(page.locator('.editor-aside')).toBeVisible();
+    await expect(page.locator('.editor-bar__focus')).toBeHidden();
+
+    await page.goto('/admin/content/post?q=Draw+ceremony', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Draw ceremony' }).tap();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    await page.getByRole('button', { name: 'More…' }).tap();
+    await expect(page.locator('#more-popover').getByRole('button', { name: 'Duplicate' })).toBeVisible();
+    await expect(page.locator('#more-popover').getByRole('button', { name: 'Focus' })).toBeHidden();
+});
+
+test('a review\'s buttons are all on the screen, and the page scrolls clear of them', async ({ page }) => {
+    // From the item: Home lists a review only until another test approves it
+    await page.goto('/admin/content/post?q=Spring+draw', { waitUntil: 'networkidle' });
+    await page.locator('.content-list__title', { hasText: 'Spring draw' }).tap();
+    await page.waitForURL(/\/admin\/content\/post\/[0-9a-f-]{36}$/);
+    await page.locator('.editor-bar__step').tap();
+    await page.locator('.editor-aside a[href*="/changes/"]').first().tap();
+    await page.waitForURL(/\/changes\/[0-9a-f-]{36}$/);
+
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        // Who may ask, approve and publish has three: the check doesn't depend on who signed in
+        const { outside, covered } = await page.evaluate(() => {
+            const bar = document.querySelector('.review-bar__actions');
+
+            while (bar.querySelectorAll(':scope > .q-btn').length < 3) {
+                bar.append(Object.assign(document.createElement('button'), { type: 'button', className: 'q-btn', textContent: 'Publish the changes' }));
+            }
+
+            scrollTo(0, document.documentElement.scrollHeight);
+            const last = [...document.querySelectorAll('.review__aside > *')].at(-1).getBoundingClientRect();
+
+            return {
+                outside: [...bar.querySelectorAll(':scope > .q-btn')].filter((button) => { const { left, right } = button.getBoundingClientRect(); return left < 0 || right > document.documentElement.clientWidth; }).length,
+                covered: last.bottom - bar.getBoundingClientRect().top,
+            };
+        });
+        expect(outside, `buttons off the screen at ${width}px`).toBe(0);
+        expect(covered, `the last panel under the buttons at ${width}px`).toBeLessThanOrEqual(0);
+    }
+});
+
 test('a quick post: writing, then the rest', async ({ page }) => {
     await page.goto('/admin/content/post/new', { waitUntil: 'networkidle' });
     await expect(page.locator('.q-rail')).toBeHidden();

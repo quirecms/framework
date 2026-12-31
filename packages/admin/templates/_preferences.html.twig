@@ -54,7 +54,7 @@
         </span>
     </fieldset>
     {# Open when something in it is chosen, so it's found again. #}
-    <details class="prefs__more"{% if values.contrast != 'standard' or values.motion != 'system' or values.density != 'comfortable' %} open{% endif %}>
+    <details class="prefs__more q-fold"{% if values.contrast != 'standard' or values.motion != 'system' or values.density != 'comfortable' %} open{% endif %}>
         <summary>{{ 'More: contrast, movement, density'|trans({}, 'quire-admin') }}</summary>
         <fieldset class="prefs__row">
             <legend>{{ 'Contrast'|trans({}, 'quire-admin') }}</legend>

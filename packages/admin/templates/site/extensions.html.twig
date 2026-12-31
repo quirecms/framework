@@ -39,7 +39,7 @@
                             <span class="q-meta">{{ 'Required by the site, so it stays enabled.'|trans({}, 'quire-admin') }}</span>
                         {% else %}
                             <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_extension_confirm', {id: manifest.id, action: 'disable'}) }}">{{ 'Disable'|trans({}, 'quire-admin') }}<span class="q-sr"> {{ manifest.title }}</span></a>
-                            <a class="q-link-btn q-link-btn--danger" href="{{ path('quire_admin_extension_confirm', {id: manifest.id, action: 'purge'}) }}">{{ 'Delete its data'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ manifest.title }})</span></a>
+                            <a class="q-btn q-btn--text q-btn--danger q-actions__apart" href="{{ path('quire_admin_extension_confirm', {id: manifest.id, action: 'purge'}) }}">{{ 'Delete its data'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ manifest.title }})</span></a>
                         {% endif %}
                     </p>
                 {% endif %}

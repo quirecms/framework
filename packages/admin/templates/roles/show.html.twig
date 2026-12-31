@@ -38,8 +38,8 @@
         </div>
 
         {% if grid and grid.types is not empty %}
-            <section class="ability-section" data-ability-filter-target="section">
-                <h2>{{ 'Content'|trans({}, 'quire-admin') }}</h2>
+            <section class="q-card q-card--parts ability-section" data-ability-filter-target="section">
+                <div class="q-card__head"><h2>{{ 'Content'|trans({}, 'quire-admin') }}</h2></div>
                 <div class="q-scroll">
                     <table class="q-table ability-grid">
                         <caption class="q-sr">{{ 'What {role} may do with content'|trans({role: label}, 'quire-admin') }}</caption>
@@ -65,15 +65,17 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="q-help">{{ '“Edit their own” is for items they wrote. Viewing drafts lets them preview unpublished items on the site.'|trans({}, 'quire-admin') }}</p>
+                <p class="q-help q-card__foot">{{ '“Edit their own” is for items they wrote. Viewing drafts lets them preview unpublished items on the site.'|trans({}, 'quire-admin') }}</p>
             </section>
         {% endif %}
 
         {% for section in sections %}
-            <section class="ability-section" data-ability-filter-target="section">
-                <h2>{{ section.label }}</h2>
+            <section class="q-card q-card--parts ability-section" data-ability-filter-target="section">
+                <div class="q-card__head"><h2>{{ section.label }}</h2></div>
+                <div class="q-card__body">
                 {% for group in section.groups %}
-                    {% if group.label %}<h3>{{ group.label }}</h3>{% endif %}
+                    {# The only group's name says nothing the panel's doesn't #}
+                    {% if group.label and section.groups|length > 1 %}<h3>{{ group.label }}</h3>{% endif %}
                     <ul class="q-choices">
                         {% for entry in group.abilities %}
                             <li data-ability-filter-target="item" data-text="{{ entry.label|lower }} {{ entry.name }}">
@@ -83,12 +85,13 @@
                         {% endfor %}
                     </ul>
                 {% endfor %}
+                </div>
             </section>
         {% else %}
             {% if role == 'admin' %}<p>{{ 'No permission is protected: admins may do everything.'|trans({}, 'quire-admin') }}</p>{% endif %}
         {% endfor %}
 
-        <div class="editor__buttons role-form__buttons">
+        <div class="q-actions role-form__buttons">
             <button type="submit" class="q-btn">{{ 'Review the changes'|trans({}, 'quire-admin') }}</button>
             {% if changed %}<button type="submit" class="q-btn q-btn--ghost" name="defaults" value="1">{{ 'Back to the defaults'|trans({}, 'quire-admin') }}</button>{% endif %}
         </div>
@@ -105,7 +108,7 @@
                 </div>
                 <div class="q-form-row__actions"><button type="submit" class="q-btn q-btn--ghost">{{ 'Rename'|trans({}, 'quire-admin') }}</button></div>
             </form>
-            <a class="q-link-btn q-link-btn--danger" href="{{ path('quire_admin_role_delete', {role: role}) }}">{{ 'Delete this role'|trans({}, 'quire-admin') }}</a>
+            <a class="q-btn q-btn--text q-btn--danger" href="{{ path('quire_admin_role_delete', {role: role}) }}">{{ 'Delete this role'|trans({}, 'quire-admin') }}</a>
         </section>
     {% endif %}
 {% endblock %}

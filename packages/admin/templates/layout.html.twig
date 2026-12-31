@@ -41,7 +41,8 @@
 {# Keyboard shortcuts, and opening the preferences (see admin.js). #}
 {% set creatable = quire_admin_new() %}
 {% set content_url = (menu.content ?? [])|first.url ?? null %}
-<body class="q-admin {% block body_class %}{% endblock %}" data-controller="shortcuts" data-action="keydown@window->shortcuts#key" data-shortcuts-single-value="{{ preferences.single_keys ? 'true' : 'false' }}"
+{# What a fold says at its end (see .q-fold): decoration, as <details> tells screen readers its state #}
+<body class="q-admin {% block body_class %}{% endblock %}" style="--q-show: '{{ 'Show'|trans({}, 'quire-admin')|e('css') }}'; --q-hide: '{{ 'Hide'|trans({}, 'quire-admin')|e('css') }}'" data-controller="shortcuts" data-action="keydown@window->shortcuts#key" data-shortcuts-single-value="{{ preferences.single_keys ? 'true' : 'false' }}"
       data-shortcuts-urls-value="{{ {home: path('quire_admin_dashboard'), content: content_url, people: is_granted('quire.users.manage') ? path('quire_admin_users') : null, new: (creatable|first).url ?? null}|json_encode }}">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="q-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
@@ -50,6 +51,7 @@
         <symbol id="q-icon-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.8 4 4.5"/></symbol>
         <symbol id="q-icon-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
         <symbol id="q-icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="q-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.7-4.7"/></symbol>
         <symbol id="q-icon-site" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/></symbol>
         <symbol id="q-icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
         <symbol id="q-icon-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v4a2 2 0 1 0 0 4v4h-4a2 2 0 1 0-4 0H3v-4a2 2 0 1 0 0-4V3h4a2 2 0 1 0 3 0z"/></symbol>
@@ -97,6 +99,7 @@
                 <div class="q-intent" data-controller="intent" data-intent-url-value="{{ path('quire_admin_find') }}" data-action="keydown@window->intent#shortcut quire:find@window->intent#openWith">
                 <form class="q-intent-trigger" method="get" action="{{ path('quire_admin_find') }}" role="search">
                     <label for="intent-q" class="q-sr">{{ 'Find anything, or say what to do'|trans({}, 'quire-admin') }}</label>
+                    {{ ui.icon('search') }}
                     <input type="search" id="intent-q" name="q" autocomplete="off" placeholder="{{ 'Find anything, or say what to do'|trans({}, 'quire-admin') }}" data-action="click->intent#open input->intent#open">
                     <kbd class="q-intent-trigger__keys" aria-hidden="true">Ctrl K</kbd>
                 </form>
@@ -110,13 +113,6 @@
                     </dialog>
                 </div>
                 <div class="q-topbar__end">
-                    <form method="post" action="{{ path('quire_admin_hood') }}" class="q-topbar__hood">
-                        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
-                        <input type="hidden" name="back" value="{{ app.request.requestUri }}">
-                        <button class="q-switch" aria-pressed="{{ hood ? 'true' : 'false' }}" title="{{ 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin') }}">
-                            <span class="q-switch__label">{{ 'Developer details'|trans({}, 'quire-admin') }}</span><span class="q-switch__track" aria-hidden="true"></span>
-                        </button>
-                    </form>
                     {% if app.user %}
                         <details class="q-menu q-account">
                             {% set account_name = app.user.displayName ?? app.user.userIdentifier %}
@@ -126,6 +122,13 @@
                                 <li class="q-menu__label">{{ app.user.displayName ?? app.user.userIdentifier }}</li>
                                 <li><a href="{{ path('quire_admin_preferences') }}" data-action="shortcuts#preferences">{{ 'Your preferences'|trans({}, 'quire-admin') }}</a></li>
                                 {% if app.user.id is defined and is_granted('quire.users.manage') %}<li><a href="{{ path('quire_admin_user', {id: app.user.id}) }}">{{ 'Your profile and password'|trans({}, 'quire-admin') }}</a></li>{% endif %}
+                                <li>
+                                    <form method="post" action="{{ path('quire_admin_hood') }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_preferences') }}">
+                                        <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                                        <button class="q-account__hood" aria-pressed="{{ hood ? 'true' : 'false' }}" title="{{ 'Commands, IDs and package names. Off for new accounts.'|trans({}, 'quire-admin') }}">{{ 'Developer details'|trans({}, 'quire-admin') }}<span class="q-switch__track" aria-hidden="true"></span></button>
+                                    </form>
+                                </li>
                                 {% if hood %}<li><a href="{{ path('quire_admin_ui') }}">{{ 'Components'|trans({}, 'quire-admin') }}</a></li>{% endif %}
                                 <li><a href="{{ logout_path() }}" data-turbo="false">{{ 'Sign out'|trans({}, 'quire-admin') }}</a></li>
                             </ul>
@@ -169,7 +172,7 @@
                 <div class="q-site">
                 <nav class="q-site__nav" aria-label="{{ 'section.site'|trans({}, 'quire-admin') }}">
                     {# Only on small screens, where it folds the list after it (see admin.css). #}
-                    <details class="q-site__fold"><summary>{{ 'All site pages'|trans({}, 'quire-admin') }}</summary></details>
+                    <details class="q-site__fold q-fold"><summary>{{ 'All site pages'|trans({}, 'quire-admin') }}</summary></details>
                     <div class="q-site__list">
                     {% for group, items in site_menu %}
                         {% if group %}<p class="q-site__group" id="site-{{ group }}">{{ ('site.group.' ~ group)|trans({}, 'quire-admin') }}</p>{% endif %}

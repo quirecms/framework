@@ -11,32 +11,31 @@
 {% block page_head %}
     {% embed '@quire_admin/users/_head.html.twig' with {title: current.label, count: current.count, current: 'users'} %}
         {% block actions %}
-            {% if invitation_problem is null %}<a class="q-btn" href="#invite-emails">{{ 'Invite people'|trans({}, 'quire-admin') }}</a>{% endif %}
-            <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_user_new') }}">{{ 'Add a user'|trans({}, 'quire-admin') }}</a>
+            {% if invitation_problem is null %}<a class="q-btn q-btn--ghost" href="#invite-emails">{{ 'Invite people'|trans({}, 'quire-admin') }}</a>{% endif %}
+            <a class="q-btn" href="{{ path('quire_admin_user_new') }}">{{ 'Add a user'|trans({}, 'quire-admin') }}</a>
         {% endblock %}
     {% endembed %}
 {% endblock %}
 
 {% block content %}
-    <div class="people-bar">
-        <nav class="q-views" aria-label="{{ 'Whom to show'|trans({}, 'quire-admin') }}">
-            <ul>
-                {% for tab in tabs %}
-                    <li><a href="{{ tab.url }}"{% if tab.view == state.view %} aria-current="page"{% endif %}>{{ tab.label }} <span class="q-views__count{% if tab.attention|default(false) and tab.count > 0 %} q-views__count--attention{% endif %}">{{ tab.count|quire_admin_number }}</span></a></li>
-                {% endfor %}
-            </ul>
-        </nav>
-        <form class="people-bar__search" role="search" method="get" action="{{ path('quire_admin_users') }}">
-            {% if state.view %}<input type="hidden" name="view" value="{{ state.view }}">{% endif %}
-            {% if state.sort != 'name' %}<input type="hidden" name="sort" value="{{ state.sort }}">{% endif %}
-            <label for="people-q" class="q-sr">{{ 'Search people'|trans({}, 'quire-admin') }}</label>
-            <input type="search" id="people-q" name="q" value="{{ state.q }}" autocomplete="off" placeholder="{{ 'Name, username or email'|trans({}, 'quire-admin') }}">
-            <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, 'quire-admin') }}</button>
-        </form>
-    </div>
-
     <div class="people">
-        <section class="q-card people__list" aria-label="{{ current.label }}">
+        <section class="q-card q-card--parts people__list" aria-label="{{ current.label }}">
+            <div class="q-card__bar people-bar">
+                <nav class="q-views" aria-label="{{ 'Whom to show'|trans({}, 'quire-admin') }}">
+                    <ul>
+                        {% for tab in tabs %}
+                            <li><a href="{{ tab.url }}"{% if tab.view == state.view %} aria-current="page"{% endif %}>{{ tab.label }} <span class="q-views__count{% if tab.attention|default(false) and tab.count > 0 %} q-views__count--attention{% endif %}">{{ tab.count|quire_admin_number }}</span></a></li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+                <form class="people-bar__search" role="search" method="get" action="{{ path('quire_admin_users') }}">
+                    {% if state.view %}<input type="hidden" name="view" value="{{ state.view }}">{% endif %}
+                    {% if state.sort != 'name' %}<input type="hidden" name="sort" value="{{ state.sort }}">{% endif %}
+                    <label for="people-q" class="q-sr">{{ 'Search people'|trans({}, 'quire-admin') }}</label>
+                    <input type="search" id="people-q" name="q" value="{{ state.q }}" autocomplete="off" placeholder="{{ 'Name, username or email'|trans({}, 'quire-admin') }}">
+                    <button type="submit" class="q-btn q-btn--ghost">{{ 'Search'|trans({}, 'quire-admin') }}</button>
+                </form>
+            </div>
             {% if users is empty %}
                 <p class="q-empty">{{ state.q or state.view ? 'Nothing matches.'|trans({}, 'quire-admin') : 'Nothing here yet.'|trans({}, 'quire-admin') }}</p>
             {% else %}
