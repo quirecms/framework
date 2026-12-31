@@ -7,6 +7,8 @@ namespace Quire\Admin\Tests;
 use Psr\Cache\CacheItemPoolInterface;
 use Quire\Admin\Controller\SetupController;
 use Quire\Admin\Dashboard\Inbox\ReportOnlyInbox;
+use Quire\Backup\BackupLog;
+use Quire\Backup\BackupRun;
 use Quire\Csp\Csp;
 use Quire\Csp\Internal\NoThirdPartySources;
 use Quire\Mail\Internal\Transports;
@@ -46,6 +48,38 @@ final class SetupTest extends AdminTestCase
         self::assertStringContainsString('enforced', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertStringContainsString('config/packages/quire.yaml', $crawler->filter('section[aria-labelledby=setup-security]')->text());
         self::assertCount(1, $crawler->filter('nav.q-site__nav a[href="/admin/setup"][aria-current=page]'));
+    }
+
+    public function testItSaysHowTheBackupsWent(): void
+    {
+        $admin = $this->signIn('admin');
+        $section = fn (): string => $this->client->request('GET', '/admin/setup')->filter('section[aria-labelledby=setup-backups]')->text();
+        $backups = $this->service(BackupLog::class);
+        self::assertStringContainsString('Nothing has been backed up yet', $section());
+        self::assertStringContainsString('bin/console quire:backup', $section(), 'How to, for everyone who sees that there is none.');
+
+        $backups->record(new BackupRun(new \DateTimeImmutable('-2 hours'), true));
+        self::assertStringContainsString('backed up 2 h ago', $section());
+        self::assertStringNotContainsString('bin/console', $section(), 'Once one worked, a developer detail.');
+
+        $backups->record(new BackupRun(new \DateTimeImmutable('-5 minutes'), false, problem: 'No space left on /srv'));
+        self::assertStringContainsString('The last backup failed: 5 min ago. The last one that worked: 2 h ago.', $section());
+        self::assertStringNotContainsString('/srv', $section(), 'Why is a developer detail.');
+        $this->showDeveloperDetails($admin);
+        self::assertStringContainsString('No space left on /srv', $section());
+    }
+
+    public function testItSaysThatBackgroundTasksFailedAndWhyAsADeveloperDetail(): void
+    {
+        $admin = $this->signIn('admin');
+        $this->connection()->executeStatement('DELETE FROM quire.job');
+        $this->connection()->executeStatement("INSERT INTO quire.job (body, headers, queue_name, created_at, available_at) VALUES ('x', '[]', 'failed', now(), now())");
+        $section = fn (): string => $this->client->request('GET', '/admin/setup')->filter('section[aria-labelledby=setup-tasks]')->text();
+
+        self::assertStringContainsString('Some don\'t run, wait too long or failed', $section());
+        self::assertStringNotContainsString('messenger:', $section());
+        $this->showDeveloperDetails($admin);
+        self::assertStringContainsString('1 job(s) failed after their retries', $section());
     }
 
     public function testItCountsEmailsThatCouldntBeSentButNeverShowsThem(): void

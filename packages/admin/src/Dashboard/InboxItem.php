@@ -29,9 +29,10 @@ final readonly class InboxItem
      * @param int                                      $priority Higher comes first, e.g. 30 for what blocks others, 20 for what failed
      * @param string|null                              $person   The name of who it's from, shown as their initials
      * @param string|null                              $stage    Where the item is on its way: draft, review, scheduled or live
-     * @param list<array{label: string, tone: string}> $tags     Short labels, with a tone (the TONE_* constants)
+     * @param list<array{label: string, tone: string}> $tags     Short labels, with a tone (the TONE_* constants): a warning or a danger marks the item
+     *                                                           when it's from no one
      * @param string|null                              $detail   A short line under it, translated
-     * @param bool                                     $primary  Whether the action is the page's main one (the first such is)
+     * @param bool                                     $primary  No longer used: Home's actions all look the same
      */
     public function __construct(
         public string $key,
@@ -46,6 +47,14 @@ final readonly class InboxItem
         public ?string $detail = null,
         public bool $primary = false,
     ) {
+    }
+
+    /**
+     * What the text is about, as marked in it, e.g. a title; null when nothing is.
+     */
+    public function subject(): ?string
+    {
+        return 1 === preg_match('/\*\*(.+?)\*\*/u', $this->text, $match) ? $match[1] : null;
     }
 
     /**

@@ -1,9 +1,11 @@
 {#
-    The site's setup that whoever runs it decides: its address, email, and Content-Security-Policy.
+    The site's setup that whoever runs it decides: its address, email, background tasks, backups, and
+    Content-Security-Policy.
     Read-only, except a test email to oneself. Variables: address (or null), mail (a transport is
     set), mail_from (the sender setting, or empty), failed_emails (how many failed after their retries:
     a count, never what they say), failed_retention (days they're kept), verified (the user's confirmed address, or null),
-    report_only, report_uri (or null), production, sources (by directive: source, origin),
+    task_problems (what's wrong with the background tasks, for developers), last_backup and good_backup
+    (BackupRun, or null), report_only, report_uri (or null), production, sources (by directive: source, origin),
     private_leaves_out (hosts that pages with password forms don't get), and privacy_url (quire/privacy's
     page, or null).
 #}
@@ -52,6 +54,32 @@
         {% endif %}
     </section>
 
+    <section class="q-card" aria-labelledby="setup-tasks">
+        <h2 class="q-card__title" id="setup-tasks">{{ 'Background tasks'|trans({}, domain) }}</h2>
+        {% if task_problems is empty %}
+            <p><span class="q-tag q-tag--ok">{{ 'running'|trans({}, domain) }}</span> {{ 'They publish what\'s scheduled, send emails, and tidy up.'|trans({}, domain) }}</p>
+        {% else %}
+            <p class="q-notice q-notice--warning">{{ 'Some don\'t run, wait too long or failed: what\'s scheduled may not go live on time, and emails may not arrive.'|trans({}, domain) }}</p>
+            <p>{{ 'Whoever runs the site can see why on its server.'|trans({}, domain) }}{% if not quire_admin_hood() %} {{ '“Developer details” in your account menu shows it here.'|trans({}, domain) }}{% endif %}</p>
+            {% if quire_admin_hood() %}{% for problem in task_problems %}<p class="q-meta">{{ problem }}</p>{% endfor %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="q-card" aria-labelledby="setup-backups">
+        <h2 class="q-card__title" id="setup-backups">{{ 'Backups'|trans({}, domain) }}</h2>
+        {% if last_backup is null %}
+            <p class="q-notice q-notice--warning">{{ 'Nothing has been backed up yet: if the server is lost, so is the site.'|trans({}, domain) }}</p>
+        {% elseif last_backup.ok %}
+            <p><span class="q-tag q-tag--ok">{{ 'backed up'|trans({}, domain) }}</span> {{ last_backup.finishedAt|quire_admin_when }}</p>
+        {% else %}
+            <p class="q-notice q-notice--error">{{ 'The last backup failed:'|trans({}, domain) }} {{ last_backup.finishedAt|quire_admin_when }}. {% if good_backup %}{{ 'The last one that worked:'|trans({}, domain) }} {{ good_backup.finishedAt|quire_admin_when }}.{% else %}{{ 'None has worked yet.'|trans({}, domain) }}{% endif %}</p>
+            {% if quire_admin_hood() and last_backup.problem %}<p class="q-meta">{{ last_backup.problem }}</p>{% endif %}
+        {% endif %}
+        {# Who has no backup needs the command, whether or not they look at developer details #}
+        <p>{{ good_backup ? 'Whoever runs the site sets up regular backups on its server, and copies them somewhere else.'|trans({}, domain) : 'Run this on the server, regularly, and copy the file somewhere else:'|trans({}, domain) }}</p>
+        {% if good_backup is null or quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:backup']} only %}{% endif %}
+    </section>
+
     <section class="q-card" aria-labelledby="setup-security">
         <h2 class="q-card__title" id="setup-security">{{ 'Security policy'|trans({}, domain) }}</h2>
         {% if report_only %}
@@ -60,11 +88,11 @@
             <p><span class="q-tag q-tag--ok">{{ 'enforced'|trans({}, domain) }}</span> {{ 'Browsers block what the policy doesn\'t allow.'|trans({}, domain) }}</p>
         {% endif %}
         <p>{{ 'Reports go to'|trans({}, domain) }}: {% if report_uri %}<code>{{ report_uri }}</code>{% else %}{{ 'nowhere'|trans({}, domain) }}{% endif %}</p>
-        <h3>{{ 'What the site\'s pages may load from other sites'|trans({}, domain) }}</h3>
+        <h3 id="setup-sources">{{ 'What the site\'s pages may load from other sites'|trans({}, domain) }}</h3>
         {% if sources is empty %}
             <p class="q-empty">{{ 'Nothing: only the site itself.'|trans({}, domain) }}</p>
         {% else %}
-            <div class="q-scroll" role="region" aria-labelledby="setup-security" tabindex="0">
+            <div class="q-scroll" role="region" aria-labelledby="setup-sources" tabindex="0">
                 <table class="q-table">
                     <thead><tr><th scope="col">{{ 'For'|trans({}, domain) }}</th><th scope="col">{{ 'From'|trans({}, domain) }}</th><th scope="col">{{ 'Why'|trans({}, domain) }}</th></tr></thead>
                     <tbody>

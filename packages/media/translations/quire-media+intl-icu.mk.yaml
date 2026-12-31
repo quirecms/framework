@@ -143,6 +143,7 @@ settings.group.quire-media: 'Медиуми'
 "Without a text here, the library’s is shown: “{text}”": "Без текст тука, се прикажува оној од библиотеката: „{text}“"
 "Open the media library and use its files (whoever may edit content can)": "Отворање на медиумската библиотека и користење на датотеките (може секој што смее да уредува содржина)"
 "audit.quire-media.file_added": "Додадена „{subject}“ во медиумската библиотека"
+"audit.fold.quire-media.file_added": "{count, plural, one {Додадена # датотека} other {Додадени # датотеки}} во медиумската библиотека"
 "audit.quire-media.files_added": "{count, plural, one {Додадена # слика} other {Додадени # слики}} од содржини во медиумската библиотека"
 "audit.quire-media.file_described": "Опишана „{subject}“ во медиумската библиотека"
 "audit.quire-media.file_trashed": "Преместена „{subject}“ во корпата на медиумската библиотека"

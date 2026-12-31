@@ -50,7 +50,7 @@ for (const [name, change] of Object.entries(changes)) {
         try {
             await expect(page).toHaveScreenshot('extensions.png', {
                 fullPage: true,
-                mask: [page.locator('time'), page.locator('.home-head, .home-week, .latest, .inbox__text, .inbox__meta, .health, .content-list__group')],
+                mask: [page.locator('time'), page.locator('.home-head, .home-week, .latest, .inbox__text, .inbox__meta, .content-list__group')],
                 stylePath: new URL('./screenshot.css', import.meta.url).pathname,
                 timeout: 3000,
             });

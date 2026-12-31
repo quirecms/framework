@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Quire\Admin\Tests;
 
 use Doctrine\DBAL\Connection;
+use Quire\Audit\AuditLog;
+use Quire\Backup\BackupLog;
+use Quire\Backup\BackupRun;
 use Quire\Testing\AdminTestCase;
+use Quire\User\User;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -15,6 +19,8 @@ final class DashboardTest extends AdminTestCase
 
     public function testHomeSaysWhatNeedsTheUserAndHowTheWeekGoes(): void
     {
+        // Who joined comes from the log, where tests that committed left people too.
+        $this->connection()->executeStatement('DELETE FROM quire.audit_entry');
         $grace = $this->createUser('Grace Hopper', ['editor']);
         $ada = $this->signIn($this->createUser('Ada Lovelace', ['admin']));
         $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now(); // a Wednesday, mid-day
@@ -33,7 +39,13 @@ final class DashboardTest extends AdminTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('title', 'Home · Admin · Quire');
         self::assertMatchesRegularExpression('/^Good (morning|afternoon|evening), Ada$/', $crawler->filter('h1')->text());
-        self::assertMatchesRegularExpression('/^Since yesterday: .*joined and 3 things wait for you\.$/', $crawler->filter('.home-head__summary')->text(), 'Who joined, except the user.');
+        $summary = $crawler->filter('.home-head__summary')->text();
+        self::assertStringStartsWith('3 things need you. Since yesterday, ', $summary);
+        self::assertStringContainsString('Grace joined', $summary, 'Who joined, except the user.');
+        self::assertStringNotContainsString('Ada', $summary);
+        self::assertStringEndsWith('Nothing has been backed up yet: see how.', $summary, 'Only what\'s wrong with the site.');
+        self::assertSame('/admin/setup#setup-backups', $crawler->selectLink('see how')->attr('href'));
+        self::assertStringNotContainsString('The site is online', $summary);
 
         // Most pressing first: what others wait for, what failed, what's better fixed before it goes live.
         self::assertSame([
@@ -41,20 +53,87 @@ final class DashboardTest extends AdminTestCase
             'Scheduled changes to Venue guide couldn’t go live at '.$soon->format('H:i'),
             'Ticket sales goes live today '.$soon->format('H:i').' with 1 thing to check',
         ], $crawler->filter('.inbox__text')->each(static fn (Crawler $text): string => $text->text()));
-        self::assertSame(['Review changes', 'Choose', 'Fix it'], $crawler->filter('.inbox__action')->each(static fn (Crawler $a): string => $a->text()));
-        self::assertSame('q-btn inbox__action', $crawler->filter('.inbox__action')->first()->attr('class'), 'The first thing to do stands out.');
+        self::assertSame(['Review changes “Spring draw”', 'Choose “Venue guide”', 'Fix it “Ticket sales”'], $crawler->filter('.inbox__action')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertCount(3, $crawler->filter('.inbox__action.q-btn--ghost'), 'None stands out over the others.');
+        self::assertSame(['GH', '!', '!'], $crawler->filter('.inbox__item .q-avatar')->each(static fn (Crawler $avatar): string => $avatar->text()));
         self::assertStringContainsString('merges cleanly', $crawler->filter('.inbox__item')->first()->text());
         self::assertStringEndsWith('#checks', (string) $crawler->filter('.inbox__action')->last()->attr('href'));
-        self::assertSelectorTextSame('.q-rail__badge', '3, 3 things wait for you');
+        self::assertSelectorTextSame('.q-rail__badge', '3, 3 things need you.');
 
-        // The week: what went live, and what will.
-        $points = $crawler->filter('.week__point')->each(static fn (Crawler $point): string => $point->attr('class').' '.$point->filter('.week__title')->text());
-        self::assertNotEmpty(array_filter($points, static fn (string $point): bool => str_contains($point, '--happened') && str_ends_with($point, 'Spring draw')));
-        self::assertNotEmpty(array_filter($points, static fn (string $point): bool => str_contains($point, '--scheduled') && str_ends_with($point, 'Ticket sales')));
+        // The week: what went live, and what will, on its day.
+        $today = $crawler->filter('.week__day--today');
+        self::assertSame('Today, 9', $today->filter('h3')->text());
+        self::assertCount(7, $crawler->filter('.week__day'));
+        self::assertCount(1, $today->filter('.week__link--happened')->reduce(static fn (Crawler $link): bool => str_starts_with($link->text(), 'Spring draw live · ')));
+        self::assertSame(['Ticket sales Scheduled: '.$soon->format('H:i').' · 1 to check'], $today->filter('.week__link--scheduled')->reduce(static fn (Crawler $link): bool => str_starts_with($link->text(), 'Ticket'))->each(static fn (Crawler $link): string => $link->text()));
 
         self::assertNotContains('Ada Lovelace signed in', $crawler->filter('.latest__what')->each(static fn (Crawler $what): string => $what->text()), 'Latest leaves out signing in.');
-        $health = $crawler->filter('.health__sign')->each(static fn (Crawler $sign): string => $sign->text());
-        self::assertSame(['Online', 'No backups yet'], [$health[0], $health[2]], 'Background tasks depend on whether a worker runs.');
+    }
+
+    public function testWhoRunsTheSiteSeesOnlyWhatsWrongWithIt(): void
+    {
+        $this->signIn('admin');
+        $this->content('post', 'Hello')->published()->create();
+        $this->connection()->executeStatement('DELETE FROM quire.job');
+        $backups = $this->service(BackupLog::class);
+        $summary = fn (): string => $this->client->request('GET', '/admin')->filter('.home-head__summary')->text();
+
+        $backups->record(new BackupRun(new \DateTimeImmutable('-1 hour'), true));
+        self::assertStringNotContainsString('back', $summary(), 'A backup that worked isn\'t news.');
+
+        $backups->record(new BackupRun(new \DateTimeImmutable('-1 minute'), false, problem: 'No space left'));
+        self::assertStringContainsString('The last backup failed: see what’s wrong.', $summary());
+
+        $this->signIn('editor');
+        self::assertStringNotContainsString('backup', $summary(), 'Who can\'t do anything about it isn\'t told.');
+        self::assertStringNotContainsString('online', $summary());
+    }
+
+    public function testAQuietWeekSaysSo(): void
+    {
+        $this->signIn($this->createUser('Ada Lovelace', ['admin']));
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
+        $this->content('post', 'Quiet week')->body('Text.')->excerpt('Quiet.')->published($now->modify('-20 days'))->create();
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertSelectorTextSame('.home-inbox .q-empty', 'Nothing needs you.');
+        self::assertStringStartsWith('Nothing needs you.', $crawler->filter('.home-head__summary')->text());
+        self::assertSelectorTextSame('.home-week .q-empty', 'Nothing went live this week, and nothing is scheduled.');
+        self::assertSelectorNotExists('.week');
+    }
+
+    public function testTheSameThingDoneByTheSamePersonIsOneLineOfTheLatest(): void
+    {
+        $ada = $this->createUser('Ada Lovelace', ['admin']);
+        $grace = $this->createUser('Grace Hopper', ['editor']);
+        $this->signIn($ada);
+        $this->content('post', 'Hello')->published()->create();
+        $at = static fn (string $time): mixed => self::mockTime(new \DateTimeImmutable('2030-01-09 '.$time.':00+00:00'));
+        $at('12:00');
+        $log = $this->service(AuditLog::class);
+        $trash = static fn (User $by, string $id, string $title) => $log->record('content.trashed', 'content', $id, $title, actorId: $by->id);
+
+        $trash($ada, 'a', 'Long ago');
+        $at('12:11');
+        $trash($ada, 'b', 'One');
+        $trash($grace, 'c', 'Hers');
+        $trash($ada, 'd', 'Two');
+        $at('12:20');
+        $trash($ada, 'e', 'Three');
+        $at('12:21');
+        $log->record('content.restored', 'content', 'f', 'Same', actorId: $ada->id);
+        $log->record('content.restored', 'content', 'f', 'Same', actorId: $ada->id);
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertSame([
+            'Restored “Same” from the trash',
+            'Moved “Three” to the trash and 2 more',
+            'Moved “Hers” to the trash',
+            'Moved “Long ago” to the trash',
+        ], \array_slice($crawler->filter('.latest__what')->each(static fn (Crawler $what): string => $what->text()), 0, 4));
+        self::assertSame('/admin/audit?actor='.$ada->id, $crawler->filter('.latest__what a')->first()->attr('href'), 'Several: what they did.');
     }
 
     public function testWhatGoesLiveAfterMidnightSaysItsDay(): void
@@ -74,50 +153,30 @@ final class DashboardTest extends AdminTestCase
         ], $crawler->filter('.inbox__text')->each(static fn (Crawler $text): string => $text->text()));
     }
 
-    public function testLabelsTheWeekHasNoRoomForAreFoldedIntoTheOneBefore(): void
+    public function testADayNamesThreeAndTheCalendarHasTheOthers(): void
     {
         $this->signIn($this->createUser('Ada Lovelace', ['admin']));
         $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
 
-        foreach (['Draw', 'Recap', 'Ceremony', 'Venues'] as $title) {
-            $this->content('post', $title)->body('Text.')->excerpt($title.'.')->published($now)->create();
+        foreach (['Draw', 'Recap', 'Ceremony', 'Venues', 'Hosts'] as $hour => $title) {
+            $this->content('post', $title)->body('Text.')->excerpt($title.'.')->published($now->modify('0'.$hour.':00'))->create();
         }
 
+        $this->content('post', 'Three')->body('Text.')->published($now->modify('-1 day 10:00'))->create();
         $crawler = $this->client->request('GET', '/admin');
-        $points = $crawler->filter('.week__point');
-
-        // At the same time: one label above the line, one below it, and no room for the others
-        self::assertCount(4, $points, 'Every point keeps its dot, and its line on phones.');
-        self::assertCount(1, $crawler->filter('.week__point--below'));
-        self::assertCount(2, $crawler->filter('.week__point--folded'));
-        self::assertCount(1, $crawler->filter('.week__more'), 'Only the label before them says there are more.');
-        self::assertSame('+2', $crawler->filter('.week__more [aria-hidden]')->text());
-        self::assertSame('2 more near it, in the calendar', $crawler->filter('.week__more .q-sr')->text());
-        self::assertSame('/admin/content/post?mode=calendar&month='.$now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m'), $crawler->filter('.week__more')->attr('href'));
-        self::assertCount(1, $crawler->filter('.week__point--below .week__more'), 'The label folded into is the last one placed.');
-    }
-
-    public function testPhonesListTheWeekByDay(): void
-    {
-        $this->signIn($this->createUser('Ada Lovelace', ['admin']));
-        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
-        $this->content('post', 'Venue update')->body('Text.')->published($now->modify('-2 days 10:00'))->create();
-        $this->content('post', 'Draw ceremony')->body('Text.')->published($now->modify('09:00'))->create();
-        $this->content('post', 'Ticket sales')->body('Text.')->scheduled($now->modify('+2 days 18:30'))->create();
-
-        $crawler = $this->client->request('GET', '/admin');
-        $days = $crawler->filter('.week-list__day')->each(static fn (Crawler $day): array => [
-            $day->filter('.week-list__name')->text(),
-            $day->filter('.week-list__point')->each(static fn (Crawler $point): string => $point->filter('.week-list__title')->text().' '.$point->filter('.week-list__when')->text()),
+        $days = $crawler->filter('.week__day')->each(static fn (Crawler $day): array => [
+            $day->filter('.week__name')->text(),
+            ...$day->filter('.week__items li')->each(static fn (Crawler $item): string => $item->text()),
         ]);
 
         self::assertSame([
-            ['Monday 7 December', ['Venue update Went live: 10:00']],
-            ['Wednesday 9 December', ['Draw ceremony Went live: 09:00']],
-            ['Friday 11 December', ['Ticket sales Scheduled: 18:30 · 1 to check']],
-        ], $days, 'Only the days with something, in order, each thing once.');
-        self::assertSame($crawler->filter('.week__link')->each(static fn (Crawler $link): ?string => $link->attr('href')), $crawler->filter('.week-list__link')->each(static fn (Crawler $link): ?string => $link->attr('href')), 'The same links as the line.');
-        self::assertCount(1, $crawler->filter('.week-list__day--today'));
+            ['Mon 7'],
+            ['Tue 8', 'Three live · 10:00'],
+            ['Today, 9', 'Draw live · 00:00', 'Recap live · 01:00', 'Ceremony live · 02:00', '2 more (Today, 9)'],
+            ['Thu 10'], ['Fri 11'], ['Sat 12'], ['Sun 13'],
+        ], $days);
+        self::assertSame('/admin/content/post?mode=calendar&month=2026-12', $crawler->filter('.week__more')->attr('href'));
+        self::assertCount(5, $crawler->filter('.week__day--none'));
     }
 
     public function testANewSiteStartsWithItsFirstSteps(): void
@@ -135,11 +194,13 @@ final class DashboardTest extends AdminTestCase
         self::assertSame('Done: Name your site', $crawler->filter('.first-steps__step--done .first-steps__title')->text());
         self::assertSame('Start writing', $crawler->filter('.first-steps a.q-btn:not(.q-btn--ghost)')->text(), 'The next step stands out.');
 
-        // Once something is live, Home is about the site; the steps that are left stay beside it.
+        // Once something is live, Home is about the site, and names the next step that's left.
         $this->content('post', 'Hello')->published()->create();
         $this->client->request('GET', '/admin');
         self::assertSelectorExists('.home-week');
-        self::assertSelectorTextSame('.first-steps--compact .q-meta', '2 of 4 done');
+        self::assertSelectorNotExists('.first-steps');
+        self::assertSelectorTextSame('.home-head__steps', '2 steps left. Next: Invite someone to help');
+        self::assertSelectorExists('.home-head__steps a[href]');
     }
 
     public function testThePageIsAccessibleWithoutJavaScript(): void

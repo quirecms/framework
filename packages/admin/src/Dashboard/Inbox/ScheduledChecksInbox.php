@@ -57,14 +57,15 @@ final readonly class ScheduledChecksInbox implements InboxProviderInterface
                 $errors = array_filter($results, static fn (CheckResult $result): bool => Level::Error === $result->level);
                 yield new InboxItem(
                     key: 'scheduled-checks:'.$item->id,
-                    text: $this->translator->trans('{title} goes live {when} with {count, plural, one {# thing} other {# things}} to check', ['title' => InboxItem::about($item->title), 'when' => $this->time->text($item->publishedAt), 'count' => \count($results)], 'quire-admin'),
+                    text: [] !== $errors
+                        ? $this->translator->trans('{title} can’t go live {when}', ['title' => InboxItem::about($item->title), 'when' => $this->time->text($item->publishedAt)], 'quire-admin')
+                        : $this->translator->trans('{title} goes live {when} with {count, plural, one {# thing} other {# things}} to check', ['title' => InboxItem::about($item->title), 'when' => $this->time->text($item->publishedAt), 'count' => \count($results)], 'quire-admin'),
                     url: $this->urls->generate('quire_admin_content_edit', ['type' => $type->id, 'id' => $item->id]).'#checks',
                     action: $this->translator->trans('Fix it', [], 'quire-admin'),
                     at: $item->publishedAt,
                     priority: [] === $errors ? 10 : 25,
-                    stage: 'scheduled',
                     tags: [['label' => $this->short(([] === $errors ? $results[0] : array_first($errors))->finding->message), 'tone' => [] === $errors ? InboxItem::TONE_WARNING : InboxItem::TONE_DANGER]],
-                    detail: [] === $errors ? null : $this->translator->trans('Errors stop it going live.', [], 'quire-admin'),
+                    detail: [] !== $errors && \count($results) > 1 ? $this->translator->trans('{count} to check', ['count' => \count($results)], 'quire-admin') : null,
                 );
             }
         }
