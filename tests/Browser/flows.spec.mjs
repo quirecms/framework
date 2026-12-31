@@ -155,6 +155,54 @@ test('a list selects all on the page, all that match, and loads more as it is sc
 
     await page.locator('[data-controller="infinite-scroll"]').scrollIntoViewIfNeeded();
     await expect.poll(() => rows.count()).toBeGreaterThan(first);
+    await expect(page.locator('#content-added')).toHaveText(/more rows: \d+ of \d+ shown\./);
+});
+
+test('a list that can\'t load more says so, and loads it when asked again', async ({ page }) => {
+    let refused = 0;
+    await page.route(/[?&]page=2/, (route) => (refused++ === 0 ? route.abort() : route.continue()));
+    await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
+    const rows = page.locator('[data-content-list-target="row"]');
+    const first = await rows.count();
+    const more = page.locator('[data-controller="infinite-scroll"]');
+
+    await more.scrollIntoViewIfNeeded();
+    await expect(more).toHaveText('Couldn’t load more. Try again.');
+    await expect(page.locator('#content-added')).toHaveText('Couldn’t load more. Try again.');
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => rows.count()).toBeGreaterThan(first);
+    await expect(rows.nth(first).locator('.content-list__title')).toBeFocused();
+});
+
+test('a draft is published from the list in one step, and taken back in one', async ({ page }) => {
+    await page.goto('/admin/content/post?f[status][]=draft', { waitUntil: 'networkidle' });
+    const publish = page.getByRole('button', { name: /^Publish “/ }).first();
+    const title = (await publish.innerText()).match(/“(.+)”/)?.[1] ?? '';
+    await publish.click();
+    const done = page.locator('form[data-undo]');
+    await expect(done).toContainText(`Published “${title}”.`);
+    await expect(done.getByRole('link', { name: 'View it' })).toBeVisible();
+    await done.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.q-notice--success')).toHaveText(`“${title}” is off the site again.`);
+    await expect(page.locator('.content-list__title', { hasText: title }).first()).toBeVisible();
+});
+
+test('a list\'s filters are menus, and several chosen are chips', async ({ page }) => {
+    await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
+    const filter = page.locator('.facet', { hasText: 'Where it is' }).first();
+    await filter.locator('summary').click();
+    await filter.getByRole('link', { name: /^Draft/ }).click();
+    await expect(filter.locator('summary')).toHaveText('Where it is: Draft');
+    await expect(page.locator('.q-chip')).toHaveCount(0);
+    // Its menu is open again, on what was chosen: a second value takes one more press.
+    await expect(filter).toHaveAttribute('open', '');
+    await expect(filter.getByRole('link', { name: /^Draft/ })).toBeFocused();
+    await filter.getByRole('link', { name: /^Published/ }).click();
+    await expect(page.locator('.q-chip')).toHaveCount(2);
+    await page.getByRole('link', { name: 'Clear the filters' }).click();
+    await expect(page.locator('.q-chip')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/content\/post$/);
 });
 
 test('the keyboard alone: going places and selecting', async ({ page }) => {

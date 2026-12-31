@@ -1,7 +1,7 @@
 {#
-    The list of a content type's items: tabs, facets with counts, search with the chosen facets as chips,
-    then one form for the actions: a checkbox per row for the selection bar, the next step and the
-    row's other actions. Rows are grouped by month when sorted by a date.
+    The list of a content type's items, one panel: search, views and filters with counts in its top row,
+    the chosen filters as chips when there are several, then one form for the actions: a checkbox per row
+    for the selection bar, the next step and the row's other actions. Rows are grouped by month when sorted by a date.
 
     Without JavaScript, the selection bar has a menu of actions and pages have links; with it, the bar
     appears when something is selected, counts what each action applies to, offers all that match, and
@@ -13,186 +13,160 @@
     {% if type.managed %}
         <p class="q-meta">{{ 'An extension keeps these up to date, so they can\'t be changed here.'|trans({}, 'quire-admin') }}</p>
     {% endif %}
-    <nav class="q-views content-views" aria-label="{{ 'Views'|trans({}, 'quire-admin') }}">
-        <ul>
-            {% for view in views %}
-                {% if view.count > 0 or view.current or view.id == 'all' %}
-                    <li>
-                        <a href="{{ view.url }}"{% if view.current %} aria-current="page"{% endif %}>
-                            {{ view.label }} <span class="q-views__count{% if view.id == 'needs-me' and view.count > 0 %} q-views__count--attention{% endif %}">{{ view.count|quire_admin_number }}</span>
-                        </a>
-                    </li>
-                {% endif %}
-            {% endfor %}
-        </ul>
-    </nav>
-
-    <div class="content-layout">
-        {% if groups is not empty or filters is not empty %}
-            <aside class="content-facets q-card" aria-label="{{ 'Filters'|trans({}, 'quire-admin') }}">
-                {# Closed on phones, so the list comes first; open elsewhere and without JavaScript. #}
-                <details class="content-facets__toggle q-fold" open data-controller="phone-closed">
-                <summary class="content-facets__summary">{{ 'Filters'|trans({}, 'quire-admin') }}{% if state.facets is not empty %} <span class="q-views__count">{{ state.facets|map(values => values|length)|reduce((sum, count) => sum + count, 0) }}</span>{% endif %}</summary>
-                <div class="content-facets__groups">
-                {% for group in groups %}
-                    <section class="facet">
-                        <h2 class="facet__title" id="facet-{{ loop.index }}">{{ group.label }}</h2>
-                        <ul class="facet__options" aria-labelledby="facet-{{ loop.index }}">
-                            {% for option in group.options|slice(0, 5) %}
-                                {{ _self.option(option) }}
-                            {% endfor %}
-                        </ul>
-                        {% if group.more > 0 %}
-                            <details class="facet__more q-fold">
-                                <summary>{{ 'all {count}'|trans({count: group.options|length}, 'quire-admin') }}</summary>
-                                <ul class="facet__options">
-                                    {% for option in group.options|slice(5) %}
-                                        {{ _self.option(option) }}
-                                    {% endfor %}
-                                </ul>
-                            </details>
-                        {% endif %}
-                    </section>
-                {% endfor %}
-
-                {% if filters is not empty %}
-                    <form class="facet facet--filters" method="get" action="{{ path('quire_admin_content', {type: type.id}) }}">
-                        {{ _self.state_fields(state, ['filter']) }}
-                        {% for id, filter in filters %}
-                            <label class="q-field">
-                                <span>{{ filter.label }}</span>
-                                <select name="filter[{{ id }}]">
-                                    <option value="">{{ 'Any'|trans({}, 'quire-admin') }}</option>
-                                    {% for value, label in filter.choices %}
-                                        <option value="{{ value }}"{% if state.filters[id] is defined and state.filters[id] == value %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </label>
-                        {% endfor %}
-                        <button type="submit" class="q-btn q-btn--ghost q-btn--sm">{{ 'Show'|trans({}, 'quire-admin') }}</button>
-                    </form>
-                {% endif %}
-                </div>
-                </details>
-            </aside>
-        {% endif %}
-
-        <div class="content-main">
-            <section class="q-card q-card--parts" aria-label="{{ plural }}">
-            <form class="q-card__bar content-search" role="search" method="get" action="{{ path('quire_admin_content', {type: type.id}) }}">
+    <section class="q-card q-card--parts" aria-label="{{ plural }}">
+        <div class="q-card__bar content-bar">
+            <form class="content-search" role="search" method="get" action="{{ path('quire_admin_content', {type: type.id}) }}">
                 {{ _self.state_fields(state, ['q', 'page']) }}
-                {% for chip in chips %}
-                    <a class="q-chip" href="{{ chip.url }}">{{ chip.label }} <span aria-hidden="true">×</span><span class="q-sr">{{ '(remove)'|trans({}, 'quire-admin') }}</span></a>
-                {% endfor %}
                 <label class="q-toolbar__search">
                     <span class="q-sr">{{ 'Search'|trans({}, 'quire-admin') }}</span>
-                    <input type="search" name="q" value="{{ state.q }}" autocomplete="off" placeholder="{{ quire_type_phrase(type, 'search', {count: page.total}) }}">
+                    <input type="search" name="q" value="{{ state.q }}" autocomplete="off" enterkeyhint="search" placeholder="{{ quire_type_phrase(type, 'search', {count: page.total}) }}">
                 </label>
-                {% if syntax %}<code class="content-search__syntax" title="{{ 'The filters, as you can type them'|trans({}, 'quire-admin') }}">{{ syntax }}</code>{% endif %}
-                <button type="submit" class="q-btn q-btn--ghost">{{ 'Show'|trans({}, 'quire-admin') }}</button>
             </form>
-
-            <form method="post" action="{{ action_url }}" class="content-list" data-unsaved="off" data-controller="content-list" data-content-list-total-value="{{ page.total }}" data-content-list-labels-value="{{ {none: 'Select items to act on them.'|trans({}, 'quire-admin'), selected: '{count} selected on this page.'|trans({}, 'quire-admin'), matching: 'All {count} that match are selected.'|trans({}, 'quire-admin')}|json_encode }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_list') }}">
-                <input type="hidden" name="state" value="{{ state_query }}">
-                <input type="hidden" name="all_matching" value="0" data-content-list-target="allMatching">
-
-                {% if bulk_actions is not empty and rows is not empty %}
-                    <div class="q-selection" data-content-list-target="bar" role="region" aria-label="{{ 'Selected items'|trans({}, 'quire-admin') }}">
-                        <p class="q-selection__summary" aria-live="polite">
-                            <span data-content-list-target="summary">{{ 'Select items to act on them.'|trans({}, 'quire-admin') }}</span>
-                            <span data-content-list-target="extra" hidden>
-                                {% if page.total > rows|length %}
-                                    <button type="button" class="q-link-btn" data-action="content-list#selectMatching" data-content-list-target="matching">{{ 'Select all {count} that match'|trans({count: page.total}, 'quire-admin') }}</button> ·
-                                {% endif %}
-                                <button type="button" class="q-link-btn" data-action="content-list#clear">{{ 'Clear'|trans({}, 'quire-admin') }}</button>
-                            </span>
-                        </p>
-                        <div class="q-selection__actions" data-content-list-target="buttons" hidden>
-                            {% for action, label in bulk_actions %}
-                                <button type="submit" class="q-btn q-btn--sm{% if action == 'transition:publish' %}{% elseif action in ['trash', 'purge'] %} q-btn--ghost q-btn--danger{% else %} q-btn--ghost{% endif %}" name="action" value="{{ action }}" data-content-list-target="action" data-label="{{ label }}"{% if action == 'purge' %} data-turbo-confirm="{{ 'Items deleted permanently can\'t be restored. Continue?'|trans({}, 'quire-admin') }}"{% endif %}>{{ label }}</button>
-                            {% endfor %}
-                        </div>
-                        {# Without JavaScript: a menu of the actions. #}
-                        <div class="bulk" data-content-list-target="menu">
-                            <label>
-                                <span class="q-sr">{{ 'Action for the selected items'|trans({}, 'quire-admin') }}</span>
-                                <select name="action">
-                                    <option value="">{{ 'Choose an action'|trans({}, 'quire-admin') }}</option>
-                                    {% for action, label in bulk_actions %}
-                                        <option value="{{ action }}">{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </label>
-                            <button type="submit" class="q-btn q-btn--ghost" name="bulk" value="1"{% if trash %} data-turbo-confirm="{{ 'Items deleted permanently can\'t be restored. Continue?'|trans({}, 'quire-admin') }}"{% endif %}>{{ 'Apply'|trans({}, 'quire-admin') }}</button>
-                        </div>
-                    </div>
-                {% endif %}
-
-                {% if rows is empty %}
-                    <p class="q-empty">
-                        {% if state.isFiltered %}
-                            {{ 'Nothing matches.'|trans({}, 'quire-admin') }}
-                        {% elseif trash %}
-                            {{ 'The trash is empty.'|trans({}, 'quire-admin') }}
-                        {% elseif state.view == 'needs-me' %}
-                            {{ 'Nothing needs you now.'|trans({}, 'quire-admin') }}
-                        {% else %}
-                            {{ 'Nothing here yet.'|trans({}, 'quire-admin') }}
+            <details class="q-menu content-filter content-views">
+                <summary><span class="q-sr">{{ 'Views'|trans({}, 'quire-admin') }}: </span>{{ (views|filter(view => view.current)|first).label }}</summary>
+                <ul class="q-menu__panel content-filter__panel">
+                    {% for view in views %}
+                        {% if view.count > 0 or view.current or view.id == 'all' %}
+                            <li>
+                                <a class="content-filter__view" href="{{ view.url }}"{% if view.current %} aria-current="page"{% endif %}>
+                                    {{ view.label }} <span class="q-views__count{% if view.id == 'needs-me' and view.count > 0 %} q-views__count--attention{% endif %}">{{ view.count|quire_admin_number }}</span>
+                                </a>
+                            </li>
                         {% endif %}
-                    </p>
-                {% else %}
-                    <div class="q-scroll q-scroll--plain content-list__frame" tabindex="-1">
-                        <table class="q-table content-list__table">
-                            <caption class="q-sr">{{ plural }}, {{ '{count} found'|trans({count: page.total}, 'quire-admin') }}</caption>
-                            <thead>
-                                <tr>
-                                    <td class="content-list__select">
-                                        <input type="checkbox" hidden data-content-list-target="all" data-action="content-list#toggleAll" aria-label="{{ 'Select all on this page'|trans({}, 'quire-admin') }}">
-                                    </td>
-                                    {% for column in columns %}
-                                        <th scope="col" data-column="{{ column.id }}"{% if column.sorted %} aria-sort="{{ column.sorted == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
-                                            {% if column.sort_url %}
-                                                <a href="{{ column.sort_url }}">{{ column.label }}</a>
-                                            {% else %}
-                                                {{ column.label }}
-                                            {% endif %}
-                                        </th>
-                                    {% endfor %}
-                                    <th scope="col">{{ 'Next step'|trans({}, 'quire-admin') }}</th>
-                                    <td><span class="q-sr">{{ 'More actions'|trans({}, 'quire-admin') }}</span></td>
-                                </tr>
-                            </thead>
-                            <tbody id="content-rows">
-                                {% include '@quire_admin/content/_rows.html.twig' %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-            </form>
-            </section>
-
-            <div class="content-list__footer">
-                <p id="content-showing" class="q-meta">{% include '@quire_admin/content/_showing.html.twig' %}</p>
-                <div id="content-more">{% include '@quire_admin/content/_more.html.twig' %}</div>
-                {% if previous_url %}
-                    <a class="q-link-btn" href="{{ previous_url }}" rel="prev">{{ 'Previous'|trans({}, 'quire-admin') }}</a>
-                {% endif %}
-                {% if quire_admin_preferences().single_keys and rows is not empty and not type.managed %}
-                    <p class="q-meta content-list__keys"><kbd>x</kbd> {{ 'select'|trans({}, 'quire-admin') }} · <kbd>⇧x</kbd> {{ 'range'|trans({}, 'quire-admin') }} · <kbd>j</kbd>/<kbd>k</kbd> {{ 'move'|trans({}, 'quire-admin') }} · <kbd>e</kbd> {{ 'edit'|trans({}, 'quire-admin') }}</p>
-                {% endif %}
-            </div>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% for group in groups %}
+                {% set chosen = group.options|filter(option => option.checked) %}
+                <details data-filter="{{ group.id }}" class="q-menu content-filter facet{% if chosen is not empty %} content-filter--chosen{% endif %}">
+                    <summary><span class="facet__title">{{ group.label }}</span>{% if chosen is not empty %}<span class="facet__colon">:</span> <span class="facet__chosen">{{ chosen|length == 1 ? (chosen|first).label : '{count} chosen'|trans({count: chosen|length}, 'quire-admin') }}</span>{% endif %}</summary>
+                    <ul class="q-menu__panel content-filter__panel facet__options">
+                        {% for option in group.options %}
+                            {{ _self.option(option) }}
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endfor %}
         </div>
-    </div>
+
+        {% if chips|length > 1 or syntax %}
+            <div class="q-card__bar content-chips">
+                {% if chips|length > 1 %}
+                    {% for chip in chips %}
+                        <a class="q-chip" href="{{ chip.url }}">{{ chip.label }} <span aria-hidden="true">×</span><span class="q-sr">{{ '(remove)'|trans({}, 'quire-admin') }}</span></a>
+                    {% endfor %}
+                    <a class="q-link-btn" href="{{ clear_url }}">{{ 'Clear the filters'|trans({}, 'quire-admin') }}</a>
+                {% endif %}
+                {% if syntax %}<code class="content-search__syntax" title="{{ 'The filters, as you can type them'|trans({}, 'quire-admin') }}">{{ syntax }}</code>{% endif %}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ action_url }}" class="content-list" data-unsaved="off" data-controller="content-list" data-content-list-total-value="{{ page.total }}" data-content-list-labels-value="{{ {none: 'Select items to act on them.'|trans({}, 'quire-admin'), selected: '{count} selected on this page.'|trans({}, 'quire-admin'), matching: 'All {count} that match are selected.'|trans({}, 'quire-admin')}|json_encode }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_content_list') }}">
+            <input type="hidden" name="state" value="{{ state_query }}">
+            <input type="hidden" name="all_matching" value="0" data-content-list-target="allMatching">
+
+            {% if bulk_actions is not empty and rows is not empty %}
+                <div class="q-selection" data-content-list-target="bar" role="region" aria-label="{{ 'Selected items'|trans({}, 'quire-admin') }}">
+                    <p class="q-selection__summary" aria-live="polite">
+                        <span data-content-list-target="summary">{{ 'Select items to act on them.'|trans({}, 'quire-admin') }}</span>
+                        <span data-content-list-target="extra" hidden>
+                            {% if page.total > rows|length %}
+                                <button type="button" class="q-link-btn" data-action="content-list#selectMatching" data-content-list-target="matching">{{ 'Select all {count} that match'|trans({count: page.total}, 'quire-admin') }}</button> ·
+                            {% endif %}
+                            <button type="button" class="q-link-btn" data-action="content-list#clear">{{ 'Clear'|trans({}, 'quire-admin') }}</button>
+                        </span>
+                    </p>
+                    <div class="q-selection__actions" data-content-list-target="buttons" hidden>
+                        {% for action, label in bulk_actions %}
+                            <button type="submit" class="q-btn q-btn--sm q-btn--ghost{% if action in ['trash', 'purge'] %} q-btn--danger{% endif %}" name="action" value="{{ action }}" data-content-list-target="action" data-label="{{ label }}"{% if action == 'purge' %} data-turbo-confirm="{{ 'Items deleted permanently can\'t be restored. Continue?'|trans({}, 'quire-admin') }}"{% endif %}>{{ label }}</button>
+                        {% endfor %}
+                    </div>
+                    {# Without JavaScript: a menu of the actions. #}
+                    <div class="bulk" data-content-list-target="menu">
+                        <label>
+                            <span class="q-sr">{{ 'Action for the selected items'|trans({}, 'quire-admin') }}</span>
+                            <select name="action">
+                                <option value="">{{ 'Choose an action'|trans({}, 'quire-admin') }}</option>
+                                {% for action, label in bulk_actions %}
+                                    <option value="{{ action }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button type="submit" class="q-btn q-btn--ghost" name="bulk" value="1"{% if trash %} data-turbo-confirm="{{ 'Items deleted permanently can\'t be restored. Continue?'|trans({}, 'quire-admin') }}"{% endif %}>{{ 'Apply'|trans({}, 'quire-admin') }}</button>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if rows is empty %}
+                <p class="q-empty">
+                    {% if state.isFiltered %}
+                        {{ 'Nothing matches.'|trans({}, 'quire-admin') }}
+                        <a href="{{ clear_all_url }}">{{ 'Clear the filters'|trans({}, 'quire-admin') }}</a>
+                    {% elseif trash %}
+                        {{ 'The trash is empty.'|trans({}, 'quire-admin') }}
+                    {% elseif state.view == 'needs-me' %}
+                        {{ 'Nothing needs you now.'|trans({}, 'quire-admin') }}
+                    {% else %}
+                        {{ 'Nothing here yet.'|trans({}, 'quire-admin') }}
+                        {% if can_create %}<a href="{{ path('quire_admin_content_new', {type: type.id}) }}">{{ quire_type_phrase(type, 'new') }}</a>{% endif %}
+                    {% endif %}
+                </p>
+            {% else %}
+                <div class="q-scroll q-scroll--plain content-list__frame" tabindex="-1">
+                    {# On narrow screens, CSS shows each row as two lines: the roles keep it a table for screen readers. #}
+                    <table class="q-table content-list__table" role="table">
+                        <caption class="q-sr">{{ plural }}, {{ '{count} found'|trans({count: page.total}, 'quire-admin') }}</caption>
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <td role="cell" class="content-list__select">
+                                    <input type="checkbox" hidden data-content-list-target="all" data-action="content-list#toggleAll" aria-label="{{ 'Select all on this page'|trans({}, 'quire-admin') }}">
+                                </td>
+                                {% for column in columns %}
+                                    <th scope="col" role="columnheader" data-column="{{ column.id }}"{% if column.sorted %} aria-sort="{{ column.sorted == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                        {% if column.sort_url %}
+                                            <a href="{{ column.sort_url }}">{{ column.label }}</a>
+                                        {% else %}
+                                            {{ column.label }}
+                                        {% endif %}
+                                    </th>
+                                {% endfor %}
+                                <th scope="col" role="columnheader">{{ 'Next step'|trans({}, 'quire-admin') }}</th>
+                                <td role="cell"><span class="q-sr">{{ 'More actions'|trans({}, 'quire-admin') }}</span></td>
+                            </tr>
+                        </thead>
+                        <tbody id="content-rows" role="rowgroup">
+                            {% include '@quire_admin/content/_rows.html.twig' %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </form>
+
+        {% if rows is not empty or previous_url %}
+        <div class="q-card__foot content-list__footer">
+            <p id="content-showing" class="q-meta">{% include '@quire_admin/content/_showing.html.twig' %}</p>
+            <div id="content-more">{% include '@quire_admin/content/_more.html.twig' %}</div>
+            {% if previous_url %}
+                <a class="q-link-btn" href="{{ previous_url }}" rel="prev">{{ 'Previous'|trans({}, 'quire-admin') }}</a>
+            {% endif %}
+            {% if quire_admin_preferences().single_keys and rows is not empty and not type.managed %}
+                <p class="q-meta content-list__keys"><kbd>x</kbd> {{ 'select'|trans({}, 'quire-admin') }} · <kbd>⇧x</kbd> {{ 'range'|trans({}, 'quire-admin') }} · <kbd>j</kbd>/<kbd>k</kbd> {{ 'move'|trans({}, 'quire-admin') }} · <kbd>e</kbd> {{ 'edit'|trans({}, 'quire-admin') }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+    {# Says how many rows were added, or that they couldn't be. #}
+    <p id="content-added" class="q-sr" role="status"></p>
 {% endblock %}
 
 {% macro option(option) %}
     <li>
-        <a class="facet__option{% if option.checked %} facet__option--chosen{% endif %}" href="{{ option.url }}" aria-current="{{ option.checked ? 'true' : 'false' }}">
+        <a class="facet__option{% if option.checked %} facet__option--chosen{% endif %}" href="{{ option.url }}" data-value="{{ option.value }}" aria-current="{{ option.checked ? 'true' : 'false' }}">
             <span class="facet__box" aria-hidden="true"></span>
             {% if option.stage %}{% import '@quire_admin/_ui.html.twig' as ui %}{{ ui.thread(option.stage) }}{% endif %}
             <span class="facet__label">{{ option.label }}{% if option.checked %}<span class="q-sr"> {{ '(chosen)'|trans({}, 'quire-admin') }}</span>{% endif %}</span>
-            <span class="facet__count">{{ option.count|quire_admin_number }}</span>
+            {% if option.count is not null %}<span class="facet__count">{{ option.count|quire_admin_number }}</span>{% endif %}
         </a>
     </li>
 {% endmacro %}

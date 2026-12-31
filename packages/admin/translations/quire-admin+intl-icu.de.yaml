@@ -53,7 +53,6 @@
 'View': 'Ansehen'
 'Actions': 'Aktionen'
 'Search': 'Suchen'
-'Any': 'Alle'
 'Action for the selected items': 'Aktion für die ausgewählten Einträge'
 'Choose an action': 'Aktion wählen'
 'Apply': 'Ausführen'
@@ -584,14 +583,12 @@
 'Show as': 'Anzeigen als'
 'Show more': 'Mehr anzeigen'
 'Showing {from}–{to} of {total}': '{from}–{to} von {total, number}'
-'Something to check': 'Etwas zu prüfen'
 'The filters, as you can type them': 'Die Filter, wie du sie eintippen kannst'
 'This month': 'Dieser Monat'
 'Where it is': 'Wo es steht'
 'Without a date': 'Ohne Datum'
 'You': 'Du'
 'all {count}': 'alle {count}'
-'any': 'alles'
 'calendar.changes': 'zu veröffentlichende Änderungen'
 'calendar.live': 'veröffentlicht'
 'calendar.scheduled': 'geplant'
@@ -1536,3 +1533,16 @@
 "None has worked yet.": "Bisher hat keine geklappt."
 "Whoever runs the site sets up regular backups on its server, and copies them somewhere else.": "Wer die Website betreibt, richtet auf ihrem Server regelmäßige Sicherungen ein und kopiert sie an einen anderen Ort."
 "Run this on the server, regularly, and copy the file somewhere else:": "Führen Sie dies regelmäßig auf dem Server aus, und kopieren Sie die Datei an einen anderen Ort:"
+"list.did.publish": "{count, plural, =1 {„{title}“ ist veröffentlicht.} other {# Einträge sind veröffentlicht.}}"
+"list.did.unpublish": "{count, plural, =1 {„{title}“ ist nicht mehr auf der Website: Nur wer bearbeitet, sieht den Eintrag.} other {# Einträge sind nicht mehr auf der Website: Nur wer bearbeitet, sieht sie.}}"
+"list.did.trash": "{count, plural, =1 {„{title}“ liegt jetzt im Papierkorb.} other {# Einträge liegen jetzt im Papierkorb.}}"
+"list.did.restore": "{count, plural, =1 {„{title}“ ist aus dem Papierkorb wiederhergestellt.} other {# Einträge sind aus dem Papierkorb wiederhergestellt.}}"
+"list.undid.publish": "{count, plural, =1 {„{title}“ ist wieder von der Website genommen.} other {# Einträge sind wieder von der Website genommen.}}"
+"View it": "Ansehen"
+"Clear the filters": "Filter zurücksetzen"
+"Loading…": "Wird geladen …"
+"Couldn’t load more. Try again.": "Weitere Einträge konnten nicht geladen werden. Noch einmal versuchen."
+"{count, plural, one {# more row} other {# more rows}}: {shown} of {total} shown.": "{count, plural, one {# weitere Zeile} other {# weitere Zeilen}}: {shown} von {total} werden angezeigt."
+"To check": "Zu prüfen"
+"Any problem": "Irgendein Problem"
+"{count} chosen": "{count} gewählt"

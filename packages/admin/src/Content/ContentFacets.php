@@ -20,13 +20,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * @internal
  *
  * @phpstan-type Option array{value: string, label: string, count: int, stage: ?string}
- * @phpstan-type Group array{id: string, label: string, options: list<Option>, more: int}
+ * @phpstan-type Group array{id: string, label: string, options: list<Option>}
  */
 final readonly class ContentFacets
 {
-    /** Values shown before "all …" */
-    public const int SHOWN = 5;
-
     public function __construct(
         private ContentLists $lists,
         private ContentWorkflow $workflow,
@@ -60,7 +57,7 @@ final readonly class ContentFacets
             }
         }
 
-        return array_map(static fn (array $group): array => [...$group, 'more' => max(0, \count($group['options']) - self::SHOWN)], $groups);
+        return $groups;
     }
 
     /**
@@ -108,7 +105,7 @@ final readonly class ContentFacets
     private function checks(\Quire\Content\Query\ContentQuery $base): array
     {
         $counts = $base->countBy('checks');
-        $options = [['value' => 'any', 'label' => $this->translator->trans('any', [], 'quire-admin'), 'count' => $base->withIssues()->count(), 'stage' => null]];
+        $options = [['value' => 'any', 'label' => $this->translator->trans('Any problem', [], 'quire-admin'), 'count' => $base->withIssues()->count(), 'stage' => null]];
 
         foreach ($this->checker->checks() as $check) {
             if (null !== $check['level'] && ($counts[$check['id']] ?? 0) > 0) {
@@ -116,7 +113,7 @@ final readonly class ContentFacets
             }
         }
 
-        return ['label' => $this->translator->trans('Something to check', [], 'quire-admin'), 'options' => $options];
+        return ['label' => $this->translator->trans('To check', [], 'quire-admin'), 'options' => $options];
     }
 
     /**

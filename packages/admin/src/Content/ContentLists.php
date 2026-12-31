@@ -363,7 +363,7 @@ final readonly class ContentLists
         }
 
         $columns[] = ['id' => 'updated_at', 'label' => $this->translator->trans('Updated', [], 'quire-admin'), 'sort' => 'updated_at', 'value' => $this->dateCell(...)];
-        $columns[] = ['id' => 'published_at', 'label' => $this->translator->trans('Published', [], 'quire-admin'), 'sort' => 'published_at', 'value' => fn (Content $item): string|Markup => $item->publishedAt instanceof \DateTimeImmutable ? $this->time->html($item->publishedAt) : '—'];
+        $columns[] = ['id' => 'published_at', 'label' => $this->translator->trans('Published', [], 'quire-admin'), 'sort' => 'published_at', 'value' => fn (Content $item): string|Markup => $item->publishedAt instanceof \DateTimeImmutable && \in_array($item->status, [Status::PUBLISHED, Status::SCHEDULED], true) ? $this->time->html($item->publishedAt) : '—'];
 
         foreach ($this->extensions($type, 'column') as $id => $column) {
             \assert($column instanceof ContentColumnInterface);
@@ -483,7 +483,7 @@ final readonly class ContentLists
      *
      * @param list<string> $ids
      *
-     * @return array{label: string, done: int, failed: list<array{title: string, reason: string}>}
+     * @return array{label: string, done: int, items: array<string, string>, failed: list<array{title: string, reason: string}>}
      */
     public function apply(ContentTypeDefinition $type, string $action, array $ids): array
     {
@@ -491,7 +491,7 @@ final readonly class ContentLists
         // Through the list's query: only items of this type that the user may see in it.
         $items = [] === $ids ? [] : $this->query($type, withTrashed: true)->where('id', 'in', $ids)->get();
         $label = $this->bulkActions($type, true)[$action] ?? $this->bulkActions($type, false)[$action] ?? $action;
-        $done = 0;
+        $done = [];
         $failed = [];
 
         foreach ($items as $item) {
@@ -503,7 +503,7 @@ final readonly class ContentLists
 
             try {
                 $this->take($type, $item, $action);
-                ++$done;
+                $done[$item->id] = $item->title;
             } catch (ContentActionException|ActionDeniedException|\Quire\Content\Exception\ContentConflictException|\Quire\Content\Exception\TransitionNotAllowedException|\Quire\Content\Exception\InvalidContentException|\Quire\Content\Exception\ContentOperationCancelledException $e) {
                 $failed[] = ['title' => $item->title, 'reason' => $e->getMessage()];
             } catch (\Throwable $e) {
@@ -512,7 +512,7 @@ final readonly class ContentLists
             }
         }
 
-        return ['label' => $label, 'done' => $done, 'failed' => $failed];
+        return ['label' => $label, 'done' => \count($done), 'items' => $done, 'failed' => $failed];
     }
 
     public static function ability(ContentTypeDefinition $type, string $action): string

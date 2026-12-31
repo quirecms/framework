@@ -6,12 +6,12 @@
 {% for row in rows %}
     {% set item = row.item %}
     {% if row.group and row.group.label %}
-        <tr class="content-list__group">
-            <th scope="rowgroup" colspan="{{ columns|length + 3 }}">{{ row.group.label }}{% if row.group.count is not null %} <span class="q-meta">· {{ row.group.count }}</span>{% endif %}</th>
+        <tr class="content-list__group" role="row">
+            <th scope="rowgroup" role="rowheader" colspan="{{ columns|length + 3 }}">{{ row.group.label }}{% if row.group.count is not null %} <span class="q-meta">· {{ row.group.count }}</span>{% endif %}</th>
         </tr>
     {% endif %}
-    <tr data-content-list-target="row" data-actions="{{ row.actions|keys|join(' ') }}">
-        <td class="content-list__select">
+    <tr role="row" data-content-list-target="row" data-actions="{{ row.actions|keys|join(' ') }}">
+        <td class="content-list__select" role="cell">
             {% if not type.managed %}
             <input type="checkbox" name="ids[]" value="{{ item.id }}" id="select-{{ item.id }}" data-content-list-target="item" data-action="click->content-list#update">
             <label for="select-{{ item.id }}" class="q-sr">{{ 'Select “{title}”'|trans({title: item.title}, 'quire-admin') }}</label>
@@ -19,7 +19,7 @@
         </td>
         {% for cell in row.cells %}
             {% if loop.first %}
-                <th scope="row">
+                <th scope="row" role="rowheader">
                     <a class="content-list__title" href="{{ path('quire_admin_content_edit', {type: type.id, id: item.id}) }}" data-content-list-target="edit">{{ cell }}</a>
                     {% if type.managed %}
                         {# Read-only here: changed where it comes from #}
@@ -30,21 +30,19 @@
                     {% endfor %}
                 </th>
             {% else %}
-                <td data-column="{{ columns[loop.index0].id }}">{{ cell }}</td>
+                <td role="cell" data-column="{{ columns[loop.index0].id }}">{{ cell }}</td>
             {% endif %}
         {% endfor %}
-        <td class="content-list__next">
+        <td class="content-list__next" role="cell">
             {% if row.next %}
                 {% if row.next.url %}
-                    <a class="q-btn q-btn--sm{% if not row.next.primary %} q-btn--soft{% endif %}" href="{{ row.next.url }}">{{ row.next.label }}<span class="q-sr"> “{{ item.title }}”</span></a>
+                    <a class="q-btn q-btn--sm q-btn--text" href="{{ row.next.url }}">{{ row.next.label }}<span class="q-sr"> “{{ item.title }}”</span></a>
                 {% else %}
-                    <button type="submit" class="q-btn q-btn--sm{% if not row.next.primary %} q-btn--soft{% endif %}" name="row" value="{{ row.next.action }}|{{ item.id }}">{{ row.next.label }}<span class="q-sr"> “{{ item.title }}”</span></button>
+                    <button type="submit" class="q-btn q-btn--sm q-btn--text" name="row" value="{{ row.next.action }}|{{ item.id }}">{{ row.next.label }}<span class="q-sr"> “{{ item.title }}”</span></button>
                 {% endif %}
-            {% else %}
-                <span class="q-meta" aria-hidden="true">—</span>
             {% endif %}
         </td>
-        <td class="content-list__actions">
+        <td class="content-list__actions" role="cell">
             {% set others = row.actions|filter((label, action) => row.next is null or action != row.next.action) %}
             {% if others is not empty or item.isPublic(quire_now()) %}
                 <details class="q-menu content-list__menu">
