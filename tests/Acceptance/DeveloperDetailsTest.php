@@ -27,6 +27,19 @@ final class DeveloperDetailsTest extends AdminTestCase
         $found = [];
 
         foreach ($pages as $page => $crawler) {
+            if (str_starts_with($page, '/admin/setup')) {
+                // The one exception: a site that was never backed up says how to, to everyone who may set it up
+                $backup = $crawler->filter('section[aria-labelledby=setup-backups] .q-command');
+                self::assertSame('bin/console quire:backup', $backup->filter('.q-command__text')->text());
+                $backup->each(static function (Crawler $command): void {
+                    $node = $command->getNode(0);
+
+                    if ($node instanceof \DOMNode) {
+                        $node->parentNode?->removeChild($node);
+                    }
+                });
+            }
+
             foreach (PlainTextsTest::TECHNICAL as $what => $pattern) {
                 if (1 === preg_match($pattern, $this->readable($crawler), $match)) {
                     $found[] = $page.': '.$what.', '.$match[0];

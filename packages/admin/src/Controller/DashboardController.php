@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 
 /**
- * The admin's home: what needs the user, the week, what happened lately, the site's health, and the
- * cards extensions add; on a new site, its first steps.
+ * The admin's home: what needs the user, the week, what happened lately, what's wrong with the
+ * site, and the cards extensions add; on a new site, its first steps.
  *
  * @internal
  */
@@ -75,7 +75,7 @@ final readonly class DashboardController
             'summary' => $firstRun ? null : $this->home->summary($now, \count($inbox)),
             'week' => $firstRun ? null : $this->home->week($now),
             'latest' => $this->home->latest(),
-            'health' => $this->home->health(),
+            'problems' => $firstRun ? null : $this->home->problems(),
         ]));
     }
 }

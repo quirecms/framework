@@ -671,13 +671,15 @@
         .review-diff__also, .review-diff__discard { padding-inline: 0; }
     }
 
-    /* Home: the greeting, the week, what needs the user, what happened lately, the site's health */
+    /* Home: the greeting, what needs the user, the week, what happened lately */
     /* minmax(0, …): long words wrap instead of widening the page on phones. */
     .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
     .home-head__title { margin: 0; }
     .home-head__summary { margin: var(--q-space-1) 0 0; color: var(--q-muted); }
-    .home__layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr); gap: var(--q-space-5); align-items: start; }
-    .home__aside { display: grid; gap: var(--q-space-5); }
+    .home-head__steps { margin: var(--q-space-1) 0 0; color: var(--q-muted); }
+    .home__layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(16rem, 1fr); gap: var(--q-space-5); align-items: start; }
+    .home__layout--one { grid-template-columns: minmax(0, 1fr); }
+    .home__main, .home__aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
     .home-card { display: grid; gap: var(--q-space-3); padding: var(--q-space-4) var(--q-inset) var(--q-inset); }
     .home-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--q-space-2); }
     .home-card__head p { margin: 0; }
@@ -686,80 +688,38 @@
     .home-card__title { margin: 0; font-size: var(--q-text-lg); }
     .home-card > p { margin: 0; }
 
-    /* The week: a line from Monday to Sunday, solid up to now, dashed after, with what's on it */
-    .home-week { display: grid; gap: var(--q-space-2); padding: var(--q-space-4) var(--q-inset) var(--q-inset); }
-    .home-week__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--q-space-2); }
-    .home-week__head p { margin: 0; }
-    /* Labels are held to a share of the week's width (Home::LABEL), so they're placed where they fit */
-    .week { --line: 5.5rem; position: relative; height: 11rem; margin: 0 var(--q-space-2); container-type: inline-size; }
-    .week__line { position: absolute; inset: calc(var(--line) - 2px) 0 auto; height: 5px; border-radius: 3px;
-        background: linear-gradient(to right, var(--q-live) var(--now), transparent var(--now)), repeating-linear-gradient(to right, var(--q-scheduled) 0 1rem, transparent 1rem 1.6rem); }
-    .week__now { position: absolute; left: var(--now); bottom: -0.9rem; height: 2.6rem; padding-left: 0.3rem; border-left: 2px solid var(--q-ink); font-size: var(--q-text-xs); font-weight: 700; letter-spacing: 0.06em; line-height: 1; text-transform: uppercase; }
-    .week__points { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
-    .week__point { position: absolute; top: var(--line); left: var(--x); width: 0; height: 0; }
-    .week__label { position: absolute; left: -0.8rem; bottom: 1.1rem; display: flex; align-items: flex-end; gap: var(--q-space-1); width: max-content; max-width: min(12rem, 18cqw); }
-    .week__link { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; color: var(--q-ink); text-decoration: none; }
-    /* What's folded into a label where the week has no room for its own: "+2", to the calendar */
-    .week__more { display: inline-grid; flex: none; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--q-space-1); box-sizing: border-box; border: 1px solid var(--q-line); border-radius: 0.75rem; color: var(--q-ink); font-size: var(--q-text-sm); font-weight: 600; text-decoration: none; }
-    .week__more:hover, .week__more:focus-visible { border-color: var(--q-ink); }
-    .week__point--folded .week__label { display: none; }
-    /* The dot: decoration, the link is its label */
-    .week__point::before { content: ""; position: absolute; left: -0.8rem; top: -0.8rem; width: 1.6rem; height: 1.6rem; box-sizing: border-box; border-radius: 50%; }
-    .week__point--below .week__label { top: 1.1rem; bottom: auto; align-items: flex-start; }
-    .week__point--end .week__label { left: auto; right: -0.8rem; text-align: right; }
+    /* The week: a column for each day; on narrow screens a row for each day with something */
+    .week { display: grid; overflow: hidden; border-radius: 0 0 var(--q-radius) var(--q-radius); grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+    .week__day { min-height: 7.5rem; padding: var(--q-space-3); border-left: 1px solid var(--q-line); }
+    .week__day:first-child { padding-left: var(--q-inset); border-left: 0; }
+    .week__day--today { background: var(--q-accent-soft); }
+    .week__name { margin: 0 0 var(--q-space-2); color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 600; }
+    .week__day--today :is(.week__name, .week__when, .week__more) { color: var(--q-ink); }
+    .week__items { display: grid; gap: var(--q-space-3); margin: 0; padding: 0; list-style: none; }
+    .week__link { display: block; color: var(--q-ink); font-size: var(--q-text-sm); text-decoration: none; }
     .week__link:hover .week__title, .week__link:focus-visible .week__title { text-decoration: underline; }
-    .week__title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-    .week__when { overflow: hidden; color: var(--q-muted); font-size: var(--q-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-    .week__point--happened::before { border: 3px solid var(--q-live); background: radial-gradient(circle, var(--q-live) 0 45%, var(--q-surface) 46%); }
-    .week__point--scheduled::before { border: 3px solid var(--q-scheduled); background: var(--q-surface); }
-    .week__point--review::before { border: 3px solid var(--q-review); background: radial-gradient(circle, var(--q-review) 0 45%, var(--q-surface) 46%); }
-    .week__days { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 0; list-style: none; color: var(--q-muted); font-size: var(--q-text-sm); }
-    .week__days li { padding-left: var(--q-space-2); border-left: 1px solid var(--q-line); }
-    .week__days .week__today { color: var(--q-ink); font-weight: 600; }
-    .week__empty { position: absolute; inset: auto 0 2.25rem; margin: 0; text-align: center; }
-    /* The week as a list of days: phones only, where the line has no room for the names */
-    .week-list { display: none; margin: 0; padding: 0; list-style: none; }
-    .week-list__day + .week-list__day { margin-top: var(--q-space-3); }
-    .week-list__name { margin: 0 0 var(--q-space-1); color: var(--q-muted); font-size: var(--q-text-sm); font-weight: 600; }
-    .week-list__day--today .week-list__name { color: var(--q-ink); }
-    .week-list__points { display: grid; gap: var(--q-space-1); margin: 0; padding: 0; list-style: none; }
-    .week-list__point { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-2); align-items: baseline; }
-    .week-list__point::before { content: ""; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%; }
-    .week-list__point--happened::before { border: 2px solid var(--q-live); background: var(--q-live); }
-    .week-list__point--scheduled::before { border: 2px solid var(--q-scheduled); background: var(--q-surface); }
-    .week-list__point--review::before { border: 2px solid var(--q-review); background: var(--q-review); }
-    .week-list__link { display: grid; min-width: 0; color: var(--q-ink); text-decoration: none; }
-    .week-list__link:hover .week-list__title, .week-list__link:focus-visible .week-list__title { text-decoration: underline; }
-    .week-list__title { font-weight: 600; overflow-wrap: anywhere; }
-    .week-list__when { color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
+    .week__title { display: -webkit-box; overflow: hidden; font-weight: 600; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+    .week__when { display: block; color: var(--q-muted); overflow-wrap: anywhere; }
+    .week__more { font-size: var(--q-text-sm); }
 
     /* Needs you */
-    .home-inbox { display: grid; gap: 0; padding: 0; }
-    .home-inbox > .home-card__title { padding: var(--q-space-4) var(--q-inset); border-bottom: 1px solid var(--q-line); }
-    .home-inbox > .q-empty { padding: var(--q-inset); }
     .inbox { margin: 0; padding: 0; list-style: none; }
-    .inbox__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--q-space-3) var(--q-space-4); align-items: center; padding: var(--q-space-4) var(--q-inset); border-bottom: 1px solid var(--q-line); }
-    .inbox__item:last-child { border-bottom: 0; }
+    .inbox__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--q-space-3); align-items: center; min-height: 4rem; box-sizing: border-box; padding: var(--q-space-3) var(--q-inset); }
+    .inbox__item + .inbox__item { border-top: 1px solid var(--q-line); }
     .inbox__system svg { width: 1rem; height: 1rem; }
-    .inbox__text { margin: 0; }
-    .inbox__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-1) var(--q-space-3); margin: var(--q-space-1) 0 0; color: var(--q-muted); font-size: var(--q-text-sm); }
-    .inbox__tag--review { background: color-mix(in srgb, var(--q-review) 14%, transparent); color: var(--q-review); }
-    .inbox__tag--danger { background: color-mix(in srgb, var(--q-danger) 12%, transparent); color: var(--q-danger); }
-    .inbox__tag--warning, .inbox__tag--scheduled { background: color-mix(in srgb, var(--q-scheduled) 22%, transparent); color: var(--q-ink); }
+    .inbox__urgent { background: color-mix(in srgb, var(--q-scheduled) 22%, transparent); color: var(--q-ink); }
+    .inbox__text { margin: 0; overflow-wrap: anywhere; }
+    .inbox__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--q-space-1); margin: 0; color: var(--q-muted); font-size: var(--q-text-sm); }
+    .inbox__meta > :not(:last-child)::after { content: "·"; margin-left: var(--q-space-1); }
     .inbox__action { white-space: nowrap; }
 
-    /* Latest and health */
-    .latest { display: grid; margin: 0; padding: 0; list-style: none; }
-    .latest__entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-3); padding: var(--q-space-3) 0; border-bottom: 1px solid var(--q-line); }
-    .latest__entry:last-child { border-bottom: 0; }
+    /* Latest */
+    .latest { margin: 0; padding: 0; list-style: none; }
+    .latest__entry { padding: var(--q-space-3) var(--q-inset); }
+    .latest__entry + .latest__entry { border-top: 1px solid var(--q-line); }
     .latest__entry p { margin: 0; }
+    .latest__what { overflow-wrap: anywhere; }
     .latest__what a { color: var(--q-ink); }
-    .health { display: flex; flex-wrap: wrap; gap: var(--q-space-2); margin: 0; padding: 0; list-style: none; }
-    .health__sign { padding: var(--q-space-1) var(--q-space-3); border-radius: 999px; font-weight: 600; font-size: var(--q-text-sm); }
-    .health__detail { margin: 0; color: var(--q-muted); font-size: var(--q-text-sm); }
-    .health__sign--ok { background: var(--q-accent-soft); color: var(--q-accent-strong); }
-    .health__sign--warning { background: color-mix(in srgb, var(--q-scheduled) 22%, transparent); color: var(--q-ink); }
-    .health__sign--danger { background: color-mix(in srgb, var(--q-danger) 12%, transparent); color: var(--q-danger); }
 
     /* A new site's first steps, and how content moves */
     .first-steps__progress { width: 100%; height: 0.6rem; border: 0; border-radius: 999px; background: var(--q-line); appearance: none; overflow: hidden; }
@@ -775,8 +735,6 @@
     .first-steps__step--done .first-steps__title { color: var(--q-muted); text-decoration: line-through; }
     .first-steps__text { color: var(--q-muted); }
     .first-steps__done { background: var(--q-accent-soft); color: var(--q-accent-strong); }
-    .first-steps--compact .first-steps__step { padding: var(--q-space-2) var(--q-space-3); }
-    .first-steps--compact .first-steps__mark { width: 2rem; height: 2rem; }
     .lifecycle { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-2) var(--q-space-4); margin: 0; }
     .lifecycle dt { font-weight: 600; }
     .lifecycle dd { margin: 0; }
@@ -784,36 +742,25 @@
     .lifecycle__scheduled { color: color-mix(in srgb, var(--q-scheduled) 55%, var(--q-ink)); }
     .lifecycle__live { color: var(--q-live); }
 
-    @media (max-width: 64rem) {
+    /* One column until each day of the week has room for its words */
+    @media (max-width: 76rem) {
         .home__layout { grid-template-columns: minmax(0, 1fr); }
     }
 
-    /* Phones: the week as dots only (their names stay for screen readers), each thing's action below it */
-    @media (max-width: 48rem) {
-        /* The dots along the line, and what they are as a list below it */
-        .week { --line: 3rem; height: auto; margin: 0; }
-        .week__points { position: relative; display: grid; gap: var(--q-space-2); padding-top: 7rem; }
-        .week__point { position: static; width: auto; height: auto; }
-        .week__point::before { left: calc(var(--x) - 0.8rem); top: calc(var(--line) - 0.8rem); }
-        .week__label, .week__point--below .week__label, .week__point--end .week__label, .week__point--folded .week__label { position: static; display: block; width: auto; max-width: none; text-align: left; }
-        .week__points { grid-template-columns: minmax(0, 1fr); }
-        .week__link { display: flex; flex-wrap: wrap; gap: 0 var(--q-space-2); min-height: 1.5rem; }
-        .week__title, .week__when { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-        /* Every point has its line here: nothing is folded */
-        .week__more { display: none; }
-        .week__days { inset: 4.25rem 0 auto; }
-        .week__days li { padding-left: var(--q-space-1); font-size: var(--q-text-xs); }
-        .week__empty { position: static; padding-top: 7rem; }
-        .inbox__item { grid-template-columns: minmax(0, 1fr); padding: var(--q-space-4); }
-        .inbox__action { justify-content: center; }
-        .first-steps__step { grid-template-columns: auto minmax(0, 1fr); }
-        .first-steps__step > .q-btn, .first-steps__done { grid-column: 2; justify-self: start; }
+    @media (max-width: 56rem) {
+        .week { grid-template-columns: minmax(0, 1fr); }
+        .week__day, .week__day:first-child { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--q-space-2); min-height: 0; padding: var(--q-space-3) var(--q-inset); border-left: 0; }
+        .week__day:not(.week__day--none) ~ .week__day { border-top: 1px solid var(--q-line); }
+        .week__day--none, .week__day--none:first-child { display: none; }
+        .week__name { margin: 0; }
+        .week__title { display: block; }
     }
 
-    /* Below 600px: the list of days instead of the line */
-    @media (max-width: 37.5rem) {
-        .home-week .week:has(+ .week-list) { display: none; }
-        .week-list { display: block; }
+    @media (max-width: 48rem) {
+        .inbox__item { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+        .inbox__action { grid-column: 2; justify-self: start; }
+        .first-steps__step { grid-template-columns: auto minmax(0, 1fr); }
+        .first-steps__step > .q-btn, .first-steps__done { grid-column: 2; justify-self: start; }
     }
 
     /* People: who's here, in what role and status, and inviting more */

@@ -78,7 +78,6 @@ final readonly class ChangesInbox implements InboxProviderInterface
                     action: $this->translator->trans('Choose', [], 'quire-admin'),
                     at: $pending->publishAt ?? $pending->updatedAt,
                     priority: 20,
-                    stage: 'live',
                     tags: [['label' => $this->translator->trans('Not published', [], 'quire-admin'), 'tone' => InboxItem::TONE_DANGER]],
                     detail: $pending->publishProblem,
                 );
@@ -100,8 +99,6 @@ final readonly class ChangesInbox implements InboxProviderInterface
                     at: $request->createdAt ?? $pending->updatedAt,
                     priority: 15,
                     person: $name,
-                    stage: 'live',
-                    tags: [['label' => $this->translator->trans('changes asked for', [], 'quire-admin'), 'tone' => InboxItem::TONE_WARNING]],
                     detail: $request?->message,
                 );
             }
@@ -123,13 +120,11 @@ final readonly class ChangesInbox implements InboxProviderInterface
             at: $pending->updatedAt,
             priority: 30,
             person: $name,
-            stage: 'live',
-            tags: [['label' => $this->translator->trans('changes waiting · {when}', ['when' => $this->time->text($pending->updatedAt)], 'quire-admin'), 'tone' => InboxItem::TONE_REVIEW]],
             detail: implode(' · ', [
-                ...$lines > 0 ? [$this->translator->trans('{count, plural, one {# line} other {# lines}}', ['count' => $lines], 'quire-admin')] : [],
+                ...$lines > 0 ? [$this->translator->trans('{count, plural, one {# changed line} other {# changed lines}}', ['count' => $lines], 'quire-admin')] : [],
                 $clean ? $this->translator->trans('merges cleanly', [], 'quire-admin') : $this->translator->trans('conflicts with what’s live', [], 'quire-admin'),
+                $this->time->text($pending->updatedAt),
             ]),
-            primary: true,
         );
     }
 

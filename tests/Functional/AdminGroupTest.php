@@ -90,7 +90,7 @@ final class AdminGroupTest extends WebTestCase
     {
         $this->signIn('editor');
         $this->client->request('GET', '/admin');
-        self::assertSelectorTextSame('.q-rail a[aria-current=page] .q-sr', ', 1 thing waits for you', 'Home says how many things wait.');
+        self::assertSelectorTextSame('.q-rail a[aria-current=page] .q-sr', ', 1 thing needs you.', 'Home says how many things wait.');
         self::assertSame(['Home', 'Content', 'Greetings'], $this->client->getCrawler()->filter('.q-rail__item')->each(static fn ($item): string => trim(str_replace($item->filter('.q-rail__badge')->count() > 0 ? $item->filter('.q-rail__badge')->text() : "\0", '', $item->text()))), 'The sections the editor may open, in order.');
         self::assertSelectorExists('.q-rail a[href="/admin/greetings"]');
         self::assertSame(['Greetings'], $this->client->getCrawler()->filter('.home__aside .home-card')->reduce(static fn ($card): bool => $card->filter('.fixture-greetings')->count() > 0)->filter('h2')->each(static fn ($h2): string => $h2->text()), 'A card on Home.');

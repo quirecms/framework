@@ -39,15 +39,14 @@ Setting a value is checked as the setting's page checks it, before anything happ
 
 ## Home
 
-Home greets you with what happened since yesterday, and then:
+Home greets you with how many things need you, what happened since yesterday, and, for those who manage settings, what's wrong with the site: background tasks that don't run, or backups that are missing or failed, each with a link to [Server setup](#managing-the-site), which says more. When nothing is wrong, it says that the site is online. Then:
 
-- **This week,** Monday to Sunday along a line: solid up to now, with what went live, dashed after, with what's scheduled to go live and changes scheduled (in the review colour while they wait for a review). Each opens its item.
 - **Needs you:** what waits for you, most pressing first, each with the one thing to do: others' changes to review, your changes a reviewer asked you to change, your scheduled changes that couldn't go live, and items scheduled within a week that the checks found something in (first those with errors, which stop them going live). Extensions add theirs. The count is beside Home in the menu on every page.
-- **Latest:** the latest entries of the [audit log](audit.md), for those who may read it.
-- **Site health,** for those who manage settings: whether background tasks run (and what to do when they don't) and when the site was last backed up.
+- **This week,** Monday to Sunday, a column for each day: what went live, what's scheduled to go live, and changes scheduled. Each opens its item. A day names the first three; the others are in the calendar. On phones, it lists the days with something.
+- **Latest:** what people did last, from the [audit log](audit.md), for those who may read it. The same thing done by the same person within ten minutes is one line, e.g. "Added 9 files to the media library".
 - Cards that extensions add.
 
-A new site, with nothing live yet, starts with its **first steps** instead: naming it, writing the first post, inviting someone, and choosing a look, each a link to the real page; the steps left stay beside the rest afterwards.
+A new site, with nothing live yet, starts with its **first steps** instead: naming it, writing the first post, inviting someone, and choosing a look, each a link to the real page. Afterwards, Home names the next step that's left.
 
 ## Content
 
@@ -174,7 +173,7 @@ Every page is plain HTML rendered on the server, and works without JavaScript. [
 
 **Finding your way:** the rail on the left (at the bottom on phones) has Home, Content, People, Activity and Site, Media when [quire/media](media.md) is enabled, and "More" for pages extensions add; a section's pages are tabs above them, e.g. Posts and Pages under Content. Site has one list instead, the same beside each of its pages: the site's own (Overview, General, Look), **Features**, with the pages extensions add, and **For whoever runs the site** (Content types, Extensions, Server setup). It has what you may open. Those who manage permissions also see what takes a [protected permission](permissions.md), marked "locked": its page says who can give it. **＋ New** starts an item of any type you may create.
 
-**Developer details**, a switch in the account menu, shows what's behind the admin: the console command that does what you just did, IDs, setting keys, environment variables and package names. It's off until each person switches it.
+**Developer details**, a switch in the account menu, shows what's behind the admin: the console command that does what you just did, IDs, setting keys, environment variables and package names. It's off until each person switches it. One command shows without it: how to back up, under Server setup, while no backup has worked.
 
 **Your preferences**, in the account menu, are each person's own and follow them to every device: light or dark (or like the system), contrast, text size, density, movement, the language they read the admin in (the site's by default; the admin speaks English, German and Macedonian), "Developer details", and whether single keys do something. Each change shows at once; the language after "Use this language". They're [people's preferences](extensions.md#extendpreferences), e.g. `bin/console quire:user:preferences ada quire.language de`.
 

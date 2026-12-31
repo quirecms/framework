@@ -144,6 +144,7 @@ settings.group.quire-media: 'Media'
 "Without a text here, the library’s is shown: “{text}”": "Without a text here, the library’s is shown: “{text}”"
 "Open the media library and use its files (whoever may edit content can)": "Open the media library and use its files (whoever may edit content can)"
 "audit.quire-media.file_added": "Added “{subject}” to the media library"
+"audit.fold.quire-media.file_added": "Added {count, plural, one {# file} other {# files}} to the media library"
 "audit.quire-media.files_added": "Added {count, plural, one {# image} other {# images}} of items to the media library"
 "audit.quire-media.file_described": "Described “{subject}” in the media library"
 "audit.quire-media.file_trashed": "Moved “{subject}” to the media library’s trash"

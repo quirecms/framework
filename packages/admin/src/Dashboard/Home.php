@@ -6,11 +6,13 @@ namespace Quire\Admin\Dashboard;
 
 use Quire\Admin\Audit\AuditEntries;
 use Quire\Admin\Content\ContentLists;
-use Quire\Admin\Controller\SettingsController;
+use Quire\Admin\Controller\SetupController;
 use Quire\Admin\Twig\RelativeTime;
+use Quire\Audit\AuditEntry;
 use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
 use Quire\Backup\BackupLog;
+use Quire\Backup\BackupRun;
 use Quire\Content\Check\CheckResults;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
@@ -27,25 +29,26 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * What the home page shows: a greeting with what happened since yesterday, the week (what went live and
- * what will), the latest activity, the site's health, and on a new site the first steps.
+ * What the home page shows: a greeting with what needs the user, what happened since yesterday and what's
+ * wrong with the site, the week (what went live and what will), the latest activity, and the first steps.
  *
  * @internal
  */
 final readonly class Home
 {
-    /** Points on the week's thread at most */
-    private const int WEEK_POINTS = 14;
+    /** Items of a type the week asks for at most, live and scheduled each */
+    private const int WEEK_ITEMS = 200;
 
-    /**
-     * The share of the week a point's label may take (the stylesheet holds it to this, "18cqw"), with its
-     * offset from the dot: a label goes where it has this room, above the line or below it.
-     */
-    private const float LABEL = 20.0;
-
-    private const float LABEL_OFFSET = 2.0;
+    /** Items a day of the week names; the others are in the calendar */
+    private const int DAY_ITEMS = 3;
 
     private const int LATEST = 5;
+
+    /** Entries "Latest" is made of: enough that a long series, e.g. of files, doesn't fill it alone */
+    private const int LATEST_ENTRIES = 100;
+
+    /** Seconds within which the same thing done by the same person is one line of "Latest" */
+    private const int TOGETHER = 600;
 
     /** Audit actions left out of "Latest" */
     private const array QUIET = ['user.signed_in'];
@@ -87,10 +90,14 @@ final readonly class Home
     }
 
     /**
-     * "Since yesterday: 5 items went live, Kim joined, and 3 things wait for you.".
+     * What needs the user and what happened since yesterday: "3 things need you.", "Since yesterday, 5 items
+     * went live and Kim joined.".
+     *
+     * @return list<string>
      */
-    public function summary(\DateTimeImmutable $now, int $waiting): string
+    public function summary(\DateTimeImmutable $now, int $waiting): array
     {
+        $sentences = [$this->translator->trans('{count, plural, =0 {Nothing needs you.} one {# thing needs you.} other {# things need you.}}', ['count' => $waiting], 'quire-admin')];
         $parts = [];
 
         if ($this->security->isGranted(AuditLog::ABILITY)) {
@@ -120,29 +127,29 @@ final readonly class Home
             }
         }
 
-        $parts[] = $this->translator->trans('{count, plural, =0 {nothing waits for you} one {# thing waits for you} other {# things wait for you}}', ['count' => $waiting], 'quire-admin');
+        if ([] !== $parts) {
+            $sentences[] = $this->translator->trans('Since yesterday, {what}.', ['what' => $this->list($parts)], 'quire-admin');
+        }
 
-        return $this->translator->trans('Since yesterday: {what}.', ['what' => $this->list($parts)], 'quire-admin');
+        return $sentences;
     }
 
     /**
-     * This week, Monday to Sunday where the site is: what went live, what's scheduled, and changes
-     * scheduled, each at its time. A label goes above the line where it has room, else below; where it
-     * has none either side, it's folded into the label before it ("+2", to the calendar), and shown
-     * only where the week is a list (phones).
+     * This week, Monday to Sunday where the site is, by day: what went live, what's scheduled, and changes
+     * scheduled, each at its time. A day names the first few, and says how many more the calendar has.
      *
-     * @return array{days: list<array{label: string, today: bool}>, now: float, points: list<array{x: float, title: string, when: string, kind: string, url: string, note: ?string, below: bool, end: bool, folded: bool, more: int, more_url: ?string}>}
+     * @return array{empty: bool, calendar_url: ?string, days: list<array{label: string, today: bool, items: list<array{title: string, when: string, kind: string, url: string, note: ?string}>, more: int, more_url: ?string}>}
      */
     public function week(\DateTimeImmutable $now): array
     {
         $timezone = $this->time->timezone();
         $start = $now->setTimezone($timezone)->modify('monday this week')->setTime(0, 0);
         $end = $start->modify('+7 days');
-        $span = (float) ($end->getTimestamp() - $start->getTimestamp());
+        $types = $this->lists->listableTypes();
         $points = [];
 
-        foreach ($this->lists->listableTypes() as $type) {
-            $query = fn (): \Quire\Content\Query\ContentQuery => $this->lists->query($type)->where('published_at', '>=', $start)->where('published_at', '<', $end)->orderBy('published_at')->limit(self::WEEK_POINTS);
+        foreach ($types as $type) {
+            $query = fn (): \Quire\Content\Query\ContentQuery => $this->lists->query($type)->where('published_at', '>=', $start)->where('published_at', '<', $end)->orderBy('published_at')->limit(self::WEEK_ITEMS);
             $scheduled = [...$query()->status(Status::SCHEDULED)->get()];
             $notes = $this->checks->forItems(array_map(static fn (Content $item): string => $item->id, $scheduled));
 
@@ -161,11 +168,12 @@ final readonly class Home
 
         $scheduledChanges = $this->pending->scheduledBetween($now, $end);
         $items = $this->content->findMany(array_map(static fn (\Quire\Content\Revision\PendingRevision $changes): string => $changes->contentId, $scheduledChanges));
+        $typeIds = array_map(static fn (\Quire\Content\Type\ContentTypeDefinition $type): string => $type->id, $types);
 
         foreach ($scheduledChanges as $changes) {
             $item = $items[$changes->contentId] ?? null;
 
-            if ($item instanceof Content && null !== $changes->publishAt && \in_array($item->type, array_map(static fn (\Quire\Content\Type\ContentTypeDefinition $type): string => $type->id, $this->lists->listableTypes()), true)) {
+            if ($item instanceof Content && null !== $changes->publishAt && \in_array($item->type, $typeIds, true)) {
                 $review = \in_array($changes->state, [ReviewState::InReview, ReviewState::ChangesRequested], true);
                 $points[] = [
                     'at' => $changes->publishAt,
@@ -179,65 +187,44 @@ final readonly class Home
         }
 
         usort($points, static fn (array $a, array $b): int => $a['at'] <=> $b['at']);
-        $week = [];
+        $byDay = [];
 
-        // What each side of the line holds already: the stretches its labels take, in % of the week
-        $taken = [[], []];
-        $host = null;
-        // What's folded into each label, by its point's index: how many, and where they are
-        $more = [];
-
-        foreach (\array_slice($points, 0, self::WEEK_POINTS) as $point) {
-            $x = round(100 * ($point['at']->getTimestamp() - $start->getTimestamp()) / $span, 2);
-            // Labels near the week's end grow leftwards, from their dot
-            $leftwards = $x > 100 - self::LABEL - self::LABEL_OFFSET;
-            $stretch = $leftwards ? [$x - self::LABEL, $x + self::LABEL_OFFSET] : [$x - self::LABEL_OFFSET, $x + self::LABEL];
-            $side = array_find([0, 1], static fn (int $candidate): bool => [] === array_filter($taken[$candidate], static fn (array $other): bool => $stretch[0] < $other[1] && $other[0] < $stretch[1]));
-            $folded = null === $side;
-
-            if (null !== $side) {
-                $taken[$side][] = $stretch;
-            } elseif (null !== $host) {
-                // The first point always has room, so a folded one always has a label before it
-                $more[$host] ??= [0, $this->urls->generate('quire_admin_content', ['type' => $point['type'], 'mode' => 'calendar', 'month' => $point['at']->setTimezone($timezone)->format('Y-m')])];
-                ++$more[$host][0];
-            }
-
-            $week[] = [
-                'x' => $x,
-                // The day of the week it falls on, 0 for Monday: for the list phones show
-                'day' => $start->diff($point['at']->setTimezone($timezone)->setTime(0, 0))->days,
-                'title' => $point['title'],
-                'time' => $this->format($point['at']->setTimezone($timezone), 'HH:mm'),
-                'when' => $this->format($point['at']->setTimezone($timezone), $point['at']->setTimezone($timezone)->format('Y-m-d') === $now->setTimezone($timezone)->format('Y-m-d') ? 'HH:mm' : 'EEE HH:mm'),
-                'kind' => $point['kind'],
-                'url' => $point['url'],
-                'note' => $point['note'],
-                'below' => 1 === $side,
-                'end' => $leftwards,
-                'folded' => $folded,
-            ];
-
-            if (null !== $side) {
-                $host = array_key_last($week);
-            }
+        foreach ($points as $point) {
+            $byDay[$point['at']->setTimezone($timezone)->format('Y-m-d')][] = $point;
         }
 
-        $week = array_map(static fn (int $index, array $point): array => [...$point, 'more' => $more[$index][0] ?? 0, 'more_url' => $more[$index][1] ?? null], array_keys($week), $week);
-
+        $calendar = fn (string $type, \DateTimeImmutable $day): string => $this->urls->generate('quire_admin_content', ['type' => $type, 'mode' => 'calendar', 'month' => $day->format('Y-m')]);
+        $today = $now->setTimezone($timezone)->format('Y-m-d');
         $days = [];
 
         for ($day = $start; $day < $end; $day = $day->modify('+1 day')) {
-            $days[] = ['label' => $this->format($day, $day->getTimestamp() === $start->getTimestamp() ? 'EEE d' : 'EEE'), 'name' => $this->format($day, 'EEEE d MMMM'), 'today' => $day->format('Y-m-d') === $now->setTimezone($timezone)->format('Y-m-d')];
+            $key = $day->format('Y-m-d');
+            $all = $byDay[$key] ?? [];
+            $named = \array_slice($all, 0, self::DAY_ITEMS);
+            $days[] = [
+                'label' => $key === $today ? $this->translator->trans('Today, {day}', ['day' => $this->format($day, 'd')], 'quire-admin') : $this->format($day, 'EEE d'),
+                'today' => $key === $today,
+                'items' => array_map(fn (array $point): array => [
+                    'title' => $point['title'],
+                    'when' => $this->format($point['at']->setTimezone($timezone), 'HH:mm'),
+                    'kind' => $point['kind'],
+                    'url' => $point['url'],
+                    'note' => $point['note'],
+                ], $named),
+                'more' => \count($all) - \count($named),
+                // A calendar shows one type: that of the first item the day doesn't name
+                'more_url' => isset($all[self::DAY_ITEMS]) ? $calendar($all[self::DAY_ITEMS]['type'], $day) : null,
+            ];
         }
 
-        return ['days' => $days, 'now' => round(100 * ($now->getTimestamp() - $start->getTimestamp()) / $span, 2), 'points' => $week];
+        return ['empty' => [] === $points, 'calendar_url' => [] === $typeIds ? null : $calendar($typeIds[0], $now->setTimezone($timezone)), 'days' => $days];
     }
 
     /**
-     * The latest entries of the audit log, for those who may read it.
+     * What people did lately, for those who may read the audit log: the same thing done by the same person
+     * within ten minutes is one line, e.g. "Added 9 files to the media library".
      *
-     * @return list<array<string, mixed>>|null
+     * @return list<array{summary: string, url: ?string, actor: string, at: \DateTimeImmutable}>|null
      */
     public function latest(): ?array
     {
@@ -245,38 +232,78 @@ final readonly class Home
             return null;
         }
 
+        /** @var list<non-empty-list<AuditEntry>> $groups */
+        $groups = [];
+
         // What people did, not that they signed in.
-        return $this->entries->present($this->audit->find(new AuditQuery(exceptActions: self::QUIET), perPage: self::LATEST), $this->settings->getString('site.timezone'));
+        foreach ($this->audit->find(new AuditQuery(exceptActions: self::QUIET), perPage: self::LATEST_ENTRIES)->entries as $entry) {
+            $with = array_find_key($groups, static fn (array $group): bool => $group[0]->action === $entry->action
+                && $group[0]->actorId === $entry->actorId
+                && $group[0]->origin === $entry->origin
+                && $group[0]->lastAt->getTimestamp() - $entry->lastAt->getTimestamp() <= self::TOGETHER);
+
+            if (null !== $with) {
+                $groups[$with][] = $entry;
+            } else {
+                $groups[] = [$entry];
+            }
+        }
+
+        $groups = \array_slice($groups, 0, self::LATEST);
+        $first = $this->entries->present(array_column($groups, 0), $this->settings->getString('site.timezone'));
+
+        return array_map(function (array $group, array $shown): array {
+            $entry = $group[0];
+            // The same item edited several times is still one item
+            $about = \count(array_unique(array_map(static fn (AuditEntry $entry): string => $entry->subjectType.':'.($entry->subjectId ?? $entry->id), $group)));
+
+            return [
+                'summary' => 1 === $about ? $shown['summary'] : $this->entries->together($entry, $about),
+                'url' => match (true) {
+                    1 === $about => $shown['subject_url'],
+                    null !== $entry->actorId => $this->urls->generate('quire_admin_audit', ['actor' => $entry->actorId]),
+                    default => $this->urls->generate('quire_admin_audit', ['origin' => $entry->origin->value]),
+                },
+                'actor' => $shown['actor'],
+                'at' => $entry->lastAt,
+            ];
+        }, $groups, $first);
     }
 
     /**
-     * Whether the site is well, for those who run it: online, background tasks, backups.
+     * What's wrong with the site, for those who run it, each with where to see what to do about it; empty
+     * when all is well.
      *
-     * @return list<array{label: string, tone: string, detail?: string}>|null
+     * @return list<array{text: string, action: string, url: string}>|null
      */
-    public function health(): ?array
+    public function problems(): ?array
     {
-        if (!$this->security->isGranted(SettingsController::ABILITY)) {
+        if (!$this->security->isGranted(SetupController::ABILITY)) {
             return null;
         }
 
-        $health = [['label' => $this->translator->trans('Online', [], 'quire-admin'), 'tone' => 'ok']];
-        $report = $this->jobs->report();
-        $problems = $report->problems();
-        $health[] = match (true) {
-            !$report->queued => ['label' => $this->translator->trans('Background tasks run right away', [], 'quire-admin'), 'tone' => 'ok'],
-            [] === $problems => ['label' => $this->translator->trans('Background tasks running', [], 'quire-admin'), 'tone' => 'ok'],
-            default => ['label' => $this->translator->trans('Background tasks need you', [], 'quire-admin'), 'tone' => 'danger', 'detail' => $problems[0]],
-        };
-        $last = $this->backups->last();
-        $good = $this->backups->lastSuccessful();
-        $health[] = match (true) {
-            $last instanceof \Quire\Backup\BackupRun && !$last->ok => ['label' => $this->translator->trans('The last backup failed', [], 'quire-admin'), 'tone' => 'danger'],
-            $good instanceof \Quire\Backup\BackupRun => ['label' => $this->translator->trans('Backed up {when}', ['when' => $this->time->text($good->finishedAt)], 'quire-admin'), 'tone' => 'ok'],
-            default => ['label' => $this->translator->trans('No backups yet', [], 'quire-admin'), 'tone' => 'warning'],
+        $problems = [];
+        $add = function (string $text, string $action, string $section) use (&$problems): void {
+            $problems[] = [
+                'text' => $this->translator->trans($text, [], 'quire-admin'),
+                'action' => $this->translator->trans($action, [], 'quire-admin'),
+                'url' => $this->urls->generate(SetupController::ROUTE, ['_fragment' => $section]),
+            ];
         };
 
-        return $health;
+        if ([] !== $this->jobs->report()->problems()) {
+            $add('Background tasks need you:', 'see what’s wrong', 'setup-tasks');
+        }
+
+        $last = $this->backups->last();
+
+        if (!$last instanceof BackupRun) {
+            $add('Nothing has been backed up yet:', 'see how', 'setup-backups');
+        } elseif (!$last->ok) {
+            $add('The last backup failed:', 'see what’s wrong', 'setup-backups');
+        }
+
+        return $problems;
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Quire\Admin\Controller;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Quire\Audit\AuditLog;
+use Quire\Backup\BackupLog;
 use Quire\Csp\Csp;
 use Quire\Jobs\JobStatus;
 use Quire\Jobs\PruneFailedJobs;
@@ -58,6 +59,7 @@ final readonly class SetupController
         private Csp $csp,
         private MailSetup $mail,
         private JobStatus $jobs,
+        private BackupLog $backups,
         private Settings $settings,
         private AuditLog $audit,
         private CsrfTokenManagerInterface $csrf,
@@ -79,6 +81,7 @@ final readonly class SetupController
     {
         $this->assertAllowed();
         $user = $this->security->getUser();
+        $report = $this->jobs->report();
         $sources = [];
 
         foreach ($this->csp->sources() as $source) {
@@ -91,7 +94,10 @@ final readonly class SetupController
             'address' => '' === $this->siteUri ? null : $this->siteUri,
             'mail' => $this->mail->configured(),
             'mail_from' => \is_string($from = $this->settings->get(MailSettings::FROM)) ? $from : '',
-            'failed_emails' => $this->jobs->report()->failedEmails,
+            'failed_emails' => $report->failedEmails,
+            'task_problems' => $report->problems(),
+            'last_backup' => $this->backups->last(),
+            'good_backup' => $this->backups->lastSuccessful(),
             'failed_retention' => max(1, $this->settings->getInt(PruneFailedJobs::RETENTION_SETTING)),
             'verified' => $user instanceof User && $user->hasVerifiedEmail() ? $user->email : null,
             'report_only' => $this->csp->reportOnly(),

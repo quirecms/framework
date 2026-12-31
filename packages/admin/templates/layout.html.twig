@@ -81,7 +81,7 @@
                             {{ ui.icon(icons[section] ?? 'more') }}                            {{ section == 'extensions' and items|length == 1 ? (items|first).label : ('section.' ~ section)|trans({}, 'quire-admin') }}
                             {%- if section == 'general' -%}
                                 {%- set waiting = quire_admin_inbox_count() -%}
-                                {%- if waiting > 0 %}<span class="q-rail__badge"><span aria-hidden="true">{{ waiting }}</span><span class="q-sr">, {{ '{count, plural, =0 {nothing waits for you} one {# thing waits for you} other {# things wait for you}}'|trans({count: waiting}, 'quire-admin') }}</span></span>{% endif -%}
+                                {%- if waiting > 0 %}<span class="q-rail__badge"><span aria-hidden="true">{{ waiting }}</span><span class="q-sr">, {{ '{count, plural, =0 {Nothing needs you.} one {# thing needs you.} other {# things need you.}}'|trans({count: waiting}, 'quire-admin') }}</span></span>{% endif -%}
                             {%- endif %}
                         </a>
                     </li>

@@ -1,7 +1,8 @@
 {#
-    The admin's home. Variables: greeting, summary, inbox (InboxItem list), week ({days, now, points}),
-    latest (presented audit entries, or null), health (list of {label, tone}, or null), steps (a new
-    site's first steps, or null), first_run, widgets (extensions' cards: {title, html}).
+    The admin's home. Variables: greeting, summary (sentences), problems (what's wrong with the site: a list
+    of {text, action, url}, or null for who doesn't run it), inbox (InboxItem list), week ({empty,
+    calendar_url, days}), latest (lines of {summary, url, actor, at}, or null), steps (a new site's first
+    steps, or null), first_run, widgets (extensions' cards: {title, html}).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 {% import '@quire_admin/_ui.html.twig' as ui %}
@@ -18,7 +19,7 @@
             <p class="home-head__summary">{{ '{count, plural, one {# step} other {# steps}} and it’s ready for visitors. Each one is the real thing, not a tour.'|trans({count: steps.steps|length}, 'quire-admin') }}</p>
         </header>
         <div class="home__layout">
-            <div class="home__main">{{ _self.first_steps(steps, true) }}</div>
+            <div class="home__main">{{ _self.first_steps(steps) }}</div>
             <div class="home__aside">
                 <section class="q-card home-card" aria-labelledby="lifecycle-heading">
                     <h2 id="lifecycle-heading" class="home-card__title">{{ 'How content moves'|trans({}, 'quire-admin') }}</h2>
@@ -37,143 +38,121 @@
     {% else %}
         <header class="home-head">
             <h1 class="home-head__title">{{ greeting }}</h1>
-            <p class="home-head__summary">{{ summary }}</p>
+            <p class="home-head__summary">
+                {{- summary|join(' ') -}}
+                {% if problems is not null %}
+                    {% if problems is empty %} {{ 'The site is online.'|trans({}, 'quire-admin') }}{% endif %}
+                    {% for problem in problems %} {{ problem.text }} <a href="{{ problem.url }}">{{ problem.action }}</a>.{% endfor %}
+                {% endif %}
+            </p>
+            {% if steps is not null %}
+                {% set left = steps.steps|filter(step => not step.done) %}
+                {% set next = left|first %}
+                <p class="home-head__steps">{{ '{count, plural, one {One step left:} other {# steps left. Next:}}'|trans({count: left|length}, 'quire-admin') }} {% if next.url %}<a href="{{ next.url }}">{{ next.title }}</a>{% else %}{{ next.title }}{% endif %}</p>
+            {% endif %}
         </header>
 
-        <section class="q-card home-week" aria-labelledby="week-heading">
-            <header class="home-week__head">
-                <h2 id="week-heading" class="home-card__title">{{ 'This week'|trans({}, 'quire-admin') }}</h2>
-                <p class="q-meta" aria-hidden="true">{{ 'solid: happened · dashed: scheduled'|trans({}, 'quire-admin') }}</p>
-            </header>
-            <div class="week" style="--now: {{ week.now }}%">
-                <div class="week__line" aria-hidden="true"><span class="week__now">{{ 'now'|trans({}, 'quire-admin') }}</span></div>
-                {% if week.points is empty %}
-                    <p class="q-empty week__empty">{{ 'Nothing went live this week, and nothing is scheduled.'|trans({}, 'quire-admin') }}</p>
-                {% else %}
-                    <ol class="week__points">
-                        {% for point in week.points %}
-                            <li class="week__point week__point--{{ point.kind }}{% if point.below %} week__point--below{% endif %}{% if point.end %} week__point--end{% endif %}{% if point.folded %} week__point--folded{% endif %}" style="--x: {{ point.x }}%">
-                                <div class="week__label">
-                                    <a class="week__link" href="{{ point.url }}">
-                                        <span class="week__title">{{ point.title }}</span>
-                                        <span class="week__when"><span class="q-sr">{{ ('week.' ~ point.kind)|trans({}, 'quire-admin') }} </span>{{ point.when }}{% if point.note %} · {{ point.note }}{% endif %}</span>
-                                    </a>
-                                    {% if point.more > 0 %}
-                                        <a class="week__more" href="{{ point.more_url }}"><span aria-hidden="true">+{{ point.more }}</span><span class="q-sr">{{ '{count} more near it, in the calendar'|trans({count: point.more}, 'quire-admin') }}</span></a>
+        <div class="home__layout{% if latest is null and widgets is empty %} home__layout--one{% endif %}">
+            <div class="home__main">
+                <section class="q-card q-card--parts home-inbox" aria-labelledby="inbox-heading">
+                    <header class="q-card__head"><h2 id="inbox-heading" class="q-card__title">{{ 'Needs you'|trans({}, 'quire-admin') }}</h2></header>
+                    {% if inbox is empty %}
+                        <p class="q-empty">{{ 'Nothing needs you.'|trans({}, 'quire-admin') }}</p>
+                    {% else %}
+                        <ul class="inbox">
+                            {% for item in inbox %}
+                                {% set urgent = item.tags|filter(tag => tag.tone in ['warning', 'danger']) is not empty %}
+                                <li class="inbox__item">
+                                    {% if item.person %}
+                                        <span class="q-avatar" aria-hidden="true">{{ item.person|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span>
+                                    {% elseif urgent %}
+                                        <span class="q-avatar inbox__urgent" aria-hidden="true">!</span>
+                                    {% else %}
+                                        <span class="q-avatar inbox__system" aria-hidden="true">{{ ui.icon('site') }}</span>
                                     {% endif %}
-                                </div>
-                            </li>
-                        {% endfor %}
-                    </ol>
-                {% endif %}
-                <ol class="week__days" aria-hidden="true">
-                    {% for day in week.days %}<li{% if day.today %} class="week__today"{% endif %}>{{ day.label }}</li>{% endfor %}
-                </ol>
+                                    <div class="inbox__body">
+                                        <p class="inbox__text">{{ item.text|quire_admin_marked }}</p>
+                                        {% if item.stage or item.tags or item.detail %}
+                                            <p class="inbox__meta">
+                                                {% if item.stage %}{{ ui.status({live: 'published'}[item.stage] ?? item.stage) }}{% endif %}
+                                                {% for tag in item.tags %}<span>{{ tag.label }}</span>{% endfor %}
+                                                {% if item.detail %}<span class="inbox__detail">{{ item.detail }}</span>{% endif %}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                    <a class="q-btn q-btn--ghost q-btn--sm inbox__action" href="{{ item.url }}">{{ item.action }}{% if item.subject() %}<span class="q-sr"> “{{ item.subject() }}”</span>{% endif %}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </section>
+
+                <section class="q-card q-card--parts home-week" aria-labelledby="week-heading">
+                    <header class="q-card__head">
+                        <h2 id="week-heading" class="q-card__title">{{ 'This week'|trans({}, 'quire-admin') }}</h2>
+                        {% if week.calendar_url %}<a href="{{ week.calendar_url }}">{{ 'mode.calendar'|trans({}, 'quire-admin') }}</a>{% endif %}
+                    </header>
+                    {% if week.empty %}
+                        <p class="q-empty">{{ 'Nothing went live this week, and nothing is scheduled.'|trans({}, 'quire-admin') }}</p>
+                    {% else %}
+                        <ol class="week">
+                            {% for day in week.days %}
+                                <li class="week__day{% if day.today %} week__day--today{% endif %}{% if day.items is empty %} week__day--none{% endif %}">
+                                    <h3 class="week__name">{{ day.label }}</h3>
+                                    {% if day.items is not empty %}
+                                        <ul class="week__items">
+                                            {% for item in day.items %}
+                                                <li>
+                                                    <a class="week__link week__link--{{ item.kind }}" href="{{ item.url }}">
+                                                        <span class="week__title">{{ item.title }}</span>
+                                                        <span class="week__when">{% if item.kind == 'happened' %}{{ 'live · {time}'|trans({time: item.when}, 'quire-admin') }}{% else %}<span class="q-sr">{{ 'week.scheduled'|trans({}, 'quire-admin') }} </span>{{ item.when }}{% endif %}{% if item.note %} · {{ item.note }}{% endif %}</span>
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                            {% if day.more > 0 %}<li><a class="week__more" href="{{ day.more_url }}">{{ '{count} more'|trans({count: day.more}, 'quire-admin') }}<span class="q-sr"> ({{ day.label }})</span></a></li>{% endif %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                </section>
             </div>
-            {# Phones: the same things as a list of days, as the line has no room for their names #}
-            {% if week.points is not empty %}
-                <ol class="week-list">
-                    {% for day in week.days %}
-                        {% set index = loop.index0 %}
-                        {% set points = week.points|filter(point => point.day == index) %}
-                        {% if points is not empty %}
-                            <li class="week-list__day{% if day.today %} week-list__day--today{% endif %}">
-                                <h3 class="week-list__name">{{ day.name }}</h3>
-                                <ul class="week-list__points">
-                                    {% for point in points %}
-                                        <li class="week-list__point week-list__point--{{ point.kind }}">
-                                            <a class="week-list__link" href="{{ point.url }}">
-                                                <span class="week-list__title">{{ point.title }}</span>
-                                                <span class="week-list__when"><span class="q-sr">{{ ('week.' ~ point.kind)|trans({}, 'quire-admin') }} </span>{{ point.time }}{% if point.note %} · {{ point.note }}{% endif %}</span>
-                                            </a>
+
+            {% if latest is not null or widgets is not empty %}
+                <div class="home__aside">
+                    {% if latest is not null %}
+                        <section class="q-card q-card--parts home-latest" aria-labelledby="latest-heading">
+                            <header class="q-card__head">
+                                <h2 id="latest-heading" class="q-card__title">{{ 'Latest'|trans({}, 'quire-admin') }}</h2>
+                                <a href="{{ path('quire_admin_audit') }}">{{ 'All activity'|trans({}, 'quire-admin') }}</a>
+                            </header>
+                            {% if latest is empty %}
+                                <p class="q-empty">{{ 'Nothing recorded yet.'|trans({}, 'quire-admin') }}</p>
+                            {% else %}
+                                <ul class="latest">
+                                    {% for entry in latest %}
+                                        <li class="latest__entry">
+                                            <p class="latest__what">{% if entry.url %}<a href="{{ entry.url }}">{{ entry.summary }}</a>{% else %}{{ entry.summary }}{% endif %}</p>
+                                            <p class="q-meta">{{ entry.actor }} · {{ entry.at|quire_admin_when }}</p>
                                         </li>
                                     {% endfor %}
                                 </ul>
-                            </li>
-                        {% endif %}
-                    {% endfor %}
-                </ol>
+                            {% endif %}
+                        </section>
+                    {% endif %}
+                    {{ _self.cards(widgets) }}
+                </div>
             {% endif %}
-        </section>
-
-        <div class="home__layout">
-            <section class="q-card home-inbox home__main" aria-labelledby="inbox-heading">
-                <h2 id="inbox-heading" class="home-card__title">{{ 'Needs you'|trans({}, 'quire-admin') }}</h2>
-                {% if inbox is empty %}
-                    <p class="q-empty">{{ 'Nothing waits for you.'|trans({}, 'quire-admin') }}</p>
-                {% else %}
-                    {% set primary = inbox|filter(item => item.primary)|first %}
-                    <ul class="inbox">
-                        {% for item in inbox %}
-                            <li class="inbox__item">
-                                {% if item.person %}
-                                    <span class="q-avatar" aria-hidden="true">{{ item.person|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span>
-                                {% else %}
-                                    <span class="q-avatar inbox__system" aria-hidden="true">{{ ui.icon('site') }}</span>
-                                {% endif %}
-                                <div class="inbox__body">
-                                    <p class="inbox__text">{{ item.text|quire_admin_marked }}</p>
-                                    <p class="inbox__meta">
-                                        {% if item.stage %}{{ ui.status({live: 'published'}[item.stage] ?? item.stage) }}{% endif %}
-                                        {% for tag in item.tags %}<span class="q-tag inbox__tag inbox__tag--{{ tag.tone }}">{{ tag.label }}</span>{% endfor %}
-                                        {% if item.detail %}<span class="inbox__detail">{{ item.detail }}</span>{% endif %}
-                                    </p>
-                                </div>
-                                <a class="q-btn{% if item is not same as(primary) %} q-btn--ghost{% endif %} inbox__action" href="{{ item.url }}">{{ item.action }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </section>
-
-            <div class="home__aside">
-                {% if latest is not null %}
-                    <section class="q-card home-card" aria-labelledby="latest-heading">
-                        <header class="home-card__head">
-                            <h2 id="latest-heading" class="home-card__title">{{ 'Latest'|trans({}, 'quire-admin') }}</h2>
-                            <a href="{{ path('quire_admin_audit') }}">{{ 'All activity'|trans({}, 'quire-admin') }}</a>
-                        </header>
-                        {% if latest is empty %}
-                            <p class="q-empty">{{ 'Nothing recorded yet.'|trans({}, 'quire-admin') }}</p>
-                        {% else %}
-                            <ul class="latest">
-                                {% for entry in latest %}
-                                    <li class="latest__entry">
-                                        <span class="q-avatar" aria-hidden="true">{{ entry.actor|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span>
-                                        <div>
-                                            <p class="latest__what">{% if entry.subject_url %}<a href="{{ entry.subject_url }}">{{ entry.summary }}</a>{% else %}{{ entry.summary }}{% endif %}</p>
-                                            <p class="q-meta">{{ entry.actor }} · {{ entry.entry.lastAt|quire_admin_when }}</p>
-                                        </div>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    </section>
-                {% endif %}
-
-                {% if health is not null %}
-                    <section class="q-card home-card" aria-labelledby="health-heading">
-                        <h2 id="health-heading" class="home-card__title">{{ 'Site health'|trans({}, 'quire-admin') }}</h2>
-                        <ul class="health">
-                            {% for sign in health %}<li class="health__sign health__sign--{{ sign.tone }}">{{ sign.label }}</li>{% endfor %}
-                        </ul>
-                        {% for sign in health|filter(sign => sign.detail is defined) %}<p class="health__detail">{{ sign.detail }}</p>{% endfor %}
-                    </section>
-                {% endif %}
-
-                {% if steps is not null %}{{ _self.first_steps(steps, false) }}{% endif %}
-
-                {{ _self.cards(widgets) }}
-            </div>
         </div>
     {% endif %}
 </div>
 {% endblock %}
 
-{# A new site's first steps: in full on a new site, compact beside the rest later. #}
-{% macro first_steps(steps, full) %}
+{# A new site's first steps. Later, the summary names the next one that's left. #}
+{% macro first_steps(steps) %}
     {% set total = steps.steps|length %}
-    <section class="q-card home-card first-steps{% if not full %} first-steps--compact{% endif %}" aria-labelledby="steps-heading">
+    <section class="q-card home-card first-steps" aria-labelledby="steps-heading">
         <header class="home-card__head">
             <h2 id="steps-heading" class="home-card__title">{{ 'Get started'|trans({}, 'quire-admin') }}</h2>
             <p class="q-meta">{{ '{done} of {total} done'|trans({done: steps.done, total: total}, 'quire-admin') }}</p>
@@ -186,12 +165,12 @@
                     <span class="first-steps__mark" aria-hidden="true">{{ step.done ? '✓' : loop.index }}</span>
                     <div class="first-steps__body">
                         <p class="first-steps__title">{% if step.done %}<span class="q-sr">{{ 'Done:'|trans({}, 'quire-admin') }} </span>{% endif %}{{ step.title }}</p>
-                        {% if full or not step.done %}<p class="first-steps__text">{{ step.text }}</p>{% endif %}
+                        <p class="first-steps__text">{{ step.text }}</p>
                     </div>
                     {% if step.done %}
                         <span class="q-tag first-steps__done" aria-hidden="true">{{ 'Done'|trans({}, 'quire-admin') }}</span>
                     {% elseif step.url %}
-                        <a class="q-btn{% if not next %} q-btn--ghost{% endif %}{% if not full %} q-btn--sm{% endif %}" href="{{ step.url }}">{{ step.action }}</a>
+                        <a class="q-btn{% if not next %} q-btn--ghost{% endif %}" href="{{ step.url }}">{{ step.action }}</a>
                     {% endif %}
                 </li>
             {% endfor %}

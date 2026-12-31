@@ -143,6 +143,7 @@ settings.group.quire-media: 'Medien'
 "Without a text here, the library’s is shown: “{text}”": "Ohne eigenen Text wird der aus der Bibliothek gezeigt: „{text}“"
 "Open the media library and use its files (whoever may edit content can)": "Die Medienbibliothek öffnen und ihre Dateien verwenden (wer Inhalte bearbeiten darf, kann das)"
 "audit.quire-media.file_added": "„{subject}“ zur Medienbibliothek hinzugefügt"
+"audit.fold.quire-media.file_added": "{count, plural, one {# Datei} other {# Dateien}} zur Medienbibliothek hinzugefügt"
 "audit.quire-media.files_added": "{count, plural, one {# Bild} other {# Bilder}} aus Einträgen zur Medienbibliothek hinzugefügt"
 "audit.quire-media.file_described": "„{subject}“ in der Medienbibliothek beschrieben"
 "audit.quire-media.file_trashed": "„{subject}“ in den Papierkorb der Medienbibliothek gelegt"

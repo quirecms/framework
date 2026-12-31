@@ -113,6 +113,19 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
+     * The same action done to several things, as one sentence: the translation "audit.fold.<action>" with
+     * their {count}, e.g. "Added 9 files to the media library", or the entry's own sentence "and 8 more".
+     */
+    public function together(AuditEntry $entry, int $count): string
+    {
+        $key = 'audit.fold.'.$entry->action;
+        $domain = $this->domain($entry);
+        $said = $this->translator->trans($key, ['count' => $count], $domain);
+
+        return $said !== $key ? $said : $this->translator->trans('{summary} and {count, plural, one {# more} other {# more}}', ['summary' => $this->summary($entry), 'count' => $count - 1], 'quire-admin');
+    }
+
+    /**
      * An extension's actions ("<its ID>.<verb>") are described in its own texts, core's in the admin's.
      */
     private function domain(AuditEntry $entry): string

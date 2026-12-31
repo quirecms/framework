@@ -213,7 +213,7 @@ final class AuditTest extends AdminTestCase
 
         $this->content('post', 'Live')->published()->create();
         $crawler = $this->client->request('GET', '/admin');
-        self::assertContains('Latest', $crawler->filter('.home-card h2')->each(static fn (Crawler $h2): string => $h2->text()));
+        self::assertContains('Latest', $crawler->filter('.home__aside h2')->each(static fn (Crawler $h2): string => $h2->text()));
     }
 
     public function testAnItemWhoseTypeIsGoneHasNoLink(): void
