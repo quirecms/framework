@@ -6,7 +6,7 @@
 {% block title %}{{ 'Personal data requests'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block page_head %}
-    {% embed '@quire_admin/personal_data/_head.html.twig' with {title: block('title')} %}
+    {% embed '@quire_admin/users/_head.html.twig' with {title: block('title'), current: 'personal_data'} %}
         {% block actions %}<a class="q-btn" href="{{ path('quire_admin_personal_data_new') }}">{{ 'New request'|trans({}, 'quire-admin') }}</a>{% endblock %}
     {% endembed %}
 {% endblock %}
@@ -17,23 +17,23 @@
         <p class="q-empty">{{ 'No requests yet.'|trans({}, 'quire-admin') }}</p>
     {% else %}
         <div class="q-scroll">
-            <table class="q-table">
+            <table class="q-table requests-table" role="table">
                 <caption class="q-sr">{{ 'Personal data requests'|trans({}, 'quire-admin') }}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'Request'|trans({}, 'quire-admin') }}</th>
-                        <th scope="col">{{ 'Email address'|trans({}, 'quire-admin') }}</th>
-                        <th scope="col">{{ 'Status'|trans({}, 'quire-admin') }}</th>
-                        <th scope="col">{{ 'Asked'|trans({}, 'quire-admin') }}</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">{{ 'Request'|trans({}, 'quire-admin') }}</th>
+                        <th scope="col" role="columnheader">{{ 'Email address'|trans({}, 'quire-admin') }}</th>
+                        <th scope="col" role="columnheader">{{ 'Status'|trans({}, 'quire-admin') }}</th>
+                        <th scope="col" role="columnheader">{{ 'Asked'|trans({}, 'quire-admin') }}</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {% for request in requests %}
-                        <tr>
-                            <td><a href="{{ path('quire_admin_personal_data_request', {id: request.id}) }}">{{ ('personal_data.kind.' ~ request.kind)|trans({}, 'quire-admin') }}</a></td>
-                            <td>{{ request.email ?? '—' }}</td>
-                            <td>{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</td>
-                            <td>{{ request.created_at|quire_admin_when }}</td>
+                        <tr role="row">
+                            <td role="cell"><a href="{{ path('quire_admin_personal_data_request', {id: request.id}) }}">{{ ('personal_data.kind.' ~ request.kind)|trans({}, 'quire-admin') }}</a></td>
+                            <td role="cell">{{ request.email ?? '—' }}</td>
+                            <td role="cell">{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</td>
+                            <td role="cell">{{ request.created_at|quire_admin_when }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

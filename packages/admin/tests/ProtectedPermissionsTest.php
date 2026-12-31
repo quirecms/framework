@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Admin\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Quire\Admin\Security\OwnRolesChanged;
 use Quire\Audit\AuditLog;
 use Quire\Audit\AuditQuery;
@@ -44,7 +45,9 @@ final class ProtectedPermissionsTest extends AdminTestCase
 
     private const string PAGE = '/admin/roles/protected/'.self::STRICT;
 
-    private const string LABEL = 'Answer requests for a person\'s data: export and erase it';
+    private const string LABEL = 'Personal data';
+
+    private const string DESCRIPTION = 'Answer requests for a person\'s data: export and erase it';
 
     protected function setUp(): void
     {
@@ -63,7 +66,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame('You don\'t have “'.self::LABEL.'” yet', $page->filter('.refused h1')->text());
-        self::assertStringContainsString('It\'s a protected permission: even admins need it given to them. It lets someone download everything the site keeps about a person, and erase it for good.', $page->filter('.refused')->text());
+        self::assertStringContainsString(self::DESCRIPTION.'It\'s a protected permission: even admins need it given to them. It lets someone download everything the site keeps about a person, and erase it for good.', $page->filter('.refused')->text());
         self::assertSame(['No one', 'Mira'], $page->filter('.protected__facts dd')->each(static fn (Crawler $dd): string => $dd->text()));
         self::assertCount(0, $page->selectLink('Give it…'), 'Only for those who may.');
 
@@ -84,6 +87,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $form->filter('input[name=to]:checked, input[name=to][checked]'), 'Nobody is chosen beforehand.');
         self::assertStringContainsString('security@example.org gets an email now.', $form->filter('.protected__form')->text());
+        self::assertStringContainsString(self::DESCRIPTION, $form->filter('.protected__form')->text(), 'In full where it\'s given.');
 
         $this->send($form, ['to' => 'me', 'password' => self::PASSWORD]);
         self::assertEmailCount(1);
@@ -369,6 +373,152 @@ final class ProtectedPermissionsTest extends AdminTestCase
         self::assertResponseStatusCodeSame(403);
         $this->client->request('POST', '/admin/users/'.$ana->id.'/roles/secretary/give', ['_token' => $this->csrfToken('quire_admin_protected'), 'password' => self::PASSWORD]);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testOneIsGivenAndTakenBackOnThePersonsPage(): void
+    {
+        $ana = $this->person('Ana', ['member']);
+        $this->signIn($this->giver('Mira'));
+
+        // Nobody has it yet, so there's no role for it either
+        $page = $this->client->request('GET', '/admin/users/'.$ana->id);
+        self::assertStringContainsString(self::DESCRIPTION, $page->filter('.person-protected')->text());
+        $form = $this->client->click($page->selectLink('Give it… ('.self::LABEL.')')->link());
+        self::assertSame('Give Ana “'.self::LABEL.'”', $form->filter('h2#protected-title')->text());
+        self::assertStringContainsString(self::DESCRIPTION, $form->filter('.protected__form')->text());
+        $this->send($form, ['password' => 'another horse']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNotContains(self::STRICT, $this->protectedOf($ana));
+        $this->send($this->client->getCrawler(), ['password' => self::PASSWORD]);
+        self::assertResponseRedirects('/admin/users/'.$ana->id, 303);
+        self::assertEmailCount(1);
+        self::assertContains(self::STRICT, $this->protectedOf($ana));
+        $page = $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', 'Done: Ana has “'.self::LABEL.'” now. An email about it went to security@example.org.');
+
+        // It's no role of theirs: neither at the top, nor among those to tick, nor a filter of the list
+        self::assertStringStartsWith('Member ·', $page->filter('.person-head__facts')->text());
+        self::assertSame(['Member', 'Editor', 'Admin'], $page->filter('.person-roles label')->each(static fn (Crawler $label): string => $label->text()));
+        $list = $this->client->request('GET', '/admin/users?role=:protected');
+        self::assertSame(['Ana', 'Mira'], $list->filter('tbody th a')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertSame('Member 1 protected', $list->filter('tbody tr')->first()->filter('.people-roles')->text());
+
+        $this->send($this->client->click($this->client->request('GET', '/admin/users/'.$ana->id)->selectLink('Take it back… ('.self::LABEL.')')->link()), ['password' => self::PASSWORD]);
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', 'Done: Ana doesn\'t have “'.self::LABEL.'” any more.');
+        self::assertSame(['member'], $this->reload($ana)->roles);
+
+        // Through a role: said, and taken from the role, not here
+        $this->service(Permissions::class)->grant('member', [self::STRICT]);
+        $page = $this->client->request('GET', '/admin/users/'.$ana->id);
+        self::assertStringContainsString('From the role Member', $page->filter('.person-protected')->text());
+        self::assertCount(0, $page->filter('.person-protected')->selectLink('Take it back… ('.self::LABEL.')'));
+
+        // Someone who may not give them out sees which they have, and changes none
+        $this->signIn($this->person('Noor', ['admin']));
+        $this->client->request('GET', '/admin/users/'.$ana->id);
+        self::assertSelectorCount(1, '.person-protected__row');
+        self::assertSelectorCount(0, '.person-protected a');
+        $path = '/admin/users/'.$ana->id.'/roles/quire-personal_data-manage/give';
+        $this->client->request('POST', $path, ['_token' => $this->csrfToken('quire_admin_protected'), 'password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testWhoeverStillHasItThroughARoleIsSaidSo(): void
+    {
+        $ana = $this->person('Ana', ['member']);
+        $ben = $this->person('Ben', ['member']);
+        $this->signIn($this->giver('Mira'));
+
+        foreach ([$ana, $ben] as $person) {
+            $this->send($this->client->click($this->client->request('GET', '/admin/users/'.$person->id)->selectLink('Give it… ('.self::LABEL.')')->link()), ['password' => self::PASSWORD]);
+        }
+
+        $this->service(Permissions::class)->grant('member', [self::STRICT]);
+
+        $form = $this->client->click($this->client->request('GET', '/admin/users/'.$ana->id)->selectLink('Take it back… ('.self::LABEL.')')->link());
+        self::assertStringContainsString('Ana still has it through the role Member.', $form->filter('.protected__form')->text());
+        $this->send($form, ['password' => self::PASSWORD]);
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('.q-notice--success', 'Done: taken back. Ana still has “'.self::LABEL.'” through the role Member.');
+
+        // The same on the permission's own page
+        $form = $this->client->click($this->client->request('GET', self::PAGE)->selectLink('Take it back… (Ben)')->link());
+        self::assertStringContainsString('Ben still has it through the role Member.', $form->filter('.protected__form')->text());
+        self::assertStringNotContainsString('loses it at once', $form->filter('.protected__form')->text());
+        $this->send($form, ['password' => self::PASSWORD]);
+        $done = $this->client->followRedirect();
+        self::assertSame('Done: “'.self::LABEL.'” was taken back', $done->filter('#protected-done')->text());
+        self::assertStringContainsString('Ben still has it through the role Member.', $done->filter('.protected__done')->text());
+    }
+
+    public function testAdminsAreSaidToHaveWhatTheyWereGiven(): void
+    {
+        $ana = $this->person('Ana', ['member']);
+        $this->signIn($this->giver('Mira'));
+        self::assertSame('Can do everything except use protected permissions.', $this->client->request('GET', '/admin/users/'.$ana->id)->filter('#role-admin-gives')->text());
+
+        $this->service(Permissions::class)->grant('admin', [self::STRICT]);
+        self::assertSame('Can do everything except use protected permissions. Also: Personal data.', $this->client->request('GET', '/admin/users/'.$ana->id)->filter('#role-admin-gives')->text());
+        self::assertStringEndsWith('Also: Personal data.', (string) $this->client->request('GET', '/admin/users/invite')->filter('#invite-role option[value=admin]')->attr('data-sentence'));
+        self::assertStringContainsString('everything except protected permissions, plus Personal data', $this->client->request('GET', '/admin/roles')->filter('.roles-table')->text());
+
+        $access = $this->client->request('GET', '/admin/access?user=mira&ability='.self::STRICT)->filter('main')->text();
+        self::assertStringContainsString('Mira has: Personal data', $access);
+        self::assertStringContainsString('Who has: Personal data', $access);
+    }
+
+    /**
+     * The role made for giving one person a permission can be changed by the site: then it's a role like the
+     * others, and the permission's row on a person's page doesn't give or take it.
+     *
+     * @param list<string> $gives
+     * @param list<string> $via
+     */
+    #[TestWith([[self::STRICT, 'quire.audit.view'], ['From the role Data and more']])]
+    #[TestWith([['quire.audit.view'], []])]
+    public function testARoleTheSiteChangedIsntThePermissionItself(array $gives, array $via): void
+    {
+        $ana = $this->person('Ana', ['member']);
+        $this->service(SiteRoles::class)->create('quire-personal_data-manage', 'Data and more');
+        $this->service(Permissions::class)->grant('quire-personal_data-manage', $gives);
+        $this->signIn($this->giver('Mira'));
+
+        $row = static fn (Crawler $page): Crawler => $page->filter('.person-protected__row')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), self::LABEL));
+        self::assertCount(0, $row($this->client->request('GET', '/admin/users/'.$ana->id))->filter('a'), 'Not given there.');
+
+        $this->service(UserWriter::class)->changeRoles($ana->id, ['quire-personal_data-manage'], []);
+        $page = $row($this->client->request('GET', '/admin/users/'.$ana->id));
+        self::assertCount(0, $page->filter('a'), 'Nor taken back.');
+
+        foreach ($via as $said) {
+            self::assertStringContainsString($said, $page->text());
+        }
+    }
+
+    public function testOnesStoredUnderACutOffNameReadByTheShortOne(): void
+    {
+        $ana = $this->person('Ana', ['member']);
+        // As versions before the short names stored it
+        $this->service(SiteRoles::class)->create('quire-personal_data-manage', 'Answer requests for a person\'s data: export and …');
+        $this->service(Permissions::class)->grant('quire-personal_data-manage', [self::STRICT]);
+        $this->service(UserWriter::class)->changeRoles($ana->id, ['quire-personal_data-manage'], []);
+        $this->signIn($this->giver('Mira'));
+
+        foreach (['/admin/users', '/admin/users/'.$ana->id, '/admin/roles', '/admin/roles/quire-personal_data-manage', '/admin/access?ability='.self::STRICT] as $path) {
+            self::assertStringNotContainsString('export and …', $this->client->request('GET', $path)->filter('main')->text(), $path);
+        }
+
+        self::assertStringContainsString('Given to 1 person', $this->client->request('GET', '/admin/roles')->filter('.person-protected')->text());
+        self::assertCount(0, $this->client->request('GET', '/admin/roles')->filter('.roles-table a[href$="quire-personal_data-manage"]'), 'Not among the roles.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function protectedOf(User $user): array
+    {
+        return array_merge(...array_map($this->service(Permissions::class)->strictAbilitiesOf(...), $this->reload($user)->roles));
     }
 
     public function testARolesPageLinksToIt(): void

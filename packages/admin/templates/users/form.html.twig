@@ -1,12 +1,14 @@
 {#
     Adding a user (user is null) or changing one. Variables: user, values (display_name, email, username,
     roles, password_mode), errors (by field: displayName, email, username, roles, password), roles (labels
-    by name), host_roles (roles mapped from the host application), identities, content_count,
-    invitation_problem (why users can't be invited), self (whether it's the signed-in user), locked (why the
-    signed-in user can't manage them, or null), roles_beyond (roles they can't give or take away),
-    roles_protected (roles with protected permissions, which nobody gives or takes away here), roles_undeclared (those
-    of them that give something nothing enabled declares), roles_givable (those the signed-in user may give
-    them with their password), timezone.
+    by name), summaries (what each role gives, in a line), role_labels (those the user has), protected (each
+    protected permission as it stands for them: see Quire\Admin\Permission\ProtectedPermissions::of()),
+    host_roles (roles mapped from the host application), identities, content_count, added, pending (whether
+    they're invited and haven't joined), invitation_problem (why users can't be invited), self (whether it's
+    the signed-in user), locked (why the signed-in user can't manage them, or null), roles_beyond (roles they
+    can't give or take away), roles_protected (roles with protected permissions, which nobody gives or takes
+    away here), roles_undeclared (those of them that give something nothing enabled declares), roles_givable
+    (those the signed-in user may give them with their password).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -15,31 +17,41 @@
 {% block title %}{{ user ? user.displayName : 'Add a user'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block page_head %}
-    {% set user_actions %}
-    {% if user and is_granted('quire.audit.view') %}
-        <p class="q-page-head__links">
-            <a href="{{ path('quire_admin_audit', {actor: user.id}) }}">{{ 'What they did'|trans({}, 'quire-admin') }}</a>
-            <a href="{{ path('quire_admin_audit', {subject_type: 'user', subject: user.id}) }}">{{ 'Changes to the user'|trans({}, 'quire-admin') }}</a>
-        </p>
+    {% if user %}
+        <p class="person-back"><a href="{{ path('quire_admin_users') }}"><span aria-hidden="true">←</span> {{ 'People'|trans({}, 'quire-admin') }}</a></p>
+        <header class="q-page-head person-head">
+            <div class="people-person">
+                <span class="q-avatar person-head__avatar" aria-hidden="true">{{ user.displayName|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span>
+                <div>
+                    <h1>{{ user.displayName }}</h1>
+                    <p class="q-meta person-head__facts">
+                        {%- if role_labels is not empty %}{{ role_labels|join(', ') }} · {% endif -%}
+                        {{ (not user.active ? 'users.status.suspended' : pending ? 'Invited, not joined' : 'users.status.active')|trans({}, 'quire-admin') }} ·
+                        {{ user.lastLoginAt ? 'last signed in {date}'|quire_trans_html({date: user.lastLoginAt|quire_admin_when}, 'quire-admin') : 'never signed in'|trans({}, 'quire-admin') -}}
+                    </p>
+                </div>
+            </div>
+            <div class="q-page-head__actions">
+                {% if not self and is_granted('quire.users.view_as') %}
+                    {% if view_as_refusal is null %}
+                        {# Seeing the admin as them, read-only: core's bar on every page stops it. #}
+                        <form method="post" action="{{ path('quire_view_as') }}" class="view-as-form" data-unsaved="off">
+                            <input type="hidden" name="_token" value="{{ csrf_token('quire_view_as') }}">
+                            <input type="hidden" name="user" value="{{ user.id }}">
+                            {# Where they'd start: the admin, or the site when they can't open the admin. #}
+                            <input type="hidden" name="back" value="{{ view_as_admin ? path('quire_admin_dashboard') : path('quire_home') }}">
+                            <button type="submit" class="q-btn q-btn--ghost">{{ (view_as_admin ? 'See the admin as {name}' : 'See the site as {name}')|trans({name: user.displayName|split(' ')|first}, 'quire-admin') }}</button>
+                        </form>
+                    {% else %}
+                        <p class="q-help">{{ view_as_refusal }}</p>
+                    {% endif %}
+                {% endif %}
+                {% if is_granted('quire.audit.view') %}<a class="q-btn q-btn--ghost" href="{{ path('quire_admin_audit', {actor: user.id}) }}">{{ 'What they did'|trans({}, 'quire-admin') }}</a>{% endif %}
+            </div>
+        </header>
+    {% else %}
+        {{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'users'}) }}
     {% endif %}
-    {% if user and not self and is_granted('quire.users.view_as') %}
-        {% if view_as_refusal is null %}
-            {# Seeing the admin as them, read-only: core's bar on every page stops it. #}
-            <form method="post" action="{{ path('quire_view_as') }}" class="view-as-form" data-unsaved="off">
-                <input type="hidden" name="_token" value="{{ csrf_token('quire_view_as') }}">
-                <input type="hidden" name="user" value="{{ user.id }}">
-                {# Where they'd start: the admin, or the site when they can't open the admin. #}
-                <input type="hidden" name="back" value="{{ view_as_admin ? path('quire_admin_dashboard') : path('quire_home') }}">
-                <button type="submit" class="q-btn q-btn--ghost">{{ (view_as_admin ? 'See the admin as {name}' : 'See the site as {name}')|trans({name: user.displayName|split(' ')|first}, 'quire-admin') }}</button>
-            </form>
-        {% else %}
-            <p class="q-help">{{ view_as_refusal }}</p>
-        {% endif %}
-    {% endif %}
-    {% endset %}
-    {% embed '@quire_admin/users/_head.html.twig' with {title: user ? user.displayName : 'Add a user'|trans({}, 'quire-admin'), current: 'users'} %}
-        {% block actions %}{{ user_actions }}{% endblock %}
-    {% endembed %}
 {% endblock %}
 
 {% block content %}
@@ -55,15 +67,16 @@
     {% endif %}
 
     <div class="editor">
-        <form method="post" action="{{ user ? path('quire_admin_user', {id: user.id}) : path('quire_admin_user_new') }}" class="settings-form q-card q-card--parts" novalidate>
+        <div class="editor__main">
+        <form method="post" action="{{ user ? path('quire_admin_user', {id: user.id}) : path('quire_admin_user_new') }}" class="settings-form q-card q-card--parts" novalidate aria-labelledby="person-details">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+            <div class="q-card__head"><h2 id="person-details">{{ 'Details'|trans({}, 'quire-admin') }}</h2></div>
             <div class="q-card__body">
-            <fieldset class="q-plain"{% if locked %} disabled{% endif %}>
-            <legend class="q-sr">{{ 'Account'|trans({}, 'quire-admin') }}</legend>
+            <fieldset class="q-plain person-fields" aria-labelledby="person-details"{% if locked %} disabled{% endif %}>
 
             {% for field, label in {display_name: 'Name', email: 'Email', username: 'Username'} %}
                 {% set key = field == 'display_name' ? 'displayName' : field %}
-                <div class="q-field">
+                <div class="q-field person-fields__{{ field }}">
                     <label for="{{ field }}">{{ label|trans({}, 'quire-admin') }}</label>
                     {% if field == 'username' and not user %}<p class="q-help" id="username-help">{{ 'Made from the email or name when left empty.'|trans({}, 'quire-admin') }}</p>{% endif %}
                     {% if errors[key] is defined %}<p class="q-error" id="{{ field }}-error">{{ errors[key] }}</p>{% endif %}
@@ -77,16 +90,16 @@
             <fieldset class="q-field">
                 <legend>{{ 'Roles'|trans({}, 'quire-admin') }}</legend>
                 {% if errors.roles is defined %}<p class="q-error" id="roles-error">{{ errors.roles }}</p>{% endif %}
-                <ul class="q-choices">
+                <ul class="q-choices person-roles">
                     {% for name, label in roles %}
                         <li>
-                            {% set protected = name in roles_protected %}
-                            {% set fixed = protected or name in roles_beyond %}
-                            <input type="checkbox" id="role-{{ name }}" name="roles[]" value="{{ name }}"{% if name in values.roles %} checked{% endif %}{% if fixed %} disabled aria-describedby="role-{{ name }}-fixed"{% endif %}>
+                            {% set strict = name in roles_protected %}
+                            {% set fixed = strict or name in roles_beyond %}
+                            <input type="checkbox" id="role-{{ name }}" name="roles[]" value="{{ name }}"{% if name in values.roles %} checked{% endif %}{% if fixed %} disabled{% endif %} aria-describedby="role-{{ name }}-gives{% if fixed %} role-{{ name }}-fixed{% endif %}">
                             <label for="role-{{ name }}">{{ label }}</label>
-                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (name in roles_undeclared ? 'it gives something that belongs to an extension that\'s disabled: enable that first' : protected ? (name in roles_givable ? 'it has protected permissions, so giving it and taking it away takes your password' : 'it has protected permissions, so only someone who gives those out can change it') : 'it can do things you can\'t, so you can\'t give it or take it away')|trans({}, 'quire-admin') }}</span>{% endif %}
+                            <span class="q-meta person-roles__line" id="role-{{ name }}-gives">{{ summaries[name] }}</span>
+                            {% if fixed %}<span class="q-meta" id="role-{{ name }}-fixed">{{ (name in roles_undeclared ? 'It gives something that belongs to an extension that\'s disabled: enable that first.' : strict ? (name in roles_givable ? 'It has protected permissions, so giving it and taking it away takes your password.' : 'It has protected permissions, so only someone who gives those out can change it.') : 'It can do things you can\'t, so you can\'t give it or take it away.')|trans({}, 'quire-admin') }}</span>{% endif %}
                             {% if name in roles_givable and name not in roles_undeclared %}<a href="{{ path('quire_admin_user_role', {id: user.id, role: name, action: name in user.roles ? 'take-back' : 'give'}) }}" data-controller="protected" data-action="protected#open">{{ (name in user.roles ? 'Take it back…' : 'Give it…')|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ label }})</span></a>{% endif %}
-                            <a class="q-meta" href="{{ path('quire_admin_role', {role: name}) }}">{{ 'what they may do'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ label }})</span></a>
                         </li>
                     {% endfor %}
                 </ul>
@@ -102,9 +115,7 @@
                     {% if errors.password is defined %}<p class="q-error" id="password-error">{{ errors.password }}</p>{% endif %}
                     <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="password-help{% if errors.password is defined %} password-error{% endif %}"{% if errors.password is defined %} aria-invalid="true"{% endif %}>
                 </div>
-            {% elseif user %}
-                <p class="q-help">{{ 'Nobody sets another person\'s password, so nobody else knows it: email them a link to choose a new one.'|trans({}, 'quire-admin') }}</p>
-            {% else %}
+            {% elseif not user %}
                 <fieldset class="q-field">
                     <legend>{{ 'Password'|trans({}, 'quire-admin') }}</legend>
                     {% if errors.password is defined %}<p class="q-error" id="password-error">{{ errors.password }}</p>{% endif %}
@@ -130,46 +141,89 @@
             </div>
         </form>
 
+        {% set shown = protected|filter(permission => permission.own or permission.via is not empty or (permission.may_change and user.active)) %}
+        {% if user and shown is not empty %}
+            <section class="q-card q-card--parts" aria-labelledby="person-protected">
+                <div class="q-card__head person-protected__head">
+                    <h2 id="person-protected">{{ 'Protected permissions'|trans({}, 'quire-admin') }}</h2>
+                    <p class="q-meta">{{ 'Giving one or taking it back asks for your password.'|trans({}, 'quire-admin') }}</p>
+                </div>
+                <ul class="person-protected">
+                    {% for permission in shown %}
+                        {% set has = permission.own or permission.via is not empty %}
+                        <li class="person-protected__row">
+                            <div>
+                                <p class="person-protected__name">{{ permission.label }}{% if not has %} <span class="q-tag">{{ 'not given'|trans({}, 'quire-admin') }}</span>{% endif %}</p>
+                                {% if permission.description %}<p class="q-meta">{{ permission.description }}</p>{% endif %}
+                                {% if permission.via is not empty %}<p class="q-meta">{{ '{count, plural, one {From the role {roles}} other {From the roles {roles}}}'|trans({count: permission.via|length, roles: permission.via|join(', ')}, 'quire-admin') }}</p>{% endif %}
+                            </div>
+                            {% if permission.may_change and (permission.own or (not has and user.active)) %}
+                                <a class="q-btn q-btn--sm q-btn--text{% if permission.own %} q-btn--danger{% endif %}" href="{{ path('quire_admin_user_role', {id: user.id, role: permission.role, action: permission.own ? 'take-back' : 'give'}) }}" data-controller="protected" data-action="protected#open">{{ (permission.own ? 'Take it back…' : 'Give it…')|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ permission.label }})</span></a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+        </div>
+
         {% if user %}
             <aside class="editor__side">
-                <section class="q-card">
-                    <h2 class="q-card__title">{{ 'Account'|trans({}, 'quire-admin') }}</h2>
-                    <p>
-                        <span class="q-tag {{ user.active ? 'q-tag--ok' : 'q-tag--err' }}">{{ ('users.status.' ~ user.status)|trans({}, 'quire-admin') }}</span>
-                        {% if user.email and not user.emailVerifiedAt %} · {{ 'email not confirmed'|trans({}, 'quire-admin') }}{% endif %}
-                    </p>
-                    <p class="q-meta">
-                        {{ 'Added {date}'|trans({date: user.createdAt|date('Y-m-d', timezone)}, 'quire-admin') }} ·
-                        {{ user.lastLoginAt ? 'last signed in {date}'|trans({date: user.lastLoginAt|date('Y-m-d H:i', timezone)}, 'quire-admin') : 'never signed in'|trans({}, 'quire-admin') }}
-                    </p>
-                    <p class="q-meta">{{ '{count, plural, =0 {No content} one {Author of # item} other {Author of # items}}'|trans({count: content_count}, 'quire-admin') }}</p>
-                    <div class="q-card__actions">
-                    <a class="q-link-btn" href="{{ path('quire_admin_access', {user: user.username}) }}">{{ 'Check what they may do'|trans({}, 'quire-admin') }}</a>
-                    {% if user.email and not invitation_problem and not locked %}
-                        <form method="post" action="{{ path('quire_admin_user_act', {id: user.id, action: 'invite'}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
-                            <button type="submit" class="q-link-btn">{{ user.passwordHash ? 'Email a link to choose a new password'|trans({}, 'quire-admin') : 'Invite again'|trans({}, 'quire-admin') }}</button>
-                        </form>
-                    {% endif %}
-                    {% if not self and not locked %}
-                        <form method="post" action="{{ path('quire_admin_user_act', {id: user.id, action: user.active ? 'suspend' : 'activate'}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
-                            <button type="submit" class="q-link-btn{% if user.active %} q-link-btn--danger{% endif %}">{{ user.active ? 'Suspend'|trans({}, 'quire-admin') : 'Activate'|trans({}, 'quire-admin') }}</button>
-                        </form>
-                        <a class="q-link-btn q-link-btn--danger" href="{{ path('quire_admin_user_delete', {id: user.id}) }}">{{ 'Delete'|trans({}, 'quire-admin') }}</a>
-                    {% endif %}
+                <section class="q-card q-card--parts" aria-labelledby="person-account">
+                    <div class="q-card__head"><h2 id="person-account">{{ 'Account'|trans({}, 'quire-admin') }}</h2></div>
+                    <div class="q-card__body">
+                    <dl class="q-facts person-facts">
+                        <dt>{{ 'Added'|trans({}, 'quire-admin') }}</dt>
+                        <dd>{{ added|quire_admin_date('format.day'|trans({}, 'quire-admin')) }}</dd>
+                        {% if user.email and not user.emailVerifiedAt %}
+                            <dt>{{ 'Email'|trans({}, 'quire-admin') }}</dt>
+                            <dd>{{ 'not confirmed'|trans({}, 'quire-admin') }}</dd>
+                        {% endif %}
+                        <dt>{{ 'Wrote'|trans({}, 'quire-admin') }}</dt>
+                        <dd>{{ '{count, plural, =0 {Nothing yet} one {# item} other {# items}}'|trans({count: content_count}, 'quire-admin') }}</dd>
+                        {% if is_granted('quire.permissions.manage') %}
+                            <dt>{{ 'Access'|trans({}, 'quire-admin') }}</dt>
+                            <dd><a href="{{ path('quire_admin_access', {user: user.username}) }}">{{ 'Check what they may do'|trans({}, 'quire-admin') }}</a></dd>
+                        {% endif %}
+                        {% if user.email and not locked %}
+                            <dt>{{ 'Password'|trans({}, 'quire-admin') }}</dt>
+                            <dd>
+                                {% if invitation_problem %}
+                                    {{ invitation_problem }}
+                                {% else %}
+                                    <form method="post" action="{{ path('quire_admin_user_act', {id: user.id, action: 'invite'}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+                                        <button type="submit" class="q-link-btn">{{ user.passwordHash ? 'Email a link to choose a new one'|trans({}, 'quire-admin') : 'Invite again'|trans({}, 'quire-admin') }}</button>
+                                    </form>
+                                {% endif %}
+                            </dd>
+                        {% endif %}
+                        {% if is_granted('quire.audit.view') %}
+                            <dt>{{ 'History'|trans({}, 'quire-admin') }}</dt>
+                            <dd><a href="{{ path('quire_admin_audit', {subject_type: 'user', subject: user.id}) }}">{{ 'Changes to the user'|trans({}, 'quire-admin') }}</a></dd>
+                        {% endif %}
+                        {% if identities is not empty %}
+                            <dt>{{ 'Signs in with'|trans({}, 'quire-admin') }}</dt>
+                            <dd>
+                                <ul>
+                                    {% for identity in identities %}
+                                        <li>{{ identity.provider == 'host' ? 'The application'|trans({}, 'quire-admin') : identity.provider }} <span class="q-meta">{{ identity.subject }}</span></li>
+                                    {% endfor %}
+                                </ul>
+                            </dd>
+                        {% endif %}
+                    </dl>
                     </div>
+                    {% if not self and not locked %}
+                        <div class="q-card__foot">
+                            <form method="post" action="{{ path('quire_admin_user_act', {id: user.id, action: user.active ? 'suspend' : 'activate'}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+                                <button type="submit" class="q-btn q-btn--sm q-btn--text{% if user.active %} q-btn--danger{% endif %}">{{ user.active ? 'Suspend'|trans({}, 'quire-admin') : 'Let in again'|trans({}, 'quire-admin') }}</button>
+                            </form>
+                            <a class="q-btn q-btn--sm q-btn--text q-btn--danger" href="{{ path('quire_admin_user_delete', {id: user.id}) }}">{{ 'Delete'|trans({}, 'quire-admin') }}</a>
+                        </div>
+                    {% endif %}
                 </section>
-                {% if identities is not empty %}
-                    <section class="q-card">
-                        <h2 class="q-card__title">{{ 'Signs in with'|trans({}, 'quire-admin') }}</h2>
-                        <ul class="q-list">
-                            {% for identity in identities %}
-                                <li><span>{{ identity.provider == 'host' ? 'The application'|trans({}, 'quire-admin') : identity.provider }}</span> <span class="q-meta">{{ identity.subject }}{% if identity.last_used_at %} · {{ identity.last_used_at|date('Y-m-d', timezone) }}{% endif %}</span></li>
-                            {% endfor %}
-                        </ul>
-                    </section>
-                {% endif %}
             </aside>
         {% endif %}
     </div>

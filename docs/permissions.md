@@ -85,7 +85,7 @@ bin/console quire:permissions:grant editor quire.personal_data.manage          #
 
 Abilities belong to roles, so giving one to a person makes a role that gives only it, e.g. `quire-personal_data-manage`, and gives them that role. It's deleted when the last person loses it. Change that role yourself, and the command no longer uses it.
 
-`quire.permissions.grant_strict`, "Give out protected permissions", is the right to give out every other one. `quire:install` gives it to the first admin. A site installed before gives it to someone once:
+`quire.permissions.grant_strict`, "Giving permissions" in the admin, is the right to give out every other one. `quire:install` gives it to the first admin. A site installed before gives it to someone once:
 
 ```bash
 bin/console quire:permissions:give ada quire.permissions.grant_strict
@@ -161,12 +161,12 @@ Extensions declare roles, abilities and rules with `Extend\Permissions`:
 new Extend\Permissions()
     ->role('moderator', 'Moderator')
     ->ability('acme-reviews.moderate', 'Moderate reviews', roles: ['moderator', 'editor'])
-    ->ability('acme-reviews.purge', 'Delete all reviews for good', strict: true, why: 'It lets someone delete every review, with no way back.')
+    ->ability('acme-reviews.purge', 'Delete all reviews for good', strict: true, why: 'It lets someone delete every review, with no way back.', short: 'Deleting reviews')
     ->rule(Reviews\BannedReviewersRule::class),
 ```
 
 - Ability names start with the extension's ID and a dot, like settings; the site's own start with `custom.`.
-- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one is [protected](#protected-permissions), e.g. for things that can't be undone: `why` says what it lets someone do, for whoever gives it out. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), and no strict ones.
+- The roles given are the defaults. Admins have every ability that isn't **strict**; a strict one is [protected](#protected-permissions), e.g. for things that can't be undone: `why` says what it lets someone do, for whoever gives it out, and `short` names it in a few words for titles, tags and lists, which show the whole label without it. In the admin, people grant only abilities they hold themselves (`Quire\Permission\Delegation`), and no strict ones.
 - Roles are declared before the abilities that use them. An extension can give its abilities to roles of core or of extensions it requires.
 
 ### Rules

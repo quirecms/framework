@@ -462,7 +462,8 @@
     .q-page-head__count { color: var(--q-muted); font: 500 var(--q-text-lg) var(--q-font); font-variant-numeric: tabular-nums; }
     /* On phones, the page's buttons share the width. */
     @media (max-width: 48rem) {
-        .q-page-head__actions > .q-btn { flex: 1 1 auto; }
+        .q-page-head__actions > :is(.q-btn, form) { flex: 1 1 auto; }
+        .q-page-head__actions > form > .q-btn { width: 100%; }
     }
 
     .q-page-head__actions, .q-page-head__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); margin: 0; }

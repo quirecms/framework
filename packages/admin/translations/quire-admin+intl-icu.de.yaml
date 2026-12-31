@@ -63,7 +63,6 @@
 'Nothing here yet.': 'Hier gibt es noch nichts.'
 'Show': 'Anzeigen'
 'Hide': 'Ausblenden'
-'page {page} of {pages}': 'Seite {page} von {pages}'
 'Page {page} of {pages}': 'Seite {page} von {pages}'
 'Pages': 'Seiten'
 'Previous': 'Zurück'
@@ -296,13 +295,11 @@
 'settings.group.permalinks': 'Adressen'
 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.': 'Eine Rolle legt fest, was eine Gruppe von Benutzern darf. Benutzer können mehrere Rollen haben; jede erweitert, was sie dürfen.'
 'Ability': 'Fähigkeit'
-'Activate': 'Aktivieren'
 'Add a role': 'Rolle hinzufügen'
 'Add a user': 'Benutzer hinzufügen'
 'Add the role': 'Rolle hinzufügen'
 'Add the user': 'Benutzer hinzufügen'
 'Added the role. Choose what it may do, then give it to users.': 'Rolle hinzugefügt. Wähle, was sie darf, und gib sie dann Benutzern.'
-'Added {date}': 'Hinzugefügt am {date}'
 'Added {name}.': '{name} hinzugefügt.'
 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.': 'Admins dürfen alles, außer geschützte Rechte nutzen: solche, die Daten zerstören können oder nur für wenige gedacht sind. Nur diese lassen sich Admins hier geben.'
 'All roles': 'Alle Rollen'
@@ -326,7 +323,6 @@
 'Deleted {name}.': '{name} gelöscht.'
 'Deleting {name} can''t be undone. Suspending keeps them, without letting them sign in.': 'Das Löschen von {name} lässt sich nicht rückgängig machen. Sperren behält den Benutzer, ohne dass er sich anmelden kann.'
 'Email': 'E-Mail'
-'Email a link to choose a new password': 'Link für ein neues Passwort senden'
 'Email them a link to choose it (recommended)': 'Einen Link senden, mit dem sie es selbst wählen (empfohlen)'
 'Everyone, including visitors who aren''t signed in.': 'Alle, auch Besucher, die nicht angemeldet sind.'
 'Find an ability': 'Fähigkeit suchen'
@@ -384,7 +380,6 @@
 'changed: by default it has this': 'geändert: standardmäßig hat sie das'
 'changed: by default it hasn''t this': 'geändert: standardmäßig hat sie das nicht'
 'e.g. Translator': 'z. B. Übersetzer'
-'email not confirmed': 'E-Mail nicht bestätigt'
 'everyone': 'alle'
 'everything except protected permissions': 'alles außer geschützten Rechten'
 'from Quire': 'von Quire'
@@ -394,8 +389,6 @@
 'never signed in': 'nie angemeldet'
 'this site': 'diese Website'
 'username or email': 'Benutzername oder E-Mail'
-'what they may do': 'was sie dürfen'
-'{count, plural, =0 {No content} one {Author of # item} other {Author of # items}}': '{count, plural, =0 {Keine Inhalte} one {Autor von # Eintrag} other {Autor von # Einträgen}}'
 '{count, plural, =0 {No user has it.} one {# user has it and will lose it, with what it lets them do.} other {# users have it and will lose it, with what it lets them do.}}': '{count, plural, =0 {Kein Benutzer hat sie.} one {# Benutzer hat sie und verliert sie samt dem, was sie erlaubt.} other {# Benutzer haben sie und verlieren sie samt dem, was sie erlaubt.}}'
 '{count, plural, =0 {No user has this role yet.} one {This applies to the # user with this role.} other {This applies to the # users with this role.}}': '{count, plural, =0 {Noch kein Benutzer hat diese Rolle.} one {Das gilt für den # Benutzer mit dieser Rolle.} other {Das gilt für die # Benutzer mit dieser Rolle.}}'
 '{count, plural, =0 {No users} one {# user} other {# users}}': '{count, plural, =0 {Keine Benutzer} one {# Benutzer} other {# Benutzer}}'
@@ -749,11 +742,8 @@
 "Good evening, {name}": "Guten Abend, {name}"
 "week.scheduled": "Geplant:"
 "Also: {abilities}.": "Außerdem: {abilities}."
-"As": "Als"
-"As {role}, they can do everything.": "Als {role} können sie alles."
 "As {role}, they can see what everyone sees.": "Als {role} sehen sie, was alle sehen."
 "As {role}, they can {what}.": "Als {role} können sie {what}."
-"Emails, one or many": "E-Mails, eine oder mehrere"
 "Enter the emails of the people to invite.": "Gib die E-Mails der Personen ein, die du einladen willst."
 "Everyone": "Alle"
 "Invitation expired": "Einladung abgelaufen"
@@ -770,12 +760,9 @@
 "Send again": "Erneut senden"
 "Send invitations": "Einladungen senden"
 "Send {count} invitations": "{count} Einladungen senden"
-"That isn't an email.": "Das ist keine E-Mail."
 "These couldn't be invited: {problems}": "Diese konnten nicht eingeladen werden: {problems}"
 "They choose their own password. The link works once, for 7 days.": "Sie wählen ihr eigenes Passwort. Der Link funktioniert einmal, 7 Tage lang."
-"Whom to show": "Wen zeigen"
 "new": "neu"
-"not yet": "noch nicht"
 "{count, plural, one {Invited # person} other {Invited # people}} by email to choose a password. The link works for seven days.": "{count, plural, one {# Person} other {# Personen}} per E-Mail eingeladen, ein Passwort zu wählen. Der Link funktioniert sieben Tage lang."
 "{verbs} {types}": "{types} {verbs}"
 "See the admin as {name}": "Den Admin als {name} ansehen"
@@ -993,8 +980,7 @@
 'The link couldn''t be sent: {problem}': 'Der Link konnte nicht gesendet werden: {problem}'
 'You can''t manage {name}: they can do things you can''t ({abilities}).': 'Du kannst {name} nicht verwalten: Diese Person kann Dinge, die du nicht kannst ({abilities}).'
 'You can''t give the role “{role}”: it can do things you can''t ({abilities}).': 'Du kannst die Rolle „{role}“ nicht vergeben: Sie kann Dinge, die du nicht kannst ({abilities}).'
-'it can do things you can''t, so you can''t give it or take it away': 'sie kann Dinge, die du nicht kannst, also kannst du sie weder vergeben noch entziehen'
-'Nobody sets another person''s password, so nobody else knows it: email them a link to choose a new one.': 'Niemand legt das Passwort einer anderen Person fest, damit es niemand sonst kennt: Schick ihr einen Link, um ein neues zu wählen.'
+'It can do things you can''t, so you can''t give it or take it away.': 'Sie kann Dinge, die du nicht kannst, also kannst du sie weder vergeben noch entziehen.'
 'Leave empty to keep it.': 'Leer lassen, um es zu behalten.'
 'Confirm it''s you, then import the file again.': 'Bestätige, dass du es bist, und importiere die Datei dann erneut.'
 'That setting isn''t on this page.': 'Diese Einstellung ist nicht auf dieser Seite.'
@@ -1188,7 +1174,7 @@
 "This one": "Diese"
 "The last {count} published. The others are in the list.": "Die letzten {count} veröffentlichten. Die übrigen stehen in der Liste."
 '“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.': '„{role}“ enthält Rechte, die zu einer deaktivierten Erweiterung gehören ({abilities}). Aktiviere zuerst die Erweiterung, dann kannst du die Rolle vergeben, entziehen, kopieren oder löschen.'
-'it gives something that belongs to an extension that''s disabled: enable that first': 'sie enthält Rechte, die zu einer deaktivierten Erweiterung gehören: Aktiviere zuerst diese'
+'It gives something that belongs to an extension that''s disabled: enable that first.': 'Sie enthält Rechte, die zu einer deaktivierten Erweiterung gehören: Aktiviere zuerst diese.'
 'audit.user.strict_roles_changed': 'Rollen mit geschützten Rechten von {subject} geändert'
 'audit.role.strict_granted': '{subject} ein geschütztes Recht gegeben: {ability}'
 'audit.role.strict_revoked': '{subject} ein geschütztes Recht entzogen: {ability}'
@@ -1247,8 +1233,8 @@
 'You don''t have “{permission}” yet': 'Du hast „{permission}“ noch nicht'
 'Protected: giving it and taking it back takes your password.': 'Geschützt: Zum Vergeben und Entziehen brauchst du dein Passwort.'
 'Protected: only someone who gives out protected permissions can change this.': 'Geschützt: Nur wer geschützte Rechte vergibt, kann das ändern.'
-'it has protected permissions, so giving it and taking it away takes your password': 'sie hat geschützte Rechte, deshalb brauchst du zum Vergeben und Entziehen dein Passwort'
-'it has protected permissions, so only someone who gives those out can change it': 'sie hat geschützte Rechte, deshalb kann das nur ändern, wer solche vergibt'
+'It has protected permissions, so giving it and taking it away takes your password.': 'Sie hat geschützte Rechte, deshalb brauchst du zum Vergeben und Entziehen dein Passwort.'
+'It has protected permissions, so only someone who gives those out can change it.': 'Sie hat geschützte Rechte, deshalb kann das nur ändern, wer solche vergibt.'
 'Done: {name} has the role “{role}” now. An email about it went to {contact}.': 'Erledigt: {name} hat jetzt die Rolle „{role}“. Eine E-Mail darüber ging an {contact}.'
 'Done: {name} doesn''t have the role “{role}” any more.': 'Erledigt: {name} hat die Rolle „{role}“ nicht mehr.'
 'Choose the person.': 'Wähle die Person.'
@@ -1259,7 +1245,6 @@
 '{name} has it already.': '{name} hat es schon.'
 'Enter your password.': 'Gib dein Passwort ein.'
 'Giving out protected permissions takes the right to do so.': 'Um geschützte Rechte zu vergeben, brauchst du das Recht dazu.'
-'Nobody could give out protected permissions any more. Give “Give out protected permissions” to someone else first.': 'Dann könnte niemand mehr geschützte Rechte vergeben. Gib „Geschützte Rechte vergeben“ zuerst jemand anderem.'
 'Protected permissions can''t be given here yet: no security contact is set.': 'Geschützte Rechte können hier noch nicht vergeben werden: Es ist kein Sicherheitskontakt eingetragen.'
 'Protected permissions can''t be given here yet: the site sends no emails.': 'Geschützte Rechte können hier noch nicht vergeben werden: Die Website versendet keine E-Mails.'
 'You sign in without a password, so this is done on the site''s command line.': 'Du meldest dich ohne Passwort an, deshalb geht das nur auf der Kommandozeile der Website.'
@@ -1546,3 +1531,47 @@
 "To check": "Zu prüfen"
 "Any problem": "Irgendein Problem"
 "{count} chosen": "{count} gewählt"
+"Any role": "Alle Rollen"
+"Any status": "Jeder Status"
+"Has a protected permission": "Hat ein geschütztes Recht"
+"{count} protected": "{count} geschützt"
+"Email addresses": "E-Mail-Adressen"
+"One or many, separated by commas": "Eine oder mehrere, durch Kommas getrennt"
+"Add someone without an email": "Jemanden ohne E-Mail hinzufügen"
+"{count, plural, one {{addresses} isn't an email address.} other {These aren't email addresses: {addresses}.}}": "{count, plural, one {{addresses} ist keine E-Mail-Adresse.} other {Das sind keine E-Mail-Adressen: {addresses}.}}"
+"As {role}, they can do everything except use protected permissions.": "Als {role} können sie alles, außer geschützte Rechte nutzen."
+"Can do everything except use protected permissions.": "Kann alles, außer geschützte Rechte nutzen."
+"Can {what}.": "Kann {what}."
+"Sees what everyone sees.": "Sieht, was alle sehen."
+"Protected permissions": "Geschützte Rechte"
+"Giving one or taking it back asks for your password.": "Zum Vergeben und Zurücknehmen brauchst du dein Passwort."
+"not given": "nicht vergeben"
+"{count, plural, one {From the role {roles}} other {From the roles {roles}}}": "{count, plural, one {Durch die Rolle {roles}} other {Durch die Rollen {roles}}}"
+"Added": "Hinzugefügt"
+"not confirmed": "nicht bestätigt"
+"Wrote": "Verfasst"
+"{count, plural, =0 {Nothing yet} one {# item} other {# items}}": "{count, plural, =0 {Noch nichts} one {# Inhalt} other {# Inhalte}}"
+"Access": "Zugriff"
+"Email a link to choose a new one": "Link zum Wählen eines neuen senden"
+"format.day": "d. MMMM y"
+"Give {name} “{role}”": "{name} „{role}“ geben"
+"Take “{role}” back from {name}": "„{role}“ von {name} zurücknehmen"
+"Done: {name} has “{role}” now. An email about it went to {contact}.": "Erledigt: {name} hat jetzt „{role}“. Eine E-Mail darüber ging an {contact}."
+"Done: {name} doesn't have “{role}” any more.": "Erledigt: {name} hat „{role}“ nicht mehr."
+"Nobody could give out protected permissions any more. Give “{permission}” to someone else first.": "Dann könnte niemand mehr geschützte Rechte vergeben. Gib „{permission}“ zuerst jemand anderem."
+"Nobody has them until they're given, admins included.": "Niemand hat sie, bis sie vergeben werden, auch Admins nicht."
+"{count, plural, =0 {Given to nobody by name} one {Given to # person} other {Given to # people}}": "{count, plural, =0 {Niemandem einzeln gegeben} one {# Person gegeben} other {# Personen gegeben}}"
+"{count, plural, one {With the role {roles}} other {With the roles {roles}}}": "{count, plural, one {Mit der Rolle {roles}} other {Mit den Rollen {roles}}}"
+"Who has it": "Wer es hat"
+"Given to single people": "Einzelnen Personen gegeben"
+"everything except protected permissions, plus {names}": "alles außer geschützten Rechten, dazu {names}"
+"{name} has: {ability}": "{name} hat: {ability}"
+"{name} doesn't have: {ability}": "{name} hat nicht: {ability}"
+"Who has: {ability}": "Wer hat: {ability}"
+"Copy of a person's data": "Kopie der Daten einer Person"
+"Erasure of a person's data": "Löschung der Daten einer Person"
+"{count, plural, one {Done: taken back. {name} still has “{role}” through the role {roles}.} other {Done: taken back. {name} still has “{role}” through the roles {roles}.}}": "{count, plural, one {Erledigt: zurückgenommen. {name} hat „{role}“ weiterhin durch die Rolle {roles}.} other {Erledigt: zurückgenommen. {name} hat „{role}“ weiterhin durch die Rollen {roles}.}}"
+"{count, plural, one {{name} still has it through the role {roles}.} other {{name} still has it through the roles {roles}.}}": "{count, plural, one {{name} hat es weiterhin durch die Rolle {roles}.} other {{name} hat es weiterhin durch die Rollen {roles}.}}"
+"{count, plural, one {You still have it through the role {roles}.} other {You still have it through the roles {roles}.}}": "{count, plural, one {Du hast es weiterhin durch die Rolle {roles}.} other {Du hast es weiterhin durch die Rollen {roles}.}}"
+"Done: “{permission}” was taken back": "Erledigt: „{permission}“ wurde zurückgenommen"
+"{count, plural, one {{names} has an account already, so nothing was sent to them.} other {These have an account already, so nothing was sent to them: {names}.}}": "{count, plural, one {{names} hat schon ein Konto, deshalb wurde nichts gesendet.} other {Diese haben schon ein Konto, deshalb wurde ihnen nichts gesendet: {names}.}}"

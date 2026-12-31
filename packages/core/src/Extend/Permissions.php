@@ -35,7 +35,7 @@ final class Permissions implements ExtenderInterface
     /** @var array<string, string> */
     private array $roles = [];
 
-    /** @var array<string, array{label: string, roles: list<string>, group: ?string, strict: bool, why: ?string}> */
+    /** @var array<string, array{label: string, roles: list<string>, group: ?string, strict: bool, why: ?string, short: ?string}> */
     private array $abilities = [];
 
     /** @var list<string> */
@@ -53,10 +53,12 @@ final class Permissions implements ExtenderInterface
      * @param bool         $strict Admins don't have it unless granted, e.g. for destructive actions
      * @param string|null  $why    For a strict one, why it is: a sentence on what it lets someone do, shown to
      *                             whoever gives it out, e.g. "It lets someone delete every review for good."
+     * @param string|null  $short  Its name where there's no room for the label, e.g. "Reviews": in titles,
+     *                             tables, tags and filters. The label is used there when it has none
      */
-    public function ability(string $name, string $label, array $roles = [], ?string $group = null, bool $strict = false, ?string $why = null): self
+    public function ability(string $name, string $label, array $roles = [], ?string $group = null, bool $strict = false, ?string $why = null, ?string $short = null): self
     {
-        $this->abilities[$name] = ['label' => $label, 'roles' => $roles, 'group' => $group, 'strict' => $strict, 'why' => $why];
+        $this->abilities[$name] = ['label' => $label, 'roles' => $roles, 'group' => $group, 'strict' => $strict, 'why' => $why, 'short' => $short];
 
         return $this;
     }
@@ -74,7 +76,7 @@ final class Permissions implements ExtenderInterface
     public function extend(ExtenderContext $context): void
     {
         $container = $context->container();
-        /** @var array{roles: array<string, array{label: string, owner: string}>, abilities: array<string, array{label: string, roles: list<string>, group: ?string, strict: bool, owner: string, why?: ?string}>, rules: list<array{class: string, owner: string}>} $config */
+        /** @var array{roles: array<string, array{label: string, owner: string}>, abilities: array<string, array{label: string, roles: list<string>, group: ?string, strict: bool, owner: string, why?: ?string, short?: ?string}>, rules: list<array{class: string, owner: string}>} $config */
         $config = $container->getParameterBag()->all()[self::PARAMETER];
 
         foreach ($this->roles as $name => $label) {

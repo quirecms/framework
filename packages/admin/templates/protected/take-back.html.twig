@@ -12,9 +12,12 @@
     <turbo-frame id="protected" class="protected">
         <section class="q-card protected__form">
             <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if facts.description %}<p>{{ facts.description }}</p>{% endif %}
             {% if errors[''] is defined %}<p class="q-notice q-notice--error" role="alert">{{ errors[''] }}</p>{% endif %}
+            {% if through is not empty %}<p>{{ (self ? '{count, plural, one {You still have it through the role {roles}.} other {You still have it through the roles {roles}.}}' : '{count, plural, one {{name} still has it through the role {roles}.} other {{name} still has it through the roles {roles}.}}')|trans({count: through|length, name: person.displayName, roles: through|join(', ')}, 'quire-admin') }}</p>{% endif %}
             <p>
-                {% if self %}{{ 'You lose it at once.'|trans({}, 'quire-admin') }}
+                {% if through is not empty %}
+                {% elseif self %}{{ 'You lose it at once.'|trans({}, 'quire-admin') }}
                 {% elseif person %}{{ '{name} loses it at once, and signs in again on their next click.'|trans({name: person.displayName}, 'quire-admin') }}
                 {% else %}{{ '{count, plural, =0 {Nobody has the role {role} today, and anyone given it later won\'\'t have this.} one {# person with the role {role} loses it on their next click.} other {# people with the role {role} lose it on their next click.}}'|trans({role: role.label, count: role.users}, 'quire-admin') }}{% endif %}
                 {{ 'This is recorded in the activity and can\'t be removed from it.'|trans({}, 'quire-admin') }}

@@ -102,7 +102,7 @@ test('checkboxes and lists come back too, and Back, then the link again, does th
     await role.setChecked(!before);
     await page.locator('[name=display_name]').fill('Ivan the Second');
 
-    await back(page, /\/admin\/users\?/, /^Everyone/);
+    await back(page, /\/admin\/users\?/, /^People \d/);
     await page.locator('main table a[href*="/admin/users/0"]').first().click();
     await page.waitForURL(url);
     await expect(line(page)).toContainText(KEPT);
@@ -175,7 +175,7 @@ test('a password is never kept, also when it is shown', async ({ page }) => {
     await page.locator('[name=display_name]').fill('Someone New');
     await page.locator('main input[name=password]').fill('horse-battery-42');
     await page.locator('main input[name=password]').evaluate((field) => { field.type = 'text'; });
-    await back(page, /\/admin\/users\?/, /^Everyone/);
+    await back(page, /\/admin\/users\?/, /^People \d/);
     expect(await kept(page)).toContain('Someone New');
     expect(await kept(page)).not.toContain('horse-battery-42');
     await page.goForward();
@@ -188,7 +188,7 @@ test('what someone else saved meanwhile is said, not overwritten without a word'
     await openPerson(page, 'elif-novak');
     const url = page.url();
     await page.locator('[name=display_name]').fill('Elif by me');
-    await back(page, /\/admin\/users\?/, /^Everyone/);
+    await back(page, /\/admin\/users\?/, /^People \d/);
 
     const other = await (await browser.newContext()).newPage();
     await signIn(other);
@@ -305,7 +305,7 @@ test('text of a field that is gone is shown, and the rest is put back', async ({
     const url = page.url();
     await page.locator('[name=display_name]').fill('Farah F.');
     await page.locator('[name=email]').fill('farah@elsewhere.example');
-    await back(page, /\/admin\/users\?/, /^Everyone/);
+    await back(page, /\/admin\/users\?/, /^People \d/);
     await serverSays(page, "page.querySelector('[name=email]')?.remove();");
     await page.goForward();
     await expect(line(page)).toContainText('A field you typed in is no longer on this form. Your text was:');
@@ -753,7 +753,7 @@ test('nothing is stored while the admin is seen as someone else, and the line st
 test('signing out empties it, and so does another person signing in', async ({ page, context }) => {
     await openPerson(page, 'lin');
     await page.locator('[name=display_name]').fill('Lin typed');
-    await back(page, /\/admin\/users\?/, /^Everyone/);
+    await back(page, /\/admin\/users\?/, /^People \d/);
     expect(await kept(page)).toContain('Lin typed');
 
     // Signed in as someone else in the same tab

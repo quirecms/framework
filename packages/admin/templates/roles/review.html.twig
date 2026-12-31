@@ -26,7 +26,7 @@
             <ul class="review-list">
                 {% for entry in list.entries %}
                     <li class="review-list__{{ list.kind }}">
-                        {{ entry.label }} {{ quire_admin_technical(entry.name) }}
+                        {{ entry.description ?? entry.label }} {{ quire_admin_technical(entry.name) }}
                         {% if list.kind == 'added' and (entry.admin or entry.strict or role == 'guest') %}
                             <span class="q-tag q-tag--warn">{{ (entry.strict ? 'protected: can destroy data or is for few people' : (role == 'guest' ? 'for everyone' : 'runs the site'))|trans({}, 'quire-admin') }}</span>
                         {% endif %}

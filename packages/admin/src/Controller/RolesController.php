@@ -72,6 +72,11 @@ final readonly class RolesController
         $roles = [];
 
         foreach ($this->labels->roles() as $name => $label) {
+            // Given to single people: shown as the permission it is, below the roles
+            if (null !== $this->grants->personalTo($name)) {
+                continue;
+            }
+
             $changed = 0;
 
             foreach (['grant', 'revoke'] as $kind) {
@@ -87,13 +92,32 @@ final readonly class RolesController
                 'users' => Role::GUEST === $name ? null : $counts[$name] ?? 0,
                 'abilities' => \count($this->permissions->abilitiesOf($name)),
                 'changed' => $changed,
+                'protected' => $this->catalog->protectedOf($name),
             ];
         }
 
         return new Response($this->twig->render('@quire_admin/roles/index.html.twig', [
             'roles' => $roles,
             'ability_count' => \count($this->permissions->abilities()),
+            'protected' => array_map($this->protectedRow(...), $this->protected(array_keys($this->permissions->abilities()))),
         ]));
+    }
+
+    /**
+     * @return array{name: string, label: string, description: ?string, people: int, roles: list<string>, may_give: bool}
+     */
+    private function protectedRow(string $ability): array
+    {
+        $holders = $this->grants->holders($ability);
+
+        return [
+            'name' => $ability,
+            'label' => $this->labels->abilityName($ability),
+            'description' => $this->catalog->description($ability),
+            'people' => \count($holders['people']),
+            'roles' => array_map($this->labels->role(...), $holders['roles']),
+            'may_give' => $this->grants->mayGive($ability),
+        ];
     }
 
     public function show(string $role): Response
@@ -109,7 +133,8 @@ final readonly class RolesController
             'role' => $role,
             'label' => $label,
             'owner' => $this->permissions->roleOwner($role),
-            'site_role' => isset($this->permissions->siteRoles()[$role]),
+            // The role of one permission reads as that permission: there's no name to change
+            'site_role' => isset($this->permissions->siteRoles()[$role]) && null === $this->grants->personalTo($role),
             'users' => Role::GUEST === $role ? null : $this->users->count($role),
             'grid' => Role::ADMIN === $role ? null : $this->catalog->contentGrid(),
             'sections' => $this->catalog->sections(Role::ADMIN === $role ? $offered : null),
@@ -335,7 +360,7 @@ final readonly class RolesController
 
             foreach ($this->labels->roles() as $name => $label) {
                 if ($this->permissions->allows([$name], $ability)) {
-                    $holders[] = ['name' => $name, 'label' => $label, 'users' => Role::GUEST === $name ? null : $counts[$name] ?? 0];
+                    $holders[] = ['name' => $name, 'label' => null === $this->grants->personalTo($name) ? $label : $this->translator->trans('Given to single people', [], 'quire-admin'), 'users' => Role::GUEST === $name ? null : $counts[$name] ?? 0];
                 }
             }
         }
@@ -345,7 +370,9 @@ final readonly class RolesController
             'user' => $user,
             'not_found' => '' !== $reference && !$user instanceof User,
             'ability' => $ability,
-            'ability_label' => '' === $ability ? null : $this->catalog->label($ability),
+            'ability_strict' => '' !== $ability && $this->permissions->isStrict($ability),
+            'ability_label' => '' === $ability ? null : $this->labels->abilityName($ability),
+            'ability_description' => '' === $ability ? null : $this->catalog->description($ability),
             'abilities' => $this->abilityChoices(),
             'explanation' => $explanation,
             'holders' => $holders,

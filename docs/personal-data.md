@@ -6,7 +6,7 @@ Data is found by **email address**. Addresses match whatever their case: `Ada@Ex
 
 ## In the admin
 
-**People → Personal data requests** answers requests. Admins have this right only when it's granted to them: **People → Roles → Admin**, "Answer requests for a person's data".
+**People → Personal data requests** answers requests. Admins have this right only when it's granted to them: on their page under **People**, or for a role under **People → Roles**: the protected permission "Personal data".
 
 1. **New request**: whether they ask for a copy or for erasure, their email address, and how it's checked that it's them:
    - **Email them a link to confirm** (recommended): the request runs once they open the link and confirm, within 7 days. The same email goes out whether or not the site knows the address, so a request reveals nothing to whoever made it.

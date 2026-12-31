@@ -542,6 +542,103 @@ test('a session kept by "keep me signed in" confirms it is you before managing s
     await expect(page.locator('#display_name, [name=display_name]').first()).toHaveValue('Farah Novak');
 });
 
+test('inviting people happens in a dialog, which keeps what was typed when an address is wrong', async ({ page }) => {
+    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    const open = page.getByRole('link', { name: 'Invite people' });
+    const dialog = page.locator('dialog.protected-dialog');
+    const emails = dialog.getByLabel('Email addresses');
+
+    // It takes the focus, Esc closes it, and the focus goes back
+    await open.click();
+    await expect(dialog.getByRole('heading', { name: 'Invite people' })).toBeVisible();
+    await expect(emails).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+
+    // What the role chosen may do is said as it changes
+    await open.click();
+    await dialog.getByLabel('Role').selectOption({ label: 'Editor' });
+    await expect(dialog.locator('#invite-sentence')).toContainText('As Editor, they can');
+
+    // Closed by accident: what was typed is there again
+    await emails.fill('noor-by-dialog@example.org, ben@');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await open.click();
+    await expect(emails).toHaveValue('noor-by-dialog@example.org, ben@');
+    await expect(dialog.getByLabel('Role').locator('option:checked')).toHaveText('Editor');
+    await expect(dialog.locator('#invite-sentence')).toContainText('As Editor, they can');
+
+    // A wrong address: still the dialog, the text and the role, with the focus where to correct it
+    await dialog.locator('button[type=submit]', { hasText: /^\s*Send/ }).click();
+    await expect(dialog.locator('#invite-emails-error')).toHaveText('“ben@” isn\'t an email address.');
+    await expect(emails).toHaveValue('noor-by-dialog@example.org, ben@');
+    await expect(emails).toBeFocused();
+    await expect(dialog.getByLabel('Role').locator('option:checked')).toHaveText('Editor');
+
+    // Put right, they're invited, and the list shows those who haven't joined
+    await emails.fill('noor-by-dialog@example.org');
+    await dialog.locator('button[type=submit]', { hasText: /^\s*Send/ }).click();
+    await page.waitForURL(/\/admin\/users\?status=invited$/);
+    await expect(page.locator('.q-notice--success')).toContainText('Invited 1 person by email');
+    await expect(page.locator('.people-table tbody')).toContainText('noor-by-dialog@example.org');
+
+    // And sent, it isn't kept
+    await open.click();
+    await expect(emails).toHaveValue('');
+    await page.keyboard.press('Escape');
+
+    // Not left behind for the other tests
+    await page.locator('.people-table tbody tr', { hasText: 'noor-by-dialog@example.org' }).locator('th a').click();
+    await page.waitForURL(/\/admin\/users\/[0-9a-f-]{36}$/);
+    await page.getByRole('link', { name: 'Delete' }).click();
+    await page.waitForLoadState('networkidle');
+    await page.locator('main button[type=submit]', { hasText: /Delete/ }).click();
+    await page.waitForURL(/\/admin\/users(\?.*)?$/);
+});
+
+test('confirming it is you while inviting people keeps the addresses and the role', async ({ page, context }) => {
+    await context.clearCookies();
+    await page.goto('/login');
+    await page.fill('#username', 'ada');
+    await page.fill('#password', 'correct-horse-42');
+    await page.check('#remember-me');
+    await oneAtATime(() => Promise.all([page.waitForURL(/\/(admin)?$/), page.click('form:has(#password) button[type=submit]')]));
+    const kept = (await context.cookies()).filter((cookie) => cookie.name === 'REMEMBERME');
+    expect(kept).toHaveLength(1);
+
+    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    const open = page.getByRole('link', { name: 'Invite people' });
+    const dialog = page.locator('dialog.protected-dialog');
+    await open.click();
+    await dialog.getByLabel('Email addresses').fill('noor-by-confirming@example.org, ben@');
+    await dialog.getByLabel('Role').selectOption({ label: 'Editor' });
+
+    // The confirmation ends while the dialog is open: only the cookie that keeps them signed in is left
+    await context.clearCookies();
+    await context.addCookies(kept);
+    await dialog.locator('button[type=submit]', { hasText: /^\s*Send/ }).click();
+    await page.waitForURL(/\/admin\/confirm\?back=/);
+    await page.fill('#confirm-password', 'correct-horse-42');
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.waitForURL(/\/admin\/users\/invite$/);
+
+    // Back on the page of its own, as it was typed; sending still says what's wrong
+    const form = page.locator('main .invite-form');
+    await expect(form.getByLabel('Email addresses')).toHaveValue('noor-by-confirming@example.org, ben@');
+    await expect(form.getByLabel('Role').locator('option:checked')).toHaveText('Editor');
+    await expect(form.locator('#invite-sentence')).toContainText('As Editor, they can');
+    await form.locator('button[type=submit]').click();
+    await expect(form.locator('#invite-emails-error')).toHaveText('“ben@” isn\'t an email address.');
+
+    // Kept once: opened anew, the dialog is empty
+    page.on('dialog', (question) => question.accept());
+    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    await open.click();
+    await expect(dialog.getByLabel('Email addresses')).toHaveValue('');
+});
+
 test('a setting that keeps less asks first, in a dialog that says what is deleted', async ({ page }) => {
     // It's in a fold, which opens for it
     const address = '/admin/settings#value-quire-audit-retention_days';

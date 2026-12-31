@@ -78,8 +78,8 @@
                     {% if group.label and section.groups|length > 1 %}<h3>{{ group.label }}</h3>{% endif %}
                     <ul class="q-choices">
                         {% for entry in group.abilities %}
-                            <li data-ability-filter-target="item" data-text="{{ entry.label|lower }} {{ entry.name }}">
-                                {% include '@quire_admin/roles/_checkbox.html.twig' with {name: entry.name, label: entry.label} %}
+                            <li data-ability-filter-target="item" data-text="{{ entry.label|lower }} {{ entry.description|lower }} {{ entry.name }}">
+                                {% include '@quire_admin/roles/_checkbox.html.twig' with {name: entry.name, label: entry.label, description: entry.description} %}
                                 {{ quire_admin_technical(entry.name) }}
                             </li>
                         {% endfor %}

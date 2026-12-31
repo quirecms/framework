@@ -5,9 +5,9 @@
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
-{% block title %}{{ ('personal_data.kind.' ~ request.kind)|trans({}, 'quire-admin') }}{% endblock %}
+{% block title %}{{ (request.kind == 'export' ? 'Copy of a person\'s data' : 'Erasure of a person\'s data')|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: (request.kind == 'export' ? 'Copy of a person\'s data' : 'Erasure of a person\'s data')|trans({}, 'quire-admin'), current: 'personal_data'}) }}{% endblock %}
 
 {% block content %}
     <div class="q-card q-card--spaced">

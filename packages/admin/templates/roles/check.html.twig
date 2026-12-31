@@ -1,6 +1,6 @@
 {#
     Checking access: whether a user may do something and why, and which roles may. Variables: reference
-    (what was entered for the user), user, not_found, ability, ability_label, abilities (choices by group),
+    (what was entered for the user), user, not_found, ability, ability_label, ability_description (in full, when the label says less), abilities (choices by group),
     explanation (granted, reasons, perItem), holders (name, label, users).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -39,7 +39,7 @@
         <section class="q-card access-result" aria-live="polite">
             <h2 class="q-card__title">
                 <span class="q-tag {{ explanation.granted ? 'q-tag--ok' : 'q-tag--err' }}">{{ explanation.granted ? 'Yes'|trans({}, 'quire-admin') : 'No'|trans({}, 'quire-admin') }}</span>
-                {{ (explanation.granted ? '{name} may: {ability}' : '{name} may not: {ability}')|trans({name: user.displayName, ability: ability_label}, 'quire-admin') }}
+                {{ (ability_strict ? (explanation.granted ? '{name} has: {ability}' : '{name} doesn\'t have: {ability}') : explanation.granted ? '{name} may: {ability}' : '{name} may not: {ability}')|trans({name: user.displayName, ability: ability_label}, 'quire-admin') }}
             </h2>
             <ul>{% for reason in explanation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
             <p class="q-meta"><a href="{{ path('quire_admin_user', {id: user.id}) }}">{{ 'Change their roles'|trans({}, 'quire-admin') }}</a></p>
@@ -48,7 +48,8 @@
 
     {% if ability %}
         <section class="q-card">
-            <h2 class="q-card__title">{{ 'Who may: {ability}'|trans({ability: ability_label}, 'quire-admin') }}</h2>
+            <h2 class="q-card__title">{{ (ability_strict ? 'Who has: {ability}' : 'Who may: {ability}')|trans({ability: ability_label}, 'quire-admin') }}</h2>
+            {% if ability_description %}<p class="q-meta">{{ ability_description }}</p>{% endif %}
             {% if holders is empty %}
                 <p>{{ 'No role has it.'|trans({}, 'quire-admin') }}</p>
             {% else %}

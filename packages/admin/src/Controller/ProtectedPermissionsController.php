@@ -187,6 +187,7 @@ final readonly class ProtectedPermissionsController
             'facts' => $this->protected->facts($ability),
             'person' => $person,
             'self' => $person instanceof User && $this->isSelf($person),
+            'through' => $person instanceof User ? $this->protected->through($person, $ability) : [],
             'role' => $person instanceof User ? null : ['name' => $role, 'label' => $this->labels->role($role), 'users' => $this->users->countActive([$role])],
         ], $errors);
     }
@@ -199,16 +200,21 @@ final readonly class ProtectedPermissionsController
         $person = $this->user($id);
         $give = 'give' === $action;
 
-        if (!$this->grants->mayGiveRole($person, $role)) {
+        // The permission itself, when the role only gives people that one: it may not be there yet
+        $ability = $this->grants->abilityFor($role);
+
+        if (null === $ability ? !$this->grants->mayGiveRole($person, $role) : !$this->grants->mayGive($ability)) {
             throw MissingAbilityException::of(StrictGrants::ABILITY, $this->translator->trans('Giving out protected permissions takes the right to do so.', [], 'quire-admin'));
         }
 
-        if ($give === $person->hasRole($role) || ($give && [] !== $this->permissions->undeclaredAbilitiesOf($role))) {
+        if ($give === ($person->hasRole($role) && $this->permissions->hasRole($role)) || ($give && [] !== $this->permissions->undeclaredAbilitiesOf($role))) {
             return $this->redirect('quire_admin_user', ['id' => $id]);
         }
 
         $errors = [];
-        $label = $this->labels->role($role);
+        $label = null === $ability ? $this->labels->role($role) : $this->labels->abilityName($ability);
+        // Taken back, they may have it all the same
+        $through = null === $ability || $give ? [] : $this->protected->through($person, $ability);
 
         if ($request->isMethod('POST')) {
             $this->assertToken($request);
@@ -216,11 +222,25 @@ final readonly class ProtectedPermissionsController
 
             if ([] === $errors) {
                 try {
-                    $give ? $this->grants->giveRole($person, $role, $password) : $this->grants->takeRoleBack($person, $role, $password);
+                    match (true) {
+                        null !== $ability && $give => $this->grants->giveTo($person, $ability, $password),
+                        null !== $ability => $this->grants->takeBackFrom($person, $ability, $password),
+                        $give => $this->grants->giveRole($person, $role, $password),
+                        default => $this->grants->takeRoleBack($person, $role, $password),
+                    };
+                    if (null !== $ability) {
+                        $request->attributes->set(AsCommandListener::ATTRIBUTE, CommandLine::of('quire:permissions:give', [$person->username, $ability], $give ? [] : ['take-back' => true]));
+                    }
+
                     $this->ownRoles->staySignedIn($request);
                     $session = $request->getSession();
                     \assert($session instanceof FlashBagAwareSessionInterface);
-                    $session->getFlashBag()->add('success', $this->translator->trans($give ? 'Done: {name} has the role “{role}” now. An email about it went to {contact}.' : 'Done: {name} doesn\'t have the role “{role}” any more.', ['name' => $person->displayName, 'role' => $label, 'contact' => (string) $this->grants->contact()], 'quire-admin'));
+                    $session->getFlashBag()->add('success', $this->translator->trans(match (true) {
+                        null === $ability => $give ? 'Done: {name} has the role “{role}” now. An email about it went to {contact}.' : 'Done: {name} doesn\'t have the role “{role}” any more.',
+                        $give => 'Done: {name} has “{role}” now. An email about it went to {contact}.',
+                        [] !== $through => '{count, plural, one {Done: taken back. {name} still has “{role}” through the role {roles}.} other {Done: taken back. {name} still has “{role}” through the roles {roles}.}}',
+                        default => 'Done: {name} doesn\'t have “{role}” any more.',
+                    }, ['name' => $person->displayName, 'role' => $label, 'contact' => (string) $this->grants->contact(), 'count' => \count($through), 'roles' => implode(', ', $through)], 'quire-admin'));
 
                     return $this->redirect('quire_admin_user', ['id' => $id]);
                 } catch (StrictGrantException $e) {
@@ -234,7 +254,9 @@ final readonly class ProtectedPermissionsController
             'self' => $this->isSelf($person),
             'role' => ['name' => $role, 'label' => $label],
             'give' => $give,
-            'abilities' => array_map(fn (string $ability): array => ['label' => $this->labels->ability($ability), 'why' => $this->labels->abilityWhy($ability)], $this->permissions->strictAbilitiesOf($role)),
+            'personal' => null !== $ability,
+            'through' => $through,
+            'abilities' => array_map(fn (string $name): array => ['label' => $this->labels->abilityName($name), 'description' => $this->protected->description($name), 'why' => $this->labels->abilityWhy($name)], null === $ability ? $this->permissions->strictAbilitiesOf($role) : [$ability]),
             'unavailable' => $this->grants->unavailable(),
             'contact' => $this->grants->contact(),
         ], $errors);
@@ -303,7 +325,7 @@ final readonly class ProtectedPermissionsController
         [$field, $message] = match ($refusal->reason) {
             StrictGrantException::WRONG_PASSWORD => ['password', 'That isn\'t your password, or there were too many tries: wait a few minutes.'],
             StrictGrantException::DENIED => ['', 'Giving out protected permissions takes the right to do so.'],
-            StrictGrantException::LAST_GIVER => ['', 'Nobody could give out protected permissions any more. Give “Give out protected permissions” to someone else first.'],
+            StrictGrantException::LAST_GIVER => ['', 'Nobody could give out protected permissions any more. Give “{permission}” to someone else first.'],
             StrictGrantException::NO_CONTACT => ['', 'Protected permissions can\'t be given here yet: no security contact is set.'],
             StrictGrantException::NO_MAIL => ['', 'Protected permissions can\'t be given here yet: the site sends no emails.'],
             StrictGrantException::NO_PASSWORD => ['', 'You sign in without a password, so this is done on the site\'s command line.'],
@@ -312,13 +334,13 @@ final readonly class ProtectedPermissionsController
             default => ['', 'Nothing changed: someone else changed who has it meanwhile, or they can\'t have it.'],
         };
 
-        return [$field => $this->translator->trans($message, [], 'quire-admin')];
+        return [$field => $this->translator->trans($message, ['permission' => $this->labels->abilityName(StrictGrants::ABILITY)], 'quire-admin')];
     }
 
     /**
      * What the address says was done, as long as it's still so.
      *
-     * @return array{given: bool, name: string, self: bool, role: bool, users: int, user_id: ?string}|null
+     * @return array{given: bool, name: string, self: bool, role: bool, users: int, user_id: ?string, through: list<string>}|null
      */
     private function done(Request $request, string $ability): ?array
     {
@@ -335,12 +357,12 @@ final readonly class ProtectedPermissionsController
 
         if ($user instanceof User) {
             return $given === array_any($holders['people'], static fn (User $holder): bool => $holder->id === $user->id)
-                ? ['given' => $given, 'name' => $user->displayName, 'self' => $this->isSelf($user), 'role' => false, 'users' => 1, 'user_id' => $user->id]
+                ? ['given' => $given, 'name' => $user->displayName, 'self' => $this->isSelf($user), 'role' => false, 'users' => 1, 'user_id' => $user->id, 'through' => $given ? [] : $this->protected->through($user, $ability)]
                 : null;
         }
 
         return $this->permissions->hasRole($role) && $given === \in_array($role, $holders['roles'], true)
-            ? ['given' => $given, 'name' => $this->labels->role($role), 'self' => false, 'role' => true, 'users' => $this->users->countActive([$role]), 'user_id' => null]
+            ? ['given' => $given, 'name' => $this->labels->role($role), 'self' => false, 'role' => true, 'users' => $this->users->countActive([$role]), 'user_id' => null, 'through' => []]
             : null;
     }
 

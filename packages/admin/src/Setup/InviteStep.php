@@ -38,7 +38,7 @@ final readonly class InviteStep implements SetupStepInterface
             $this->translator->trans('Invite someone to help', [], 'quire-admin'),
             $this->translator->trans('They get an email to choose their own password.', [], 'quire-admin'),
             $this->users->search(limit: 1)['total'] > 1,
-            $this->urls->generate('quire_admin_user_new'),
+            $this->urls->generate('quire_admin_users_invite'),
             $this->translator->trans('Invite', [], 'quire-admin'),
         );
     }

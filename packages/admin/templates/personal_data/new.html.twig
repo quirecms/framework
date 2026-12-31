@@ -5,7 +5,7 @@
 
 {% block title %}{{ 'New personal data request'|trans({}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/personal_data/_head.html.twig', {title: block('title')}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'personal_data'}) }}{% endblock %}
 
 {% block content %}
     <form method="post" action="{{ path('quire_admin_personal_data_new') }}" class="settings-form q-card q-card--parts" data-unsaved="private" data-unsaved-lost="{{ 'What you typed here wasn\'t kept, because it\'s about another person. Please enter it again.'|trans({}, 'quire-admin') }}">

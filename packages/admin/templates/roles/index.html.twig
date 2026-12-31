@@ -1,6 +1,7 @@
 {#
     The roles, and adding one. Variables: roles (name, label, owner: "core", an extension's ID or null for
-    the site's own, users, abilities, changed), ability_count.
+    the site's own, users, abilities, changed, protected: the names of the protected permissions it gives), ability_count, protected (each protected permission: name, label,
+    description, people, roles, may_give).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -13,37 +14,61 @@
     <p class="q-help">{{ 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.'|trans({}, 'quire-admin') }}</p>
 
     <div class="q-scroll">
-        <table class="q-table">
+        <table class="q-table roles-table" role="table">
             <caption class="q-sr">{{ 'Roles'|trans({}, 'quire-admin') }}</caption>
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'Role'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'Users'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'May do'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'From'|trans({}, 'quire-admin') }}</th>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">{{ 'Role'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'Users'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'May do'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'From'|trans({}, 'quire-admin') }}</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 {% for role in roles %}
-                    <tr>
-                        <th scope="row">
+                    <tr role="row">
+                        <th scope="row" role="rowheader">
                             <a class="content-list__title" href="{{ path('quire_admin_role', {role: role.name}) }}">{{ role.label }}</a>
                             <span class="q-meta">{{ quire_admin_technical(role.name) }}{% if role.changed %} {{ '{count, plural, one {# change from the defaults} other {# changes from the defaults}}'|trans({count: role.changed}, 'quire-admin') }}{% endif %}</span>
                         </th>
-                        <td>
+                        <td role="cell">
                             {% if role.users is null %}
                                 {{ 'everyone'|trans({}, 'quire-admin') }}
                             {% else %}
                                 <a href="{{ path('quire_admin_users', {role: role.name}) }}">{{ '{count, plural, =0 {No users} one {# user} other {# users}}'|trans({count: role.users}, 'quire-admin') }}</a>
                             {% endif %}
                         </td>
-                        <td>{{ role.name == 'admin' ? 'everything except protected permissions'|trans({}, 'quire-admin') : '{count} of {total}'|trans({count: role.abilities, total: ability_count}, 'quire-admin') }}</td>
-                        <td>{{ role.owner is null ? 'this site'|trans({}, 'quire-admin') : (role.owner == 'core' ? 'Quire' : role.owner) }}</td>
+                        <td role="cell" data-label="{{ 'May do'|trans({}, 'quire-admin') }}">{{ role.name == 'admin' ? (role.protected is empty ? 'everything except protected permissions'|trans({}, 'quire-admin') : 'everything except protected permissions, plus {names}'|trans({names: role.protected|join(', ')}, 'quire-admin')) : '{count} of {total}'|trans({count: role.abilities, total: ability_count}, 'quire-admin') }}</td>
+                        <td role="cell">{{ role.owner is null ? 'this site'|trans({}, 'quire-admin') : (role.owner == 'core' ? 'Quire' : role.owner) }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    {% if protected is not empty %}
+        <section class="q-card q-card--parts" aria-labelledby="roles-protected">
+            <div class="q-card__head person-protected__head">
+                <h2 id="roles-protected">{{ 'Protected permissions'|trans({}, 'quire-admin') }}</h2>
+                <p class="q-meta">{{ 'Nobody has them until they\'re given, admins included.'|trans({}, 'quire-admin') }}</p>
+            </div>
+            <ul class="person-protected">
+                {% for permission in protected %}
+                    <li class="person-protected__row">
+                        <div>
+                            <p class="person-protected__name">{{ permission.label }}</p>
+                            {% if permission.description %}<p class="q-meta">{{ permission.description }}</p>{% endif %}
+                            <p class="q-meta">
+                                {{- '{count, plural, =0 {Given to nobody by name} one {Given to # person} other {Given to # people}}'|trans({count: permission.people}, 'quire-admin') -}}
+                                {%- if permission.roles is not empty %} · {{ '{count, plural, one {With the role {roles}} other {With the roles {roles}}}'|trans({count: permission.roles|length, roles: permission.roles|join(', ')}, 'quire-admin') }}{% endif -%}
+                            </p>
+                        </div>
+                        {% if permission.may_give %}<a class="q-btn q-btn--sm q-btn--text" href="{{ path('quire_admin_protected', {ability: permission.name}) }}">{{ 'Who has it'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ permission.label }})</span></a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 
     <section class="q-card">
         <h2 class="q-card__title">{{ 'Add a role'|trans({}, 'quire-admin') }}</h2>

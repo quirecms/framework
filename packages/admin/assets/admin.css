@@ -45,7 +45,7 @@
         /* Their panels are as wide as the row, whichever column opens one */
         .content-filter { position: static; }
         .content-filter > summary > span:not(.q-sr) { overflow: hidden; min-width: 0; max-width: none; text-overflow: ellipsis; }
-        .content-filter--chosen > summary { padding-inline: var(--q-space-2) var(--q-space-3); font-size: var(--q-text-sm); }
+        .content-filter--chosen > summary:has(.facet__title) { padding-inline: var(--q-space-2) var(--q-space-3); font-size: var(--q-text-sm); }
         /* There's room for one: what's chosen, with the filter's name for screen readers */
         .content-filter--chosen > summary > :is(.facet__title, .facet__colon) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
         .content-filter__panel { right: var(--q-space-4); left: var(--q-space-4); max-width: none; }
@@ -780,53 +780,94 @@
         .first-steps__step > .q-btn, .first-steps__done { grid-column: 2; justify-self: start; }
     }
 
-    /* People: who's here, in what role and status, and inviting more */
-    .people-bar { justify-content: space-between; }
-    .people-bar .q-views { margin: 0; }
-    .people-bar__search { display: flex; gap: var(--q-space-2); margin: 0; }
-    .people-bar__search input { width: min(18rem, 60vw); }
-    .people { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); gap: var(--q-space-5); align-items: start; }
-    .people__list { padding: 0; overflow: hidden; }
-    .people__list > .q-empty { padding: var(--q-inset); }
-    .people__pages { margin: 0; padding: var(--q-space-3) var(--q-inset); }
+    /* People: who's here, in what role and status */
     .people-table th[scope="row"] { font-weight: 400; }
-    .people-table td, .people-table th { vertical-align: middle; }
-    .people-person { min-width: 14rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--q-space-3); align-items: center; }
-    .people-person__name { display: block; color: var(--q-ink); font-weight: 600; text-decoration: none; }
-    .people-person__name:hover { text-decoration: underline; }
-    .people-person__email { color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
-    .people-roles { display: flex; flex-wrap: wrap; gap: var(--q-space-1); }
-    .people-roles .q-tag { white-space: normal; }
+    .people-person { display: flex; gap: var(--q-space-3); align-items: center; min-width: 0; }
+    .people-person > :last-child { min-width: 0; }
+    .people-person__email { display: block; color: var(--q-muted); font-size: var(--q-text-sm); overflow-wrap: anywhere; }
+    .people-roles .q-tag { white-space: nowrap; }
     .people-status { display: inline-flex; align-items: center; gap: var(--q-space-2); white-space: nowrap; }
     .people-status::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--q-live); }
     .people-status--invited::before { background: var(--q-scheduled); }
     .people-status--expired::before { background: var(--q-scheduled); box-shadow: inset 0 0 0 2px var(--q-surface); outline: 2px solid var(--q-scheduled); }
     .people-status--suspended::before { background: var(--q-danger); }
-    .people-new { margin-left: var(--q-space-1); background: var(--q-accent-soft); color: var(--q-accent-strong); }
-    .people-next, .people-table time { white-space: nowrap; }
+    .people-next, .people-seen { white-space: nowrap; }
+    .people-next { text-align: end; }
     .people-next form { margin: 0; }
-    .people__invite { display: grid; gap: var(--q-space-3); }
-    .invite-form { display: grid; gap: var(--q-space-5); }
-    .invite-form > .q-field { margin-top: 0; }
-    .invite-form__send + .q-help { margin-top: calc(-1 * var(--q-space-3)) !important; }
-    .invite-form textarea { width: 100%; }
-    .invite-form .q-help { margin: 0; }
-    .invite-form__send { justify-content: center; }
+    .people-next .q-btn { margin-right: calc(-1 * var(--q-space-3)); }
 
-    @media (max-width: 64rem) {
-        .people { grid-template-columns: minmax(0, 1fr); }
+    /* An email of usual length stays on one line */
+    .people-table .people-person { min-width: 20rem; }
+
+    /* Where that doesn't fit, a person is two lines: who, then their role and status, with the next step at the right */
+    @media (max-width: 62rem) {
+        .people-table .people-person { min-width: 0; }
+        .people-table, .people-table :is(thead, tbody) { display: block; }
+        .people-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--q-space-1) var(--q-space-3); padding: var(--q-space-3) var(--q-inset); border-bottom: 1px solid var(--q-line); }
+        .people-table tbody tr:last-child { border-bottom: 0; }
+        .people-table tr > :is(th, td) { width: auto; height: auto; padding: 0; border: 0; }
+        .people-table th[scope="row"] { grid-column: 1 / 3; }
+        .people-roles { grid-column: 1; grid-row: 2; max-width: 14rem; padding-left: calc(2rem + var(--q-space-3)) !important; }
+        .people-state { grid-column: 2 / 4; grid-row: 2; }
+        .people-seen { display: none; }
+        .people-next { grid-column: 3; grid-row: 1; }
+
+        /* The headings: only what sorts, in a row */
+        .people-table thead tr { display: flex; min-height: 2.5rem; padding-block: 0; }
+        .people-table thead tr > :not(:has(a)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     }
 
-    /* Phones: each person a card, the column's name before each value */
-    @media (max-width: 48rem) {
-        .people-bar__search, .people-bar__search input { width: 100%; }
-        .people-table, .people-table tbody, .people-table tr, .people-table th, .people-table td { display: block; }
-        .people-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        .people-table tr { display: grid; gap: var(--q-space-2); padding: var(--q-space-4); border-bottom: 1px solid var(--q-line); }
-        .people-table th, .people-table td { height: auto; padding: 0; border: 0; }
-        .people-table td[data-label] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); }
-        .people-table td[data-label]::before { content: attr(data-label); min-width: 6rem; color: var(--q-muted); font-size: var(--q-text-sm); }
-        .people-next:empty { display: none; }
+    @media (max-width: 22.5rem) {
+        .people-person .q-avatar { display: none; }
+        .people-table tbody .people-roles { padding-left: 0 !important; }
+    }
+
+    /* One person: who they are, their account at the right, and the protected permissions they have */
+    .person-back { margin: 0 0 var(--q-space-3); font-size: var(--q-text-sm); }
+    .person-head { align-items: center; margin-bottom: var(--q-space-5); }
+    .person-head__avatar { width: 3rem; height: 3rem; font-size: var(--q-text); }
+    .person-head h1 { overflow-wrap: anywhere; }
+    .person-head__facts { margin: 0; }
+    .person-head form { margin: 0; }
+    .editor__main > .settings-form { max-width: none; }
+    .person-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--q-space-5); }
+    .person-fields > * { grid-column: 1 / -1; min-width: 0; margin: 0 !important; }
+    .person-fields > .q-field:is(.person-fields__email, .person-fields__username) { grid-column: auto; align-content: end; }
+    .person-roles { gap: var(--q-space-3); }
+    .person-roles__line { flex-basis: 100%; }
+    .person-facts { gap: var(--q-space-2) var(--q-space-4); }
+    .person-facts dd { min-width: 0; overflow-wrap: anywhere; }
+    .person-facts :is(form, ul) { margin: 0; padding: 0; list-style: none; }
+    .person-facts .q-link-btn { text-align: start; }
+    .editor__side .q-card__foot form { margin: 0; }
+    .editor__side .q-card__foot .q-btn:first-child, .editor__side .q-card__foot form:first-child .q-btn { margin-left: calc(-1 * var(--q-space-3)); }
+    .person-protected { margin: 0; padding: 0; list-style: none; }
+    .person-protected__head { display: grid; justify-content: start; gap: 0; }
+    .person-protected__row { display: flex; align-items: center; justify-content: space-between; gap: var(--q-space-4); padding: var(--q-space-3) var(--q-inset); }
+    .person-protected__row + .person-protected__row { border-top: 1px solid var(--q-line); }
+    .person-protected__row p { margin: 0; }
+    .person-protected__row .q-btn { flex: none; margin-right: calc(-1 * var(--q-space-3)); }
+    .person-protected__name { font-weight: 600; }
+
+    .invite-form { display: grid; gap: var(--q-space-5); }
+    .invite-form > .q-field { margin-top: 0; }
+    .invite-form textarea { width: 100%; }
+    .invite-form > .q-help { margin: 0; }
+    .protected__form .invite-form .editor__buttons { margin-top: 0; }
+
+    @media (max-width: 43.75rem) {
+        .person-fields > .q-field:is(.person-fields__email, .person-fields__username) { grid-column: 1 / -1; }
+
+        /* Roles and requests: the name, then what matters most of it, and never wider than the screen */
+        :is(.roles-table, .requests-table), :is(.roles-table, .requests-table) :is(tbody) { display: block; }
+        :is(.roles-table, .requests-table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        :is(.roles-table, .requests-table) tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--q-space-3); padding: var(--q-space-3) var(--q-inset); border-bottom: 1px solid var(--q-line); }
+        :is(.roles-table, .requests-table) tbody tr:last-child { border-bottom: 0; }
+        :is(.roles-table, .requests-table) tbody tr > :is(th, td) { width: auto; height: auto; padding: 0; border: 0; overflow-wrap: anywhere; }
+        :is(.roles-table, .requests-table) tbody tr > :nth-child(3) { grid-column: 1; grid-row: 2; color: var(--q-muted); font-size: var(--q-text-sm); }
+        :is(.roles-table, .requests-table) tbody tr > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; color: var(--q-muted); font-size: var(--q-text-sm); }
+        .roles-table tbody td[data-label]::before { content: attr(data-label) " "; }
+        .roles-table tbody tr > :nth-child(2), .requests-table tbody tr > :nth-child(2) { justify-self: end; text-align: end; }
     }
 
     /* Your preferences: a sheet over the page, and the keyboard */
