@@ -183,9 +183,13 @@ await step('Choosing another file saves first', async () => {
 
 await step('Searching saves first', async () => {
     await page.locator(alt).first().fill('Typed, then searched');
+    // The text is saved first, then the search is sent
+    const saves = page.waitForResponse((response) => response.request().method() === 'POST');
+    const searches = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).searchParams.has('q'));
     // By the keyboard's Enter, without leaving the field first
     await page.evaluate(() => document.querySelector('.media-search').requestSubmit());
-    await page.waitForLoadState('networkidle');
+    await saves;
+    await searches;
     check('Searching saves the text', await textOf(first) === 'Typed, then searched');
 });
 
