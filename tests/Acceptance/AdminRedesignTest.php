@@ -59,7 +59,7 @@ final class AdminRedesignTest extends AdminTestCase
         // The activity says it in words, with its command, and takes it back.
         $crawler = $this->client->request('GET', '/admin/audit');
         $card = $crawler->filter('.activity-card')->first();
-        self::assertSame('Suspended Grace Hopper', $card->filter('.activity-card__what')->text());
+        self::assertSame('Ada Lovelace · Suspended Grace Hopper', $card->filter('.activity-card__what')->text());
         $this->client->submit($card->selectButton('Undo (Suspended Grace Hopper)')->form());
         self::assertTrue($this->service(UserRepository::class)->find($grace->id)?->isActive());
 

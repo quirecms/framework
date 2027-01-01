@@ -1,6 +1,6 @@
 {#
     Confirming that an extension is enabled, disabled, or disabled with its data deleted. Variables:
-    extension, action (enable|disable|purge), plan (titles by ID of every extension it changes), others
+    extension, action (enable|disable|purge), does (in a few words), adds (what stops when it's switched off), plan (titles by ID of every extension it changes), others
     (those besides this one), problem (why it can't be done), error (what to correct in the form).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -11,8 +11,13 @@
     {% if problem %}
         <p class="q-notice q-notice--error" role="alert">{{ problem }}</p>
     {% else %}
+        {% if action != 'purge' and does %}<p>{{ does }}</p>{% endif %}
+        {% if action == 'disable' %}
+            {% if adds is not empty %}<p>{{ 'This stops working: {things}.'|trans({things: adds|join(', ')}, 'quire-admin') }}</p>{% endif %}
+            <p>{{ 'Its data and settings are kept, and are back when it’s switched on again.'|trans({}, 'quire-admin') }}</p>
+        {% endif %}
         {% if others is not empty %}
-            <p>{{ ('extensions.others.' ~ action)|trans({}, 'quire-admin') }}</p>
+            <p>{{ 'It needs these extensions, which are switched on too:'|trans({}, 'quire-admin') }}</p>
             <ul>{% for id, title in others %}<li>{{ title }} {{ quire_admin_technical(id) }}</li>{% endfor %}</ul>
         {% endif %}
 
@@ -23,7 +28,7 @@
 
         {% if action == 'purge' %}
             <div class="q-notice q-notice--warning">
-                <p>{{ 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.'|trans({}, 'quire-admin') }}</p>
+                <p>{{ 'This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.'|trans({title: extension.title}, 'quire-admin') }}</p>
             </div>
             {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:backup']} only %}{% endif %}
         {% endif %}
@@ -32,7 +37,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_site') }}">
             {% if action == 'purge' %}
                 <div class="q-field">
-                    <label for="confirm">{{ 'Type {id} to confirm'|trans({id: extension.id}, 'quire-admin') }}</label>
+                    <label for="confirm">{{ 'Type “{name}” to confirm'|trans({name: extension.title}, 'quire-admin') }}</label>
                     {% if error %}<p class="q-error" id="confirm-error">{{ error }}</p>{% endif %}
                     <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
                 </div>
@@ -43,5 +48,8 @@
                 <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_extensions') }}">{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
             </div>
         </form>
+        {% if action == 'disable' %}
+            <p><a class="q-btn q-btn--text q-btn--danger" href="{{ path('quire_admin_extension_confirm', {id: extension.id, action: 'purge'}) }}">{{ 'Delete its data as well…'|trans({}, 'quire-admin') }}</a></p>
+        {% endif %}
     {% endif %}
 {% endblock %}

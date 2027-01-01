@@ -243,12 +243,10 @@
 'Delete its data': 'Daten löschen'
 'Disable': 'Deaktivieren'
 'Enable': 'Aktivieren'
-'Extension': 'Erweiterung'
+"Extension": "Erweiterung"
 'Extensions': 'Erweiterungen'
 'Groups of settings': 'Gruppen von Einstellungen'
 'Hidden; enter a new value to replace it.': 'Verborgen; gib einen neuen Wert ein, um ihn zu ersetzen.'
-'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Wer die Website betreibt, installiert Erweiterungen; hier aktivierst du sie. Aktivieren oder Deaktivieren baut die Website neu auf; das dauert einige Sekunden.'
-'Installed extensions': 'Installierte Erweiterungen'
 'Managing extensions takes the right to do so.': 'Erweiterungen zu verwalten erfordert das Recht dazu.'
 'Nothing changed.': 'Nichts geändert.'
 'Off': 'Aus'
@@ -262,31 +260,24 @@
 'The site is rebuilt, which takes a few seconds.': 'Die Website wird neu aufgebaut; das dauert einige Sekunden.'
 'The site uses Quire''s built-in templates now.': 'Die Website verwendet jetzt Quires eingebaute Vorlagen.'
 'The site uses “{theme}” now.': 'Die Website verwendet jetzt „{theme}“.'
-'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.': 'Das löscht die Daten der hier aufgeführten Erweiterungen endgültig: ihre Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest.'
 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.': 'Das schaltet die Verwaltung aus, diese Seite eingeschlossen. Nur wer die Website betreibt, kann sie wieder einschalten.'
-'Type the extension''s ID to confirm that its data is deleted.': 'Gib die ID der Erweiterung ein, um das Löschen ihrer Daten zu bestätigen.'
-'Type {id} to confirm': 'Zum Bestätigen {id} eingeben'
 'Use the built-in templates': 'Eingebaute Vorlagen verwenden'
 'Use this theme': 'Dieses Theme verwenden'
 'based on {theme}': 'basiert auf {theme}'
 'in use': 'in Verwendung'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# Einstellung gespeichert.} other {# Einstellungen gespeichert.}}'
 '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '„{id}“ ist aktiviert, aber nicht mehr installiert. Wer die Website betreibt, installiert es wieder oder deaktiviert es.'
-'extensions.done.enable': 'Aktiviert: {ids}.'
-'extensions.done.disable': 'Deaktiviert: {ids}.'
-'extensions.done.purge': 'Deaktiviert und Daten gelöscht: {ids}.'
-'extensions.status.enabled': 'Aktiviert'
-'extensions.status.disabled': 'Deaktiviert'
-'extensions.status.broken': 'Aktiviert, aber nicht lauffähig'
-'extensions.confirm.enable': '„{title}“ aktivieren?'
-'extensions.confirm.disable': '„{title}“ deaktivieren?'
+"extensions.done.enable": "Eingeschaltet: {names}."
+"extensions.done.disable": "Ausgeschaltet: {names}."
+"extensions.done.purge": "Ausgeschaltet und Daten gelöscht: {names}."
+"extensions.status.disabled": "Aus"
+"extensions.status.broken": "Ein, aber nicht lauffähig"
+"extensions.confirm.enable": "„{title}“ einschalten?"
+"extensions.confirm.disable": "„{title}“ ausschalten?"
 'extensions.confirm.purge': 'Daten von „{title}“ löschen?'
-'extensions.others.enable': 'Sie braucht diese Erweiterungen, die ebenfalls aktiviert werden:'
-'extensions.others.disable': 'Diese Erweiterungen brauchen sie und werden ebenfalls deaktiviert:'
-'extensions.others.purge': 'Diese Erweiterungen brauchen sie und werden mit ihren Daten ebenfalls deaktiviert:'
-'extensions.action.enable': 'Aktivieren'
-'extensions.action.disable': 'Deaktivieren'
-'extensions.action.purge': 'Deaktivieren und Daten löschen'
+"extensions.action.enable": "Einschalten"
+"extensions.action.disable": "Ausschalten"
+"extensions.action.purge": "Ausschalten und Daten löschen"
 'settings.group.site': 'Website'
 'settings.group.content': 'Inhalte'
 'settings.group.users': 'Konten'
@@ -426,7 +417,7 @@
 'Audit log': 'Protokoll'
 'Seeing the audit log takes the right to do so.': 'Um das Protokoll zu sehen, brauchst du das Recht dazu.'
 'What': 'Was'
-'Where': 'Wo'
+"Where": "Wo"
 'When': 'Wann'
 'Who': 'Wer'
 'Everything': 'Alles'
@@ -515,9 +506,9 @@
 'audit.setting.changed': 'Einstellung „{subject}“ geändert'
 'audit.theme.changed': 'Theme gewechselt'
 'audit.navigation.published': 'Menü „{subject}“ veröffentlicht'
-'audit.extension.enabled': '{subject} aktiviert'
-'audit.extension.disabled': '{subject} deaktiviert'
-'audit.extension.purged': '{subject} deaktiviert und seine Daten gelöscht'
+"audit.extension.enabled": "{subject} eingeschaltet"
+"audit.extension.disabled": "{subject} ausgeschaltet"
+"audit.extension.purged": "{subject} ausgeschaltet und Daten gelöscht"
 "audit.user.viewed_as": "Den Admin als {subject} angesehen"
 "audit.mail.tested": "{failed, select, true {Test-E-Mail an {subject} konnte nicht gesendet werden} other {Test-E-Mail an {subject} gesendet}}"
 "audit.schema.apply": "Inhaltstypen oder Formulare geändert"
@@ -555,7 +546,6 @@
 'All {count} that match are selected.': 'Alle {count} Treffer sind ausgewählt.'
 'Clear': 'Auswahl aufheben'
 'Density': 'Dichte'
-'Filters': 'Filter'
 'In review': 'In Prüfung'
 'Language': 'Sprache'
 'Live this week': 'Diese Woche veröffentlicht'
@@ -815,26 +805,18 @@
 "Default": "Standard"
 "Large": "Groß"
 "Larger": "Größer"
-"Automatic": "Automatisch"
 "Export": "Exportieren"
 "It couldn’t be undone: {problem}": "Es konnte nicht rückgängig gemacht werden: {problem}"
 "Kept for good.": "Wird dauerhaft aufbewahrt."
 "Kept for {days, plural, one {# day} other {# days}}.": "Wird {days, plural, one {# Tag} other {# Tage}} aufbewahrt."
-"Last 30 days · {count, plural, one {# action} other {# actions}}": "Letzte 30 Tage · {count, plural, one {# Aktion} other {# Aktionen}}"
 "Me": "Ich"
-"Only mine": "Nur meine"
 "Passwords, secrets and new email addresses are never recorded.": "Passwörter, Geheimnisse und neue E-Mail-Adressen werden nie aufgezeichnet."
 "Search the activity": "Aktivität durchsuchen"
 "Search: a title, a person, “published”, “settings”…": "Suchen: ein Titel, eine Person, „veröffentlicht“, „Einstellung“…"
-"The last 30 days": "Die letzten 30 Tage"
 "Today": "Heute"
 "Undo": "Rückgängig"
-"Where and when": "Wo und wann"
 "Who did what": "Wer hat was getan"
-"one day chosen": "ein Tag gewählt"
-"some days chosen": "einige Tage gewählt"
 "today": "heute"
-"{count, plural, one {# action} other {# actions}}": "{count, plural, one {# Aktion} other {# Aktionen}}"
 "{count, plural, one {Undone.} other {# undone.}}": "{count, plural, one {Rückgängig gemacht.} other {# rückgängig gemacht.}}"
 "{count, plural, other {# times}}": "{count, plural, other {# Mal}}"
 "{name} and {count, plural, one {# other} other {# others}} signed in": "{name} und {count, plural, one {# weitere Person} other {# weitere Personen}} haben sich angemeldet"
@@ -849,7 +831,6 @@
 "activity.area.theme": "Aussehen"
 "activity.area.extension": "Erweiterungen"
 "A settings file": "Eine Einstellungsdatei"
-"Adds": "Fügt hinzu"
 "Back to the default ({value})": "Zurück zum Standard ({value})"
 "Back to the defaults…": "Zurück zu den Standards …"
 "Back to the settings": "Zurück zu den Einstellungen"
@@ -873,8 +854,6 @@
 "The file can’t be brought in:": "Die Datei kann nicht eingespielt werden:"
 "The settings already have these values: nothing would change.": "Die Einstellungen haben diese Werte schon: Nichts würde sich ändern."
 "Then": "Danach"
-"What it adds shows once it’s enabled.": "Was sie hinzufügt, zeigt sich, sobald sie aktiviert ist."
-"Required by the site, so it stays enabled.": "Die Website benötigt sie, daher bleibt sie aktiviert."
 "as a form": "als Formular"
 "change {setting}": "{setting} ändern"
 "changed values": "geänderte Werte"
@@ -1581,3 +1560,37 @@
 "Download it, and give it to them.": "Lade sie herunter und gib sie der Person."
 "Copy the data of {email}": "Daten von {email} kopieren"
 "Erase the data of {email}": "Daten von {email} löschen"
+"What’s installed on this site. Switching one on or off rebuilds the site, which takes a few seconds.": "Was auf dieser Website installiert ist. Ein- oder Ausschalten baut die Website neu auf; das dauert einige Sekunden."
+"What it does": "Was sie tut"
+"Needed by the site": "Von der Website benötigt"
+"Switch on…": "Einschalten…"
+"Switch off…": "Ausschalten…"
+"This stops working: {things}.": "Das funktioniert dann nicht mehr: {things}."
+"Its data and settings are kept, and are back when it’s switched on again.": "Ihre Daten und Einstellungen bleiben erhalten und sind wieder da, sobald sie eingeschaltet wird."
+"Delete its data as well…": "Auch ihre Daten löschen…"
+"Type “{name}” to confirm": "Zum Bestätigen „{name}“ eingeben"
+"Type the extension’s name to confirm that its data is deleted.": "Gib den Namen der Erweiterung ein, um das Löschen ihrer Daten zu bestätigen."
+"extension.does": "Diese Verwaltung"
+"audit.fold.run.content.created": "{items} erstellt"
+"audit.fold.run.content.updated": "{items} bearbeitet"
+"audit.fold.run.content.transitioned": "{transition, select, publish {{items} veröffentlicht} schedule {{items} geplant} unpublish {{items} zurückgezogen} archive {{items} archiviert} other {{items} in einen anderen Status verschoben}}"
+"audit.fold.run.content.trashed": "{items} in den Papierkorb gelegt"
+"audit.fold.run.content.purged": "{items} endgültig gelöscht"
+"activity.who.people": "Personen"
+"activity.who.automatic": "Automatisch"
+"activity.who.everything": "Alles"
+"No one changed anything today.": "Heute hat niemand etwas geändert."
+"{count, plural, one {# automatic action} other {# automatic actions}}": "{count, plural, one {# automatische Aktion} other {# automatische Aktionen}}"
+"{count, plural, one {# entry found} other {# entries found}}": "{count, plural, one {# Eintrag gefunden} other {# Einträge gefunden}}"
+"Automatic: {what}": "Automatisch: {what}"
+"Command line: {what}": "Kommandozeile: {what}"
+"and {count} more": "und {count} weitere"
+"Show each": "Alle einzeln zeigen"
+"More filters": "Weitere Filter"
+"Anyone": "Alle"
+"Adds": "Fügt hinzu"
+"{title} is needed by {others}. To switch it off, switch off {others} first.": "{title} wird von {others} benötigt. Um es auszuschalten, schalte zuerst {others} aus."
+"Needed by {others}": "Benötigt von {others}"
+"It needs these extensions, which are switched on too:": "Sie braucht diese Erweiterungen, die ebenfalls eingeschaltet werden:"
+"This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "Das löscht die Daten von {title} endgültig: Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest."
+"activity.filters.apply": "Anwenden"

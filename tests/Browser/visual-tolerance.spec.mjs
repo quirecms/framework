@@ -1,33 +1,28 @@
 /*
  * The screenshot comparison can fail: changes it must catch, made to the Extensions screen in the browser,
- * each of which makes it fail (measured: a version one lower 8 to 11 pixels, a hovered button about 220, a
- * number one less about 430, a card missing about 15,000; the limit is 5). A tolerance that lets one through (as 1% of the page once let a whole new
- * card and a whole new tab through) fails this file. Never run while updating screenshots: it would write
- * them.
+ * each of which makes it fail (measured: one letter for another 9 pixels, a hovered button about 210, a word
+ * about 190 to 270, a row missing about 30,000 to 40,000; the limit is 5). The least that differs still passes:
+ * an "l" for an "i" is 2 pixels, an "h" for an "n" 3 to 4. A tolerance that lets one of these through (as 1% of
+ * the page once let a whole new card and a whole new tab through) fails this file.
+ * Never run while updating screenshots: it would write them.
  */
 import { test, expect } from '@playwright/test';
 import { signIn } from './sign-in.mjs';
 
 const changes = {
-    'a card missing': async (page) => page.evaluate(() => document.querySelectorAll('.extension-card')[1]?.remove()),
-    'a number one less': async (page) => page.evaluate(() => {
-        // "Adds 6 preferences · 28 admin pages": 28 becomes 27.
-        const text = [...document.querySelector('.extension-card__adds').childNodes].find((node) => node.nodeType === Node.TEXT_NODE && /\d+ admin page/.test(node.textContent));
-        text.textContent = text.textContent.replace(/(\d+)( admin page)/, (all, count, rest) => `${Number(count) - 1}${rest}`);
+    'a row missing': async (page) => page.evaluate(() => document.querySelectorAll('.extensions-table__row')[1].remove()),
+    'a word changed': async (page) => page.evaluate(() => {
+        const cell = document.querySelector('.extensions-table__row td');
+        cell.textContent = cell.textContent.replace('This', 'That');
+        if (!cell.textContent.includes('That')) throw new Error('No such word in the row.');
     }),
-    'a button left hovered': async (page) => page.locator('.extension-card .q-btn').first().hover(),
-    'a version one lower': async (page) => page.evaluate(() => {
-        // "quire/admin 0.6.x-dev" becomes "0.5.x-dev": one digit of the card's smallest text, as a release
-        // that changed the version once passed.
-        const walker = document.createTreeWalker(document.querySelector('.extension-card'), NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (/\d+\.\d+\.x-dev/.test(node.textContent)) {
-                node.textContent = node.textContent.replace(/(\d+)\.(\d+)\.x-dev/, (all, major, minor) => `${major}.${Number(minor) - 1}.x-dev`);
-
-                return;
-            }
-        }
-        throw new Error('No version on the card.');
+    'a button left hovered': async (page) => page.locator('.extensions-table .q-btn').first().hover(),
+    'a letter changed': async (page) => page.evaluate(() => {
+        // The smallest text of the row: one letter of it, as a release that changed one digit once passed
+        const text = document.querySelector('.extensions-table__row .q-btn').firstChild;
+        const changed = text.textContent.replace('on', 'en');
+        if (changed === text.textContent) throw new Error('No such letter in the button.');
+        text.textContent = changed;
     }),
 };
 

@@ -21,3 +21,4 @@ settings.group.quire-seo: 'Search engines and sharing'
 "Open the sitemap": "Open the sitemap"
 "{type}: **{count} without an excerpt**, so search results show the start of their text.": "{type}: **{count} without an excerpt**, so search results show the start of their text."
 "Show them": "Show them"
+"extension.does": "Sitemap, robots.txt and share previews"

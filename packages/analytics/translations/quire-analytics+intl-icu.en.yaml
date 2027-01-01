@@ -21,3 +21,4 @@ settings.group.quire-analytics: 'Analytics'
 "**Nothing is counted here**: this isn't the site's own address, or it's a test site.": "**Nothing is counted here**: this isn't the site's own address, or it's a test site."
 "On the site itself, Google Analytics counts visitors who allow it.": "On the site itself, Google Analytics counts visitors who allow it."
 "Google Analytics counts **visitors who allow it**.": "Google Analytics counts **visitors who allow it**."
+"extension.does": "Google Analytics, only after visitors allow it"

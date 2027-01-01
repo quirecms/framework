@@ -187,3 +187,4 @@ settings.group.quire-media: 'Medien'
 "Open the library": "Mediathek öffnen"
 "**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# Datei} other {# Dateien}}** im Papierkorb. Jede wird {days, plural, one {# Tag} other {# Tage}} nach dem Verschieben endgültig gelöscht."
 "See the trash": "Papierkorb ansehen"
+"extension.does": "Bilder und Dateien und die Mediathek"

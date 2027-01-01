@@ -245,12 +245,10 @@
 'Delete its data': 'Delete its data'
 'Disable': 'Disable'
 'Enable': 'Enable'
-'Extension': 'Extension'
+"Extension": "Extension"
 'Extensions': 'Extensions'
 'Groups of settings': 'Groups of settings'
 'Hidden; enter a new value to replace it.': 'Hidden; enter a new value to replace it.'
-'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.': 'Whoever runs the site installs extensions; here you enable them. Enabling or disabling one rebuilds the site, which takes a few seconds.'
-'Installed extensions': 'Installed extensions'
 'Managing extensions takes the right to do so.': 'Managing extensions takes the right to do so.'
 'Nothing changed.': 'Nothing changed.'
 'Off': 'Off'
@@ -264,31 +262,24 @@
 'The site is rebuilt, which takes a few seconds.': 'The site is rebuilt, which takes a few seconds.'
 'The site uses Quire''s built-in templates now.': 'The site uses Quire''s built-in templates now.'
 'The site uses “{theme}” now.': 'The site uses “{theme}” now.'
-'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.': 'This deletes for good the data of the extensions listed here: their database tables, and their settings. Back up the site first if you might need it.'
 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.': 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.'
-'Type the extension''s ID to confirm that its data is deleted.': 'Type the extension''s ID to confirm that its data is deleted.'
-'Type {id} to confirm': 'Type {id} to confirm'
 'Use the built-in templates': 'Use the built-in templates'
 'Use this theme': 'Use this theme'
 'based on {theme}': 'based on {theme}'
 'in use': 'in use'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# setting saved.} other {# settings saved.}}'
 '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.'
-'extensions.done.enable': 'Enabled: {ids}.'
-'extensions.done.disable': 'Disabled: {ids}.'
-'extensions.done.purge': 'Disabled, and their data deleted: {ids}.'
-'extensions.status.enabled': 'Enabled'
-'extensions.status.disabled': 'Disabled'
-'extensions.status.broken': 'Enabled, but can''t run'
-'extensions.confirm.enable': 'Enable “{title}”?'
-'extensions.confirm.disable': 'Disable “{title}”?'
+"extensions.done.enable": "Switched on: {names}."
+"extensions.done.disable": "Switched off: {names}."
+"extensions.done.purge": "Switched off, and their data deleted: {names}."
+"extensions.status.disabled": "Off"
+"extensions.status.broken": "On, but can’t run"
+"extensions.confirm.enable": "Switch on “{title}”?"
+"extensions.confirm.disable": "Switch off “{title}”?"
 'extensions.confirm.purge': 'Delete the data of “{title}”?'
-'extensions.others.enable': 'It needs these extensions, which are enabled too:'
-'extensions.others.disable': 'These extensions need it, and are disabled too:'
-'extensions.others.purge': 'These extensions need it, and are disabled too, with their data:'
-'extensions.action.enable': 'Enable'
-'extensions.action.disable': 'Disable'
-'extensions.action.purge': 'Disable and delete the data'
+"extensions.action.enable": "Switch on"
+"extensions.action.disable": "Switch off"
+"extensions.action.purge": "Switch off and delete the data"
 'settings.group.site': 'Site'
 'settings.group.content': 'Content'
 'settings.group.users': 'Accounts'
@@ -428,7 +419,7 @@
 'Audit log': 'Audit log'
 'Seeing the audit log takes the right to do so.': 'Seeing the audit log takes the right to do so.'
 'What': 'What'
-'Where': 'Where'
+"Where": "Where"
 'When': 'When'
 'Who': 'Who'
 'Everything': 'Everything'
@@ -517,9 +508,9 @@
 'audit.setting.changed': 'Changed the setting “{subject}”'
 'audit.theme.changed': 'Changed the theme'
 'audit.navigation.published': 'Published the menu “{subject}”'
-'audit.extension.enabled': 'Enabled {subject}'
-'audit.extension.disabled': 'Disabled {subject}'
-'audit.extension.purged': 'Disabled {subject} and deleted its data'
+"audit.extension.enabled": "Switched on {subject}"
+"audit.extension.disabled": "Switched off {subject}"
+"audit.extension.purged": "Switched off {subject} and deleted its data"
 "audit.user.viewed_as": "Saw the admin as {subject}"
 "audit.mail.tested": "{failed, select, true {Tried to send a test email to {subject}, but it failed} other {Sent a test email to {subject}}}"
 "audit.schema.apply": "Changed the content types or forms"
@@ -557,7 +548,6 @@
 'All {count} that match are selected.': 'All {count} that match are selected.'
 'Clear': 'Clear'
 'Density': 'Density'
-'Filters': 'Filters'
 'In review': 'In review'
 'Language': 'Language'
 'Live this week': 'Live this week'
@@ -817,26 +807,18 @@
 "Default": "Default"
 "Large": "Large"
 "Larger": "Larger"
-"Automatic": "Automatic"
 "Export": "Export"
 "It couldn’t be undone: {problem}": "It couldn’t be undone: {problem}"
 "Kept for good.": "Kept for good."
 "Kept for {days, plural, one {# day} other {# days}}.": "Kept for {days, plural, one {# day} other {# days}}."
-"Last 30 days · {count, plural, one {# action} other {# actions}}": "Last 30 days · {count, plural, one {# action} other {# actions}}"
 "Me": "Me"
-"Only mine": "Only mine"
 "Passwords, secrets and new email addresses are never recorded.": "Passwords, secrets and new email addresses are never recorded."
 "Search the activity": "Search the activity"
 "Search: a title, a person, “published”, “settings”…": "Search: a title, a person, “published”, “settings”…"
-"The last 30 days": "The last 30 days"
 "Today": "Today"
 "Undo": "Undo"
-"Where and when": "Where and when"
 "Who did what": "Who did what"
-"one day chosen": "one day chosen"
-"some days chosen": "some days chosen"
 "today": "today"
-"{count, plural, one {# action} other {# actions}}": "{count, plural, one {# action} other {# actions}}"
 "{count, plural, one {Undone.} other {# undone.}}": "{count, plural, one {Undone.} other {# undone.}}"
 "{count, plural, other {# times}}": "{count, plural, other {# times}}"
 "{name} and {count, plural, one {# other} other {# others}} signed in": "{name} and {count, plural, one {# other} other {# others}} signed in"
@@ -851,7 +833,6 @@
 "activity.area.theme": "Look"
 "activity.area.extension": "Extensions"
 "A settings file": "A settings file"
-"Adds": "Adds"
 "Back to the default ({value})": "Back to the default ({value})"
 "Back to the defaults…": "Back to the defaults…"
 "Back to the settings": "Back to the settings"
@@ -875,8 +856,6 @@
 "The file can’t be brought in:": "The file can’t be brought in:"
 "The settings already have these values: nothing would change.": "The settings already have these values: nothing would change."
 "Then": "Then"
-"What it adds shows once it’s enabled.": "What it adds shows once it’s enabled."
-"Required by the site, so it stays enabled.": "Required by the site, so it stays enabled."
 "as a form": "as a form"
 "change {setting}": "change {setting}"
 "changed values": "changed values"
@@ -1583,3 +1562,37 @@
 "Download it, and give it to them.": "Download it, and give it to them."
 "Copy the data of {email}": "Copy the data of {email}"
 "Erase the data of {email}": "Erase the data of {email}"
+"What’s installed on this site. Switching one on or off rebuilds the site, which takes a few seconds.": "What’s installed on this site. Switching one on or off rebuilds the site, which takes a few seconds."
+"What it does": "What it does"
+"Needed by the site": "Needed by the site"
+"Switch on…": "Switch on…"
+"Switch off…": "Switch off…"
+"This stops working: {things}.": "This stops working: {things}."
+"Its data and settings are kept, and are back when it’s switched on again.": "Its data and settings are kept, and are back when it’s switched on again."
+"Delete its data as well…": "Delete its data as well…"
+"Type “{name}” to confirm": "Type “{name}” to confirm"
+"Type the extension’s name to confirm that its data is deleted.": "Type the extension’s name to confirm that its data is deleted."
+"extension.does": "This admin"
+"audit.fold.run.content.created": "Created {items}"
+"audit.fold.run.content.updated": "Edited {items}"
+"audit.fold.run.content.transitioned": "{transition, select, publish {Published {items}} schedule {Scheduled {items}} unpublish {Unpublished {items}} archive {Archived {items}} other {Moved {items} to another status}}"
+"audit.fold.run.content.trashed": "Moved {items} to the trash"
+"audit.fold.run.content.purged": "Deleted {items} for good"
+"activity.who.people": "People"
+"activity.who.automatic": "Automatic"
+"activity.who.everything": "Everything"
+"No one changed anything today.": "No one changed anything today."
+"{count, plural, one {# automatic action} other {# automatic actions}}": "{count, plural, one {# automatic action} other {# automatic actions}}"
+"{count, plural, one {# entry found} other {# entries found}}": "{count, plural, one {# entry found} other {# entries found}}"
+"Automatic: {what}": "Automatic: {what}"
+"Command line: {what}": "Command line: {what}"
+"and {count} more": "and {count} more"
+"Show each": "Show each"
+"More filters": "More filters"
+"Anyone": "Anyone"
+"Adds": "Adds"
+"{title} is needed by {others}. To switch it off, switch off {others} first.": "{title} is needed by {others}. To switch it off, switch off {others} first."
+"Needed by {others}": "Needed by {others}"
+"It needs these extensions, which are switched on too:": "It needs these extensions, which are switched on too:"
+"This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it."
+"activity.filters.apply": "Apply"

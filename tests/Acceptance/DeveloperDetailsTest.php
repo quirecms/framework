@@ -61,6 +61,15 @@ final class DeveloperDetailsTest extends AdminTestCase
         }
     }
 
+    public function testAnExtensionAnotherNeedsSaysSoByName(): void
+    {
+        $this->signIn('admin');
+        $row = $this->client->request('GET', '/admin/extensions')->filter('[data-extension="quire-privacy"]');
+
+        self::assertStringContainsString('Needed by Analytics', $row->text());
+        self::assertCount(0, $row->filter('a.q-btn'));
+    }
+
     /**
      * Every page of the menu, and each admin page those link to.
      *

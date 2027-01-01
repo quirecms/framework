@@ -16,6 +16,7 @@ final readonly class AuditQuery
      * @param list<string> $exceptActions Actions left out, e.g. ["user.signed_in"] for what people did
      * @param string|null  $text          Part of the subject's label, the actor's name or the action, e.g. "Spring draw" or "grace"
      * @param list<string> $textActions   Actions the text matches too, e.g. those an interface describes with the word searched for
+     * @param bool|null    $automatic     Only what background jobs did on their own, for nobody (true), or all but that (false)
      */
     public function __construct(
         public ?string $actorId = null,
@@ -29,6 +30,7 @@ final readonly class AuditQuery
         public array $exceptActions = [],
         public ?string $text = null,
         public array $textActions = [],
+        public ?bool $automatic = null,
     ) {
     }
 }

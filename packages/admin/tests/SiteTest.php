@@ -266,23 +266,27 @@ final class SiteTest extends AdminTestCase
         $this->showDeveloperDetails($this->signIn('admin'));
 
         $crawler = $this->client->request('GET', '/admin/extensions');
-        self::assertSame('Enabled', $crawler->filter('.extension-card:contains("quire-admin") .q-tag')->text());
-        self::assertStringContainsString('admin pages', $crawler->filter('.extension-card:contains("quire-admin") .extension-card__adds')->text(), 'What it adds.');
+        self::assertStringContainsString('This admin', $crawler->filter('[data-extension="quire-admin"]')->text(), 'What it does, in its own words.');
+        self::assertStringNotContainsString('Delete its data', $crawler->filter('main')->text(), 'Only after choosing to switch it off.');
 
-        $crawler = $this->client->click($crawler->selectLink('Disable Admin')->link());
-        self::assertSelectorTextSame('h1', 'Disable “Admin”?');
+        self::assertCount(0, $crawler->filter('[data-extension="quire-admin"] a.q-btn'), 'Not from the page it would take away.');
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/disable');
+        self::assertSelectorTextSame('h1', 'Switch off “Admin”?');
+        self::assertStringContainsString('admin pages', $crawler->filter('main p:contains("This stops working")')->text(), 'What it adds.');
+        self::assertStringContainsString('Its data and settings are kept', $crawler->filter('main')->text());
+        self::assertSame('/admin/extensions/quire-admin/purge', $crawler->selectLink('Delete its data as well…')->attr('href'));
         self::assertSelectorTextContains('.q-notice--warning', 'This turns off the admin interface');
 
-        $this->client->submit($crawler->selectButton('Disable')->form());
+        $this->client->submit($crawler->selectButton('Switch off')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Disabled: quire-admin.');
+        self::assertSelectorTextSame('.q-notice--success', 'Switched off: Admin.');
         self::assertSame([], $state->enabledIds());
         self::assertSame([false], $rebuilds->calls);
 
         $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/enable');
-        $this->client->submit($crawler->selectButton('Enable')->form());
+        $this->client->submit($crawler->selectButton('Switch on')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Enabled: quire-admin.');
+        self::assertSelectorTextSame('.q-notice--success', 'Switched on: Admin.');
         self::assertSame(['quire-admin'], $state->enabledIds());
         self::assertSame([false, true], $rebuilds->calls, 'With migrations.');
     }
@@ -293,10 +297,10 @@ final class SiteTest extends AdminTestCase
         $this->showDeveloperDetails($this->signIn('admin'));
 
         $crawler = $this->client->request('GET', '/admin/extensions');
-        $card = $crawler->filter('.extension-card')->reduce(static fn (Crawler $c): bool => 'quire-admin' === $c->filter('.extension-card__meta code')->first()->text());
-        self::assertCount(1, $card);
-        self::assertStringContainsString('Required by the site, so it stays enabled.', $card->text());
-        self::assertCount(0, $card->filter('.extension-card__actions a'), 'Neither Disable nor Delete its data.');
+        $row = $crawler->filter('[data-extension="quire-admin"]');
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Needed by the site', $row->text());
+        self::assertCount(0, $row->filter('a'), 'It can\'t be switched off.');
 
         // Asked for anyway, it's refused and nothing changes.
         $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/disable');
@@ -304,20 +308,20 @@ final class SiteTest extends AdminTestCase
         self::assertSame(['quire-admin'], $state->enabledIds());
     }
 
-    public function testPurgingTakesTheIdTyped(): void
+    public function testPurgingTakesTheNameTyped(): void
     {
         [$state, , $purges] = $this->unpinExtensions(['quire-admin']);
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/purge');
 
-        $crawler = $this->client->submit($crawler->selectButton('Disable and delete the data')->form(['confirm' => 'admin']));
+        $crawler = $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'Forms']));
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextSame('#confirm-error', 'Type the extension\'s ID to confirm that its data is deleted.');
+        self::assertSelectorTextSame('#confirm-error', 'Type the extension’s name to confirm that its data is deleted.');
         self::assertSame([], $purges->purged);
 
-        $this->client->submit($crawler->selectButton('Disable and delete the data')->form(['confirm' => 'quire-admin']));
+        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'admin ']));
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Disabled, and their data deleted: quire-admin.');
+        self::assertSelectorTextSame('.q-notice--success', 'Switched off, and their data deleted: Admin.');
         self::assertSame(['quire-admin'], $purges->purged);
         self::assertSame([], $state->enabledIds());
     }
@@ -328,10 +332,10 @@ final class SiteTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/extensions');
 
         self::assertStringContainsString('pinned', $crawler->filter('.q-notice--warning')->text());
-        self::assertCount(0, $crawler->filter('.content-list__actions a'));
+        self::assertCount(0, $crawler->filter('.extensions-table .q-btn'));
 
         $this->client->request('GET', '/admin/extensions/quire-admin/disable');
-        self::assertCount(0, $this->client->getCrawler()->filter('form button[type=submit]:contains("Disable")'));
+        self::assertCount(0, $this->client->getCrawler()->filter('form button[type=submit]:contains("Switch off")'));
     }
 
     /**

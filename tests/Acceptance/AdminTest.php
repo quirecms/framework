@@ -123,8 +123,8 @@ final class AdminTest extends AdminTestCase
     private function summaries(Crawler $page): array
     {
         return array_merge(...$page->filter('.activity-card')->each(static fn (Crawler $card): array => $card->filter('.activity-card__all')->count() > 0
-            ? $card->filter('.activity-card__all li > a')->each(static fn (Crawler $a): string => $a->text())
-            : [$card->filter('.activity-card__what')->text()]));
+            ? $card->filter('.activity-card__all li')->each(static fn (Crawler $a): string => $a->text())
+            : [(string) preg_replace('/^.* · /', '', $card->filter('.activity-card__what')->text())]));
     }
 
     #[\Override]

@@ -111,6 +111,31 @@ final readonly class AdminMenu
     }
 
     /**
+     * Where the user finds an extension in the admin: the lists of its content types, then its own pages, those
+     * in the section "site" said to be there, e.g. "Site › Forms".
+     *
+     * @internal
+     *
+     * @return list<array{label: string, url: string}>
+     */
+    public function of(string $extension): array
+    {
+        $found = [];
+
+        foreach ($this->contentLists->listableTypes() as $type) {
+            if ($extension === $type->owner) {
+                $found[] = ['label' => $this->labels->type($type, plural: true), 'url' => $this->urls->generate('quire_admin_content', ['type' => $type->id])];
+            }
+        }
+
+        foreach ($this->items(array_filter($this->entries, fn (array $entry): bool => $extension === $entry['owner'] && $this->mayOpen($entry))) as [$section, $item]) {
+            $found[] = ['label' => 'site' === $section ? $this->translator->trans('section.site', [], 'quire-admin').' › '.$item->label : $item->label, 'url' => $item->url];
+        }
+
+        return $found;
+    }
+
+    /**
      * @param Entry $entry
      */
     private function mayOpen(array $entry): bool

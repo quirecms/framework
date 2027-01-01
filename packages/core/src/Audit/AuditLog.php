@@ -42,6 +42,9 @@ final class AuditLog implements ResetInterface
     /** Who gave or took protected permissions: kept however old, and never undone */
     private const array KEPT = ['role.strict_granted', 'role.strict_revoked', 'user.strict_roles_changed'];
 
+    /** What a job or a command did for nobody: its entries are one run */
+    private const string RUN = "(actor_id IS NULL AND origin <> 'web')";
+
     private const string COLUMNS = 'id, occurred_at, last_at, repeats, action, actor_id, actor_name, origin, via, subject_type, subject_id, subject_label, details, command, correlation_id';
 
     /**
@@ -190,6 +193,61 @@ final class AuditLog implements ResetInterface
         $total = [] === $rows ? $this->count($where, $parameters) : (int) $this->scalar($rows[0]['total'] ?? 0);
 
         return new AuditPage(array_map($this->entry(...), $rows), $page, $perPage, $total);
+    }
+
+    /**
+     * As {@see find()}, with what a job or a console command did for nobody in one go as one entry: its
+     * latest that matches. So a job that made hundreds of entries takes one place, on one page.
+     *
+     * @internal
+     *
+     * @param int $page Starting at 1
+     */
+    public function findRuns(AuditQuery $query, int $page = 1, int $perPage = 50): AuditPage
+    {
+        $page = max(1, $page);
+        $perPage = max(1, min(500, $perPage));
+        [$where, $parameters] = $this->where($query);
+        $ranked = 'SELECT '.self::COLUMNS.', row_number() OVER (PARTITION BY CASE WHEN '.self::RUN.' THEN correlation_id ELSE id END ORDER BY last_at DESC, id DESC) AS place FROM quire.audit_entry'.$where;
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT '.self::COLUMNS.', count(*) OVER () AS total FROM ('.$ranked.') ranked WHERE place = 1 ORDER BY last_at DESC, id DESC LIMIT ? OFFSET ?',
+            [...$parameters, $perPage, ($page - 1) * $perPage],
+        );
+        $total = [] === $rows
+            ? (int) $this->scalar($this->connection->fetchOne('SELECT count(DISTINCT CASE WHEN '.self::RUN.' THEN correlation_id ELSE id END) FROM quire.audit_entry'.$where, $parameters))
+            : (int) $this->scalar($rows[0]['total'] ?? 0);
+
+        return new AuditPage(array_map($this->entry(...), $rows), $page, $perPage, $total);
+    }
+
+    /**
+     * What each of these runs ({@see findRuns()}) did that matches: the same action on the same kind of
+     * content as one, with how many entries it has and the latest of them; most first.
+     *
+     * @internal
+     *
+     * @param list<string> $correlationIds
+     *
+     * @return array<string, list<array{entry: AuditEntry, count: int}>> By correlation ID
+     */
+    public function runs(array $correlationIds, AuditQuery $query): array
+    {
+        if ([] === $correlationIds) {
+            return [];
+        }
+
+        [$where, $parameters] = $this->where($query);
+        $same = "correlation_id, action, details->>'type', details->>'transition'";
+        $ranked = 'SELECT '.self::COLUMNS.', count(*) OVER (PARTITION BY '.$same.') AS entries, row_number() OVER (PARTITION BY '.$same.' ORDER BY last_at DESC, id DESC) AS place FROM quire.audit_entry'
+            .('' === $where ? ' WHERE ' : $where.' AND ').self::RUN.' AND correlation_id = ANY(CAST(? AS uuid[]))';
+        $runs = [];
+
+        foreach ($this->connection->fetchAllAssociative('SELECT * FROM ('.$ranked.') ranked WHERE place = 1 ORDER BY entries DESC, last_at DESC, id DESC', [...$parameters, $this->textArray($correlationIds)]) as $row) {
+            $entry = $this->entry($row);
+            $runs[$entry->correlationId][] = ['entry' => $entry, 'count' => (int) $this->scalar($row['entries'])];
+        }
+
+        return $runs;
     }
 
     /**
@@ -357,6 +415,10 @@ final class AuditLog implements ResetInterface
                 $conditions[] = $column.' = ?';
                 $parameters[] = $value;
             }
+        }
+
+        if (null !== $query->automatic) {
+            $conditions[] = ($query->automatic ? '' : 'NOT ')."(origin = 'job' AND actor_id IS NULL)";
         }
 
         if (null !== $query->action) {
