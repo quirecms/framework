@@ -148,15 +148,15 @@ final readonly class UserRepository
     /**
      * Users matching a search, a page at a time, e.g. for an admin's list of users.
      *
-     * @param string|null $text    Part of the name, username or email
-     * @param string|null $role    Only users with this role
-     * @param string|null $status  Only users with this status, e.g. {@see User::SUSPENDED}
-     * @param string      $sort    "name", "username", "created" or "login" (last sign-in, never last)
-     * @param bool|null   $invited Only users invited who haven't chosen their password yet (true), or the others (false)
+     * @param string|null              $text    Part of the name, username or email
+     * @param string|list<string>|null $role    Only users with this role, or with any of these
+     * @param string|null              $status  Only users with this status, e.g. {@see User::SUSPENDED}
+     * @param string                   $sort    "name", "username", "created" or "login" (last sign-in, never last)
+     * @param bool|null                $invited Only users invited who haven't chosen their password yet (true), or the others (false)
      *
      * @return array{users: list<User>, total: int} The page, and how many users match in all
      */
-    public function search(?string $text = null, ?string $role = null, ?string $status = null, string $sort = 'name', bool $descending = false, int $limit = 50, int $offset = 0, ?bool $invited = null): array
+    public function search(?string $text = null, string|array|null $role = null, ?string $status = null, string $sort = 'name', bool $descending = false, int $limit = 50, int $offset = 0, ?bool $invited = null): array
     {
         [$conditions, $parameters] = [[], []];
         $text = trim((string) $text);
@@ -170,8 +170,8 @@ final readonly class UserRepository
         }
 
         if (null !== $role) {
-            $conditions[] = '? = ANY(roles)';
-            $parameters[] = $role;
+            $conditions[] = 'roles && ?::text[]';
+            $parameters[] = '{'.implode(',', array_map(static fn (string $name): string => '"'.addcslashes($name, '"\\').'"', (array) $role)).'}';
         }
 
         if (null !== $status) {
@@ -217,6 +217,27 @@ final readonly class UserRepository
         $counts = $this->connection->fetchAllKeyValue('SELECT role, count(*) FROM quire.app_user, unnest(roles) AS role GROUP BY role');
 
         return array_map(static fn (int|string $count): int => (int) $count, $counts);
+    }
+
+    /**
+     * How many users are active, invited (active, but they haven't chosen their password yet) and suspended.
+     *
+     * @return array{active: int, invited: int, suspended: int}
+     */
+    public function countByStatus(): array
+    {
+        /** @var array<string, int|string> $counts */
+        $counts = $this->connection->fetchAllKeyValue(<<<'SQL'
+            SELECT CASE
+                WHEN status = 'suspended' THEN 'suspended'
+                WHEN EXISTS (SELECT 1 FROM quire.user_token t WHERE t.user_id = app_user.id AND t.purpose = 'invitation') THEN 'invited'
+                ELSE 'active'
+            END AS state, count(*)
+            FROM quire.app_user
+            GROUP BY state
+            SQL);
+
+        return ['active' => (int) ($counts['active'] ?? 0), 'invited' => (int) ($counts['invited'] ?? 0), 'suspended' => (int) ($counts['suspended'] ?? 0)];
     }
 
     public function count(?string $role = null): int

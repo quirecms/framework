@@ -314,6 +314,23 @@ final readonly class StrictGrants
     }
 
     /**
+     * The ability that giving someone the role gives, and nothing else, or null: as {@see self::personalTo()},
+     * also before the first person gets it, when there's no such role yet.
+     */
+    public function abilityFor(string $role): ?string
+    {
+        return $this->personalTo($role) ?? ($this->permissions->hasRole($role) ? null : array_find(array_keys($this->permissions->abilities()), fn (string $ability): bool => $this->permissions->isStrict($ability) && $role === $this->roleFor($ability)));
+    }
+
+    /**
+     * The role one person gets with the ability, whether or not anyone has it yet.
+     */
+    public function roleFor(string $ability): string
+    {
+        return $this->personal->nameFor($ability);
+    }
+
+    /**
      * Whom giving one tells besides its other givers, or null: then none can be given here.
      */
     public function contact(): ?string

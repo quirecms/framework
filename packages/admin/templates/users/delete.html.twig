@@ -6,7 +6,7 @@
 
 {% block title %}{{ 'Delete {name}?'|trans({name: user.displayName}, 'quire-admin') }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'users'}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: 'Delete {name}?'|trans({name: user.displayName}, 'quire-admin'), current: 'users'}) }}{% endblock %}
 
 {% block content %}
     {% if error %}<p class="q-notice q-notice--error" role="alert">{{ error }}</p>{% endif %}

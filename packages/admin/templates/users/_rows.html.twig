@@ -1,0 +1,42 @@
+{# The rows of the list of people, a page of them. Variables: rows (user, status, new, invitation, roles, protected), invitation_problem, back. #}
+{% for row in rows %}
+    {% set user = row.user %}
+    <tr role="row">
+        <th scope="row" role="rowheader">
+            <span class="people-person">
+                <span class="q-avatar" aria-hidden="true">{{ user.displayName|split(' ')|map(word => word|first)|slice(0, 2)|join|upper }}</span>
+                <span>
+                    <a class="content-list__title" href="{{ path('quire_admin_user', {id: user.id}) }}">{{ user.displayName }}</a>
+                    <span class="people-person__email">{{ user.email ?? user.username }}</span>
+                </span>
+            </span>
+        </th>
+        <td role="cell" class="people-roles">
+            {{ row.roles is empty ? '—' : row.roles|join(', ') }}
+            {% if row.protected > 0 %}<span class="q-tag q-tag--review">{{ '{count} protected'|trans({count: row.protected}, 'quire-admin') }}</span>{% endif %}
+        </td>
+        <td role="cell" class="people-state">
+            <span class="people-status people-status--{{ row.status }}">
+                {%- if row.status == 'invited' -%}
+                    {{ 'Invited {when}'|quire_trans_html({when: row.invitation.sentAt|quire_admin_when}, 'quire-admin') }}
+                {%- elseif row.status == 'expired' -%}
+                    {{ 'Invitation expired'|trans({}, 'quire-admin') }}
+                {%- else -%}
+                    {{ ('users.status.' ~ row.status)|trans({}, 'quire-admin') }}
+                {%- endif -%}
+            </span>
+            {% if row.new %}<span class="q-tag q-tag--ok">{{ 'new'|trans({}, 'quire-admin') }}</span>{% endif %}
+        </td>
+        <td role="cell" class="people-seen">{{ user.lastLoginAt ? user.lastLoginAt|quire_admin_when : '—' }}</td>
+        <td role="cell" class="people-next">
+            {% set step = row.status == 'suspended' ? ['activate', 'Let in again'] : (row.status in ['invited', 'expired'] and invitation_problem is null ? ['invite', 'Send again'] : null) %}
+            {% if step %}
+                <form method="post" action="{{ path('quire_admin_user_act', {id: user.id, action: step[0]}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+                    <input type="hidden" name="back" value="{{ back }}">
+                    <button type="submit" class="q-btn q-btn--sm q-btn--text">{{ step[1]|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ user.displayName }})</span></button>
+                </form>
+            {% endif %}
+        </td>
+    </tr>
+{% endfor %}

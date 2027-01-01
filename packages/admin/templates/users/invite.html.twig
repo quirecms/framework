@@ -1,0 +1,49 @@
+{#
+    Inviting people by email, one or many, as a role. A page of its own; with JavaScript, its turbo-frame
+    opens in a dialog over the list. Variables: emails (as typed), roles (labels by name), role (the one
+    chosen), sentences (what each role may do, by name), errors (by field: emails, role), invitation_problem
+    (why nobody can be invited, or null).
+#}
+{% extends '@quire_admin/layout.html.twig' %}
+
+{% block title %}{{ 'Invite people'|trans({}, 'quire-admin') }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: block('title'), current: 'users'}) }}{% endblock %}
+
+{% block content %}
+    <turbo-frame id="protected" class="protected">
+        <section class="q-card protected__form">
+            <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if invitation_problem %}
+                <p class="q-notice q-notice--warning">{{ invitation_problem }}</p>
+                <div class="editor__buttons">
+                    <a class="q-btn" href="{{ path('quire_admin_user_new', {email: 'none'}) }}" data-turbo-frame="_top">{{ 'Add someone without an email'|trans({}, 'quire-admin') }}</a>
+                    <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_users') }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                </div>
+            {% else %}
+                <form method="post" action="{{ path('quire_admin_users_invite') }}" class="invite-form" novalidate data-protected-keep data-controller="invite-form"
+                      data-invite-form-labels-value="{{ {one: 'Send 1 invitation'|trans({}, 'quire-admin'), other: 'Send {count} invitations'|trans({count: '%count%'}, 'quire-admin'), none: 'Send invitations'|trans({}, 'quire-admin')}|json_encode }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_users') }}">
+                    <div class="q-field">
+                        <label for="invite-emails">{{ 'Email addresses'|trans({}, 'quire-admin') }}</label>
+                        <p class="q-help" id="invite-emails-help">{{ 'One or many, separated by commas'|trans({}, 'quire-admin') }}</p>
+                        {% if errors.emails is defined %}<p class="q-error" id="invite-emails-error">{{ errors.emails }}</p>{% endif %}
+                        <textarea id="invite-emails" name="emails" rows="3" required spellcheck="false" autocapitalize="off" data-invite-form-target="emails" data-action="input->invite-form#count" aria-describedby="invite-emails-help{% if errors.emails is defined %} invite-emails-error{% endif %}"{% if errors.emails is defined %} aria-invalid="true"{% endif %}{% if errors is empty or errors.emails is defined %} autofocus{% endif %}>{{ emails }}</textarea>
+                    </div>
+                    <div class="q-field">
+                        <label for="invite-role">{{ 'Role'|trans({}, 'quire-admin') }}</label>
+                        {% if errors.role is defined %}<p class="q-error" id="invite-role-error">{{ errors.role }}</p>{% endif %}
+                        <select id="invite-role" name="role" data-invite-form-target="role" data-action="invite-form#describe" aria-describedby="invite-sentence{% if errors.role is defined %} invite-role-error{% endif %}"{% if errors.role is defined %} aria-invalid="true"{% if errors.emails is not defined %} autofocus{% endif %}{% endif %}>
+                            {% for name, label in roles %}<option value="{{ name }}"{% if name == role %} selected{% endif %} data-sentence="{{ sentences[name] }}">{{ label }}</option>{% endfor %}
+                        </select>
+                        <p class="q-help" id="invite-sentence" data-invite-form-target="sentence" aria-live="polite">{{ sentences[role] ?? '' }}</p>
+                    </div>
+                    <p class="q-help">{{ 'They choose their own password. The link works once, for 7 days.'|trans({}, 'quire-admin') }} <a href="{{ path('quire_admin_user_new', {email: 'none'}) }}" data-turbo-frame="_top">{{ 'Add someone without an email'|trans({}, 'quire-admin') }}</a></p>
+                    <div class="editor__buttons">
+                        <button type="submit" class="q-btn" data-invite-form-target="send">{{ 'Send invitations'|trans({}, 'quire-admin') }}</button>
+                        <a class="q-btn q-btn--ghost" href="{{ path('quire_admin_users') }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Cancel'|trans({}, 'quire-admin') }}</a>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+    </turbo-frame>
+{% endblock %}

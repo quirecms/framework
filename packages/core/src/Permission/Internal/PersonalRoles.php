@@ -42,6 +42,20 @@ final readonly class PersonalRoles
      */
     public function nameFor(string $ability): string
     {
+        return self::name($ability);
+    }
+
+    /**
+     * The protected permission the role is there to give to single people, or null when it's a role like any
+     * other: also one whose permission belongs to a disabled extension.
+     */
+    public static function abilityOf(string $role, Permissions $permissions): ?string
+    {
+        return array_find(array_keys($permissions->abilities()), static fn (string $ability): bool => $permissions->isStrict($ability) && self::name($ability) === $role && self::isOnlyFor($ability, $permissions));
+    }
+
+    private static function name(string $ability): string
+    {
         $name = trim((string) preg_replace(['/[^a-z0-9_]+/', '/_{2,}/'], ['-', '_'], strtolower($ability)), '-_');
 
         return \strlen($name) <= self::NAME_MAX_LENGTH ? $name : rtrim(substr($name, 0, self::NAME_MAX_LENGTH - 9), '-_').'-'.hash('xxh32', $ability);
@@ -52,11 +66,16 @@ final readonly class PersonalRoles
      */
     public function givesOnly(string $ability): bool
     {
-        $name = $this->nameFor($ability);
-        // Grants of a disabled extension's abilities count: they hold once it's enabled
-        $granted = array_keys(array_filter($this->permissions->changes()['grant'], static fn (array $roles): bool => \in_array($name, $roles, true)));
+        return self::isOnlyFor($ability, $this->permissions);
+    }
 
-        return isset($this->permissions->siteRoles()[$name]) && [$ability] === $granted;
+    private static function isOnlyFor(string $ability, Permissions $permissions): bool
+    {
+        $name = self::name($ability);
+        // Grants of a disabled extension's abilities count: they hold once it's enabled
+        $granted = array_keys(array_filter($permissions->changes()['grant'], static fn (array $roles): bool => \in_array($name, $roles, true)));
+
+        return isset($permissions->siteRoles()[$name]) && [$ability] === $granted;
     }
 
     /**
@@ -80,7 +99,7 @@ final readonly class PersonalRoles
         $name = $this->nameFor($ability);
         $this->lock->during(function () use ($user, $ability, $name): void {
             if (!$this->permissions->hasRole($name)) {
-                $this->roles->create($name, mb_strimwidth($this->labels->ability($ability), 0, self::LABEL_MAX_LENGTH, '…'));
+                $this->roles->create($name, mb_strimwidth($this->labels->abilityName($ability), 0, self::LABEL_MAX_LENGTH, '…'));
                 $this->permissions->grant($name, [$ability]);
             }
 

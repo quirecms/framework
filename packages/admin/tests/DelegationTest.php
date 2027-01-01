@@ -80,7 +80,7 @@ final class DelegationTest extends AdminTestCase
         // A person's roles: those boxes are fixed, and sent anyway, nothing changes
         $crawler = $this->client->request('GET', '/admin/users/'.$mo->id);
         self::assertNotNull($crawler->filter('#role-secretary')->attr('disabled'));
-        self::assertStringContainsString('it has protected permissions', $crawler->filter('#role-secretary-fixed')->text());
+        self::assertStringContainsString('It has protected permissions', $crawler->filter('#role-secretary-fixed')->text());
         self::assertNull($crawler->filter('#role-admin')->attr('disabled'));
         $this->client->request('POST', '/admin/users/'.$mo->id, ['_token' => $crawler->filter('form.settings-form input[name=_token]')->attr('value'), 'display_name' => 'Mo', 'email' => (string) $mo->email, 'username' => $mo->username, 'roles' => ['secretary', 'admin']]);
         self::assertResponseRedirects();
@@ -91,8 +91,8 @@ final class DelegationTest extends AdminTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertAnySelectorTextContains('main', 'Nobody starts with the role “Secretary”');
         $this->client->request('POST', '/admin/users/invite', ['_token' => $users, 'emails' => 'noor@example.net', 'role' => 'secretary']);
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--error', 'Nobody starts with the role “Secretary”');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#invite-role-error', 'Nobody starts with the role “Secretary”');
         self::assertNull($this->service(UserRepository::class)->findByEmail('noor@example.net'));
 
         // A role's page: neither ticked, nor unticked, nor reset
@@ -196,7 +196,7 @@ final class DelegationTest extends AdminTestCase
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/users/'.$grace->id);
 
-        $this->client->submit($crawler->selectButton('Email a link to choose a new password')->form());
+        $this->client->submit($crawler->selectButton('Email a link to choose a new one')->form());
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
         self::assertStringContainsString('asked you to choose a new password', (string) $email->getTextBody());

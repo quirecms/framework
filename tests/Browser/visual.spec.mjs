@@ -36,6 +36,21 @@ const screens = {
         await page.locator('.intent-plan').waitFor();
     },
     people: '/admin/users',
+    // Inviting people: the dialog, with an address that isn't one
+    'people-invite': async (page) => {
+        await page.goto('/admin/users', { waitUntil: 'networkidle' });
+        await page.getByRole('link', { name: 'Invite people' }).click();
+        await page.locator('.protected-dialog #invite-emails').fill('ana@example.org, ben@');
+        await page.locator('.protected-dialog button[type=submit]').click();
+        await page.locator('.protected-dialog #invite-emails-error').waitFor();
+    },
+    person: async (page) => {
+        await page.goto('/admin/users?q=farah', { waitUntil: 'networkidle' });
+        await page.getByRole('link', { name: 'Farah Novak' }).click();
+        await page.waitForURL(/\/admin\/users\/[0-9a-f-]{36}$/);
+        await page.waitForLoadState('networkidle');
+    },
+    roles: '/admin/roles',
     'role-editor': '/admin/roles/editor',
     // A page that needs a protected permission, for someone who can give it
     'protected-refused': '/admin/personal-data',
@@ -87,7 +102,7 @@ const screens = {
     components: '/admin/ui',
 };
 
-const dialogs = ['intent', 'protected-give', 'settings-lowering', 'unsaved-question'];
+const dialogs = ['intent', 'people-invite', 'protected-give', 'settings-lowering', 'unsaved-question'];
 
 test.beforeEach(async ({ page }) => signIn(page));
 

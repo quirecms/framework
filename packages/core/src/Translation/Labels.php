@@ -9,6 +9,7 @@ use Psr\Log\NullLogger;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extend\ExtenderContext;
+use Quire\Permission\Internal\PersonalRoles;
 use Quire\Permission\Permissions;
 use Quire\Settings\SettingDefinition;
 use Quire\User\Role;
@@ -133,9 +134,16 @@ final readonly class Labels implements RuntimeExtensionInterface
 
     /**
      * A role's name. The site's own roles read as they were named; the others are their owner's to translate.
+     * The role that only gives people one protected permission reads as that permission's short name.
      */
     public function role(string $role): string
     {
+        $personal = PersonalRoles::abilityOf($role, $this->permissions);
+
+        if (null !== $personal) {
+            return $this->abilityName($personal);
+        }
+
         $label = $this->permissions->roles()[$role] ?? $role;
         $owner = $this->permissions->roleOwner($role);
 
@@ -191,6 +199,17 @@ final readonly class Labels implements RuntimeExtensionInterface
         }
 
         return $this->owned($declared['label'], $declared['owner']);
+    }
+
+    /**
+     * An ability's name where there's no room for a sentence, e.g. "Newsletter" in a table or a title: the
+     * short one its owner gave it, else {@see self::ability()}.
+     */
+    public function abilityName(string $ability): string
+    {
+        $declared = $this->permissions->abilities()[$ability] ?? null;
+
+        return isset($declared['short']) ? $this->owned($declared['short'], $declared['owner']) : $this->ability($ability);
     }
 
     /**

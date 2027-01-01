@@ -304,6 +304,8 @@
 "Feeds {value}.": "Фидовите {value}."
 "carry each item's whole text": "го носат целиот текст на секоја ставка"
 "carry each item's summary": "го носат резимето на секоја ставка"
+"Giving permissions": "Доделување дозволи"
+"Personal data": "Лични податоци"
 "Give out protected permissions": "Доделување заштитени дозволи"
 "It lets someone give any protected permission to anyone, themselves included.": "Со неа некој може да му додели секоја заштитена дозвола на кого било, и на себе."
 "Answer requests for a person's data: export and erase it": "Одговарање на барања за лични податоци: извоз и бришење"

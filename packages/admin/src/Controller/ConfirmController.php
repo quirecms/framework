@@ -54,7 +54,10 @@ final readonly class ConfirmController
             'by_password' => $this->confirmation->byPassword(),
             'error' => $error,
             'minutes' => intdiv(Confirmation::LIFETIME, 60),
-        ]), null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+        ]), null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY, [
+            // For a dialog's script: what it sent wasn't taken, they're asked who they are first
+            'Quire-Confirm' => '1',
+        ]);
     }
 
     /**

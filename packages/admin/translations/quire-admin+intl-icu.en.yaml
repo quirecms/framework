@@ -65,7 +65,6 @@
 'Nothing here yet.': 'Nothing here yet.'
 'Show': 'Show'
 'Hide': 'Hide'
-'page {page} of {pages}': 'page {page} of {pages}'
 'Page {page} of {pages}': 'Page {page} of {pages}'
 'Pages': 'Pages'
 'Previous': 'Previous'
@@ -298,13 +297,11 @@
 'settings.group.permalinks': 'Addresses'
 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.': 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.'
 'Ability': 'Ability'
-'Activate': 'Activate'
 'Add a role': 'Add a role'
 'Add a user': 'Add a user'
 'Add the role': 'Add the role'
 'Add the user': 'Add the user'
 'Added the role. Choose what it may do, then give it to users.': 'Added the role. Choose what it may do, then give it to users.'
-'Added {date}': 'Added {date}'
 'Added {name}.': 'Added {name}.'
 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.': 'Admins may do everything, except use protected permissions: those that can destroy data or are for a few people only. Only those can be given to admins here.'
 'All roles': 'All roles'
@@ -328,7 +325,6 @@
 'Deleted {name}.': 'Deleted {name}.'
 'Deleting {name} can''t be undone. Suspending keeps them, without letting them sign in.': 'Deleting {name} can''t be undone. Suspending keeps them, without letting them sign in.'
 'Email': 'Email'
-'Email a link to choose a new password': 'Email a link to choose a new password'
 'Email them a link to choose it (recommended)': 'Email them a link to choose it (recommended)'
 'Everyone, including visitors who aren''t signed in.': 'Everyone, including visitors who aren''t signed in.'
 'Find an ability': 'Find an ability'
@@ -386,7 +382,6 @@
 'changed: by default it has this': 'changed: by default it has this'
 'changed: by default it hasn''t this': 'changed: by default it hasn''t this'
 'e.g. Translator': 'e.g. Translator'
-'email not confirmed': 'email not confirmed'
 'everyone': 'everyone'
 'everything except protected permissions': 'everything except protected permissions'
 'from Quire': 'from Quire'
@@ -396,8 +391,6 @@
 'never signed in': 'never signed in'
 'this site': 'this site'
 'username or email': 'username or email'
-'what they may do': 'what they may do'
-'{count, plural, =0 {No content} one {Author of # item} other {Author of # items}}': '{count, plural, =0 {No content} one {Author of # item} other {Author of # items}}'
 '{count, plural, =0 {No user has it.} one {# user has it and will lose it, with what it lets them do.} other {# users have it and will lose it, with what it lets them do.}}': '{count, plural, =0 {No user has it.} one {# user has it and will lose it, with what it lets them do.} other {# users have it and will lose it, with what it lets them do.}}'
 '{count, plural, =0 {No user has this role yet.} one {This applies to the # user with this role.} other {This applies to the # users with this role.}}': '{count, plural, =0 {No user has this role yet.} one {This applies to the # user with this role.} other {This applies to the # users with this role.}}'
 '{count, plural, =0 {No users} one {# user} other {# users}}': '{count, plural, =0 {No users} one {# user} other {# users}}'
@@ -751,11 +744,8 @@
 "Good evening, {name}": "Good evening, {name}"
 "week.scheduled": "Scheduled:"
 "Also: {abilities}.": "Also: {abilities}."
-"As": "As"
-"As {role}, they can do everything.": "As {role}, they can do everything."
 "As {role}, they can see what everyone sees.": "As {role}, they can see what everyone sees."
 "As {role}, they can {what}.": "As {role}, they can {what}."
-"Emails, one or many": "Emails, one or many"
 "Enter the emails of the people to invite.": "Enter the emails of the people to invite."
 "Everyone": "Everyone"
 "Invitation expired": "Invitation expired"
@@ -772,12 +762,9 @@
 "Send again": "Send again"
 "Send invitations": "Send invitations"
 "Send {count} invitations": "Send {count} invitations"
-"That isn't an email.": "That isn't an email."
 "These couldn't be invited: {problems}": "These couldn't be invited: {problems}"
 "They choose their own password. The link works once, for 7 days.": "They choose their own password. The link works once, for 7 days."
-"Whom to show": "Whom to show"
 "new": "new"
-"not yet": "not yet"
 "{count, plural, one {Invited # person} other {Invited # people}} by email to choose a password. The link works for seven days.": "{count, plural, one {Invited # person} other {Invited # people}} by email to choose a password. The link works for seven days."
 "{verbs} {types}": "{verbs} {types}"
 "See the admin as {name}": "See the admin as {name}"
@@ -995,8 +982,7 @@
 'The link couldn''t be sent: {problem}': 'The link couldn''t be sent: {problem}'
 'You can''t manage {name}: they can do things you can''t ({abilities}).': 'You can''t manage {name}: they can do things you can''t ({abilities}).'
 'You can''t give the role “{role}”: it can do things you can''t ({abilities}).': 'You can''t give the role “{role}”: it can do things you can''t ({abilities}).'
-'it can do things you can''t, so you can''t give it or take it away': 'it can do things you can''t, so you can''t give it or take it away'
-'Nobody sets another person''s password, so nobody else knows it: email them a link to choose a new one.': 'Nobody sets another person''s password, so nobody else knows it: email them a link to choose a new one.'
+'It can do things you can''t, so you can''t give it or take it away.': 'It can do things you can''t, so you can''t give it or take it away.'
 'Leave empty to keep it.': 'Leave empty to keep it.'
 'Confirm it''s you, then import the file again.': 'Confirm it''s you, then import the file again.'
 'That setting isn''t on this page.': 'That setting isn''t on this page.'
@@ -1190,7 +1176,7 @@
 "This one": "This one"
 "The last {count} published. The others are in the list.": "The last {count} published. The others are in the list."
 '“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.': '“{role}” gives something that belongs to an extension that''s disabled ({abilities}). Enable the extension first, then give, take away, copy or delete the role.'
-'it gives something that belongs to an extension that''s disabled: enable that first': 'it gives something that belongs to an extension that''s disabled: enable that first'
+'It gives something that belongs to an extension that''s disabled: enable that first.': 'It gives something that belongs to an extension that''s disabled: enable that first.'
 'audit.user.strict_roles_changed': 'Changed the roles with protected permissions of {subject}'
 'audit.role.strict_granted': 'Gave {subject} a protected permission: {ability}'
 'audit.role.strict_revoked': 'Took a protected permission from {subject}: {ability}'
@@ -1249,8 +1235,8 @@
 'You don''t have “{permission}” yet': 'You don''t have “{permission}” yet'
 'Protected: giving it and taking it back takes your password.': 'Protected: giving it and taking it back takes your password.'
 'Protected: only someone who gives out protected permissions can change this.': 'Protected: only someone who gives out protected permissions can change this.'
-'it has protected permissions, so giving it and taking it away takes your password': 'it has protected permissions, so giving it and taking it away takes your password'
-'it has protected permissions, so only someone who gives those out can change it': 'it has protected permissions, so only someone who gives those out can change it'
+'It has protected permissions, so giving it and taking it away takes your password.': 'It has protected permissions, so giving it and taking it away takes your password.'
+'It has protected permissions, so only someone who gives those out can change it.': 'It has protected permissions, so only someone who gives those out can change it.'
 'Done: {name} has the role “{role}” now. An email about it went to {contact}.': 'Done: {name} has the role “{role}” now. An email about it went to {contact}.'
 'Done: {name} doesn''t have the role “{role}” any more.': 'Done: {name} doesn''t have the role “{role}” any more.'
 'Choose the person.': 'Choose the person.'
@@ -1261,7 +1247,6 @@
 '{name} has it already.': '{name} has it already.'
 'Enter your password.': 'Enter your password.'
 'Giving out protected permissions takes the right to do so.': 'Giving out protected permissions takes the right to do so.'
-'Nobody could give out protected permissions any more. Give “Give out protected permissions” to someone else first.': 'Nobody could give out protected permissions any more. Give “Give out protected permissions” to someone else first.'
 'Protected permissions can''t be given here yet: no security contact is set.': 'Protected permissions can''t be given here yet: no security contact is set.'
 'Protected permissions can''t be given here yet: the site sends no emails.': 'Protected permissions can''t be given here yet: the site sends no emails.'
 'You sign in without a password, so this is done on the site''s command line.': 'You sign in without a password, so this is done on the site''s command line.'
@@ -1548,3 +1533,47 @@
 "To check": "To check"
 "Any problem": "Any problem"
 "{count} chosen": "{count} chosen"
+"Any role": "Any role"
+"Any status": "Any status"
+"Has a protected permission": "Has a protected permission"
+"{count} protected": "{count} protected"
+"Email addresses": "Email addresses"
+"One or many, separated by commas": "One or many, separated by commas"
+"Add someone without an email": "Add someone without an email"
+"{count, plural, one {{addresses} isn't an email address.} other {These aren't email addresses: {addresses}.}}": "{count, plural, one {{addresses} isn't an email address.} other {These aren't email addresses: {addresses}.}}"
+"As {role}, they can do everything except use protected permissions.": "As {role}, they can do everything except use protected permissions."
+"Can do everything except use protected permissions.": "Can do everything except use protected permissions."
+"Can {what}.": "Can {what}."
+"Sees what everyone sees.": "Sees what everyone sees."
+"Protected permissions": "Protected permissions"
+"Giving one or taking it back asks for your password.": "Giving one or taking it back asks for your password."
+"not given": "not given"
+"{count, plural, one {From the role {roles}} other {From the roles {roles}}}": "{count, plural, one {From the role {roles}} other {From the roles {roles}}}"
+"Added": "Added"
+"not confirmed": "not confirmed"
+"Wrote": "Wrote"
+"{count, plural, =0 {Nothing yet} one {# item} other {# items}}": "{count, plural, =0 {Nothing yet} one {# item} other {# items}}"
+"Access": "Access"
+"Email a link to choose a new one": "Email a link to choose a new one"
+"format.day": "d MMMM y"
+"Give {name} “{role}”": "Give {name} “{role}”"
+"Take “{role}” back from {name}": "Take “{role}” back from {name}"
+"Done: {name} has “{role}” now. An email about it went to {contact}.": "Done: {name} has “{role}” now. An email about it went to {contact}."
+"Done: {name} doesn't have “{role}” any more.": "Done: {name} doesn't have “{role}” any more."
+"Nobody could give out protected permissions any more. Give “{permission}” to someone else first.": "Nobody could give out protected permissions any more. Give “{permission}” to someone else first."
+"Nobody has them until they're given, admins included.": "Nobody has them until they're given, admins included."
+"{count, plural, =0 {Given to nobody by name} one {Given to # person} other {Given to # people}}": "{count, plural, =0 {Given to nobody by name} one {Given to # person} other {Given to # people}}"
+"{count, plural, one {With the role {roles}} other {With the roles {roles}}}": "{count, plural, one {With the role {roles}} other {With the roles {roles}}}"
+"Who has it": "Who has it"
+"Given to single people": "Given to single people"
+"everything except protected permissions, plus {names}": "everything except protected permissions, plus {names}"
+"{name} has: {ability}": "{name} has: {ability}"
+"{name} doesn't have: {ability}": "{name} doesn't have: {ability}"
+"Who has: {ability}": "Who has: {ability}"
+"Copy of a person's data": "Copy of a person's data"
+"Erasure of a person's data": "Erasure of a person's data"
+"{count, plural, one {Done: taken back. {name} still has “{role}” through the role {roles}.} other {Done: taken back. {name} still has “{role}” through the roles {roles}.}}": "{count, plural, one {Done: taken back. {name} still has “{role}” through the role {roles}.} other {Done: taken back. {name} still has “{role}” through the roles {roles}.}}"
+"{count, plural, one {{name} still has it through the role {roles}.} other {{name} still has it through the roles {roles}.}}": "{count, plural, one {{name} still has it through the role {roles}.} other {{name} still has it through the roles {roles}.}}"
+"{count, plural, one {You still have it through the role {roles}.} other {You still have it through the roles {roles}.}}": "{count, plural, one {You still have it through the role {roles}.} other {You still have it through the roles {roles}.}}"
+"Done: “{permission}” was taken back": "Done: “{permission}” was taken back"
+"{count, plural, one {{names} has an account already, so nothing was sent to them.} other {These have an account already, so nothing was sent to them: {names}.}}": "{count, plural, one {{names} has an account already, so nothing was sent to them.} other {These have an account already, so nothing was sent to them: {names}.}}"

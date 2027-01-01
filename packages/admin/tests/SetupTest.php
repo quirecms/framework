@@ -16,6 +16,7 @@ use Quire\Testing\AdminTestCase;
 use Quire\User\Mail\MailSetup;
 use Quire\User\Mail\UserMailer;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
@@ -29,6 +30,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class SetupTest extends AdminTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testOnlyThoseWhoManageSettingsSeeIt(): void
     {
         $this->signIn('editor');
@@ -52,17 +55,19 @@ final class SetupTest extends AdminTestCase
 
     public function testItSaysHowTheBackupsWent(): void
     {
+        // At noon: shortly after midnight, two hours ago is yesterday
+        $now = self::mockTime(new \DateTimeImmutable('2026-12-09 12:00:00+00:00'))->now();
         $admin = $this->signIn('admin');
         $section = fn (): string => $this->client->request('GET', '/admin/setup')->filter('section[aria-labelledby=setup-backups]')->text();
         $backups = $this->service(BackupLog::class);
         self::assertStringContainsString('Nothing has been backed up yet', $section());
         self::assertStringContainsString('bin/console quire:backup', $section(), 'How to, for everyone who sees that there is none.');
 
-        $backups->record(new BackupRun(new \DateTimeImmutable('-2 hours'), true));
+        $backups->record(new BackupRun($now->modify('-2 hours'), true));
         self::assertStringContainsString('backed up 2 h ago', $section());
         self::assertStringNotContainsString('bin/console', $section(), 'Once one worked, a developer detail.');
 
-        $backups->record(new BackupRun(new \DateTimeImmutable('-5 minutes'), false, problem: 'No space left on /srv'));
+        $backups->record(new BackupRun($now->modify('-5 minutes'), false, problem: 'No space left on /srv'));
         self::assertStringContainsString('The last backup failed: 5 min ago. The last one that worked: 2 h ago.', $section());
         self::assertStringNotContainsString('/srv', $section(), 'Why is a developer detail.');
         $this->showDeveloperDetails($admin);

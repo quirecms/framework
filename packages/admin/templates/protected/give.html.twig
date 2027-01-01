@@ -14,6 +14,7 @@
     <turbo-frame id="protected" class="protected">
         <section class="q-card protected__form">
             <h2 id="protected-title">{{ block('title') }}</h2>
+            {% if facts.description %}<p>{{ facts.description }}</p>{% endif %}
             {% if facts.unavailable %}
                 {% include '@quire_admin/protected/_unavailable.html.twig' with {unavailable: facts.unavailable, ability: facts.name} only %}
                 <p><a href="{{ path('quire_admin_protected', {ability: facts.name}) }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>

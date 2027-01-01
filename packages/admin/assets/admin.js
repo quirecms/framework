@@ -1919,8 +1919,37 @@ application.register('intent', class extends Controller {
     }
 });
 
-// Giving out a protected permission, or taking it back: the link's page, in a dialog. Its form is a
+// Giving out a protected permission, taking it back, or inviting people: the link's page, in a dialog. Its form is a
 // turbo-frame, so a wrong password keeps the dialog open. Without JavaScript it's a page.
+// What was typed in a dialog's form that keeps it (data-protected-keep), by its page: closed or left by accident,
+// it's there again the next time, until it's sent or the page is loaded anew
+const typedInDialogs = new Map();
+
+function putBackTyped(root, address) {
+    for (const [name, value] of Object.entries(typedInDialogs.get(address) ?? {})) {
+        const field = root.querySelector(`[data-protected-keep] [name="${CSS.escape(name)}"]`);
+
+        if (field) {
+            field.value = value;
+            field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+        }
+    }
+}
+
+// Sent from the dialog after the confirmation ended, they come back to the form as a page: what was typed moves
+// there, where leaving it is asked about like any form's
+document.addEventListener('turbo:load', () => {
+    const form = document.querySelector('main [data-protected-keep]');
+
+    if (form && typedInDialogs.has(location.href)) {
+        // After the page's controllers and the unsaved check have seen the form as it came
+        setTimeout(() => {
+            putBackTyped(document.querySelector('main'), location.href);
+            typedInDialogs.delete(location.href);
+        });
+    }
+});
+
 application.register('protected', class extends Controller {
     open(event) {
         // A new tab or window stays one
@@ -1929,6 +1958,7 @@ application.register('protected', class extends Controller {
         }
 
         event.preventDefault();
+        const address = this.element.href;
         const dialog = document.createElement('dialog');
         dialog.className = 'protected-dialog';
         dialog.setAttribute('aria-labelledby', 'protected-title');
@@ -1938,7 +1968,21 @@ application.register('protected', class extends Controller {
         // Shown once it's there, so that it opens with its heading and the focus on its first control
         frame.addEventListener('turbo:frame-load', () => {
             if (!dialog.open) {
+                putBackTyped(dialog, address);
                 dialog.showModal();
+            }
+        });
+        const keep = ({ target }) => {
+            if (target.name && target.closest('[data-protected-keep]')) {
+                typedInDialogs.set(address, { ...typedInDialogs.get(address), [target.name]: target.value });
+            }
+        };
+        dialog.addEventListener('input', keep);
+        dialog.addEventListener('change', keep);
+        dialog.addEventListener('turbo:submit-end', ({ detail }) => {
+            // Asked to confirm it's them first, nothing was sent yet
+            if (detail.success && !detail.fetchResponse?.response.headers.has('Quire-Confirm')) {
+                typedInDialogs.delete(address);
             }
         });
         dialog.addEventListener('click', (click) => {
@@ -1952,7 +1996,7 @@ application.register('protected', class extends Controller {
             this.element.focus();
         });
         document.body.append(dialog);
-        frame.src = this.element.href;
+        frame.src = address;
     }
 });
 

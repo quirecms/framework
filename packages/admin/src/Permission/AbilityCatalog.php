@@ -19,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @internal
  *
- * @phpstan-type Entry array{name: string, label: string, strict: bool, admin: bool}
+ * @phpstan-type Entry array{name: string, label: string, description: ?string, strict: bool, admin: bool}
  * @phpstan-type Grid array{actions: array<string, string>, types: list<array{id: string, name: string, abilities: array<string, string>}>}
  * @phpstan-type Section array{owner: string, label: string, groups: array<string, array{label: string, abilities: list<Entry>}>}
  */
@@ -79,9 +79,73 @@ final readonly class AbilityCatalog
         $label = $this->labels->role($role);
 
         if (Role::ADMIN === $role) {
-            return $this->translator->trans('As {role}, they can do everything.', ['role' => $label], 'quire-admin');
+            return $this->withProtected($this->translator->trans('As {role}, they can do everything except use protected permissions.', ['role' => $label], 'quire-admin'));
         }
 
+        [$phrases, $others] = $this->gives($role);
+        $sentence = [] === $phrases
+            ? $this->translator->trans('As {role}, they can see what everyone sees.', ['role' => $label], 'quire-admin')
+            : $this->translator->trans('As {role}, they can {what}.', ['role' => $label, 'what' => $this->list($phrases)], 'quire-admin');
+
+        return [] === $others ? $sentence : $sentence.' '.$this->also($others);
+    }
+
+    /**
+     * What a role gives, in a line beside its name, e.g. "Can write, review and publish Posts.".
+     */
+    public function summary(string $role): string
+    {
+        if (Role::ADMIN === $role) {
+            return $this->withProtected($this->translator->trans('Can do everything except use protected permissions.', [], 'quire-admin'));
+        }
+
+        [$phrases, $others] = $this->gives($role);
+
+        if ([] === $phrases) {
+            return [] === $others ? $this->translator->trans('Sees what everyone sees.', [], 'quire-admin') : implode('; ', $others).'.';
+        }
+
+        $can = $this->translator->trans('Can {what}.', ['what' => $this->list($phrases)], 'quire-admin');
+
+        return [] === $others ? $can : $can.' '.$this->also($others);
+    }
+
+    /**
+     * The admins' sentence, with the protected permissions they were given after all: whoever gives someone
+     * the role gives those too.
+     */
+    private function withProtected(string $sentence): string
+    {
+        $given = $this->protectedOf(Role::ADMIN);
+
+        return [] === $given ? $sentence : $sentence.' '.$this->also($given);
+    }
+
+    /**
+     * The protected permissions a role gives, by their names.
+     *
+     * @return list<string>
+     */
+    public function protectedOf(string $role): array
+    {
+        return array_map($this->labels->abilityName(...), $this->permissions->strictAbilitiesOf($role));
+    }
+
+    /**
+     * @param list<string> $others
+     */
+    private function also(array $others): string
+    {
+        return $this->translator->trans('Also: {abilities}.', ['abilities' => implode('; ', $others)], 'quire-admin');
+    }
+
+    /**
+     * What a role gives beyond everyone: with content, in phrases, and its other abilities.
+     *
+     * @return array{list<string>, list<string>}
+     */
+    private function gives(string $role): array
+    {
         $mine = fn (string $ability): bool => $this->permissions->allows([$role], $ability) && !$this->permissions->allows([Role::GUEST], $ability);
         $byVerbs = [];
 
@@ -110,11 +174,7 @@ final readonly class AbilityCatalog
             }
         }
 
-        $sentence = [] === $phrases
-            ? $this->translator->trans('As {role}, they can see what everyone sees.', ['role' => $label], 'quire-admin')
-            : $this->translator->trans('As {role}, they can {what}.', ['role' => $label, 'what' => $this->list($phrases)], 'quire-admin');
-
-        return [] === $others ? $sentence : $sentence.' '.$this->translator->trans('Also: {abilities}.', ['abilities' => implode('; ', $others)], 'quire-admin');
+        return [$phrases, $others];
     }
 
     /**
@@ -154,10 +214,21 @@ final readonly class AbilityCatalog
 
         return [
             'name' => $name,
-            'label' => $this->label($name),
+            'label' => $this->labels->abilityName($name),
+            'description' => $this->description($name),
             'strict' => $ability['strict'],
             'admin' => 'admin' === $ability['group'],
         ];
+    }
+
+    /**
+     * What the ability is, in full, when {@see Labels::abilityName()} says less; else null.
+     */
+    public function description(string $name): ?string
+    {
+        $label = $this->labels->ability($name);
+
+        return $label === $this->labels->abilityName($name) ? null : $label;
     }
 
     public function label(string $name): string

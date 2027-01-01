@@ -9,6 +9,7 @@ use Quire\Permission\AccessExplainer;
 use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
+use Quire\Translation\Labels;
 use Quire\User\CreateUser;
 use Quire\User\Exception\InvalidUserException;
 use Quire\User\User;
@@ -43,6 +44,56 @@ final class RolesAndAccessTest extends KernelTestCase
     {
         $this->connection->rollBack();
         parent::tearDown();
+    }
+
+    public function testAProtectedPermissionHasAShortNameWhichItsSinglePersonRoleReadsAs(): void
+    {
+        $labels = self::getContainer()->get(Labels::class);
+
+        self::assertSame('Personal data', $labels->abilityName('quire.personal_data.manage'));
+        self::assertSame('Answer requests for a person\'s data: export and erase it', $labels->ability('quire.personal_data.manage'));
+        self::assertSame('Delete all greetings for good', $labels->abilityName('quire-fixture-hello.purge'), 'The label, when it has no short one.');
+
+        // Also when it was stored with the label cut off
+        $this->roles->create('quire-personal_data-manage', 'Answer requests for a person\'s data: export and …');
+        $this->permissions->grant('quire-personal_data-manage', ['quire.personal_data.manage']);
+        self::assertSame('Personal data', $labels->role('quire-personal_data-manage'));
+
+        // A role of the site's own keeps its name
+        $this->roles->create('secretary', 'Secretary');
+        $this->permissions->grant('secretary', ['quire.personal_data.manage']);
+        self::assertSame('Secretary', $labels->role('secretary'));
+    }
+
+    public function testUsersAreFoundByAnyOfSeveralRolesAndCountedByStatus(): void
+    {
+        $users = self::getContainer()->get(UserRepository::class);
+        $before = $users->countByStatus();
+        $this->roles->create('translator', 'Translator');
+        $this->user('Ana Several', ['translator']);
+        $this->user('Ben Several', ['editor', 'member']);
+        $cem = $this->user('Cem Several', ['member']);
+
+        self::assertSame(['Ana Several', 'Ben Several'], $this->several(['translator', 'editor']));
+        self::assertSame(['Ben Several', 'Cem Several'], $this->several('member'));
+        self::assertCount(3, $this->several(null));
+        self::assertSame([], $this->several([]), 'With none of no roles.');
+        self::assertSame([], $this->several('translator,editor'), 'A name, whatever is in it.');
+        self::assertSame([], $this->several('a"} \\'));
+
+        $this->writer->suspend($cem->id);
+        $after = $users->countByStatus();
+        self::assertSame([$before['active'] + 2, $before['invited'], $before['suspended'] + 1], [$after['active'], $after['invited'], $after['suspended']]);
+    }
+
+    /**
+     * @param string|list<string>|null $role
+     *
+     * @return list<string>
+     */
+    private function several(string|array|null $role): array
+    {
+        return array_map(static fn (User $user): string => $user->displayName, self::getContainer()->get(UserRepository::class)->search('Several', $role)['users']);
     }
 
     public function testTheSiteAddsRolesStartingFromAnother(): void

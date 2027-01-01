@@ -28,7 +28,7 @@ An issue is sent once, to the addresses subscribed when it's sent, through the *
 
 ### In the admin
 
-**Site → Newsletter** shows the issues and the subscribers, by status (subscribed, unconfirmed, unsubscribed), with where each signed up. It takes the right "Manage the newsletter", which no role has until it's given, admins included: addresses are personal data, and an issue goes to all of them.
+**Site → Newsletter** shows the issues and the subscribers, by status (subscribed, unconfirmed, unsubscribed), with where each signed up. It takes the protected permission "Newsletter", which no role has until it's given, admins included: addresses are personal data, and an issue goes to all of them.
 
 - **Write an issue** starts a draft; `?item=<id>` starts it from a published item (its title, summary and a link to it). A draft shows a preview as subscribers get it.
 - **Send a test to me** mails the draft to your own account's address, as subscribers get it, with an unsubscribe link that works for nobody.

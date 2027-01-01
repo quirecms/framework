@@ -99,6 +99,7 @@ final readonly class Actions
      * @throws UnknownActionException
      * @throws InvalidArgumentsException
      * @throws ActionDeniedException
+     * @throws \Exception                what the action itself throws, e.g. when an email can't be sent
      */
     public function run(string $id, array $arguments): ?object
     {

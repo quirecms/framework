@@ -1,22 +1,30 @@
 {#
     The head of the People pages, the same on each: what the page is, the page's own actions (the "actions"
-    block, when embedded), and tabs for people, roles and checking access. Variables: title,
-    count (optional), current (users, roles or access: the one the page is under).
+    block, when embedded), and tabs for people, roles, checking access and requests for personal data.
+    Variables: title, count (optional), current (users, roles, access or personal_data: the one the page is under).
 #}
+{% set section = 'section.users'|trans({}, 'quire-admin') %}
 <header class="q-page-head">
     <div>
-        <p class="q-page-head__eyebrow">{{ 'section.users'|trans({}, 'quire-admin') }}</p>
+        {# On the list, the title is the section's name already #}
+        {% if title != section %}<p class="q-page-head__eyebrow">{{ section }}</p>{% endif %}
         <h1>{{ title }}{% if count is defined and count is not null %} <span class="q-page-head__count">{{ count|quire_admin_number }}</span>{% endif %}</h1>
     </div>
     <div class="q-page-head__actions">
         {% block actions %}{% endblock %}
     </div>
 </header>
-<nav class="q-tabs" aria-label="{{ 'section.users'|trans({}, 'quire-admin') }}">
+<nav class="q-tabs" aria-label="{{ section }}">
     <ul>
-        {% for page, entry in {users: ['section.users', 'quire.users.manage'], roles: ['Roles', 'quire.permissions.manage'], access: ['Check access', 'quire.permissions.manage']} %}
-            {% if is_granted(entry[1]) %}
-                <li><a href="{{ path(page == 'access' ? 'quire_admin_access' : 'quire_admin_' ~ page) }}"{% if page == current %} aria-current="page"{% endif %}>{{ entry[0]|trans({}, 'quire-admin') }}</a></li>
+        {# Who gives out protected permissions finds the last one too: its page says who has it, and gives it #}
+        {% for page, entry in {
+            users: ['Everyone', 'quire_admin_users', ['quire.users.manage']],
+            roles: ['Roles', 'quire_admin_roles', ['quire.permissions.manage']],
+            access: ['Check access', 'quire_admin_access', ['quire.permissions.manage']],
+            personal_data: ['Personal data requests', 'quire_admin_personal_data', ['quire.personal_data.manage', 'quire.permissions.grant_strict']],
+        } %}
+            {% if entry[2]|filter(ability => is_granted(ability)) is not empty %}
+                <li><a href="{{ path(entry[1]) }}"{% if page == current %} aria-current="page"{% endif %}>{{ entry[0]|trans({}, 'quire-admin') }}</a></li>
             {% endif %}
         {% endfor %}
     </ul>

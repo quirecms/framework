@@ -1,11 +1,12 @@
 {#
     Giving someone a role that has protected permissions, or taking it from them. Variables: person, self
-    (whether it's the one signed in), role (name, label), give, abilities (label, why), unavailable (a reason
+    (whether it's the one signed in), role (name, label), give, personal (whether it's one permission by itself,
+    which reads as that and not as a role), abilities (label, description, why), unavailable (a reason
     none can be given, or null), contact, errors (by field, "" for the whole).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
-{% block title %}{{ (give ? 'Give {name} the role “{role}”' : 'Take the role “{role}” from {name}')|trans({name: person.displayName, role: role.label}, 'quire-admin') }}{% endblock %}
+{% block title %}{{ (personal ? (give ? 'Give {name} “{role}”' : 'Take “{role}” back from {name}') : (give ? 'Give {name} the role “{role}”' : 'Take the role “{role}” from {name}'))|trans({name: person.displayName, role: role.label}, 'quire-admin') }}{% endblock %}
 {% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: person.displayName, current: 'users'}) }}{% endblock %}
 
 {% block content %}
@@ -17,8 +18,16 @@
                 {% include '@quire_admin/protected/_unavailable.html.twig' with {unavailable: unavailable} only %}
                 <p><a href="{{ path('quire_admin_user', {id: person.id}) }}" data-turbo-frame="_top" data-protected-cancel>{{ 'Go back'|trans({}, 'quire-admin') }}</a></p>
             {% else %}
-                <p>{{ 'Besides all else the role gives, it has protected permissions:'|trans({}, 'quire-admin') }}</p>
-                <ul>{% for ability in abilities %}<li><strong>{{ ability.label }}</strong>{% if ability.why %}<br>{{ ability.why }}{% endif %}</li>{% endfor %}</ul>
+                {% if personal %}
+                    {% for ability in abilities %}
+                        {% if ability.description %}<p>{{ ability.description }}</p>{% endif %}
+                        {% if ability.why %}<p>{{ ability.why }}</p>{% endif %}
+                    {% endfor %}
+                {% else %}
+                    <p>{{ 'Besides all else the role gives, it has protected permissions:'|trans({}, 'quire-admin') }}</p>
+                    <ul>{% for ability in abilities %}<li><strong>{{ ability.label }}</strong>{% if ability.description %}: {{ ability.description }}{% endif %}{% if ability.why %}<br>{{ ability.why }}{% endif %}</li>{% endfor %}</ul>
+                {% endif %}
+                {% if through is not empty %}<p>{{ (self ? '{count, plural, one {You still have it through the role {roles}.} other {You still have it through the roles {roles}.}}' : '{count, plural, one {{name} still has it through the role {roles}.} other {{name} still has it through the roles {roles}.}}')|trans({count: through|length, name: person.displayName, roles: through|join(', ')}, 'quire-admin') }}</p>{% endif %}
                 <p>{{ give ? 'This is recorded in the activity and can\'t be removed from it. {contact} gets an email now.'|trans({contact: contact}, 'quire-admin') : 'This is recorded in the activity and can\'t be removed from it.'|trans({}, 'quire-admin') }}</p>
                 <form method="post" action="{{ path('quire_admin_user_role', {id: person.id, role: role.name, action: give ? 'give' : 'take-back'}) }}" novalidate>
                     <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_protected') }}">

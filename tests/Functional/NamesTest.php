@@ -138,7 +138,7 @@ final class NamesTest extends AdminTestCase
         self::assertSame(['Објави', 'Страници', 'Recipes'], $crawler->filter('nav.q-tabs a')->each(static fn ($a): string => $a->text()), 'The section\'s tabs: each type\'s name.');
 
         $crawler = $this->client->request('GET', '/admin/users');
-        self::assertContains('Уредник', $crawler->filter('.q-tag')->each(static fn ($tag): string => $tag->text()), 'Role chips.');
+        self::assertContains('Уредник', $crawler->filter('.people-roles')->each(static fn ($cell): string => $cell->text()), 'Role names.');
     }
 
     #[\Override]
