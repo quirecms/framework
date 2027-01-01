@@ -6,6 +6,7 @@ namespace Quire\Theme\Internal;
 
 use Quire\Extension\ExtensionManifest;
 use Quire\Theme\Exception\ThemeException;
+use Quire\Theme\Exception\ThemeRefusal;
 
 /**
  * Resolves a theme and the themes it inherits from.
@@ -30,14 +31,14 @@ final class ThemeChain
 
         while (null !== $current) {
             if (isset($chain[$current])) {
-                throw new ThemeException(\sprintf('The themes %s inherit from each other in a circle.', implode(' → ', array_map(static fn (string $id): string => '"'.$id.'"', [...array_keys($chain), $current]))));
+                throw new ThemeException(\sprintf('The themes %s inherit from each other in a circle.', implode(' → ', array_map(static fn (string $id): string => '"'.$id.'"', [...array_keys($chain), $current]))), refusal: ThemeRefusal::Circle, theme: $id);
             }
 
-            $theme = $themes[$current] ?? throw new ThemeException([] === $chain ? \sprintf('No theme with ID "%s" is installed.%s', $id, [] === $themes ? ' Install one with "composer require <package>".' : \sprintf(' Installed: "%s".', implode('", "', array_keys($themes)))) : \sprintf('The theme "%s" inherits from "%s", which isn\'t installed. Install it with Composer.', array_key_last($chain), $current));
+            $theme = $themes[$current] ?? throw [] === $chain ? new ThemeException(\sprintf('No theme with ID "%s" is installed.%s', $id, [] === $themes ? ' Install one with "composer require <package>".' : \sprintf(' Installed: "%s".', implode('", "', array_keys($themes)))), refusal: ThemeRefusal::NotInstalled, theme: $id) : new ThemeException(\sprintf('The theme "%s" inherits from "%s", which isn\'t installed. Install it with Composer.', array_key_last($chain), $current), refusal: ThemeRefusal::ParentNotInstalled, theme: array_key_last($chain), needs: $current);
 
             foreach ($theme->requires as $required) {
                 if (!\in_array($required, $enabledExtensions, true)) {
-                    throw new ThemeException(\sprintf('The theme "%s" requires the extension "%s". Enable it with "bin/console quire:extension:enable %2$s" first.', $theme->id, $required));
+                    throw new ThemeException(\sprintf('The theme "%s" requires the extension "%s". Enable it with "bin/console quire:extension:enable %2$s" first.', $theme->id, $required), refusal: ThemeRefusal::ExtensionNotRunning, theme: $theme->id, needs: $required);
                 }
             }
 

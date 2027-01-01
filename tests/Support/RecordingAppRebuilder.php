@@ -18,6 +18,8 @@ final class RecordingAppRebuilder implements AppRebuilderInterface
 
     public function __construct(
         private readonly ?string $failWith = null,
+        /** Also those without migrations, which put things back */
+        private readonly bool $failAll = false,
     ) {
     }
 
@@ -25,7 +27,7 @@ final class RecordingAppRebuilder implements AppRebuilderInterface
     {
         $this->calls[] = $migrate;
 
-        if (null !== $this->failWith && $migrate) {
+        if (null !== $this->failWith && ($migrate || $this->failAll)) {
             throw new RebuildFailedException($this->failWith);
         }
     }

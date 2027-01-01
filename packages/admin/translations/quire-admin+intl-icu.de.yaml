@@ -266,7 +266,6 @@
 'based on {theme}': 'basiert auf {theme}'
 'in use': 'in Verwendung'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# Einstellung gespeichert.} other {# Einstellungen gespeichert.}}'
-'“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '„{id}“ ist aktiviert, aber nicht mehr installiert. Wer die Website betreibt, installiert es wieder oder deaktiviert es.'
 "extensions.done.enable": "Eingeschaltet: {names}."
 "extensions.done.disable": "Ausgeschaltet: {names}."
 "extensions.done.purge": "Ausgeschaltet und Daten gelöscht: {names}."
@@ -285,7 +284,6 @@
 'settings.group.appearance': 'Darstellung'
 'settings.group.permalinks': 'Adressen'
 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.': 'Eine Rolle legt fest, was eine Gruppe von Benutzern darf. Benutzer können mehrere Rollen haben; jede erweitert, was sie dürfen.'
-'Ability': 'Fähigkeit'
 'Add a role': 'Rolle hinzufügen'
 'Add a user': 'Benutzer hinzufügen'
 'Add the role': 'Rolle hinzufügen'
@@ -317,7 +315,6 @@
 'Email them a link to choose it (recommended)': 'Einen Link senden, mit dem sie es selbst wählen (empfohlen)'
 'Everyone, including visitors who aren''t signed in.': 'Alle, auch Besucher, die nicht angemeldet sind.'
 'Find an ability': 'Fähigkeit suchen'
-'Find out whether someone may do something, and why; or, without a user, which roles may.': 'Finde heraus, ob jemand etwas darf und warum; oder, ohne Benutzer, welche Rollen es dürfen.'
 'From': 'Von'
 'From the application, on every request: {roles}.': 'Aus der Anwendung, bei jeder Anfrage: {roles}.'
 'ID': 'ID'
@@ -334,7 +331,6 @@
 'No permission is protected: admins may do everything.': 'Kein Recht ist geschützt: Admins dürfen alles.'
 'No one': 'Niemand'
 'No role has it.': 'Keine Rolle hat sie.'
-'No user with the username or email “{user}”.': 'Kein Benutzer mit dem Benutzernamen oder der E-Mail „{user}“.'
 'None: they sign in another way, e.g. with single sign-on': 'Keines: sie melden sich anders an, z. B. per Single Sign-on'
 'Nothing': 'Nichts'
 'Only roles added on this site can be deleted; this one comes with Quire or an extension.': 'Nur auf dieser Website hinzugefügte Rollen lassen sich löschen; diese kommt von Quire oder einer Erweiterung.'
@@ -359,7 +355,6 @@
 'They''ll no longer be able to': 'Sie werden nicht mehr dürfen'
 'This applies to everyone, including visitors who aren''t signed in.': 'Das gilt für alle, auch für Besucher, die nicht angemeldet sind.'
 'This role': 'Diese Rolle'
-'User': 'Benutzer'
 'Username': 'Benutzername'
 'Users': 'Benutzer'
 'What {role} may do with content': 'Was {role} mit Inhalten darf'
@@ -843,7 +838,6 @@
 "Left out, as nothing on this site has them: {keys}.": "Ausgelassen, da diese Website sie nicht hat: {keys}."
 "Look": "Aussehen"
 "Move settings between sites": "Einstellungen zwischen Websites übertragen"
-"No preview: {reason}": "Keine Vorschau: {reason}"
 "Now": "Jetzt"
 "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds.": "Sieh dir die Website in einem Theme an, nur du. Eines zu verwenden baut die Website neu, was ein paar Sekunden dauert."
 "Put these {count} settings back to their defaults?": "Diese {count} Einstellungen auf den Standard zurücksetzen?"
@@ -1614,3 +1608,61 @@
 "audit.extension.purged.unnamed": "Eine Erweiterung ausgeschaltet, die es auf dieser Website nicht mehr gibt, und ihre Daten gelöscht"
 "audit.user.strict_roles_changed.given": "{subject} das Recht „{ability}“ gegeben"
 "audit.user.strict_roles_changed.taken": "{subject} das Recht „{ability}“ entzogen"
+"This permission doesn’t exist on this site.": "Dieses Recht gibt es auf dieser Website nicht."
+"They’re suspended, so they can’t sign in. Like any visitor, they can still do what everyone may.": "Das Konto ist gesperrt, eine Anmeldung ist nicht möglich. Was alle dürfen, geht weiterhin, wie für jeden Besucher."
+"Their role {role} gives it.": "Die Rolle {role} gibt es."
+"Their role {role} gives it. It was added to that role on this site.": "Die Rolle {role} gibt es. Es wurde der Rolle auf dieser Website hinzugefügt."
+"It was given to them personally.": "Es wurde dieser Person persönlich gegeben."
+"Everyone has it, also without signing in.": "Alle haben es, auch ohne Anmeldung."
+"Everyone has it, also without signing in. This was added on this site.": "Alle haben es, auch ohne Anmeldung. Das wurde auf dieser Website hinzugefügt."
+"They have no roles, and it isn’t something everyone may do.": "Diese Person hat keine Rollen, und es ist nichts, was alle dürfen."
+"{count, plural, one {Their role {role} doesn’t give it.} other {None of their roles ({roles}) gives it.}}": "{count, plural, one {Die Rolle {role} gibt es nicht.} other {Keine der Rollen ({roles}) gibt es.}}"
+"{count, plural, one {Their role {role} no longer gives it: it was taken away on this site.} other {Their roles {roles} no longer give it: it was taken away on this site.}}": "{count, plural, one {Die Rolle {role} gibt es nicht mehr: Es wurde ihr auf dieser Website entzogen.} other {Die Rollen {roles} geben es nicht mehr: Es wurde ihnen auf dieser Website entzogen.}}"
+"It was taken away from everyone on this site.": "Es wurde auf dieser Website allen entzogen."
+"Only for items they wrote.": "Nur für selbst verfasste Einträge."
+"For a particular item, an extension may decide differently.": "Für einen einzelnen Eintrag kann eine Erweiterung anders entscheiden."
+"Something else on this site decides this.": "Das entscheidet etwas anderes auf dieser Website."
+"Nobody can do this by hand: an extension keeps these items up to date.": "Das kann niemand von Hand tun: Eine Erweiterung hält diese Einträge aktuell."
+"A rule of this site gives it to them.": "Eine Regel dieser Website gibt es dieser Person."
+"A rule of this site doesn’t allow it, whatever their roles say.": "Eine Regel dieser Website erlaubt es nicht, unabhängig von den Rollen."
+"The extension {name} gives it to them.": "Die Erweiterung {name} gibt es dieser Person."
+"The extension {name} doesn’t allow it, whatever their roles say.": "Die Erweiterung {name} erlaubt es nicht, unabhängig von den Rollen."
+"Find out whether someone may do something, and why; or, without a person, which roles may.": "Finde heraus, ob jemand etwas darf und warum; oder, ohne Person, welche Rollen es dürfen."
+"Nobody with the username or email “{user}”.": "Niemand mit dem Benutzernamen oder der E-Mail „{user}“."
+"Permission": "Recht"
+"Whoever runs the site decides which extensions are on, so it can’t be changed here.": "Welche Erweiterungen eingeschaltet sind, entscheidet, wer die Website betreibt; hier nicht änderbar."
+"Whoever runs the site decides which theme is used, so it can’t be changed here.": "Welches Theme verwendet wird, entscheidet, wer die Website betreibt; hier nicht änderbar."
+"This extension": "Diese Erweiterung"
+"An extension this site no longer has": "Eine Erweiterung, die diese Website nicht mehr hat"
+"{title} is needed by the site, so it can’t be switched off here.": "{title} wird von der Website benötigt und kann hier nicht ausgeschaltet werden."
+"{names} can’t run at the moment, so {count, plural, one {its} other {their}} data can’t be deleted. Switch {count, plural, one {it} other {them}} off without deleting data, or ask whoever runs the site to fix {count, plural, one {it} other {them}} first.": "{count, plural, one {{names} läuft zurzeit nicht, deshalb können die Daten nicht gelöscht werden. Schalte es aus, ohne Daten zu löschen, oder bitte zuerst um Reparatur: Das kann, wer die Website betreibt.} other {{names} laufen zurzeit nicht, deshalb können die Daten nicht gelöscht werden. Schalte sie aus, ohne Daten zu löschen, oder bitte zuerst um Reparatur: Das kann, wer die Website betreibt.}}"
+"It can’t run, because something it needs is missing, switched off or doesn’t work.": "Es läuft nicht, weil etwas fehlt, ausgeschaltet ist oder nicht funktioniert, das es braucht."
+"That theme isn’t installed on this site.": "Dieses Theme ist auf dieser Website nicht installiert."
+"{theme} needs an extension that isn’t installed. Whoever runs the site can add it.": "{theme} braucht eine Erweiterung, die nicht installiert ist. Wer die Website betreibt, kann sie hinzufügen."
+"{theme} needs the extension {name}, which doesn’t work at the moment. Whoever runs the site can fix it.": "{theme} braucht die Erweiterung {name}, die zurzeit nicht funktioniert. Wer die Website betreibt, kann das beheben."
+"{theme} needs the extension {name}. Switch it on first.": "{theme} braucht die Erweiterung {name}. Schalte sie zuerst ein."
+"{theme} can’t be used, because a theme it builds on is missing or doesn’t work. Whoever runs the site can fix it.": "{theme} kann nicht verwendet werden, weil ein Theme, auf dem es aufbaut, fehlt oder nicht funktioniert. Wer die Website betreibt, kann das beheben."
+"{theme} can’t be used at the moment. Ask whoever runs the site to find out why.": "{theme} kann zurzeit nicht verwendet werden. Den Grund kann herausfinden, wer die Website betreibt."
+"The site uses Quire’s built-in templates for now.": "Die Website verwendet vorerst Quires eingebaute Vorlagen."
+"The theme that was chosen couldn’t be used, so the site uses Quire’s built-in templates for now. Choose a theme below, or ask whoever runs the site for help.": "Das gewählte Theme konnte nicht verwendet werden, deshalb verwendet die Website vorerst Quires eingebaute Vorlagen. Wähle unten ein Theme; sonst hilft, wer die Website betreibt."
+"The site couldn’t be rebuilt. Whoever runs the site needs to fix it.": "Die Website konnte nicht neu gebaut werden. Das muss beheben, wer die Website betreibt."
+"{names} couldn’t be switched on, so {count, plural, one {it’s} other {they’re}} off again. Ask whoever runs the site to find out why.": "{count, plural, one {{names} konnte nicht eingeschaltet werden und ist wieder aus.} other {{names} konnten nicht eingeschaltet werden und sind wieder aus.}} Den Grund kann herausfinden, wer die Website betreibt."
+"{names} couldn’t be switched on, and the site couldn’t be rebuilt. Pages may not work until whoever runs the site has fixed it. Tell them now.": "{count, plural, one {{names} konnte} other {{names} konnten}} nicht eingeschaltet werden, und die Website konnte nicht neu gebaut werden. Seiten funktionieren vielleicht nicht, bis das behoben ist. Informiere sofort die Person, die die Website betreibt."
+"{names} {count, plural, one {is} other {are}} marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it.": "{names} {count, plural, one {ist} other {sind}} als ausgeschaltet markiert, aber die Website konnte nicht neu gebaut werden. Das muss abschließen, wer die Website betreibt."
+"The data is already deleted.": "Die Daten sind bereits gelöscht."
+"{title} needs another extension that isn’t installed. Whoever runs the site can add it.": "{title} braucht eine andere Erweiterung, die nicht installiert ist. Wer die Website betreibt, kann sie hinzufügen."
+"{title} can’t be switched on, because something it needs doesn’t work. Whoever runs the site can fix it.": "{title} kann nicht eingeschaltet werden, weil etwas, das es braucht, nicht funktioniert. Wer die Website betreibt, kann das beheben."
+"{type} uses a field from {title}. Remove the field first.": "{type} verwendet ein Feld von {title}. Entferne zuerst das Feld."
+"A content type uses a field from {title}. Remove the field first.": "Ein Inhaltstyp verwendet ein Feld von {title}. Entferne zuerst das Feld."
+"{title} can’t be switched on at the moment. Ask whoever runs the site to find out why.": "{title} kann zurzeit nicht eingeschaltet werden. Den Grund kann herausfinden, wer die Website betreibt."
+"{title} can’t be switched off at the moment. Ask whoever runs the site to find out why.": "{title} kann zurzeit nicht ausgeschaltet werden. Den Grund kann herausfinden, wer die Website betreibt."
+"An extension is switched on but no longer installed. Whoever runs the site can install it again or switch it off.": "Eine Erweiterung ist eingeschaltet, aber nicht mehr installiert. Wer die Website betreibt, kann sie wieder installieren oder ausschalten."
+"It can’t be previewed: part of what it does runs only once the site uses it.": "Keine Vorschau möglich: Ein Teil davon läuft erst, wenn die Website es verwendet."
+"themes.failed.put_back": "{built_in, select, yes {{theme} konnten} other {{theme} konnte}} nicht verwendet werden, deshalb verwendet die Website weiterhin {previous}. Den Grund kann herausfinden, wer die Website betreibt."
+"themes.failed.built_in": "{theme} und {previous} konnten beide nicht verwendet werden. Die Website verwendet vorerst Quires eingebaute Vorlagen. Wähle ein anderes Theme; sonst hilft, wer die Website betreibt."
+"themes.failed.not_rebuilt": "{built_in, select, yes {{theme} konnten} other {{theme} konnte}} nicht verwendet werden, und die Website konnte mit {previous} nicht neu gebaut werden. Seiten funktionieren vielleicht nicht, bis das behoben ist. Informiere sofort die Person, die die Website betreibt."
+"the previous theme": "das vorherige Theme"
+"The theme {name} gives it to them.": "Das Theme {name} gibt es dieser Person."
+"The theme {name} doesn’t allow it, whatever their roles say.": "Das Theme {name} erlaubt es nicht, unabhängig von den Rollen."
+"{title} is needed by {others}. To delete its data, switch off {others} first.": "{title} wird von {others} benötigt. Um die Daten zu löschen, schalte zuerst {others} aus."
+"Back to extensions": "Zurück zu den Erweiterungen"

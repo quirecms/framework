@@ -10,6 +10,7 @@ use Quire\Extend\ExtenderContext;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\DependencyProblem;
 use Quire\Extension\Exception\ExtensionRequiredBySiteException;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
@@ -134,7 +135,7 @@ final readonly class ExtensionManager
         // Fields of an extension's type need the extension: the site's, a theme's, or an extension's that stays.
         foreach ($this->fieldTypeUses as $use) {
             if (\in_array($use['owner'], $plan, true) && !\in_array($use['by'], $plan, true)) {
-                throw new DependencyException(\sprintf('"%s" can\'t be disabled because %s content type "%s" has a field "%s" of its type "%s". Remove the field first.', $use['owner'], ExtenderContext::SITE === $use['by'] ? 'the site\'s' : \sprintf('"%s"\'s', $use['by']), $use['contentType'], $use['field'], $use['type']));
+                throw new DependencyException(\sprintf('"%s" can\'t be disabled because %s content type "%s" has a field "%s" of its type "%s". Remove the field first.', $use['owner'], ExtenderContext::SITE === $use['by'] ? 'the site\'s' : \sprintf('"%s"\'s', $use['by']), $use['contentType'], $use['field'], $use['type']), problem: DependencyProblem::FieldInUse, extension: $use['owner'], contentType: $use['contentType']);
             }
         }
 

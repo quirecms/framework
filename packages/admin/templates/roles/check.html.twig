@@ -1,7 +1,7 @@
 {#
     Checking access: whether a user may do something and why, and which roles may. Variables: reference
     (what was entered for the user), user, not_found, ability, ability_label, ability_description (in full, when the label says less), abilities (choices by group),
-    explanation (granted, reasons, perItem), holders (name, label, users).
+    explanation (granted, perItem), reasons (text, rule: the class that decides, or null), holders (name, label, users).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -12,14 +12,14 @@
 {% block content %}
 <div class="q-stack">
     <section class="q-card">
-        <p class="q-help">{{ 'Find out whether someone may do something, and why; or, without a user, which roles may.'|trans({}, 'quire-admin') }}</p>
+        <p class="q-help">{{ 'Find out whether someone may do something, and why; or, without a person, which roles may.'|trans({}, 'quire-admin') }}</p>
         <form method="get" action="{{ path('quire_admin_access') }}" class="q-form-row access-form" role="search">
             <div class="q-field">
-                <label for="access-user">{{ 'User'|trans({}, 'quire-admin') }}</label>
+                <label for="access-user">{{ 'Person'|trans({}, 'quire-admin') }}</label>
                 <input type="text" id="access-user" name="user" value="{{ reference }}" autocomplete="off" spellcheck="false" placeholder="{{ 'username or email'|trans({}, 'quire-admin') }}">
             </div>
             <div class="q-field">
-                <label for="access-ability">{{ 'Ability'|trans({}, 'quire-admin') }}</label>
+                <label for="access-ability">{{ 'Permission'|trans({}, 'quire-admin') }}</label>
                 <select id="access-ability" name="ability">
                     <option value="">{{ 'Choose'|trans({}, 'quire-admin') }}</option>
                     {% for group, choices in abilities %}
@@ -33,7 +33,7 @@
         </form>
     </section>
 
-    {% if not_found %}<p class="q-notice q-notice--error" role="alert">{{ 'No user with the username or email “{user}”.'|trans({user: reference}, 'quire-admin') }}</p>{% endif %}
+    {% if not_found %}<p class="q-notice q-notice--error" role="alert">{{ 'Nobody with the username or email “{user}”.'|trans({user: reference}, 'quire-admin') }}</p>{% endif %}
 
     {% if explanation %}
         <section class="q-card access-result" aria-live="polite">
@@ -41,7 +41,7 @@
                 <span class="q-tag {{ explanation.granted ? 'q-tag--ok' : 'q-tag--err' }}">{{ explanation.granted ? 'Yes'|trans({}, 'quire-admin') : 'No'|trans({}, 'quire-admin') }}</span>
                 {{ (ability_strict ? (explanation.granted ? '{name} has: {ability}' : '{name} doesn\'t have: {ability}') : explanation.granted ? '{name} may: {ability}' : '{name} may not: {ability}')|trans({name: user.displayName, ability: ability_label}, 'quire-admin') }}
             </h2>
-            <ul>{% for reason in explanation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+            <ul>{% for reason in reasons %}<li>{{ reason.text }} {{ quire_admin_technical(reason.rule) }}</li>{% endfor %}</ul>
             <p class="q-meta"><a href="{{ path('quire_admin_user', {id: user.id}) }}">{{ 'Change their roles'|trans({}, 'quire-admin') }}</a></p>
         </section>
     {% endif %}

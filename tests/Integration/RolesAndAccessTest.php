@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use Doctrine\DBAL\Connection;
+use Quire\Permission\AccessCause;
+use Quire\Permission\AccessCauseKind;
 use Quire\Permission\AccessExplainer;
 use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Permission\Permissions;
 use Quire\Permission\SiteRoles;
+use Quire\Settings\Settings;
 use Quire\Translation\Labels;
 use Quire\User\CreateUser;
 use Quire\User\Exception\InvalidUserException;
@@ -176,6 +179,40 @@ final class RolesAndAccessTest extends KernelTestCase
         self::assertStringContainsString('Only for items they wrote.', implode(' ', $explainer->explain($editor, 'content.post.edit_own')->reasons));
         $this->writer->suspend($editor->id);
         self::assertFalse($explainer->explain($this->reload($editor), 'content.post.publish')->granted);
+    }
+
+    public function testAnExplanationSaysItsCausesAsFacts(): void
+    {
+        $explainer = self::getContainer()->get(AccessExplainer::class);
+        $ed = $this->user('Ed', ['editor', 'member']);
+        $ada = $this->user('Ada', ['admin']);
+        $nobody = $this->user('Nil', []);
+        $causes = static fn (User $user, string $ability): array => array_map(static fn (AccessCause $cause): array => [$cause->kind, $cause->roles, $cause->owner], $explainer->explain($user, $ability)->causes);
+
+        self::assertSame([AccessCauseKind::Role, ['editor'], null], $causes($ed, 'content.page.delete')[0]);
+        self::assertSame([AccessCauseKind::NoneOfTheirRoles, ['editor', 'member'], null], $causes($ed, 'quire.settings.manage')[0]);
+        self::assertSame([AccessCauseKind::NoRoles, [], null], $causes($nobody, 'quire.settings.manage')[0]);
+        self::assertSame([AccessCauseKind::Admin, ['admin'], null], $causes($ada, 'quire.settings.manage')[0]);
+        self::assertSame([AccessCauseKind::NoneOfTheirRoles, AccessCauseKind::Protected], \array_slice(array_column($causes($ada, 'quire-fixture-hello.purge'), 0), 0, 2));
+        self::assertSame([AccessCauseKind::Everyone, [], null], $causes($nobody, 'content.post.view')[0]);
+        self::assertContains(AccessCauseKind::OwnOnly, array_column($causes($ed, 'content.post.edit_own'), 0));
+        self::assertContains(AccessCauseKind::PerItem, array_column($causes($ed, 'content.post.edit_own'), 0));
+        self::assertSame([[AccessCauseKind::UnknownAbility, [], null]], $causes($ed, 'acme.gone'));
+
+        $helper = $explainer->explain($this->user('Helper', [], 'helper'), 'quire-fixture-hello.moderate')->causes[0];
+        self::assertSame([AccessCauseKind::RuleGrants, 'quire-fixture-hello'], [$helper->kind, $helper->owner]);
+        self::assertNotNull($helper->rule);
+
+        $this->permissions->grant('editor', ['quire.settings.manage']);
+        self::assertSame([AccessCauseKind::RoleAdded, ['editor'], null], $causes($ed, 'quire.settings.manage')[0]);
+        // Of several of their roles, each is named
+        self::getContainer()->get(Settings::class)->set(Permissions::SETTING, ['revoke' => ['content.post.create' => ['editor', 'member']]]);
+        self::assertSame([AccessCauseKind::TakenFromRoles, ['editor', 'member'], null], $causes($ed, 'content.post.create')[0]);
+        $this->permissions->revoke('guest', ['content.post.view']);
+        self::assertSame([AccessCauseKind::TakenFromEveryone, [], null], $causes($nobody, 'content.post.view')[0]);
+
+        $this->writer->suspend($ed->id);
+        self::assertSame([[AccessCauseKind::Suspended, [], null]], $causes($this->reload($ed), 'content.post.view'));
     }
 
     public function testTheSiteKeepsAnActiveAdmin(): void

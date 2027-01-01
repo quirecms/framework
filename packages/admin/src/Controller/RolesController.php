@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Quire\Admin\Controller;
 
 use Quire\Admin\Permission\AbilityCatalog;
+use Quire\Admin\Permission\AccessReasons;
 use Quire\Admin\Security\ConfirmGuard;
 use Quire\Content\ContentRepository;
 use Quire\Permission\AccessExplainer;
+use Quire\Permission\AccessExplanation;
 use Quire\Permission\Delegation;
 use Quire\Permission\Exception\InvalidRoleException;
 use Quire\Permission\Exception\MissingAbilityException;
@@ -50,6 +52,7 @@ final readonly class RolesController
         private SiteRoles $siteRoles,
         private AbilityCatalog $catalog,
         private AccessExplainer $explainer,
+        private AccessReasons $reasons,
         private UserRepository $users,
         private Security $security,
         private UrlGeneratorInterface $urls,
@@ -375,6 +378,7 @@ final readonly class RolesController
             'ability_description' => '' === $ability ? null : $this->catalog->description($ability),
             'abilities' => $this->abilityChoices(),
             'explanation' => $explanation,
+            'reasons' => $explanation instanceof AccessExplanation ? $this->reasons->of($explanation) : [],
             'holders' => $holders,
         ]));
     }

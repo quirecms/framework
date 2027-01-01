@@ -58,7 +58,7 @@ final class RefreshCommandTest extends TestCase
 
     public function testReportsFailures(): void
     {
-        $this->rebuilder->failNext = true;
+        $this->rebuilder->failNext = 1;
         $tester = $this->tester();
 
         self::assertSame(Command::FAILURE, $tester->execute([]));

@@ -7,6 +7,7 @@ namespace Quire\Tests\Extension;
 use PHPUnit\Framework\TestCase;
 use Quire\Extension\DependencyResolver;
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\DependencyProblem;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\ExtensionType;
@@ -179,6 +180,33 @@ final class DependencyResolverTest extends TestCase
         $this->expectExceptionMessageIsOrContains('can\'t be enabled because it\'s part of a dependency cycle between "a", "b"');
 
         $this->resolver->planEnable($this->installed(['a' => ['requires' => ['b']], 'b' => ['requires' => ['a']]]), [], ['a']);
+    }
+
+    public function testARefusalSaysWhichExtensionNeedsWhich(): void
+    {
+        $missing = $this->installed(['reviews' => ['requires' => ['comments']], 'comments' => ['requires' => ['spam-filter']]]);
+        $circle = $this->installed(['a' => ['requires' => ['b']], 'b' => ['requires' => ['a']]]);
+        $required = $this->installed(['reviews' => ['requires' => ['comments']], 'comments' => []]);
+
+        self::assertSame([DependencyProblem::NotInstalled, 'comments', 'spam-filter', null], $this->factsOf(fn (): array => $this->resolver->planEnable($missing, [], ['reviews'])));
+        self::assertSame([DependencyProblem::CantRun, 'a', null, null], $this->factsOf(fn (): array => $this->resolver->planEnable($circle, [], ['a'])));
+        self::assertSame([DependencyProblem::Required, 'comments', 'reviews', null], $this->factsOf(fn (): array => $this->resolver->planDisable($required, ['reviews', 'comments'], ['comments'])));
+    }
+
+    /**
+     * @param \Closure(): mixed $plan
+     *
+     * @return array{?DependencyProblem, ?string, ?string, ?string}
+     */
+    private function factsOf(\Closure $plan): array
+    {
+        try {
+            $plan();
+        } catch (DependencyException $e) {
+            return [$e->problem, $e->extension, $e->other, $e->contentType];
+        }
+
+        self::fail('It was accepted.');
     }
 
     public function testPlanDisable(): void

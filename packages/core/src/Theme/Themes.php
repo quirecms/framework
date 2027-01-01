@@ -10,6 +10,7 @@ use Quire\Extension\InstalledExtensions;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
 use Quire\Theme\Exception\ThemeException;
+use Quire\Theme\Exception\ThemeRefusal;
 use Quire\Theme\Internal\ThemeChain;
 use Quire\Theme\Navigation\ThemeMenu;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -209,7 +210,7 @@ final readonly class Themes
         $reason = $this->readOnlyReason();
 
         if (null !== $reason) {
-            throw new ThemeException($reason);
+            throw new ThemeException($reason, refusal: ThemeRefusal::ReadOnly);
         }
 
         $this->settings->restoreDefault(self::SETTING);
@@ -226,7 +227,12 @@ final readonly class Themes
         $reason = $this->readOnlyReason();
 
         if (null !== $reason) {
-            throw new ThemeException($reason);
+            throw new ThemeException($reason, refusal: ThemeRefusal::ReadOnly);
+        }
+
+        // Before the setting's own validation, which keeps only the message of what's wrong
+        if (null !== $id) {
+            $this->check($id);
         }
 
         try {

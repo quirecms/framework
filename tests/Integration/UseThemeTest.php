@@ -8,10 +8,14 @@ use App\Tests\Support\RecordingAppRebuilder;
 use Doctrine\DBAL\Connection;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\InstalledExtensions;
+use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Extension\Rebuild\RebuildOutcome;
 use Quire\Settings\Exception\InvalidSettingValueException;
 use Quire\Settings\Settings;
 use Quire\Settings\SettingsSchema;
 use Quire\Theme\Console\UseThemeCommand;
+use Quire\Theme\Exception\ThemeException;
+use Quire\Theme\Exception\ThemeRefusal;
 use Quire\Theme\Internal\ActiveThemeValidator;
 use Quire\Theme\Themes;
 use Quire\Theme\ThemeSwitcher;
@@ -92,15 +96,72 @@ final class UseThemeTest extends KernelTestCase
         self::assertSame([true, false], $this->rebuilder->calls);
     }
 
+    public function testAFailedChangeSaysWhatTheSiteUsesNow(): void
+    {
+        $this->settings->set(Themes::SETTING, 'quire-fixture-base');
+        $this->rebuilder = new RecordingAppRebuilder(failWith: 'It failed.');
+        $failed = $this->failureOf('quire-fixture-child');
+
+        self::assertSame([RebuildOutcome::PutBack, true], [$failed->outcome, $failed->rebuilt]);
+        self::assertSame('quire-fixture-base', $this->settings->get(Themes::SETTING));
+
+        $this->rebuilder = new RecordingAppRebuilder(failWith: 'It failed.', failAll: true);
+        $failed = $this->failureOf('quire-fixture-child');
+
+        self::assertSame([RebuildOutcome::PutBack, false], [$failed->outcome, $failed->rebuilt]);
+        self::assertSame('It failed. The previous theme is back in use. But rebuilding the application for that failed too: It failed.', $failed->getMessage());
+        self::assertSame('quire-fixture-base', $this->settings->get(Themes::SETTING));
+    }
+
+    public function testThePreviousThemeThatCantBeUsedAnyMoreIsntPutBack(): void
+    {
+        // Set while it was installed
+        $container = self::getContainer();
+        new Settings($container->get(SettingsSchema::class), $this->connection, $container->get(EventDispatcherInterface::class), new NativeClock())->set(Themes::SETTING, 'quire-fixture-gone');
+        $this->settings->reset();
+        $this->rebuilder = new RecordingAppRebuilder(failWith: 'It failed.');
+        $failed = $this->failureOf('quire-fixture-base');
+
+        self::assertSame([RebuildOutcome::BuiltIn, true], [$failed->outcome, $failed->rebuilt]);
+        self::assertSame('It failed. The previous theme can\'t be used either, so the site uses Quire\'s built-in templates.', $failed->getMessage());
+        self::assertNull($this->settings->get(Themes::SETTING));
+    }
+
+    public function testARefusalSaysWhichThemeNeedsWhat(): void
+    {
+        try {
+            $this->switcher()->use('quire-fixture-orphan', static function (): void {});
+            self::fail('It was accepted.');
+        } catch (ThemeException $e) {
+            self::assertSame([ThemeRefusal::ParentNotInstalled, 'quire-fixture-orphan', 'quire-fixture-gone'], [$e->refusal, $e->theme, $e->needs]);
+        }
+    }
+
+    private function failureOf(?string $id): RebuildFailedException
+    {
+        try {
+            $this->switcher()->use($id, static function (): void {});
+        } catch (RebuildFailedException $e) {
+            return $e;
+        }
+
+        self::fail('The failure was ignored.');
+    }
+
+    private function switcher(): ThemeSwitcher
+    {
+        $container = self::getContainer();
+
+        return new ThemeSwitcher(new Themes($container->get(InstalledExtensions::class), $container->get(ExtensionManager::class), $this->settings, configured: null, chain: [], problem: null, pinned: false), $this->rebuilder);
+    }
+
     /**
      * @return array{int, string}
      */
     private function use(?string $id): array
     {
-        $container = self::getContainer();
-        $themes = new Themes($container->get(InstalledExtensions::class), $container->get(ExtensionManager::class), $this->settings, configured: null, chain: [], problem: null, pinned: false);
         $output = new BufferedOutput();
-        $status = new UseThemeCommand(new ThemeSwitcher($themes, $this->rebuilder))(new SymfonyStyle(new ArrayInput([]), $output), $id, none: null === $id);
+        $status = new UseThemeCommand($this->switcher())(new SymfonyStyle(new ArrayInput([]), $output), $id, none: null === $id);
 
         return [$status, (string) preg_replace('/\s+/', ' ', $output->fetch())];
     }

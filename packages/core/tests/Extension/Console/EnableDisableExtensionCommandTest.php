@@ -159,7 +159,7 @@ final class EnableDisableExtensionCommandTest extends TestCase
     public function testFailedRebuildDisablesTheExtensionsAgain(): void
     {
         $state = new InMemoryExtensionStateStore();
-        $this->rebuilder->failNext = true;
+        $this->rebuilder->failNext = 1;
         $tester = $this->enable($state);
 
         self::assertSame(Command::FAILURE, $tester->execute(['ids' => ['quire-reviews']]));

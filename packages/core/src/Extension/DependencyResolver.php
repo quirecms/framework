@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quire\Extension;
 
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\DependencyProblem;
 use Quire\Extension\Exception\UnknownExtensionException;
 
 /**
@@ -98,7 +99,7 @@ final class DependencyResolver
 
             foreach ($installed[$id]->requires as $requirement) {
                 if (!isset($installed[$requirement])) {
-                    throw new DependencyException(\sprintf('"%s" requires "%s", which isn\'t installed. Install it with Composer first.', $id, $requirement));
+                    throw new DependencyException(\sprintf('"%s" requires "%s", which isn\'t installed. Install it with Composer first.', $id, $requirement), problem: DependencyProblem::NotInstalled, extension: $id, other: $requirement);
                 }
 
                 $toVisit[] = $requirement;
@@ -110,7 +111,7 @@ final class DependencyResolver
 
         foreach ($newIds as $id) {
             if (isset($after->broken[$id])) {
-                throw new DependencyException(\sprintf('"%s" can\'t be enabled because %s.', $id, $after->broken[$id]));
+                throw new DependencyException(\sprintf('"%s" can\'t be enabled because %s.', $id, $after->broken[$id]), problem: DependencyProblem::CantRun, extension: $id);
             }
         }
 
@@ -145,7 +146,7 @@ final class DependencyResolver
             $blocking = array_values(array_intersect($requires, $toDisable));
 
             if ([] !== $blocking) {
-                throw new DependencyException(\sprintf('"%s" can\'t be disabled because "%s" requires it. Disable "%2$s" first, or disable both at once.', $blocking[0], $id));
+                throw new DependencyException(\sprintf('"%s" can\'t be disabled because "%s" requires it. Disable "%2$s" first, or disable both at once.', $blocking[0], $id), problem: DependencyProblem::Required, extension: $blocking[0], other: $id);
             }
         }
 

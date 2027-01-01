@@ -119,7 +119,7 @@ bin/console quire:settings:set quire.permissions.security_contact security@examp
 bin/console quire:permissions:explain grace content.post.publish
 ```
 
-It says whether the user has the ability and why: which of their roles have it, by default or because the site granted it, whether they have it as an admin, what the [rules](#rules) of extensions decide, and whether they're suspended. It decides as `is_granted()` does, without a particular item; for `edit_own`, and when rules decide case by case, the answer can differ per item. "Check access" in the admin does the same, and lists the roles that have an ability. In code, use `Quire\Permission\AccessExplainer`.
+It says whether the user has the ability and why: which of their roles have it, by default or because the site granted it, whether they have it as an admin, what the [rules](#rules) of extensions decide, and whether they're suspended. It decides as `is_granted()` does, without a particular item; for `edit_own`, and when rules decide case by case, the answer can differ per item. "Check access" in the admin does the same, and lists the roles that have an ability. In code, use `Quire\Permission\AccessExplainer`. Its answer has `reasons`, English sentences with IDs, and `causes`, the same as facts (`AccessCause`: a kind, the roles, the rule and its owner), to say in the reader's language and with names. Later versions may add kinds, so say something general for one you don't know.
 
 ## Checking abilities
 

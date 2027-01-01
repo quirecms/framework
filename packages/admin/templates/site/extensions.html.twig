@@ -1,17 +1,18 @@
 {#
     The installed extensions: what each does, where to find it, and switching it on or off. Variables:
-    extensions (manifest, status: enabled|disabled|broken, problem, does, adds, where, required_by_site,
+    extensions (manifest, status: enabled|disabled|broken, problem, problem_detail, does, adds, where, required_by_site,
     needed_by, the titles of those that need it), missing
-    (IDs enabled but no longer installed), read_only (why they can't change here).
+    (IDs enabled but no longer installed), read_only (why they can't change here), read_only_detail. A detail says
+    the same with IDs, for "Developer details".
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
 {% block title %}{{ 'Extensions'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
-    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
+    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }} {{ quire_admin_technical(read_only_detail) }}</p>{% endif %}
     {% for id in missing %}
-        <p class="q-notice q-notice--error">{{ '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.'|trans({id: id}, 'quire-admin') }}</p>
+        <p class="q-notice q-notice--error">{{ 'An extension is switched on but no longer installed. Whoever runs the site can install it again or switch it off.'|trans({}, 'quire-admin') }} {{ quire_admin_technical(id) }}</p>
         {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:extension:disable ' ~ id], label: false} only %}{% endif %}
     {% endfor %}
     <p class="q-help">{{ 'What’s installed on this site. Switching one on or off rebuilds the site, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
@@ -36,7 +37,7 @@
                         {% if entry.status != 'enabled' %}<span class="q-tag{{ entry.status == 'broken' ? ' q-tag--err' }}">{{ ('extensions.status.' ~ entry.status)|trans({}, 'quire-admin') }}</span>{% endif %}
                         {% if quire_admin_hood() %}<span class="q-meta">{{ quire_admin_technical(manifest.id, manifest.packageName) }} {{ manifest.version }}{% if manifest.requires is not empty %} {{ 'needs {extensions}'|trans({extensions: manifest.requires|map(id => quire_admin_owner(id))|join(', ')}, 'quire-admin') }}{% endif %}</span>{% endif %}
                     </th>
-                    <td role="cell">{{ entry.does }}{% if quire_admin_hood() and entry.adds is not empty %} <span class="q-meta extensions-table__adds">{{ 'Adds'|trans({}, 'quire-admin') }} {{ entry.adds|join(' · ') }}</span>{% endif %}{% if entry.problem %} <span class="q-error">{{ entry.problem }}</span>{% endif %}</td>
+                    <td role="cell">{{ entry.does }}{% if quire_admin_hood() and entry.adds is not empty %} <span class="q-meta extensions-table__adds">{{ 'Adds'|trans({}, 'quire-admin') }} {{ entry.adds|join(' · ') }}</span>{% endif %}{% if entry.problem %} <span class="q-error">{{ entry.problem }} {{ quire_admin_technical(entry.problem_detail) }}</span>{% endif %}</td>
                     <td role="cell">{% for item in entry.where %}<a href="{{ item.url }}">{{ item.label }}</a>{{ not loop.last ? ', ' }}{% endfor %}</td>
                     <td role="cell">
                         {% if entry.required_by_site %}

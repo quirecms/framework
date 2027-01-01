@@ -176,14 +176,14 @@ final class RolesTest extends AdminTestCase
 
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=quire.settings.manage');
         self::assertSame('No Grace may not: Change the site\'s settings', $crawler->filter('.access-result h2')->text());
-        self::assertSame(['None of their roles (editor) has it.'], $crawler->filter('.access-result li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertSame(['Their role Editor doesn’t give it.'], $crawler->filter('.access-result li')->each(static fn (Crawler $li): string => $li->text()));
         self::assertSame(['Admin 1 user'], $crawler->filter('.q-card')->last()->filter('.q-list li')->each(static fn (Crawler $li): string => $li->text()));
 
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=content.post.publish');
         self::assertSame('Yes Grace may: Publish (Posts)', $crawler->filter('.access-result h2')->text());
 
         $this->client->request('GET', '/admin/access?user=nobody&ability=content.post.publish');
-        self::assertSelectorTextSame('.q-notice--error', 'No user with the username or email “nobody”.');
+        self::assertSelectorTextSame('.q-notice--error', 'Nobody with the username or email “nobody”.');
         self::assertSelectorNotExists('.access-result');
     }
 

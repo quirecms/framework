@@ -341,4 +341,6 @@
 "audit log": "Protokoll"
 "Emails not sent yet": "Noch nicht gesendete E-Mails"
 "The account is kept until an admin deletes it under People, where its content is given to someone else or left without an author.": "Das Konto bleibt, bis ein Admin es unter Personen löscht. Dort gehen die Inhalte an jemand anderen oder bleiben ohne Autor."
+# As Quire 0.7 saved it with a request
+"The account is kept until an admin deletes it under Users, where its content is given to someone else or left without an author.": "Das Konto bleibt, bis ein Admin es unter Personen löscht. Dort gehen die Inhalte an jemand anderen oder bleiben ohne Autor."
 "Account": "Konto"
