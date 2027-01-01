@@ -876,15 +876,6 @@ document.addEventListener('click', (event) => {
     }
 });
 
-// Turbo fetches a link's page ahead when the mouse rests on it: what's put back is compared with the page as it's now
-document.addEventListener('turbo:before-prefetch', (event) => {
-    const { pathname, search } = new URL(event.target.href, location.href);
-
-    if (page && Object.keys(read().forms).some((key) => key.startsWith(`text ${pathname}${search} `))) {
-        event.preventDefault();
-    }
-});
-
 document.addEventListener('turbo:visit', (event) => {
     refused = null;
     restoring = event.detail.action === 'restore';

@@ -33,6 +33,9 @@
     {#- Turbo drives the admin's pages only: the site's are full page loads, with their theme's stylesheets
         and scripts, which Turbo would otherwise merge into the admin's <head> and keep there. #}
     <meta name="turbo-root" content="{{ path('quire_admin_dashboard') }}">
+    {# No page is fetched ahead, as the mouse rests on its link: one fetched between a change and the page that
+        says it's done would be the one that says so, and nobody would see it (see app.flashes below). #}
+    <meta name="turbo-prefetch" content="false">
     {# Nothing was saved on the way here, e.g. a question before it: what was typed stays kept (see unsaved.js). #}
     {% if keep_unsaved|default(false) %}<meta name="quire-unsaved" content="keep">{% endif %}
     <title>{% block title %}{% endblock %} · {{ 'Admin'|trans({}, 'quire-admin') }} · {{ site.title }}</title>
