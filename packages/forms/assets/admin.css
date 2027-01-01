@@ -1,8 +1,22 @@
-/* Forms in the admin: one submission's values, under their labels */
-.forms-submission { display: grid; gap: var(--q-space-5, 1.25rem); margin: 0; }
-.forms-submission > div { display: grid; gap: var(--q-space-1, 0.25rem); }
-.forms-submission dt { font-weight: 600; }
-.forms-submission dd { margin: 0; }
-.forms-submission__value { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* One message: who, when, the short answers, the text at reading size */
+.forms-message-back { margin: 0 0 var(--q-space-3); font-size: var(--q-text-sm); }
+.forms-message-head, .forms-message { max-width: 46rem; }
+.forms-message-head h1 { overflow-wrap: anywhere; }
+.forms-message-head .q-meta { margin: 0; }
+
+.forms-message { display: grid; gap: var(--q-space-5); }
+.forms-message-facts { gap: var(--q-space-2) var(--q-space-4); }
+.forms-message-facts dd { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.forms-message-label { margin: 0 0 var(--q-space-1); color: var(--q-muted); font: inherit; }
+.forms-message-text { margin: 0; max-width: 40rem; font-size: 1.0625rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.forms-message-kept { padding: var(--q-space-2) var(--q-inset); }
+.forms-message-kept ul { margin: var(--q-space-2) 0; padding-left: 1.25rem; }
+.forms-message-delete { margin-left: auto; }
+
+@media (max-width: 30rem) {
+    .forms-message-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .forms-message-facts dd + dt { margin-top: var(--q-space-2); }
+}
+
 .forms-privacy { margin-top: var(--q-space-5, 1.25rem); }
 .forms-privacy > legend { margin-bottom: var(--q-space-3, 0.75rem); }

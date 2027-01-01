@@ -5,17 +5,21 @@
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
-{% block title %}{{ (request.kind == 'export' ? 'Copy of a person\'s data' : 'Erasure of a person\'s data')|trans({}, 'quire-admin') }}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 
-{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: (request.kind == 'export' ? 'Copy of a person\'s data' : 'Erasure of a person\'s data')|trans({}, 'quire-admin'), current: 'personal_data'}) }}{% endblock %}
+{% block page_head %}{{ include('@quire_admin/users/_head.html.twig', {title: title, current: 'personal_data'}) }}{% endblock %}
 
 {% block content %}
+<div class="request">
+    {{ block('next_step') }}
     <div class="q-card q-card--spaced">
     <dl class="q-facts">
         <dt>{{ 'Status'|trans({}, 'quire-admin') }}</dt>
         <dd>{{ ('personal_data.status.' ~ request.status)|trans({}, 'quire-admin') }}</dd>
-        <dt>{{ 'Email address'|trans({}, 'quire-admin') }}</dt>
-        <dd>{{ request.email ?? 'Forgotten: the request ended.'|trans({}, 'quire-admin') }}</dd>
+        {% if request.email is null %}
+            <dt>{{ 'Email address'|trans({}, 'quire-admin') }}</dt>
+            <dd>{{ 'Forgotten: the request ended.'|trans({}, 'quire-admin') }}</dd>
+        {% endif %}
         <dt>{{ 'Asked'|trans({}, 'quire-admin') }}</dt>
         <dd>{{ request.created_at|quire_admin_when }}{% if request.created_by_name %} · {{ request.created_by_name }}{% endif %}</dd>
         <dt>{{ 'Checked'|trans({}, 'quire-admin') }}</dt>
@@ -23,19 +27,24 @@
     </dl>
 
     {% if request.kind == 'erase' and parts is not empty %}
-        <table class="q-table">
+        <table class="q-table request-parts" role="table">
             <caption>{{ 'What each part erased and kept'|trans({}, 'quire-admin') }}</caption>
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'Part'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'Erased'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'Kept'|trans({}, 'quire-admin') }}</th>
-                    <th scope="col">{{ 'Why kept'|trans({}, 'quire-admin') }}</th>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">{{ 'Part'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'Erased'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'Kept'|trans({}, 'quire-admin') }}</th>
+                    <th scope="col" role="columnheader">{{ 'Why kept'|trans({}, 'quire-admin') }}</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 {% for part in parts %}
-                    <tr><td>{{ part.label }}</td><td>{{ part.removed|quire_admin_number }}</td><td>{{ part.retained|quire_admin_number }}</td><td>{{ part.reasons|join(' ') }}</td></tr>
+                    <tr role="row">
+                        <td role="cell">{{ part.label }}</td>
+                        <td role="cell"><span class="request-parts__label" aria-hidden="true">{{ 'Erased'|trans({}, 'quire-admin') }}</span> {{ part.removed|quire_admin_number }}</td>
+                        <td role="cell"><span class="request-parts__label" aria-hidden="true">{{ 'Kept'|trans({}, 'quire-admin') }}</span> {{ part.retained|quire_admin_number }}</td>
+                        <td role="cell">{{ part.reasons|join(' ') }}</td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -45,20 +54,27 @@
         </ul>
     {% endif %}
 
-    {% if downloadable %}
-        <p><a class="q-btn q-btn--ghost" href="{{ path('quire_admin_personal_data_download', {id: request.id}) }}">{{ 'Download the export'|trans({}, 'quire-admin') }}</a></p>
-    {% endif %}
     </div>
+</div>
+{% endblock %}
 
-    {% if request.status == 'failed' %}
-        <form method="post" action="{{ path('quire_admin_personal_data_act', {id: request.id, action: 'run'}) }}">
+{# What to do next; nothing while the request runs or once it's over #}
+{% block next_step %}
+    {% if downloadable %}
+        <section class="q-card request-next" aria-labelledby="next">
+            <h2 id="next" class="q-card__title">{{ 'Their data is ready'|trans({}, 'quire-admin') }}</h2>
+            {% if request.verified_by == 'admin_checked' %}<p>{{ 'Download it, and give it to them.'|trans({}, 'quire-admin') }}</p>{% endif %}
+            <p><a class="q-btn" href="{{ path('quire_admin_personal_data_download', {id: request.id}) }}">{{ 'Download the export'|trans({}, 'quire-admin') }}</a></p>
+        </section>
+    {% elseif request.status == 'failed' %}
+        <form class="q-card request-next" method="post" action="{{ path('quire_admin_personal_data_act', {id: request.id, action: 'run'}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('quire_admin_personal_data') }}">
             <p class="q-notice q-notice--error">{{ 'A part failed. The others\' progress is kept.'|trans({}, 'quire-admin') }}</p>
             <button type="submit" class="q-btn">{{ 'Run it again'|trans({}, 'quire-admin') }}</button>
         </form>
     {% elseif request.status == 'needs_admin' %}
-        <section aria-labelledby="waits">
-            <h2 id="waits">{{ 'Waiting for you'|trans({}, 'quire-admin') }}</h2>
+        <section class="q-card request-next" aria-labelledby="next">
+            <h2 id="next" class="q-card__title">{{ 'Waiting for you'|trans({}, 'quire-admin') }}</h2>
             {% if account %}
                 <p>{{ 'Their account is kept until you delete it, choosing who gets its content.'|trans({}, 'quire-admin') }} <a href="{{ path('quire_admin_user_delete', {id: account}) }}">{{ 'Delete the account'|trans({}, 'quire-admin') }}</a></p>
             {% endif %}

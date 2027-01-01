@@ -16,3 +16,8 @@ settings.group.quire-analytics: 'Analytics'
 "2 years": "2 years"
 "As set in Google Analytics: 2 or 14 months": "As set in Google Analytics: 2 or 14 months"
 "Analytics": "Analytics"
+"Visits **aren't counted**: Google Analytics is off.": "Visits **aren't counted**: Google Analytics is off."
+"It's on once it has a measurement ID.": "It's on once it has a measurement ID."
+"**Nothing is counted here**: this isn't the site's own address, or it's a test site.": "**Nothing is counted here**: this isn't the site's own address, or it's a test site."
+"On the site itself, Google Analytics counts visitors who allow it.": "On the site itself, Google Analytics counts visitors who allow it."
+"Google Analytics counts **visitors who allow it**.": "Google Analytics counts **visitors who allow it**."

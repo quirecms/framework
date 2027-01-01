@@ -1034,6 +1034,32 @@
     .site-now__icon svg { width: 1rem; height: 1rem; }
     .site-now__item--attention .site-now__icon { background: var(--q-warn-soft); color: var(--q-warn); }
     .site-now__item--locked .site-now__icon { background: var(--q-review-soft); color: var(--q-review); }
+    /* A feature's own page: right now, a preview, its settings */
+    .feature-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
+    .feature-page > *, .q-main .feature-page > .settings-card { margin: 0; }
+    .feature-page__preview .placement__search { max-width: 40rem; }
+    .request { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
+    .request > * { margin: 0; }
+    .request-next { display: grid; justify-items: start; gap: var(--q-space-3); }
+    .request-next > * { margin: 0; }
+    .request-next form { display: grid; justify-items: start; gap: var(--q-space-3); width: min(100%, 36rem); }
+    .request-next form > * { margin: 0; }
+    .request-next .q-field { width: 100%; }
+    .request-parts caption { padding: var(--q-space-3) 0; font-weight: 600; text-align: start; }
+    .request-parts :is(th, td) { padding-inline-start: 0; }
+    .request-parts__label { display: none; }
+    @media (max-width: 43.75rem) {
+        /* Two lines each: the part, then what was erased and kept, and why */
+        .request-parts, .request-parts tbody { display: block; }
+        .request-parts caption { display: block; }
+        .request-parts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .request-parts tbody tr { display: flex; flex-wrap: wrap; gap: 0 var(--q-space-3); padding-block: var(--q-space-3); border-top: 1px solid var(--q-line); }
+        .request-parts tbody td { display: block; height: auto; padding: 0; border: 0; }
+        .request-parts tbody td:is(:first-child, :last-child) { flex-basis: 100%; }
+        .request-parts tbody td:first-child { font-weight: 600; }
+        .request-parts tbody td:empty { display: none; }
+        .request-parts__label { display: inline; color: var(--q-muted); }
+    }
     /* Site › Overview is one panel: what's the case now, General, and the folds under it, divided by lines */
     .site-fold > summary { align-items: center; min-height: 3.5rem; padding: var(--q-space-3) var(--q-inset); }
     .site-fold__body { padding: 0 var(--q-inset) var(--q-space-5); }

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Quire\Seo\Internal\Admin;
 
-use Quire\Admin\Extend\Admin;
+use Quire\Admin\Site\SettingHomes;
 use Quire\Admin\Site\SiteStatement;
 use Quire\Admin\Site\SiteStatementsInterface;
 use Quire\Seo\Internal\Robots;
+use Quire\Seo\SeoSettings;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -35,7 +36,7 @@ final readonly class RobotsStatement implements SiteStatementsInterface
 
         yield new SiteStatement('quire-seo.robots', $tone, $this->trans($text), null === $detail ? null : $this->trans($detail), null === $action ? null : [
             'label' => $this->trans($action),
-            'url' => $this->urls->generate(Admin::SETTINGS_ROUTE, ['extension' => 'quire-seo']),
+            'url' => $this->urls->generate(SearchController::ROUTE, ['_fragment' => SettingHomes::anchor(SeoSettings::ROBOTS_RULES)]),
         ]);
     }
 

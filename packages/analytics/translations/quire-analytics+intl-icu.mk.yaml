@@ -16,3 +16,8 @@ settings.group.quire-analytics: 'Аналитика'
 "2 years": "2 години"
 "As set in Google Analytics: 2 or 14 months": "Како што е поставено во Google Analytics: 2 или 14 месеци"
 "Analytics": "Аналитика"
+"Visits **aren't counted**: Google Analytics is off.": "Посетите **не се бројат**: Google Analytics е исклучен."
+"It's on once it has a measurement ID.": "Се вклучува штом ќе има ID за мерење."
+"**Nothing is counted here**: this isn't the site's own address, or it's a test site.": "**Овде ништо не се брои**: ова не е адресата на сајтот, или е пробен сајт."
+"On the site itself, Google Analytics counts visitors who allow it.": "На самиот сајт, Google Analytics ги брои посетителите што дозволуваат."
+"Google Analytics counts **visitors who allow it**.": "Google Analytics ги брои **посетителите што дозволуваат**."

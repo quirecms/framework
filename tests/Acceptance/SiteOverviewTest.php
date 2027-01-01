@@ -42,7 +42,7 @@ final class SiteOverviewTest extends AdminTestCase
         $this->setSetting(SeoSettings::ROBOTS_RULES, "User-agent: *\nDisallow: /");
         $now = $this->now();
         self::assertStringContainsString('Needs attention: Search engines are told to stay away. robots.txt says “Disallow: /”.', $now);
-        self::assertSame('/admin/site/quire-seo', $this->client->getCrawler()->filter('.site-now__item:contains("stay away") a')->attr('href'));
+        self::assertSame('/admin/search-engines#value-quire-seo-robots_rules', $this->client->getCrawler()->filter('.site-now__item:contains("stay away") a')->attr('href'));
 
         $this->setSetting(SeoSettings::ROBOTS_RULES, "User-agent: GPTBot\nDisallow: /");
         self::assertStringContainsString('Fine: Search engines follow your own rules.', $this->now());

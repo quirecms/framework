@@ -111,7 +111,7 @@ final class Admin implements ExtenderInterface
     /** @var list<array{class: string, ability: ?string}> */
     private array $inbox = [];
 
-    /** @var list<array{class: class-string<SiteStatementsInterface>, ability: ?string}> */
+    /** @var list<array{class: class-string<SiteStatementsInterface>, ability: ?string, overview: bool}> */
     private array $statements = [];
 
     /** The route of the page that shows the extension's settings */
@@ -205,12 +205,13 @@ final class Admin implements ExtenderInterface
      *
      * @internal Until something outside Quire's own packages needs it
      *
-     * @param class-string<SiteStatementsInterface> $class   A service
-     * @param string|null                           $ability Who sees them, besides changing settings
+     * @param class-string<SiteStatementsInterface> $class    A service
+     * @param string|null                           $ability  Who sees them, besides changing settings
+     * @param bool                                  $overview False: only on the extension's own page, under "Right now"; the Site section's first page doesn't ask it, so it may take longer to work out
      */
-    public function statements(string $class, ?string $ability = null): self
+    public function statements(string $class, ?string $ability = null, bool $overview = true): self
     {
-        $this->statements[] = ['class' => $class, 'ability' => $ability];
+        $this->statements[] = ['class' => $class, 'ability' => $ability, 'overview' => $overview];
 
         return $this;
     }

@@ -183,3 +183,7 @@ settings.group.quire-media: 'Медиуми'
 "Not saved. Check the connection.": "Не е зачувано. Проверете ја врската."
 "Not saved: you’re signed out, or the page is too old. Reload it, then try again.": "Не е зачувано: одјавени сте, или страницата е застарена. Вчитајте ја повторно, па обидете се."
 "To leave without saving, choose it again.": "За да излезете без зачувување, изберете го тоа повторно."
+"The library has **{count, plural, =0 {no files} one {# file} other {# files}}**.": "Библиотеката има **{count, plural, =0 {нула датотеки} one {# датотека} other {# датотеки}}**."
+"Open the library": "Отвори ја библиотеката"
+"**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# датотека} other {# датотеки}}** во корпата. Секоја се брише трајно {days, plural, one {# ден} other {# дена}} откако е ставена таму."
+"See the trash": "Види ја корпата"

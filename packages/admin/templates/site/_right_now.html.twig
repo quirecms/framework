@@ -1,0 +1,10 @@
+{#
+    "Right now" on a feature's own page: what it does for visitors at this moment, anything wrong first. Nothing when
+    the feature has nothing to say. Variables: statements (SiteStatement).
+#}
+{% if statements is not empty %}
+    <section class="q-card q-card--parts" aria-labelledby="now-heading">
+        <div class="q-card__head"><h2 id="now-heading" class="home-card__title">{{ 'Right now'|trans({}, 'quire-admin') }}</h2></div>
+        {{ include('@quire_admin/site/_statements.html.twig', {statements: statements}, with_context: false) }}
+    </section>
+{% endif %}

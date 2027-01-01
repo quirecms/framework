@@ -90,7 +90,7 @@ final class AdminExtenderTest extends TestCase
     {
         $this->apply(new Admin()->statements(OneStatement::class, ability: 'acme-reviews.moderate'));
 
-        self::assertSame([['class' => OneStatement::class, 'ability' => 'acme-reviews.moderate', 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::STATEMENTS_PARAMETER] ?? null);
+        self::assertSame([['class' => OneStatement::class, 'ability' => 'acme-reviews.moderate', 'overview' => true, 'owner' => 'acme-reviews']], $this->container->getParameterBag()->all()[Admin::STATEMENTS_PARAMETER] ?? null);
         self::assertTrue($this->container->getDefinition(OneStatement::class)->hasTag(Admin::STATEMENTS_TAG));
         $this->assertFails(new Admin()->statements(NoticesInbox::class), 'What says how the site is are classes implementing Quire\Admin\Site\SiteStatementsInterface.'); // @phpstan-ignore argument.type (testing the runtime check)
     }

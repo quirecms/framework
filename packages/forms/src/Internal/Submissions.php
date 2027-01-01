@@ -127,6 +127,25 @@ final readonly class Submissions
     }
 
     /**
+     * The submissions of the same form just before and just after this one, by when they came.
+     *
+     * @return array{older: ?string, newer: ?string} Their IDs
+     */
+    public function beside(string $form, string $id): array
+    {
+        $beside = function (string $sql) use ($form, $id): ?string {
+            $found = $this->connection->fetchOne($sql, [$form, $id]);
+
+            return \is_string($found) ? $found : null;
+        };
+
+        return [
+            'older' => $beside('SELECT s.id FROM quire.forms_submission s WHERE s.form = ? AND (s.created_at, s.id) < (SELECT o.created_at, o.id FROM quire.forms_submission o WHERE o.id = ?) ORDER BY s.created_at DESC, s.id DESC LIMIT 1'),
+            'newer' => $beside('SELECT s.id FROM quire.forms_submission s WHERE s.form = ? AND (s.created_at, s.id) > (SELECT o.created_at, o.id FROM quire.forms_submission o WHERE o.id = ?) ORDER BY s.created_at, s.id LIMIT 1'),
+        ];
+    }
+
+    /**
      * Every submission of a form, oldest first, in batches: for an export.
      *
      * @return iterable<array{id: string, form: string, values: array<string, mixed>, subject_email: ?string, created_at: string, definition: array<string, mixed>}>

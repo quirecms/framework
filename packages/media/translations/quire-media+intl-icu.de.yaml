@@ -183,3 +183,7 @@ settings.group.quire-media: 'Medien'
 "Not saved. Check the connection.": "Nicht gespeichert. Prüfen Sie die Verbindung."
 "Not saved: you’re signed out, or the page is too old. Reload it, then try again.": "Nicht gespeichert: Sie sind abgemeldet, oder die Seite ist zu alt. Laden Sie sie neu und versuchen Sie es noch einmal."
 "To leave without saving, choose it again.": "Um ohne Speichern zu gehen, wählen Sie es noch einmal."
+"The library has **{count, plural, =0 {no files} one {# file} other {# files}}**.": "Die Mediathek hat **{count, plural, =0 {keine Dateien} one {# Datei} other {# Dateien}}**."
+"Open the library": "Mediathek öffnen"
+"**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# Datei} other {# Dateien}}** im Papierkorb. Jede wird {days, plural, one {# Tag} other {# Tage}} nach dem Verschieben endgültig gelöscht."
+"See the trash": "Papierkorb ansehen"

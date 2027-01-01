@@ -23,8 +23,8 @@ final readonly class SiteStatements
     private const array ORDER = [SiteStatement::ATTENTION => 0, SiteStatement::LOCKED => 1, SiteStatement::OK => 2];
 
     /**
-     * @param list<array{class: class-string<SiteStatementsInterface>, ability: ?string, owner: string}> $providers
-     * @param ServiceLocator<SiteStatementsInterface>                                                    $services
+     * @param list<array{class: class-string<SiteStatementsInterface>, ability: ?string, overview: bool, owner: string}> $providers
+     * @param ServiceLocator<SiteStatementsInterface>                                                                    $services
      */
     public function __construct(
         #[Autowire(param: Admin::STATEMENTS_PARAMETER)]
@@ -39,13 +39,42 @@ final readonly class SiteStatements
     }
 
     /**
+     * What's in "Your site right now": those for an extension's own page aren't asked.
+     *
      * @return list<SiteStatement>
      */
     public function all(): array
     {
+        return $this->from(array_filter($this->providers, static fn (array $provider): bool => $provider['overview']));
+    }
+
+    /**
+     * What one extension says, for its own page: also what the overview leaves out. Without a button that leads to
+     * the page it's on.
+     *
+     * @param string $page The page's address
+     *
+     * @return list<SiteStatement>
+     */
+    public function of(string $extension, string $page): array
+    {
+        $statements = $this->from(array_filter($this->providers, static fn (array $provider): bool => $extension === $provider['owner']));
+
+        return array_map(static fn (SiteStatement $statement): SiteStatement => null !== $statement->action && explode('#', $statement->action['url'], 2)[0] === $page
+            ? new SiteStatement($statement->key, $statement->tone, $statement->text, $statement->detail)
+            : $statement, $statements);
+    }
+
+    /**
+     * @param array<array{class: class-string<SiteStatementsInterface>, ability: ?string, overview: bool, owner: string}> $providers
+     *
+     * @return list<SiteStatement>
+     */
+    private function from(array $providers): array
+    {
         $statements = [];
 
-        foreach ($this->providers as $provider) {
+        foreach ($providers as $provider) {
             if (null !== $provider['ability'] && !$this->security->isGranted($provider['ability'])) {
                 continue;
             }

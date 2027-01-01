@@ -42,12 +42,21 @@ final class PrivacyAdminTest extends AdminTestCase
     {
         $page = $this->page();
 
-        self::assertStringContainsString('Visitors see a banner that asks about: Fixture Fonts (Preferences), Fixture Video (Marketing).', $page->filter('#privacy-what + p')->text());
-        self::assertStringContainsString('Test mode', $page->filter('.q-notice--warning')->first()->text(), 'Tests run outside production.');
-        self::assertStringContainsString('no privacy notice linked', $page->filter('.q-notice--warning')->last()->text());
+        $now = $this->now($page);
+
+        self::assertStringContainsString('Needs attention: Test mode:', $now[0], 'What\'s wrong is first. Tests run outside production.');
+        self::assertStringContainsString('Needs attention: No privacy notice is linked', $now[1]);
+        self::assertStringContainsString('Visitors see a cookie banner: 2 services need their consent.', $now[2]);
+        self::assertStringContainsString('The banner asks about Fixture Fonts (Preferences), Fixture Video (Marketing).', $now[3]);
+        self::assertCount(0, $page->filter('.site-now__action'), 'No button that leads to the page it\'s on.');
 
         $this->setSetting(PrivacySettings::PRIVACY_PAGE, '/privacy');
-        self::assertCount(0, $this->page()->filter('.q-notice--warning:contains("no privacy notice")'));
+        self::assertStringNotContainsString('No privacy notice', implode(' ', $this->now($this->page())));
+
+        // The overview has the banner only
+        $overview = implode(' ', $this->now($this->client->request('GET', '/admin/settings')));
+        self::assertStringContainsString('Visitors see a cookie banner', $overview);
+        self::assertStringNotContainsString('The banner asks about', $overview);
     }
 
     public function testNecessaryServicesThatReachOtherSitesAreListedApartToCheck(): void
@@ -113,13 +122,21 @@ final class PrivacyAdminTest extends AdminTestCase
         $page = $this->page();
 
         self::assertCount(1, $page->filter('a[href="/admin/privacy"][aria-current]'));
-        self::assertStringStartsWith('Settings for Privacy and cookies', $page->filter('.settings-card h2')->text());
+        self::assertSame('Settings as a form (Privacy and cookies)', $page->filter('.settings-card h2')->text());
         self::assertCount(1, $page->filter('.settings-card input[name*="log_months"]'));
 
         $this->client->request('GET', '/admin/settings/quire-privacy');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name*="log_months"]');
         self::assertSelectorTextContains('main', 'Settings for Privacy and cookies', 'The group\'s title, from the extension\'s own texts.');
+    }
+
+    /**
+     * @return list<string> The lines of "Right now"
+     */
+    private function now(Crawler $page): array
+    {
+        return $page->filter('.site-now__text')->each(static fn (Crawler $line): string => $line->text());
     }
 
     private function page(string $query = ''): Crawler

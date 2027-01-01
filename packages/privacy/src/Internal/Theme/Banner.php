@@ -12,8 +12,8 @@ use Quire\Privacy\Internal\Http\ConsentController;
 use Quire\Privacy\PrivacySettings;
 use Quire\Privacy\Service;
 use Quire\Privacy\Services;
+use Quire\Privacy\TestMode;
 use Quire\Theme\ThemeAssets;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -35,10 +35,7 @@ final readonly class Banner
         private ThemeAssets $assets,
         private RequestStack $requests,
         private UrlGeneratorInterface $urls,
-        #[Autowire(param: 'kernel.environment')]
-        private string $environment,
-        #[Autowire(param: 'router.request_context.base_url')]
-        private string $siteUri = '',
+        private TestMode $test,
     ) {
     }
 
@@ -69,28 +66,11 @@ final readonly class Banner
     }
 
     /**
-     * Whether nothing is sent: outside production, or on a host other than the site's own address
-     * (a temporary domain, a preview), unless the owner turned that off. Visitors are still asked, and
-     * told. A site served on two hosts without a redirect (apex and www) sends nothing on the other.
+     * {@see TestMode::isOn()}: visitors are still asked, and told.
      */
     public function testMode(): bool
     {
-        if ($this->settings->sendInTest()) {
-            return false;
-        }
-
-        if ('prod' !== $this->environment) {
-            return true;
-        }
-
-        $site = parse_url($this->siteUri, \PHP_URL_HOST);
-        $request = $this->requests->getMainRequest();
-
-        if (!\is_string($site) || '' === $site || 'localhost' === $site || !$request instanceof Request) {
-            return false;
-        }
-
-        return strtolower($request->getHost()) !== strtolower($site);
+        return $this->test->isOn();
     }
 
     /**
