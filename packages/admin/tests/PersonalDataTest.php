@@ -115,7 +115,15 @@ final class PersonalDataTest extends AdminTestCase
         $this->client->request('GET', $page);
         self::assertSelectorTextContains('table', 'Konto');
         self::assertSelectorTextContains('table', 'Das Konto bleibt, bis ein Admin es unter Personen löscht.', 'The name and the reason are saved in English.');
-        $this->client->submit($this->client->request('GET', '/admin/preferences')->filter('form.prefs')->form(['language' => 'en']));
+
+        // The sentence as Quire 0.7 saved it
+        self::assertSame(1, $this->connection()->executeStatement("UPDATE quire.personal_data_request SET progress = replace(progress::text, 'deletes it under People', 'deletes it under Users')::jsonb WHERE progress::text LIKE '%deletes it under People%'"));
+
+        foreach (['de' => 'ein Admin es unter Personen löscht', 'mk' => 'не ја избрише во „Луѓе“', 'en' => 'deletes it under People'] as $language => $said) {
+            $this->client->submit($this->client->request('GET', '/admin/preferences')->filter('form.prefs')->form(['language' => $language]));
+            $this->client->request('GET', $page);
+            self::assertSelectorTextContains('table', $said);
+        }
 
         $this->client->submit($crawler->selectButton('Close the request')->form(['note' => 'Account deleted, posts given to Grace']));
         $this->client->followRedirect();
