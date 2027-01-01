@@ -4,15 +4,16 @@
     preview: why it can't be previewed, or null, checks: what quire:theme:lint finds, as errors and
     warnings; for themes not in use, without the checks that run their code; menus_not_shown: the site's menus it
     doesn't draw), builtin (no theme is used), builtin_menus_not_shown, problem (why the theme
-    that's set can't be used), read_only (why it can't change).
+    that's set can't be used), read_only (why it can't change). Each of them, and a theme's problem, has a detail
+    (problem_detail, read_only_detail): the same with IDs, for "Developer details".
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
 {% block title %}{{ 'Look'|trans({}, 'quire-admin') }}{% endblock %}
 
 {% block content %}
-    {% if problem %}<p class="q-notice q-notice--error">{{ problem }}</p>{% endif %}
-    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }}</p>{% endif %}
+    {% if problem %}<p class="q-notice q-notice--error">{{ problem }} {{ quire_admin_technical(problem_detail) }}</p>{% endif %}
+    {% if read_only %}<p class="q-notice q-notice--warning">{{ read_only }} {{ quire_admin_technical(read_only_detail) }}</p>{% endif %}
     <p class="q-help">{{ 'Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds.'|trans({}, 'quire-admin') }}</p>
 
     <ul class="looks">
@@ -31,7 +32,7 @@
                         {% if theme.parent %} · {{ 'based on {theme}'|trans({theme: theme.parent}, 'quire-admin') }}{% endif %}
                         {{ quire_admin_technical(theme.manifest.id, theme.manifest.packageName) }}
                     </p>
-                    {% if theme.problem %}<p class="q-error">{{ theme.problem }}</p>{% endif %}
+                    {% if theme.problem %}<p class="q-error">{{ theme.problem }} {{ quire_admin_technical(theme.problem_detail) }}</p>{% endif %}
                     {% if theme.checks and theme.checks.errors is not empty %}
                         <div class="q-notice q-notice--error">
                             <p>{{ '{count, plural, one {The theme has a problem:} other {The theme has # problems:}}'|trans({count: theme.checks.errors|length}, 'quire-admin') }}</p>
@@ -64,7 +65,7 @@
                                 </form>
                             {% endif %}
                         </p>
-                        {% if theme.preview %}<p class="q-help">{{ 'No preview: {reason}'|trans({reason: theme.preview}, 'quire-admin') }}</p>{% endif %}
+                        {% if theme.preview %}<p class="q-help">{{ 'It can’t be previewed: part of what it does runs only once the site uses it.'|trans({}, 'quire-admin') }} {{ quire_admin_technical(theme.preview) }}</p>{% endif %}
                     {% endif %}
                 </div>
             </li>

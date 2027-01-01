@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Controller;
 
+use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Admin\Site\Refusals;
 use Quire\Extension\ExtensionManifest;
 use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Permission\Exception\MissingAbilityException;
@@ -53,6 +55,8 @@ final readonly class ThemesController
         private ConfirmGuard $confirm,
         private ThemeChecks $checks,
         private Menus $menus,
+        private Refusals $refusals,
+        private UnderTheHood $hood,
     ) {
     }
 
@@ -66,16 +70,18 @@ final readonly class ThemesController
         foreach ($installed as $id => $theme) {
             try {
                 $this->themes->check($id);
-                $problem = null;
+                [$problem, $detail] = [null, null];
             } catch (ThemeException $e) {
-                $problem = $e->getMessage();
+                [$problem, $detail] = [$this->refusals->theme($e, $id), $e->getMessage()];
             }
 
             $themes[] = [
                 'manifest' => $theme,
-                'parent' => null === $theme->parent ? null : ($installed[$theme->parent]->title ?? $theme->parent),
+                // One that isn't installed has no name: the problem says it's missing
+                'parent' => null === $theme->parent ? null : ($installed[$theme->parent] ?? null)?->title,
                 'active' => $id === $this->themes->active()?->id,
                 'problem' => $problem,
+                'problem_detail' => $detail,
                 // What "quire:theme:lint" finds, for every theme before it's used: e.g. a load before
                 // consent. Checks that run a theme's code run only for the theme in use.
                 'checks' => null === $problem ? $this->checks->run($id, inUse: $id === $this->themes->active()?->id) : null,
@@ -93,8 +99,10 @@ final readonly class ThemesController
             'themes' => $themes,
             'builtin' => !$this->themes->active() instanceof ExtensionManifest,
             'builtin_menus_not_shown' => $this->themes->active() instanceof ExtensionManifest ? $this->menusNotShownBy(null, $stored) : [],
-            'problem' => $this->themes->problem(),
-            'read_only' => $this->themes->readOnlyReason(),
+            'problem' => null === $this->themes->problem() ? null : $this->selectedProblem(),
+            'problem_detail' => $this->themes->problem(),
+            'read_only' => null === $this->themes->readOnlyReason() ? null : $this->refusals->themeReadOnly(),
+            'read_only_detail' => $this->themes->readOnlyReason(),
         ]));
     }
 
@@ -117,6 +125,7 @@ final readonly class ThemesController
         \assert($session instanceof FlashBagAwareSessionInterface);
         $id = $request->request->getString('theme');
         $id = '' === $id ? null : $id;
+        $previous = $this->themes->selected();
         $title = null === $id ? null : ($this->themes->installed()[$id] ?? null)?->title;
 
         try {
@@ -131,10 +140,28 @@ final readonly class ThemesController
                 ? $this->translator->trans('The site uses Quire\'s built-in templates now.', [], 'quire-admin')
                 : $this->translator->trans('The site uses “{theme}” now.', ['theme' => $title ?? $id], 'quire-admin'));
         } catch (ThemeException|RebuildFailedException $e) {
-            $session->getFlashBag()->add('error', $e->getMessage());
+            $session->getFlashBag()->add('error', ($e instanceof ThemeException ? $this->refusals->theme($e, $id) : $this->refusals->themeRebuild($e, $id, $previous)).($this->hood->isOn() ? ' ('.$e->getMessage().')' : ''));
         }
 
         return new RedirectResponse($this->urls->generate('quire_admin_themes'), Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Why the theme that's set isn't in use: what's wrong with it now, as the build kept only a message.
+     */
+    private function selectedProblem(): string
+    {
+        $id = $this->themes->selected();
+
+        try {
+            if (null !== $id) {
+                $this->themes->check($id);
+            }
+
+            return $this->refusals->selectedTheme(null, $id);
+        } catch (ThemeException $e) {
+            return $this->refusals->selectedTheme($e, $id);
+        }
     }
 
     /**

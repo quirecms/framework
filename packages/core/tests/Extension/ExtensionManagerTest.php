@@ -9,6 +9,7 @@ use Quire\Extend\ExtenderContext;
 use Quire\Extension\Event\ExtensionDisabled;
 use Quire\Extension\Event\ExtensionEnabled;
 use Quire\Extension\Exception\DependencyException;
+use Quire\Extension\Exception\DependencyProblem;
 use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\ExtensionManager;
 use Quire\Extension\InstalledExtensions;
@@ -88,6 +89,7 @@ final class ExtensionManagerTest extends TestCase
             self::fail('An extension whose type the site uses was disabled.');
         } catch (DependencyException $e) {
             self::assertSame('"quire-comments" can\'t be disabled because the site\'s content type "post" has a field "discussion" of its type "quire-comments.thread". Remove the field first.', $e->getMessage());
+            self::assertSame([DependencyProblem::FieldInUse, 'quire-comments', 'post'], [$e->problem, $e->extension, $e->contentType]);
             self::assertSame(['quire-comments', 'quire-reviews'], $state->enabledIds(), 'Nothing changed.');
         }
 

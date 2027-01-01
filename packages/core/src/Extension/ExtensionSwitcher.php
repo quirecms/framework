@@ -10,6 +10,7 @@ use Quire\Extension\Exception\ExtensionStateException;
 use Quire\Extension\Exception\UnknownExtensionException;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Extension\Rebuild\RebuildOutcome;
 
 /**
  * Enables and disables extensions, and rebuilds the application for them: what quire:extension:enable
@@ -56,9 +57,15 @@ final readonly class ExtensionSwitcher
             $this->rebuilder->rebuild(true, $output);
         } catch (RebuildFailedException $e) {
             $this->extensions->disable($plan);
-            $this->rebuilder->rebuild(false, $output);
+            $message = \sprintf('%s The extensions were disabled again: %s.', $e->getMessage(), implode(', ', $plan));
 
-            throw new RebuildFailedException(\sprintf('%s The extensions were disabled again: %s.', $e->getMessage(), implode(', ', $plan)), $e->getCode(), previous: $e);
+            try {
+                $this->rebuilder->rebuild(false, $output);
+            } catch (RebuildFailedException $again) {
+                throw new RebuildFailedException(\sprintf('%s Rebuilding the application without them failed too: %s', $message, $again->getMessage()), $e->getCode(), previous: $e, outcome: RebuildOutcome::PutBack);
+            }
+
+            throw new RebuildFailedException($message, $e->getCode(), previous: $e, outcome: RebuildOutcome::PutBack, rebuilt: true);
         }
 
         return $plan;
@@ -77,7 +84,7 @@ final readonly class ExtensionSwitcher
      * @throws DependencyException
      * @throws ExtensionStateException          also when purging extensions that aren't running
      * @throws ExtensionRequiredBySiteException
-     * @throws RebuildFailedException
+     * @throws RebuildFailedException           they're disabled, and their data is deleted when asked to
      */
     public function disable(array $ids, bool $purge, \Closure $output): array
     {
@@ -100,7 +107,12 @@ final readonly class ExtensionSwitcher
 
         $this->extensions->disable($plan);
         $output("Rebuilding the application…\n");
-        $this->rebuilder->rebuild(false, $output);
+
+        try {
+            $this->rebuilder->rebuild(false, $output);
+        } catch (RebuildFailedException $e) {
+            throw new RebuildFailedException($e->getMessage(), $e->getCode(), previous: $e, outcome: RebuildOutcome::Kept);
+        }
 
         return $plan;
     }

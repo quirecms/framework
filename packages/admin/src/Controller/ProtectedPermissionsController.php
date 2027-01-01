@@ -279,7 +279,7 @@ final readonly class ProtectedPermissionsController
 
         if (null === $target) {
             $errors[\in_array($values['to'], ['person', 'role'], true) ? $values['to'] : 'to'] = match (true) {
-                'person' === $values['to'] && '' !== $values['person'] => $this->translator->trans('No user with the username or email “{user}”.', ['user' => $values['person']], 'quire-admin'),
+                'person' === $values['to'] && '' !== $values['person'] => $this->translator->trans('Nobody with the username or email “{user}”.', ['user' => $values['person']], 'quire-admin'),
                 'person' === $values['to'] => $this->translator->trans('Choose the person.', [], 'quire-admin'),
                 'role' === $values['to'] => $this->translator->trans('Choose the role.', [], 'quire-admin'),
                 default => $this->translator->trans('Choose who gets it.', [], 'quire-admin'),

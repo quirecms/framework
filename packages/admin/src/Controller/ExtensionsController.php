@@ -6,7 +6,9 @@ namespace Quire\Admin\Controller;
 
 use Quire\Admin\Extend\Admin;
 use Quire\Admin\Navigation\AdminMenu;
+use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Admin\Site\Refusals;
 use Quire\Extension\Contributions;
 use Quire\Extension\Exception\DependencyException;
 use Quire\Extension\Exception\ExtensionRequiredBySiteException;
@@ -59,6 +61,8 @@ final readonly class ExtensionsController
         private ExtensionContributions $contributions,
         private ConfirmGuard $confirmation,
         private AdminMenu $menu,
+        private Refusals $refusals,
+        private UnderTheHood $hood,
     ) {
     }
 
@@ -98,19 +102,6 @@ final readonly class ExtensionsController
     }
 
     /**
-     * The extensions that are switched on and need it, so that it can't be switched off before them.
-     *
-     * @return list<string> Their titles
-     */
-    private function neededBy(string $id): array
-    {
-        $resolved = $this->extensions->resolve();
-        $needing = array_filter($this->installed->all(), static fn (ExtensionManifest $manifest): bool => \in_array($id, $manifest->requires, true) && ($resolved->isRunning($manifest->id) || isset($resolved->broken[$manifest->id])));
-
-        return array_values(array_map(static fn (ExtensionManifest $manifest): string => $manifest->title, $needing));
-    }
-
-    /**
      * What it does, in the extension's own words ("extension.does" among its texts); without them, as its
      * package describes it.
      */
@@ -132,10 +123,11 @@ final readonly class ExtensionsController
                 isset($resolved->broken[$manifest->id]) => 'broken',
                 default => 'disabled',
             },
-            'problem' => $resolved->broken[$manifest->id] ?? null,
+            'problem' => isset($resolved->broken[$manifest->id]) ? $this->refusals->broken() : null,
+            'problem_detail' => $resolved->broken[$manifest->id] ?? null,
             // Without the admin there would be nothing here to switch it on with
             'required_by_site' => Admin::EXTENSION === $manifest->id || \in_array($manifest->id, $this->extensions->requiredBySite(), true),
-            'needed_by' => $this->neededBy($manifest->id),
+            'needed_by' => $this->refusals->neededBy($manifest->id),
             'does' => $this->does($manifest),
             // What it adds is known from what runs; a developer detail
             'adds' => $resolved->isRunning($manifest->id) ? $this->adds($this->contributions->of($manifest->id)) : [],
@@ -148,7 +140,8 @@ final readonly class ExtensionsController
         return new Response($this->twig->render('@quire_admin/site/extensions.html.twig', [
             'extensions' => $extensions,
             'missing' => $resolved->missing,
-            'read_only' => $this->extensions->readOnlyReason(),
+            'read_only' => null === $this->extensions->readOnlyReason() ? null : $this->refusals->extensionsReadOnly(),
+            'read_only_detail' => $this->extensions->readOnlyReason(),
         ]));
     }
 
@@ -169,12 +162,12 @@ final readonly class ExtensionsController
         try {
             $plan = $this->plan($id, $action);
         } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException $e) {
-            $needing = $e instanceof DependencyException && 'enable' !== $action ? $this->neededBy($id) : [];
-
-            return $this->confirmPage($manifest, $action, [], [] === $needing ? $e->getMessage() : $this->translator->trans('{title} is needed by {others}. To switch it off, switch off {others} first.', ['title' => $manifest->title, 'others' => implode(', ', $needing)], 'quire-admin'));
+            return $this->confirmPage($manifest, $action, [], $this->refusals->extension($e, $id, $action), $e->getMessage());
         }
 
-        return $this->confirmPage($manifest, $action, $plan, 'purge' === $action ? $this->switcher->purgeProblem($plan) : null);
+        return 'purge' === $action
+            ? $this->confirmPage($manifest, $action, $plan, $this->refusals->purge($plan), $this->switcher->purgeProblem($plan))
+            : $this->confirmPage($manifest, $action, $plan);
     }
 
     public function act(Request $request, string $id, string $action): Response
@@ -193,7 +186,7 @@ final readonly class ExtensionsController
         }
 
         if ('purge' === $action && mb_strtolower($manifest->title) !== mb_strtolower(trim($request->request->getString('confirm')))) {
-            return $this->confirmPage($manifest, $action, $this->plan($id, $action), null, Response::HTTP_UNPROCESSABLE_ENTITY, $this->translator->trans('Type the extension’s name to confirm that its data is deleted.', [], 'quire-admin'));
+            return $this->confirmPage($manifest, $action, $this->plan($id, $action), status: Response::HTTP_UNPROCESSABLE_ENTITY, error: $this->translator->trans('Type the extension’s name to confirm that its data is deleted.', [], 'quire-admin'));
         }
 
         $session = $request->getSession();
@@ -202,12 +195,14 @@ final readonly class ExtensionsController
         $output = static function (string $text) use (&$log): void {
             $log .= $text;
         };
+        $plan = [];
 
         try {
+            $plan = $this->plan($id, $action);
             $done = 'enable' === $action ? $this->switcher->enable([$id], $output) : $this->switcher->disable([$id], 'purge' === $action, $output);
             $session->getFlashBag()->add('success', $this->translator->trans('extensions.done.'.$action, ['names' => implode(', ', array_map(fn (string $done): string => $this->installed->all()[$done]->title ?? $done, $done))], 'quire-admin'));
         } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException|RebuildFailedException $e) {
-            $session->getFlashBag()->add('error', $e->getMessage());
+            $session->getFlashBag()->add('error', $this->refusals->extension($e, $id, $action, $plan).($this->hood->isOn() ? ' ('.$e->getMessage().')' : ''));
         }
 
         return new RedirectResponse($this->urls->generate('quire_admin_extensions'), Response::HTTP_SEE_OTHER);
@@ -225,10 +220,17 @@ final readonly class ExtensionsController
 
     /**
      * @param list<string> $plan
+     * @param string|null  $problem Why it can't be done
+     * @param string|null  $detail  The same for whoever runs the site, with IDs: a developer detail
      */
-    private function confirmPage(ExtensionManifest $manifest, string $action, array $plan, ?string $problem, int $status = Response::HTTP_OK, ?string $error = null): Response
+    private function confirmPage(ExtensionManifest $manifest, string $action, array $plan, ?string $problem = null, ?string $detail = null, int $status = Response::HTTP_OK, ?string $error = null): Response
     {
         $titles = [];
+        $readOnly = $this->extensions->readOnlyReason();
+
+        if (null === $problem && null !== $readOnly) {
+            [$problem, $detail] = [$this->refusals->extensionsReadOnly(), $readOnly];
+        }
 
         foreach ($plan as $planned) {
             $titles[$planned] = $this->installed->all()[$planned]->title ?? $planned;
@@ -241,7 +243,8 @@ final readonly class ExtensionsController
             'does' => $this->does($manifest),
             'adds' => 'disable' === $action ? $this->adds($this->contributions->of($manifest->id)) : [],
             'others' => array_diff_key($titles, [$manifest->id => true]),
-            'problem' => $problem ?? $this->extensions->readOnlyReason(),
+            'problem' => $problem,
+            'problem_detail' => $detail,
             'error' => $error,
         ]), $status);
     }

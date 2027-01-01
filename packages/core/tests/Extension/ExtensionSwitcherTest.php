@@ -10,6 +10,7 @@ use Quire\Extension\ExtensionManager;
 use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Extension\Rebuild\RebuildOutcome;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 final class ExtensionSwitcherTest extends TestCase
@@ -49,17 +50,55 @@ final class ExtensionSwitcherTest extends TestCase
     public function testAFailedRebuildDisablesThemAgain(): void
     {
         $state = new InMemoryExtensionStateStore();
-        $this->rebuilder->failNext = true;
+        $this->rebuilder->failNext = 1;
 
         try {
             $this->switcher($state)->enable(['quire-reviews'], static function (): void {});
             self::fail('The failure was ignored.');
         } catch (RebuildFailedException $e) {
             self::assertStringEndsWith('The extensions were disabled again: quire-comments, quire-reviews.', $e->getMessage());
+            self::assertSame(RebuildOutcome::PutBack, $e->outcome);
+            self::assertTrue($e->rebuilt);
         }
 
         self::assertSame([], $state->enabledIds());
         self::assertSame(['migrate', 'no-migrate'], $this->rebuilder->calls, 'Rebuilt again without them.');
+    }
+
+    public function testAFailureToRebuildWithoutThemSaysSoAndKeepsTheFirstReason(): void
+    {
+        $state = new InMemoryExtensionStateStore();
+        $this->rebuilder->failNext = 2;
+
+        try {
+            $this->switcher($state)->enable(['quire-reviews'], static function (): void {});
+            self::fail('The failure was ignored.');
+        } catch (RebuildFailedException $e) {
+            self::assertStringContainsString('disabled again: quire-comments, quire-reviews. Rebuilding the application without them failed too: ', $e->getMessage());
+            self::assertSame(RebuildOutcome::PutBack, $e->outcome);
+            self::assertFalse($e->rebuilt);
+            self::assertInstanceOf(RebuildFailedException::class, $e->getPrevious());
+        }
+
+        self::assertSame([], $state->enabledIds());
+    }
+
+    public function testAFailedRebuildAfterDisablingLeavesThemDisabled(): void
+    {
+        $state = new InMemoryExtensionStateStore(['quire-seo']);
+        $this->rebuilder->failNext = 1;
+
+        try {
+            $this->switcher($state)->disable(['quire-seo'], true, static function (): void {});
+            self::fail('The failure was ignored.');
+        } catch (RebuildFailedException $e) {
+            self::assertSame('"bin/console quire:migrations:migrate" failed with exit code 1.', $e->getMessage());
+            self::assertSame(RebuildOutcome::Kept, $e->outcome);
+            self::assertFalse($e->rebuilt);
+        }
+
+        self::assertSame(['quire-seo'], $this->purger->purged);
+        self::assertSame([], $state->enabledIds());
     }
 
     public function testDisablingWithItsDataDeletesDependentsFirst(): void

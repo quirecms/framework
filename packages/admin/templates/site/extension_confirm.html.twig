@@ -1,7 +1,7 @@
 {#
     Confirming that an extension is enabled, disabled, or disabled with its data deleted. Variables:
     extension, action (enable|disable|purge), does (in a few words), adds (what stops when it's switched off), plan (titles by ID of every extension it changes), others
-    (those besides this one), problem (why it can't be done), error (what to correct in the form).
+    (those besides this one), problem (why it can't be done), problem_detail (the same with IDs, a developer detail), error (what to correct in the form).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
@@ -9,7 +9,8 @@
 
 {% block content %}
     {% if problem %}
-        <p class="q-notice q-notice--error" role="alert">{{ problem }}</p>
+        <p class="q-notice q-notice--error" role="alert">{{ problem }} {{ quire_admin_technical(problem_detail) }}</p>
+        <p><a class="q-btn q-btn--ghost" href="{{ path('quire_admin_extensions') }}">{{ 'Back to extensions'|trans({}, 'quire-admin') }}</a></p>
     {% else %}
         {% if action != 'purge' and does %}<p>{{ does }}</p>{% endif %}
         {% if action == 'disable' %}

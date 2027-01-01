@@ -14,6 +14,7 @@ use Quire\Extension\ExtensionPurgerInterface;
 use Quire\Extension\ExtensionSwitcher;
 use Quire\Extension\InstalledExtensions;
 use Quire\Extension\Rebuild\AppRebuilderInterface;
+use Quire\Extension\Rebuild\RebuildFailedException;
 use Quire\Extension\State\ExtensionStateStoreInterface;
 use Quire\Mail\Internal\Transports;
 use Quire\Permission\Permissions;
@@ -249,7 +250,7 @@ final class SiteTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/themes');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('The theme is pinned in configuration', $crawler->filter('.q-notice--warning')->text());
+        self::assertSame('Whoever runs the site decides which theme is used, so it can’t be changed here.', $crawler->filter('.q-notice--warning')->text());
         self::assertSame('Quire\'s built-in templates in use', $crawler->filter('.look__title')->last()->text());
         self::assertCount(0, $crawler->filter('form[action="/admin/themes"]'));
 
@@ -257,7 +258,7 @@ final class SiteTest extends AdminTestCase
         $token = (string) $this->client->request('GET', '/admin/settings')->filter('main input[name=_token]')->attr('value');
         $this->client->request('POST', '/admin/themes', ['_token' => $token, 'theme' => 'quire-theme-default']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.q-notice--error', 'pinned');
+        self::assertSelectorTextSame('.q-notice--error', 'Whoever runs the site decides which theme is used, so it can’t be changed here.');
     }
 
     public function testExtensionsAreEnabledAndDisabledAfterConfirming(): void
@@ -294,7 +295,7 @@ final class SiteTest extends AdminTestCase
     public function testWhatTheSiteRequiresCantBeDisabledHere(): void
     {
         [$state] = $this->unpinExtensions(['quire-admin'], requiredBySite: ['quire-admin']);
-        $this->showDeveloperDetails($this->signIn('admin'));
+        $admin = $this->signIn('admin');
 
         $crawler = $this->client->request('GET', '/admin/extensions');
         $row = $crawler->filter('[data-extension="quire-admin"]');
@@ -304,8 +305,12 @@ final class SiteTest extends AdminTestCase
 
         // Asked for anyway, it's refused and nothing changes.
         $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/disable');
-        self::assertStringContainsString('The site requires "quire-admin"', $crawler->text());
+        self::assertSame('Admin is needed by the site, so it can’t be switched off here.', $crawler->filter('.q-notice--error')->text());
+        self::assertSame('/admin/extensions', $crawler->filter('main a:contains("Back to extensions")')->attr('href'));
         self::assertSame(['quire-admin'], $state->enabledIds());
+
+        $this->showDeveloperDetails($admin);
+        self::assertStringContainsString('The site requires "quire-admin"', $this->client->request('GET', '/admin/extensions/quire-admin/disable')->filter('.q-notice--error .q-technical')->text());
     }
 
     public function testPurgingTakesTheNameTyped(): void
@@ -326,12 +331,25 @@ final class SiteTest extends AdminTestCase
         self::assertSame([], $state->enabledIds());
     }
 
+    public function testAFailedRebuildAfterDeletingTheDataSaysThatItsDeleted(): void
+    {
+        [$state, , $purges] = $this->unpinExtensions(['quire-admin'], failing: true);
+        $this->signIn('admin');
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/purge');
+        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'Admin']));
+        $this->client->followRedirect();
+
+        self::assertSelectorTextSame('.q-notice--error', 'Admin is marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it. The data is already deleted.');
+        self::assertSame(['quire-admin'], $purges->purged);
+        self::assertSame([], $state->enabledIds());
+    }
+
     public function testExtensionsCantChangeWhenPinned(): void
     {
         $this->signIn('admin');
         $crawler = $this->client->request('GET', '/admin/extensions');
 
-        self::assertStringContainsString('pinned', $crawler->filter('.q-notice--warning')->text());
+        self::assertSame('Whoever runs the site decides which extensions are on, so it can’t be changed here.', $crawler->filter('.q-notice--warning')->text());
         self::assertCount(0, $crawler->filter('.extensions-table .q-btn'));
 
         $this->client->request('GET', '/admin/extensions/quire-admin/disable');
@@ -346,7 +364,7 @@ final class SiteTest extends AdminTestCase
      *
      * @return array{ExtensionStateStoreInterface, object{calls: list<bool>}, object{purged: list<string>}}
      */
-    private function unpinExtensions(array $enabled, array $requiredBySite = []): array
+    private function unpinExtensions(array $enabled, array $requiredBySite = [], bool $failing = false): array
     {
         $state = new class($enabled) implements ExtensionStateStoreInterface {
             /** @param list<string> $ids */
@@ -374,13 +392,21 @@ final class SiteTest extends AdminTestCase
                 $this->ids = array_values(array_diff($this->ids, $ids));
             }
         };
-        $rebuilds = new class implements AppRebuilderInterface {
+        $rebuilds = new class($failing) implements AppRebuilderInterface {
             /** @var list<bool> */
             public array $calls = [];
+
+            public function __construct(private readonly bool $failing)
+            {
+            }
 
             public function rebuild(bool $migrate, \Closure $output): void
             {
                 $this->calls[] = $migrate;
+
+                if ($this->failing) {
+                    throw new RebuildFailedException('"bin/console cache:clear" failed with exit code 1.');
+                }
             }
         };
         $purges = new class implements ExtensionPurgerInterface {

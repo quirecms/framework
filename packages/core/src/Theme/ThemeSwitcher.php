@@ -6,6 +6,7 @@ namespace Quire\Theme;
 
 use Quire\Extension\Rebuild\AppRebuilderInterface;
 use Quire\Extension\Rebuild\RebuildFailedException;
+use Quire\Extension\Rebuild\RebuildOutcome;
 use Quire\Theme\Exception\ThemeException;
 use Quire\Theme\Navigation\Menu\Menus;
 
@@ -31,7 +32,7 @@ final readonly class ThemeSwitcher
      * @return bool Whether anything changed: false when the site uses the theme already
      *
      * @throws ThemeException         when the theme can't be used, e.g. it isn't installed
-     * @throws RebuildFailedException after the previous theme is back in use
+     * @throws RebuildFailedException after the previous theme, or else Quire's built-in templates, are set again
      */
     public function use(?string $id, \Closure $output): bool
     {
@@ -48,16 +49,34 @@ final readonly class ThemeSwitcher
             $this->rebuilder->rebuild(true, $output);
         } catch (RebuildFailedException $e) {
             // Don't leave a theme set whose extenders or migrations failed.
+            $outcome = RebuildOutcome::PutBack;
+
             try {
                 $this->themes->use($previous);
             } catch (ThemeException) {
-                // E.g. the default theme, which isn't installed: setting it again is refused.
-                Themes::DEFAULT === $previous ? $this->themes->useDefault() : $this->themes->use(null);
+                if (Themes::DEFAULT === $previous) {
+                    $this->themes->useDefault();
+                } else {
+                    $this->themes->use(null);
+                }
+
+                // A default theme that isn't installed is how a site says it uses the built-in templates
+                if (Themes::DEFAULT !== $previous || isset($this->themes->installed()[Themes::DEFAULT])) {
+                    $outcome = RebuildOutcome::BuiltIn;
+                }
             }
 
-            $this->rebuilder->rebuild(false, $output);
+            $message = $e->getMessage().(RebuildOutcome::PutBack === $outcome
+                ? ' The previous theme is back in use.'
+                : ' The previous theme can\'t be used either, so the site uses Quire\'s built-in templates.');
 
-            throw new RebuildFailedException(\sprintf('%s The previous theme is back in use.', $e->getMessage()), $e->getCode(), previous: $e);
+            try {
+                $this->rebuilder->rebuild(false, $output);
+            } catch (RebuildFailedException $again) {
+                throw new RebuildFailedException(\sprintf('%s But rebuilding the application for that failed too: %s', $message, $again->getMessage()), $e->getCode(), previous: $e, outcome: $outcome);
+            }
+
+            throw new RebuildFailedException($message, $e->getCode(), previous: $e, outcome: $outcome, rebuilt: true);
         }
 
         foreach ($this->menus?->notShownBy($id) ?? [] as $menu) {

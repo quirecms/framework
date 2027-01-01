@@ -268,7 +268,6 @@
 'based on {theme}': 'based on {theme}'
 'in use': 'in use'
 '{count, plural, one {# setting saved.} other {# settings saved.}}': '{count, plural, one {# setting saved.} other {# settings saved.}}'
-'“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.': '“{id}” is enabled but no longer installed. Whoever runs the site installs it again, or disables it.'
 "extensions.done.enable": "Switched on: {names}."
 "extensions.done.disable": "Switched off: {names}."
 "extensions.done.purge": "Switched off, and their data deleted: {names}."
@@ -287,7 +286,6 @@
 'settings.group.appearance': 'Appearance'
 'settings.group.permalinks': 'Addresses'
 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.': 'A role is what a group of users may do. Users can have several roles; each adds to what they may do.'
-'Ability': 'Ability'
 'Add a role': 'Add a role'
 'Add a user': 'Add a user'
 'Add the role': 'Add the role'
@@ -319,7 +317,6 @@
 'Email them a link to choose it (recommended)': 'Email them a link to choose it (recommended)'
 'Everyone, including visitors who aren''t signed in.': 'Everyone, including visitors who aren''t signed in.'
 'Find an ability': 'Find an ability'
-'Find out whether someone may do something, and why; or, without a user, which roles may.': 'Find out whether someone may do something, and why; or, without a user, which roles may.'
 'From': 'From'
 'From the application, on every request: {roles}.': 'From the application, on every request: {roles}.'
 'ID': 'ID'
@@ -336,7 +333,6 @@
 'No permission is protected: admins may do everything.': 'No permission is protected: admins may do everything.'
 'No one': 'No one'
 'No role has it.': 'No role has it.'
-'No user with the username or email “{user}”.': 'No user with the username or email “{user}”.'
 'None: they sign in another way, e.g. with single sign-on': 'None: they sign in another way, e.g. with single sign-on'
 'Nothing': 'Nothing'
 'Only roles added on this site can be deleted; this one comes with Quire or an extension.': 'Only roles added on this site can be deleted; this one comes with Quire or an extension.'
@@ -361,7 +357,6 @@
 'They''ll no longer be able to': 'They''ll no longer be able to'
 'This applies to everyone, including visitors who aren''t signed in.': 'This applies to everyone, including visitors who aren''t signed in.'
 'This role': 'This role'
-'User': 'User'
 'Username': 'Username'
 'Users': 'Users'
 'What {role} may do with content': 'What {role} may do with content'
@@ -845,7 +840,6 @@
 "Left out, as nothing on this site has them: {keys}.": "Left out, as nothing on this site has them: {keys}."
 "Look": "Look"
 "Move settings between sites": "Move settings between sites"
-"No preview: {reason}": "No preview: {reason}"
 "Now": "Now"
 "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds.": "Preview a theme to see the site in it, only you. Using one rebuilds the site, which takes a few seconds."
 "Put these {count} settings back to their defaults?": "Put these {count} settings back to their defaults?"
@@ -1616,3 +1610,62 @@
 "audit.extension.purged.unnamed": "Switched off an extension this site no longer has, and deleted its data"
 "audit.user.strict_roles_changed.given": "Gave {subject} “{ability}”"
 "audit.user.strict_roles_changed.taken": "Took “{ability}” from {subject}"
+"This permission doesn’t exist on this site.": "This permission doesn’t exist on this site."
+"They’re suspended, so they can’t sign in. Like any visitor, they can still do what everyone may.": "They’re suspended, so they can’t sign in. Like any visitor, they can still do what everyone may."
+"Their role {role} gives it.": "Their role {role} gives it."
+"Their role {role} gives it. It was added to that role on this site.": "Their role {role} gives it. It was added to that role on this site."
+"It was given to them personally.": "It was given to them personally."
+"Everyone has it, also without signing in.": "Everyone has it, also without signing in."
+"Everyone has it, also without signing in. This was added on this site.": "Everyone has it, also without signing in. This was added on this site."
+"They have no roles, and it isn’t something everyone may do.": "They have no roles, and it isn’t something everyone may do."
+"{count, plural, one {Their role {role} doesn’t give it.} other {None of their roles ({roles}) gives it.}}": "{count, plural, one {Their role {role} doesn’t give it.} other {None of their roles ({roles}) gives it.}}"
+"{count, plural, one {Their role {role} no longer gives it: it was taken away on this site.} other {Their roles {roles} no longer give it: it was taken away on this site.}}": "{count, plural, one {Their role {role} no longer gives it: it was taken away on this site.} other {Their roles {roles} no longer give it: it was taken away on this site.}}"
+"It was taken away from everyone on this site.": "It was taken away from everyone on this site."
+"Only for items they wrote.": "Only for items they wrote."
+"For a particular item, an extension may decide differently.": "For a particular item, an extension may decide differently."
+"Something else on this site decides this.": "Something else on this site decides this."
+"Nobody can do this by hand: an extension keeps these items up to date.": "Nobody can do this by hand: an extension keeps these items up to date."
+"A rule of this site gives it to them.": "A rule of this site gives it to them."
+"A rule of this site doesn’t allow it, whatever their roles say.": "A rule of this site doesn’t allow it, whatever their roles say."
+"The extension {name} gives it to them.": "The extension {name} gives it to them."
+"The extension {name} doesn’t allow it, whatever their roles say.": "The extension {name} doesn’t allow it, whatever their roles say."
+"Find out whether someone may do something, and why; or, without a person, which roles may.": "Find out whether someone may do something, and why; or, without a person, which roles may."
+"Nobody with the username or email “{user}”.": "Nobody with the username or email “{user}”."
+"Permission": "Permission"
+"Whoever runs the site decides which extensions are on, so it can’t be changed here.": "Whoever runs the site decides which extensions are on, so it can’t be changed here."
+"Whoever runs the site decides which theme is used, so it can’t be changed here.": "Whoever runs the site decides which theme is used, so it can’t be changed here."
+"This extension": "This extension"
+"An extension this site no longer has": "An extension this site no longer has"
+"{title} is needed by the site, so it can’t be switched off here.": "{title} is needed by the site, so it can’t be switched off here."
+"{names} can’t run at the moment, so {count, plural, one {its} other {their}} data can’t be deleted. Switch {count, plural, one {it} other {them}} off without deleting data, or ask whoever runs the site to fix {count, plural, one {it} other {them}} first.": "{names} can’t run at the moment, so {count, plural, one {its} other {their}} data can’t be deleted. Switch {count, plural, one {it} other {them}} off without deleting data, or ask whoever runs the site to fix {count, plural, one {it} other {them}} first."
+"It can’t run, because something it needs is missing, switched off or doesn’t work.": "It can’t run, because something it needs is missing, switched off or doesn’t work."
+"That theme isn’t installed on this site.": "That theme isn’t installed on this site."
+"{theme} needs an extension that isn’t installed. Whoever runs the site can add it.": "{theme} needs an extension that isn’t installed. Whoever runs the site can add it."
+"{theme} needs the extension {name}, which doesn’t work at the moment. Whoever runs the site can fix it.": "{theme} needs the extension {name}, which doesn’t work at the moment. Whoever runs the site can fix it."
+"{theme} needs the extension {name}. Switch it on first.": "{theme} needs the extension {name}. Switch it on first."
+"{theme} can’t be used, because a theme it builds on is missing or doesn’t work. Whoever runs the site can fix it.": "{theme} can’t be used, because a theme it builds on is missing or doesn’t work. Whoever runs the site can fix it."
+"{theme} can’t be used at the moment. Ask whoever runs the site to find out why.": "{theme} can’t be used at the moment. Ask whoever runs the site to find out why."
+"The site uses Quire’s built-in templates for now.": "The site uses Quire’s built-in templates for now."
+"The theme that was chosen couldn’t be used, so the site uses Quire’s built-in templates for now. Choose a theme below, or ask whoever runs the site for help.": "The theme that was chosen couldn’t be used, so the site uses Quire’s built-in templates for now. Choose a theme below, or ask whoever runs the site for help."
+"The site couldn’t be rebuilt. Whoever runs the site needs to fix it.": "The site couldn’t be rebuilt. Whoever runs the site needs to fix it."
+"{names} couldn’t be switched on, so {count, plural, one {it’s} other {they’re}} off again. Ask whoever runs the site to find out why.": "{names} couldn’t be switched on, so {count, plural, one {it’s} other {they’re}} off again. Ask whoever runs the site to find out why."
+# The count and "built_in" are for the languages whose verb follows them
+"{names} couldn’t be switched on, and the site couldn’t be rebuilt. Pages may not work until whoever runs the site has fixed it. Tell them now.": "{count, plural, other {{names}}} couldn’t be switched on, and the site couldn’t be rebuilt. Pages may not work until whoever runs the site has fixed it. Tell them now."
+"{names} {count, plural, one {is} other {are}} marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it.": "{names} {count, plural, one {is} other {are}} marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it."
+"The data is already deleted.": "The data is already deleted."
+"{title} needs another extension that isn’t installed. Whoever runs the site can add it.": "{title} needs another extension that isn’t installed. Whoever runs the site can add it."
+"{title} can’t be switched on, because something it needs doesn’t work. Whoever runs the site can fix it.": "{title} can’t be switched on, because something it needs doesn’t work. Whoever runs the site can fix it."
+"{type} uses a field from {title}. Remove the field first.": "{type} uses a field from {title}. Remove the field first."
+"A content type uses a field from {title}. Remove the field first.": "A content type uses a field from {title}. Remove the field first."
+"{title} can’t be switched on at the moment. Ask whoever runs the site to find out why.": "{title} can’t be switched on at the moment. Ask whoever runs the site to find out why."
+"{title} can’t be switched off at the moment. Ask whoever runs the site to find out why.": "{title} can’t be switched off at the moment. Ask whoever runs the site to find out why."
+"An extension is switched on but no longer installed. Whoever runs the site can install it again or switch it off.": "An extension is switched on but no longer installed. Whoever runs the site can install it again or switch it off."
+"It can’t be previewed: part of what it does runs only once the site uses it.": "It can’t be previewed: part of what it does runs only once the site uses it."
+"themes.failed.put_back": "{built_in, select, other {{theme}}} couldn’t be used, so the site still uses {previous}. Ask whoever runs the site to find out why."
+"themes.failed.built_in": "{theme} couldn’t be used, and neither could {previous}. The site uses Quire’s built-in templates for now. Choose another theme, or ask whoever runs the site for help."
+"themes.failed.not_rebuilt": "{built_in, select, other {{theme}}} couldn’t be used, and the site couldn’t be rebuilt with {previous}. Pages may not work until whoever runs the site has fixed it. Tell them now."
+"the previous theme": "the previous theme"
+"The theme {name} gives it to them.": "The theme {name} gives it to them."
+"The theme {name} doesn’t allow it, whatever their roles say.": "The theme {name} doesn’t allow it, whatever their roles say."
+"{title} is needed by {others}. To delete its data, switch off {others} first.": "{title} is needed by {others}. To delete its data, switch off {others} first."
+"Back to extensions": "Back to extensions"

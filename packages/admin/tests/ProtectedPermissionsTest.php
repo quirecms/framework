@@ -168,7 +168,7 @@ final class ProtectedPermissionsTest extends AdminTestCase
     {
         yield 'nobody chosen' => [['password' => self::PASSWORD], 'fieldset', 'Choose who gets it.'];
         yield 'no person' => [['to' => 'person', 'password' => self::PASSWORD], 'person', 'Choose the person.'];
-        yield 'an unknown person' => [['to' => 'person', 'person' => 'nobody', 'password' => self::PASSWORD], 'person', 'No user with the username or email “nobody”.'];
+        yield 'an unknown person' => [['to' => 'person', 'person' => 'nobody', 'password' => self::PASSWORD], 'person', 'Nobody with the username or email “nobody”.'];
         yield 'someone suspended' => [['to' => 'person', 'person' => 'sam', 'password' => self::PASSWORD], 'person', 'Sam is suspended, so they can\'t be given it.'];
         yield 'no role' => [['to' => 'role', 'password' => self::PASSWORD], 'role', 'Choose the role.'];
         yield 'everyone' => [['to' => 'role', 'role' => 'guest', 'password' => self::PASSWORD], 'role', 'Choose the role.'];
