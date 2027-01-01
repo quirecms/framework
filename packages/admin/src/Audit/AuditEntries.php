@@ -61,7 +61,7 @@ final class AuditEntries implements ResetInterface
      *
      * @param iterable<AuditEntry> $entries
      *
-     * @return list<array{entry: AuditEntry, summary: string, undescribed: ?string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, details: list<array{label: string, value: string, technical: bool}>}>
+     * @return list<array{entry: AuditEntry, summary: string, undescribed: ?string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, details: list<array{name: string, label: string, value: string, technical: bool}>}>
      */
     public function present(iterable $entries, string $timezone): array
     {
@@ -123,6 +123,32 @@ final class AuditEntries implements ResetInterface
         $said = $this->translator->trans($key, ['count' => $count], $domain);
 
         return $said !== $key ? $said : $this->translator->trans('{summary} and {count, plural, one {# more} other {# more}}', ['summary' => $this->summary($entry), 'count' => $count - 1], 'quire-admin');
+    }
+
+    /**
+     * What a job or a command did in one go to several items of a type, as one sentence: the translation
+     * "audit.fold.run.<action>" with the items as the type counts them, e.g. "Published 29 releases"; for
+     * anything else, as {@see together()}.
+     */
+    public function ofRun(AuditEntry $entry, int $count): string
+    {
+        if (1 === $count) {
+            return $this->summary($entry);
+        }
+
+        $type = $entry->details['type'] ?? null;
+
+        if ('content' === $entry->subjectType && \is_string($type) && $this->types->has($type)) {
+            $transition = $entry->details['transition'] ?? null;
+            $key = 'audit.fold.run.'.$entry->action;
+            $said = $this->translator->trans($key, ['items' => $this->labels->phrase($this->types->get($type), 'count', ['count' => $count]), 'transition' => \is_string($transition) ? $transition : ''], 'quire-admin');
+
+            if ($said !== $key) {
+                return $said;
+            }
+        }
+
+        return $this->together($entry, $count);
     }
 
     /**
@@ -204,14 +230,14 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
-     * @return list<array{label: string, value: string, technical: bool}>
+     * @return list<array{name: string, label: string, value: string, technical: bool}>
      */
     private function details(AuditEntry $entry, string $timezone): array
     {
         $details = [];
 
         if (true === ($entry->details['sensitive'] ?? null)) {
-            $details[] = ['label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'technical' => false];
+            $details[] = ['name' => 'value', 'label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'technical' => false];
         }
 
         $domain = $this->domain($entry);
@@ -231,6 +257,7 @@ final class AuditEntries implements ResetInterface
             $label = $this->translator->trans($key, [], $domain);
             $label = $label === $key ? $this->translator->trans($key, [], 'quire-admin') : $label;
             $details[] = [
+                'name' => $name,
                 'label' => $label === $key ? $name : $label,
                 'value' => 'at' === $name && \is_string($value) ? $this->time($value, $timezone) : $this->value($value),
                 'technical' => $label === $key,

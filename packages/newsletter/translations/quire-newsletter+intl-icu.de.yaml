@@ -103,3 +103,4 @@ settings.group.quire-newsletter: 'Newsletter'
 "See how to get it": "Ansehen, wie man sie bekommt"
 "audit.quire-newsletter.subscribers_exported": "Abonnenten des Newsletters exportiert"
 "audit.quire-newsletter.issue_sent": "„{subject}“ an {recipients, plural, one {# Abonnenten} other {# Abonnenten}} gesendet"
+"extension.does": "Ein Verteiler, in den sich Besucher auf der Website eintragen"

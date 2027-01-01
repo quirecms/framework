@@ -155,3 +155,4 @@ settings.group.quire-privacy: 'Privacy and cookies'
 "**No privacy notice is linked**, so visitors can't read what happens with their data.": "**No privacy notice is linked**, so visitors can't read what happens with their data."
 "Write one (a page, with [[privacy_services]] listing the services) and set it in the settings.": "Write one (a page, with [[privacy_services]] listing the services) and set it in the settings."
 "The banner asks about **{services}**.": "The banner asks about **{services}**."
+"extension.does": "Asks visitors before other companies’ services run"

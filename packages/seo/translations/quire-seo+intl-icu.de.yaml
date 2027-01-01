@@ -20,3 +20,4 @@ settings.group.quire-seo: 'Suchmaschinen und Teilen'
 "Open the sitemap": "Sitemap öffnen"
 "{type}: **{count} without an excerpt**, so search results show the start of their text.": "{type}: **{count} ohne Auszug**, daher zeigen Suchergebnisse den Anfang des Textes."
 "Show them": "Anzeigen"
+"extension.does": "Sitemap, robots.txt und Vorschauen beim Teilen"

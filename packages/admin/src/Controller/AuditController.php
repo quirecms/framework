@@ -36,9 +36,10 @@ use Twig\Environment;
 
 /**
  * Activity: who did what and when, in the admin, on the command line or in background jobs, with the
- * command that does the same. Searched by words; narrowed to a person, an area, a day of the last 30
- * (bars), where it was done or dates; links from users, content and other pages narrow it to a user, a
- * subject or one request. Similar entries are folded together, what can be undone has "Undo", and the
+ * command that does the same. What people did, what happened automatically, or everything; searched by
+ * words; narrowed to a person, an area, where it was done or dates; links from users, content and other pages narrow it to a user, a
+ * subject or one request. Similar entries are folded together, and what
+ * a job or command did in one go is one of them; what can be undone has "Undo", and the
  * whole of what's shown can be exported, as "quire:audit:list --format jsonl" does.
  *
  * @internal
@@ -51,8 +52,14 @@ final readonly class AuditController
 
     private const int PER_PAGE = 50;
 
-    /** How many days the bars show */
-    private const int DAYS = 30;
+    /** In the session: the entry undone last, which the page goes back to once */
+    private const string UNDONE = 'quire_admin_activity_undone';
+
+    /** Whose actions: people's, and what was done on the command line; what jobs did on their own; both */
+    private const array WHO = ['people', 'automatic', 'everything'];
+
+    /** People to filter by, those who did most first */
+    private const int PEOPLE = 50;
 
     /** Areas to filter by, as action prefixes */
     private const array AREAS = ['content.', 'user.', 'user.signed_in', 'role.', 'setting.', 'theme.', 'extension.'];
@@ -86,43 +93,44 @@ final readonly class AuditController
         $zone = new \DateTimeZone($timezone);
         $state = $this->state($request);
         $query = $this->query($state, $zone);
-        $page = $this->log->find($query, max(1, $request->query->getInt('page', 1)), self::PER_PAGE);
+        $number = max(1, $request->query->getInt('page', 1));
+        // One run's page shows each of its entries
+        $page = '' === $state['correlation'] ? $this->log->findRuns($query, $number, self::PER_PAGE) : $this->log->find($query, $number, self::PER_PAGE);
         $url = fn (array $changes): string => $this->urls->generate('quire_admin_audit', array_filter([...$state, 'page' => null, ...$changes], static fn (mixed $value): bool => null !== $value && '' !== $value && 1 !== $value));
         $presented = $this->entries->present($page, $timezone);
         $me = $this->currentUser->get()?->id;
 
-        // The bars: the last 30 days, whatever days are chosen.
-        $today = $this->clock->now()->setTimezone($zone)->setTime(0, 0);
-        $first = $today->modify(\sprintf('-%d days', self::DAYS - 1));
-        $byDay = $this->log->countByDay($this->between($query, $first, null), $zone);
-        $days = [];
+        $people = $this->log->countByActor(new AuditQuery(exceptActions: self::FOLDED), self::PEOPLE);
 
-        for ($day = $first; $day <= $today; $day = $day->modify('+1 day')) {
-            $key = $day->format('Y-m-d');
-            $chosen = '' !== $state['since'] && $key >= $state['since'] && $key <= ('' === $state['until'] ? $today->format('Y-m-d') : $state['until']);
-            $days[] = ['date' => $day, 'count' => $byDay[$key] ?? 0, 'chosen' => $chosen, 'url' => $chosen && $state['since'] === $state['until'] ? $url(['since' => null, 'until' => null]) : $url(['since' => $key, 'until' => $key])];
+        // Who it's narrowed to can be chosen again, however little they did
+        if ('' !== $state['actor'] && !isset($people[$state['actor']])) {
+            $people[$state['actor']] = ['name' => $this->actorName($state['actor'], $presented), 'count' => 0];
         }
 
+        $who = $this->who($state);
+        $filtered = [] !== array_filter([...$state, 'who' => ''], static fn (string $value): bool => '' !== $value);
+        $today = $this->clock->now()->setTimezone($zone)->setTime(0, 0);
+        $groups = $this->groups($presented, $zone, '' === $state['correlation'] ? $this->log->runs($this->runsOf($page->entries), $query) : []);
+        // Said only where it's sure: the newest page of what people did, not narrowed
+        $quiet = 'people' === $who && !$filtered && 1 === $page->page && ([] === $groups || $groups[0]['date'] < $today);
+
         return new Response($this->twig->render('@quire_admin/audit/index.html.twig', [
-            'groups' => $this->groups($presented, $zone, $byDay),
+            'groups' => $groups,
             'total' => $page->total,
             'state' => $state,
+            'who' => $who,
+            'filtered' => $filtered,
+            'quiet' => $quiet,
+            'automatic_today' => $quiet ? $this->log->find(new AuditQuery(since: $today, automatic: true), 1, 1)->total : 0,
             'areas' => self::AREAS,
             'origins' => array_map(static fn (Origin $origin): string => $origin->value, Origin::cases()),
             'narrowed' => $this->narrowed($state, $presented, $url),
-            'days' => $days,
-            'days_total' => array_sum($byDay),
-            'days_max' => max([1, ...array_values($byDay)]),
-            'people' => $people = $this->log->countByActor(new AuditQuery(since: $first, exceptActions: self::FOLDED), 4),
+            'people' => $people,
             'me' => $me,
             'urls' => [
-                'everyone' => $url(['actor' => null, 'origin' => null]),
-                'me' => null === $me ? null : $url(['actor' => $me, 'origin' => null]),
-                'mine' => null === $me ? null : $url(['actor' => $state['actor'] === $me ? null : $me]),
-                'automatic' => $url(['actor' => null, 'origin' => Origin::Job->value]),
-                'people' => array_combine(array_keys($people), array_map(static fn (string $id): string => $url(['actor' => $id, 'origin' => null]), array_keys($people))),
-                'areas' => ['' => $url(['area' => null]), ...array_combine(self::AREAS, array_map(static fn (string $area): string => $url(['area' => $area]), self::AREAS))],
-                'all_days' => $url(['since' => null, 'until' => null]),
+                // What happens by itself is nobody's, so a chosen person isn't kept there
+                'who' => array_combine(self::WHO, array_map(static fn (string $choice): string => $url(['who' => $choice, 'origin' => null, ...('automatic' === $choice ? ['actor' => null] : [])]), self::WHO)),
+                'clear' => $this->urls->generate('quire_admin_audit', array_filter(['who' => $state['who']], static fn (string $value): bool => '' !== $value)),
                 'export' => $this->urls->generate('quire_admin_audit_export', array_filter($state, static fn (string $value): bool => '' !== $value)),
             ],
             'retention' => $this->settings->getInt(AuditLog::RETENTION_SETTING),
@@ -132,6 +140,7 @@ final readonly class AuditController
             'next_url' => $page->hasNextPage() ? $url(['page' => $page->page + 1]) : null,
             'back' => $request->getRequestUri(),
             'timezone' => $timezone,
+            'undone' => $request->hasPreviousSession() ? $request->getSession()->remove(self::UNDONE) : null,
         ]), $page->page > $page->pageCount() ? Response::HTTP_NOT_FOUND : Response::HTTP_OK);
     }
 
@@ -219,7 +228,11 @@ final readonly class AuditController
         \assert($session instanceof FlashBagAwareSessionInterface);
 
         if ($undone > 0) {
-            $session->getFlashBag()->add('success', $this->translator->trans('{count, plural, one {Undone.} other {# undone.}}', ['count' => $undone], 'quire-admin'));
+            $session->getFlashBag()->add('success', 1 === $undone && 1 === \count($entries)
+                ? $this->translator->trans('Undone: {what}', ['what' => $this->entries->summary($entries[0])], 'quire-admin')
+                : $this->translator->trans('{count, plural, one {Undone.} other {# undone.}}', ['count' => $undone], 'quire-admin'));
+            // Back at the entry, not at the top of the page
+            $session->set(self::UNDONE, $entries[0]->id);
         }
 
         if ([] !== $problems || [] === $entries) {
@@ -242,6 +255,7 @@ final readonly class AuditController
         $uuid = static fn (string $value): string => 1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) ? $value : '';
 
         return [
+            'who' => \in_array($query->getString('who'), self::WHO, true) ? $query->getString('who') : '',
             'q' => mb_substr(trim($query->getString('q')), 0, 200),
             'area' => \in_array($query->getString('area'), self::AREAS, true) ? $query->getString('area') : '',
             'origin' => Origin::tryFrom($query->getString('origin'))->value ?? '',
@@ -252,6 +266,49 @@ final readonly class AuditController
             'subject' => mb_substr($query->getString('subject'), 0, 255),
             'correlation' => $uuid($query->getString('correlation')),
         ];
+    }
+
+    /**
+     * Whose actions to show: as chosen, or people's. A link to one thing's, one person's or one run's shows
+     * everything about it, whoever did it.
+     *
+     * @param array<string, string> $state
+     */
+    private function who(array $state): string
+    {
+        return match (true) {
+            '' !== $state['who'] => $state['who'],
+            '' !== $state['subject'], '' !== $state['correlation'], '' !== $state['origin'], '' !== $state['actor'] => 'everything',
+            default => 'people',
+        };
+    }
+
+    /**
+     * @param list<AuditEntry> $entries
+     *
+     * @return list<string> The runs of jobs and commands they stand for
+     */
+    private function runsOf(array $entries): array
+    {
+        return array_values(array_unique(array_map(static fn (AuditEntry $entry): string => $entry->correlationId, array_filter($entries, self::isRun(...)))));
+    }
+
+    /**
+     * Whether a job or a command did it for nobody, as {@see AuditLog::findRuns()} takes it.
+     */
+    private static function isRun(AuditEntry $entry): bool
+    {
+        return null === $entry->actorId && Origin::Web !== $entry->origin;
+    }
+
+    /**
+     * @param list<array{entry: AuditEntry, summary: string, ...}> $presented
+     */
+    private function actorName(string $id, array $presented): string
+    {
+        return $this->users->find($id)->displayName
+            ?? array_find($presented, static fn (array $item): bool => $item['entry']->actorId === $id)['entry']->actorName
+            ?? $id;
     }
 
     /**
@@ -271,6 +328,11 @@ final readonly class AuditController
             until: '' === $state['until'] ? null : Instant::parse($state['until'], $zone)->modify('+1 day'),
             text: '' === $state['q'] ? null : $state['q'],
             textActions: '' === $state['q'] ? [] : $this->actionsSaying($state['q']),
+            automatic: match ($this->who($state)) {
+                'people' => false,
+                'automatic' => true,
+                default => null,
+            },
         );
     }
 
@@ -301,14 +363,15 @@ final readonly class AuditController
 
     /**
      * The entries by day, newest first, with similar ones that follow each other folded together: those
-     * done together (e.g. publishing several items at once), and sign-ins.
+     * done together (e.g. publishing several items at once), and sign-ins. What a job or command did in one
+     * go has its parts ("run").
      *
-     * @param list<array{entry: AuditEntry, summary: string, ...}> $presented
-     * @param array<string, int>                                   $byDay
+     * @param list<array{entry: AuditEntry, summary: string, ...}>      $presented
+     * @param array<string, list<array{entry: AuditEntry, count: int}>> $runs
      *
-     * @return list<array{date: \DateTimeImmutable, count: ?int, cards: list<array{items: list<array{entry: AuditEntry, summary: string, ...}>, undo: list<string>}>}>
+     * @return list<array{date: \DateTimeImmutable, cards: list<array{items: list<array{entry: AuditEntry, summary: string, ...}>, undo: list<string>, run: ?array{count: int, parts: list<array{summary: string, url: ?string}>}}>}>
      */
-    private function groups(array $presented, \DateTimeZone $zone, array $byDay): array
+    private function groups(array $presented, \DateTimeZone $zone, array $runs): array
     {
         // First the cards, each one or several similar entries that follow each other on a day.
         $cards = [];
@@ -332,10 +395,17 @@ final readonly class AuditController
 
         foreach ($cards as $card) {
             $entries = array_map(static fn (array $item): AuditEntry => $item['entry'], $card['items']);
-            $groups[$card['day']] ??= ['date' => Instant::parse($card['day'], $zone), 'count' => $byDay[$card['day']] ?? null, 'cards' => []];
+            $groups[$card['day']] ??= ['date' => Instant::parse($card['day'], $zone), 'cards' => []];
+            $parts = self::isRun($card['first']) ? $runs[$card['first']->correlationId] ?? [] : [];
+            $count = array_sum(array_column($parts, 'count'));
             $groups[$card['day']]['cards'][] = [
                 'items' => $card['items'],
-                'undo' => array_all($entries, static fn (AuditEntry $entry): bool => isset($undoable[$entry->id])) ? array_map(static fn (AuditEntry $entry): string => $entry->id, $entries) : [],
+                'run' => $count < 2 ? null : [
+                    'count' => $count,
+                    'parts' => array_map(fn (array $part): array => ['summary' => $this->entries->ofRun($part['entry'], $part['count']), 'url' => 1 === $part['count'] ? $this->entries->subjectUrl($part['entry']) : null], $parts),
+                ],
+                // A run's entries aren't all here to undo
+                'undo' => $count < 2 && array_all($entries, static fn (AuditEntry $entry): bool => isset($undoable[$entry->id])) ? array_map(static fn (AuditEntry $entry): string => $entry->id, $entries) : [],
             ];
         }
 
@@ -364,10 +434,8 @@ final readonly class AuditController
             $narrowed[] = ['label' => $this->translator->trans('Done together', [], 'quire-admin'), 'remove_url' => $url(['correlation' => null])];
         }
 
-        if ('' !== $state['actor'] && $state['actor'] !== $this->currentUser->get()?->id) {
-            $name = $this->users->find($state['actor'])->displayName
-                ?? array_find($presented, static fn (array $item): bool => $item['entry']->actorId === $state['actor'])['entry']->actorName
-                ?? $state['actor'];
+        if ('' !== $state['actor']) {
+            $name = $this->actorName($state['actor'], $presented);
             $narrowed[] = ['label' => $this->translator->trans('By {name}', ['name' => $name], 'quire-admin'), 'remove_url' => $url(['actor' => null])];
         }
 
@@ -379,7 +447,7 @@ final readonly class AuditController
      */
     private function between(AuditQuery $query, ?\DateTimeImmutable $since, ?\DateTimeImmutable $until): AuditQuery
     {
-        return new AuditQuery($query->actorId, $query->subjectType, $query->subjectId, $query->action, $query->origin, $query->correlationId, $since, $until, $query->exceptActions, $query->text, $query->textActions);
+        return new AuditQuery($query->actorId, $query->subjectType, $query->subjectId, $query->action, $query->origin, $query->correlationId, $since, $until, $query->exceptActions, $query->text, $query->textActions, $query->automatic);
     }
 
     private function assertAllowed(): void

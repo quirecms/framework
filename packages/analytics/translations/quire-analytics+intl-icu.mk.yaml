@@ -21,3 +21,4 @@ settings.group.quire-analytics: 'Аналитика'
 "**Nothing is counted here**: this isn't the site's own address, or it's a test site.": "**Овде ништо не се брои**: ова не е адресата на сајтот, или е пробен сајт."
 "On the site itself, Google Analytics counts visitors who allow it.": "На самиот сајт, Google Analytics ги брои посетителите што дозволуваат."
 "Google Analytics counts **visitors who allow it**.": "Google Analytics ги брои **посетителите што дозволуваат**."
+"extension.does": "Google Analytics, само откако посетителите ќе дозволат"

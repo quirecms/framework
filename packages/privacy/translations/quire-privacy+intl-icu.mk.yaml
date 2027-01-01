@@ -155,3 +155,4 @@ settings.group.quire-privacy: 'Приватност и колачиња'
 "**No privacy notice is linked**, so visitors can't read what happens with their data.": "**Нема поврзано известување за приватност**, па посетителите не можат да прочитаат што се случува со нивните податоци."
 "Write one (a page, with [[privacy_services]] listing the services) and set it in the settings.": "Напишете го (страница, каде што [[privacy_services]] ги набројува услугите) и поставете го во поставките."
 "The banner asks about **{services}**.": "Банерот прашува за **{services}**."
+"extension.does": "Ги прашува посетителите пред да работат услуги од други компании"

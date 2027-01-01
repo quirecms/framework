@@ -10,7 +10,6 @@ use Quire\User\CreateUser;
 use Quire\User\Preference\UserPreferences;
 use Quire\User\UserWriter;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * What the extensions page says each enabled extension adds, for the fixture extensions.
@@ -32,10 +31,9 @@ final class ExtensionsPageTest extends WebTestCase
 
             $crawler = $client->request('GET', '/admin/extensions');
             self::assertResponseIsSuccessful();
-            $hello = $crawler->filter('.extension-card')->reduce(static fn (Crawler $card): bool => str_contains($card->text(), 'quire-fixture-hello'));
 
             // Its group "Cheerful" decides which fields of core's posts are required: shown, though it adds no type of its own for it
-            self::assertStringContainsString('1 group of fields shown by kind', $hello->filter('.extension-card__adds')->text());
+            self::assertStringContainsString('1 group of fields shown by kind', $crawler->filter('[data-extension="quire-fixture-hello"] .extensions-table__adds')->text());
         } finally {
             $connection->rollBack();
         }

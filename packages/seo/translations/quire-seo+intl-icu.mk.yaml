@@ -20,3 +20,4 @@ settings.group.quire-seo: 'Пребарувачи и споделување'
 "Open the sitemap": "Отвори ја мапата"
 "{type}: **{count} without an excerpt**, so search results show the start of their text.": "{type}: **{count} без извадок**, па резултатите од пребарување го покажуваат почетокот на текстот."
 "Show them": "Покажи ги"
+"extension.does": "Мапа на сајтот, robots.txt и прегледи при споделување"
