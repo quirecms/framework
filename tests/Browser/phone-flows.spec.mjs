@@ -184,26 +184,40 @@ for (const [language, names] of Object.entries(SECTIONS)) {
             });
         }, names);
 
-        for (const [width, text] of [[430, ''], [390, ''], [390, 'xl'], [360, ''], [360, 'xl'], [320, ''], [320, 'xl']]) {
+        for (const [width, text] of [430, 412, 390, 360, 320].flatMap((width) => ['', 'lg', 'xl'].map((text) => [width, text]))) {
             await page.setViewportSize({ width, height: 844 });
-            await page.evaluate((text) => { document.documentElement.dataset.text = text; }, text);
-            const shown = await page.locator('.q-rail__name').evaluateAll((names) => names.map((name) => {
-                const range = document.createRange();
-                range.selectNodeContents(name);
-                const box = range.getBoundingClientRect();
-                return { text: name.textContent, left: box.left, right: box.right, seen: name.getBoundingClientRect().width > 1 };
-            }).filter((name) => name.seen));
-            // The narrowest have room for the current section's name only; the others keep theirs for screen readers
-            expect(shown.length, `names at ${width}px`).toBe(width < 360 ? 1 : names.length);
+            // Each section as the current one: its name stands on a tint, and shows when others don't
+            const bars = await page.locator('.q-rail').evaluate((rail, text) => {
+                document.documentElement.dataset.text = text;
+                const items = [...rail.querySelectorAll('.q-rail__nav .q-rail__item')];
+                return items.map((current) => {
+                    items.forEach((item) => { if (item === current) { item.setAttribute('aria-current', 'page'); } else { item.removeAttribute('aria-current'); } });
+                    return {
+                        current: current.querySelector('.q-rail__name').textContent,
+                        fits: rail.scrollWidth <= rail.clientWidth,
+                        targets: [...rail.querySelectorAll('.q-rail__item')].map((item) => item.getBoundingClientRect()).map((box) => Math.min(box.width, box.height)),
+                        names: items.map((item) => {
+                            const name = item.querySelector('.q-rail__name');
+                            const range = document.createRange();
+                            range.selectNodeContents(name);
+                            const [box, around] = [range.getBoundingClientRect(), item.getBoundingClientRect()];
+                            return { text: name.textContent, left: box.left, right: box.right, inside: box.left >= around.left - 0.5 && box.right <= around.right + 0.5, seen: name.getBoundingClientRect().width > 1 };
+                        }).filter((name) => name.seen),
+                    };
+                });
+            }, text);
+            for (const bar of bars) {
+                const at = `${bar.current} at ${width}px ${text}`;
+                // The narrowest, and larger text, have room for the current section's name only; the others keep theirs for screen readers
+                expect(bar.names.map((name) => name.text), at).toEqual(width < 360 || text ? [bar.current] : names);
+                for (let i = 1; i < bar.names.length; i++) {
+                    expect(bar.names[i].left - bar.names[i - 1].right, `${bar.names[i - 1].text} and ${bar.names[i].text}, ${at}`).toBeGreaterThanOrEqual(3);
+                }
+                expect(bar.names.every((name) => name.inside), `each name in its item, ${at}`).toBe(true);
+                expect(bar.fits, at).toBe(true);
+                expect(Math.min(...bar.targets), at).toBeGreaterThanOrEqual(24);
+            }
             await expect(page.locator('.q-rail').getByRole('link', { name: names[1], exact: true })).toBeVisible();
-            for (let i = 1; i < shown.length; i++) {
-                expect(shown[i].left - shown[i - 1].right, `${shown[i - 1].text} and ${shown[i].text} at ${width}px ${text}`).toBeGreaterThanOrEqual(3);
-            }
-            expect(shown.every((name) => name.left >= 0 && name.right <= width)).toBe(true);
-            expect(await page.locator('.q-rail').evaluate((rail) => rail.scrollWidth <= rail.clientWidth)).toBe(true);
-            for (const box of await page.locator('.q-rail__item').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))) {
-                expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
-            }
         }
     });
 }

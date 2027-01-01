@@ -1033,11 +1033,19 @@
         .q-rail__brand, .q-rail__spacer, .q-rail__end { display: none; }
         /* As wide as its name, plus an equal share of what's left; larger text grows only as far as six names fit */
         .q-rail__item { flex: 1 1 auto; width: auto; min-width: 0; padding-inline: 0; font-size: min(var(--q-text-xs), 3.1vw); }
-        /* The narrowest phones have no room for every name: only the current section shows its own */
+        /* The narrowest phones have no room for every name, nor have others with larger text: only the current
+           section shows its own, at the size that was asked for */
         @media (max-width: 22.49rem) {
             .q-rail__item { font-size: var(--q-text-xs); }
-            .q-rail__item:not([aria-current="page"]) { align-content: center; min-width: var(--q-target); min-height: 3rem; }
+            .q-rail__item[aria-current="page"] { flex-shrink: 0; }
+            .q-rail__item:not([aria-current="page"]) { align-content: center; min-width: 24px; min-height: 3rem; }
             .q-rail__item:not([aria-current="page"]) .q-rail__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        }
+        @media (max-width: 30rem) {
+            :root:is([data-text="lg"], [data-text="xl"]) .q-rail__item { font-size: var(--q-text-xs); }
+            :root:is([data-text="lg"], [data-text="xl"]) .q-rail__item[aria-current="page"] { flex-shrink: 0; }
+            :root:is([data-text="lg"], [data-text="xl"]) .q-rail__item:not([aria-current="page"]) { align-content: center; min-width: 24px; min-height: 3rem; }
+            :root:is([data-text="lg"], [data-text="xl"]) .q-rail__item:not([aria-current="page"]) .q-rail__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         }
         .q-new { flex: none; width: 3rem; height: 3rem; margin: 0; border-radius: 50%; font-size: 0; }
         .q-new svg { width: 1.5rem; height: 1.5rem; }
