@@ -189,3 +189,4 @@ settings.group.quire-media: 'Medien'
 "See the trash": "Papierkorb ansehen"
 "extension.does": "Bilder und Dateien und die Mediathek"
 "audit.detail.alt": "Beschreibung"
+"Images in file fields have alt text": "Bilder in Dateifeldern haben eine Beschreibung"

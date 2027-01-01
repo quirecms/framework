@@ -189,3 +189,4 @@ settings.group.quire-media: 'Медиуми'
 "See the trash": "Види ја корпата"
 "extension.does": "Слики и датотеки, и библиотеката со медиуми"
 "audit.detail.alt": "Опис"
+"Images in file fields have alt text": "Сликите во полињата за датотеки имаат опис"

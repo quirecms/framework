@@ -345,3 +345,8 @@
 # As Quire 0.7 saved it with a request
 "The account is kept until an admin deletes it under Users, where its content is given to someone else or left without an author.": "Сметката се чува додека администратор не ја избрише во „Луѓе“, каде што содржината се дава на некој друг или останува без автор."
 "Account": "Сметка"
+"Images have a description": "Сликите имаат опис"
+"Images are on the site, not loaded from others": "Сликите се на сајтот, не се вчитуваат од други"
+"Links to the site lead to pages visitors can see": "Линковите до сајтот водат до страници што посетителите ги гледаат"
+"Items have an excerpt": "Записите имаат извадок"
+"Titles fit in search results": "Насловите се собираат во резултатите од пребарување"

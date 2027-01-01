@@ -32,9 +32,12 @@ final readonly class AccessReasons
     /**
      * @return list<array{text: string, rule: ?string}> The rule's class is for "Developer details"
      */
-    public function of(AccessExplanation $explanation): array
+    public function of(AccessExplanation $explanation, string $ability): array
     {
-        return array_map(fn (AccessCause $cause): array => ['text' => $this->text($cause), 'rule' => $cause->rule], $explanation->causes);
+        // Only what one may do with content is about an item: changing the site's settings isn't
+        $causes = array_filter($explanation->causes, static fn (AccessCause $cause): bool => AccessCauseKind::PerItem !== $cause->kind || str_starts_with($ability, 'content.'));
+
+        return array_map(fn (AccessCause $cause): array => ['text' => $this->text($cause), 'rule' => $cause->rule], array_values($causes));
     }
 
     private function text(AccessCause $cause): string

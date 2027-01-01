@@ -346,3 +346,8 @@
 # As Quire 0.7 saved it with a request
 "The account is kept until an admin deletes it under Users, where its content is given to someone else or left without an author.": "The account is kept until an admin deletes it under People, where its content is given to someone else or left without an author."
 "Account": "Account"
+"Images have a description": "Images have a description"
+"Images are on the site, not loaded from others": "Images are on the site, not loaded from others"
+"Links to the site lead to pages visitors can see": "Links to the site lead to pages visitors can see"
+"Items have an excerpt": "Items have an excerpt"
+"Titles fit in search results": "Titles fit in search results"

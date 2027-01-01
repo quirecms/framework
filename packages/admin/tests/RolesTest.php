@@ -177,7 +177,7 @@ final class RolesTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=quire.settings.manage');
         self::assertSame('No Grace may not: Change the site\'s settings', $crawler->filter('.access-result h2')->text());
         self::assertSame(['Their role Editor doesn’t give it.'], $crawler->filter('.access-result li')->each(static fn (Crawler $li): string => $li->text()));
-        self::assertSame(['Admin 1 user'], $crawler->filter('.q-card')->last()->filter('.q-list li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertSame(['Admin 1 person'], $crawler->filter('.q-card')->last()->filter('.q-list li')->each(static fn (Crawler $li): string => $li->text()));
 
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=content.post.publish');
         self::assertSame('Yes Grace may: Publish (Posts)', $crawler->filter('.access-result h2')->text());

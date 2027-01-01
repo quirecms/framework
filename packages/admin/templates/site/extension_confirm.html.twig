@@ -22,11 +22,6 @@
             <ul>{% for id, title in others %}<li>{{ title }} {{ quire_admin_technical(id) }}</li>{% endfor %}</ul>
         {% endif %}
 
-        {% if action != 'enable' and 'quire-admin' in plan|keys %}
-            <p class="q-notice q-notice--warning">{{ 'This turns off the admin interface, this page included. Only whoever runs the site can turn it on again.'|trans({}, 'quire-admin') }}</p>
-            {% if quire_admin_hood() %}{% include '@quire_admin/_command.html.twig' with {commands: ['bin/console quire:extension:enable quire-admin']} only %}{% endif %}
-        {% endif %}
-
         {% if action == 'purge' %}
             <div class="q-notice q-notice--warning">
                 <p>{{ 'This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.'|trans({title: extension.title}, 'quire-admin') }}</p>

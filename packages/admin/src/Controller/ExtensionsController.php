@@ -185,7 +185,7 @@ final readonly class ExtensionsController
             return $confirm;
         }
 
-        if ('purge' === $action && mb_strtolower($manifest->title) !== mb_strtolower(trim($request->request->getString('confirm')))) {
+        if ('purge' === $action && Admin::EXTENSION !== $id && mb_strtolower($manifest->title) !== mb_strtolower(trim($request->request->getString('confirm')))) {
             return $this->confirmPage($manifest, $action, $this->plan($id, $action), status: Response::HTTP_UNPROCESSABLE_ENTITY, error: $this->translator->trans('Type the extension’s name to confirm that its data is deleted.', [], 'quire-admin'));
         }
 
@@ -213,6 +213,11 @@ final readonly class ExtensionsController
      */
     private function plan(string $id, string $action): array
     {
+        // Before what needs it: switching those off first wouldn't help
+        if ('enable' !== $action && Admin::EXTENSION === $id) {
+            throw new ExtensionRequiredBySiteException([$id]);
+        }
+
         return 'enable' === $action
             ? array_map(static fn (ExtensionManifest $manifest): string => $manifest->id, $this->extensions->planEnable([$id]))
             : $this->extensions->planDisable([$id]);

@@ -133,7 +133,7 @@ final class AuditEntries implements ResetInterface
         $said = null;
 
         // The role one person gets a permission through has the permission's own name
-        if ('role' === $entry->subjectType && null !== $entry->subjectId && \is_string($entry->details['ability'] ?? null) && $entry->details['ability'] === $this->grants->abilityFor($entry->subjectId)) {
+        if ($this->isPersonal($entry)) {
             $said = $this->worded('audit.'.$entry->action.'.personal', $parameters, $domain);
         }
 
@@ -149,6 +149,16 @@ final class AuditEntries implements ResetInterface
         }
 
         return $said ?? $this->translator->trans('audit.'.$entry->action, $parameters, $domain);
+    }
+
+    /**
+     * Whether the entry is about the role that one person gets a permission through.
+     */
+    private function isPersonal(AuditEntry $entry): bool
+    {
+        $ability = $entry->details['ability'] ?? null;
+
+        return 'role' === $entry->subjectType && null !== $entry->subjectId && \is_string($ability) && $ability === $this->grants->abilityFor($entry->subjectId);
     }
 
     /**
@@ -330,6 +340,8 @@ final class AuditEntries implements ResetInterface
         }
 
         $own = null !== $this->ownPermission($entry);
+        // A permission set up for single people reaches nobody until the first is given it, said right after
+        $nobodyYet = 'role.strict_granted' === $entry->action && $this->isPersonal($entry) && 0 === ($entry->details['reaches'] ?? null);
         $domain = $this->domain($entry);
         $order = array_flip(self::DETAIL_ORDER);
         $names = array_keys($entry->details);
@@ -338,7 +350,7 @@ final class AuditEntries implements ResetInterface
         foreach ($names as $name) {
             $value = $entry->details[$name];
 
-            if (\in_array($name, self::HIDDEN_DETAILS, true) || [] === $value) {
+            if (\in_array($name, self::HIDDEN_DETAILS, true) || [] === $value || $nobodyYet && 'reaches' === $name) {
                 continue;
             }
 

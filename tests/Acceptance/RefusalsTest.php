@@ -103,7 +103,7 @@ final class RefusalsTest extends AdminTestCase
     public function testWhySomeoneMayIsSaidByName(string $english, AccessCause $cause): void
     {
         $reasons = $this->service(AccessReasons::class);
-        $said = static fn (): string => $reasons->of(new AccessExplanation(false, [self::RAW], causes: [$cause]))[0]['text'];
+        $said = static fn (): string => $reasons->of(new AccessExplanation(false, [self::RAW], causes: [$cause]), 'content.post.publish')[0]['text'];
         self::assertSame($english, $said());
         $this->inOtherLanguages($english, $said);
     }
@@ -139,6 +139,25 @@ final class RefusalsTest extends AdminTestCase
         yield 'taken from everyone' => ['It was taken away from everyone on this site.', new AccessCause(AccessCauseKind::TakenFromEveryone)];
         yield 'own' => ['Only for items they wrote.', new AccessCause(AccessCauseKind::OwnOnly)];
         yield 'per item' => ['For a particular item, an extension may decide differently.', new AccessCause(AccessCauseKind::PerItem)];
+    }
+
+    public function testSwitchingAnExtensionOffSaysWhatStopsWorking(): void
+    {
+        $installed = $this->service(InstalledExtensions::class);
+        self::getContainer()->set(ExtensionManager::class, new ExtensionManager($installed, new InMemoryExtensionStateStore(['quire-admin', 'quire-media']), new EventDispatcher()));
+        $this->signIn('admin');
+
+        self::assertStringContainsString('admin page', $this->client->request('GET', '/admin/extensions/quire-media/disable')->filter('main p:contains("This stops working")')->text());
+    }
+
+    public function testOnlyWhatOneMayDoWithContentIsAboutAnItem(): void
+    {
+        $this->signIn('admin');
+        $this->createUser('Kim Ono', ['editor']);
+        $item = 'For a particular item, an extension may decide differently.';
+
+        self::assertStringContainsString($item, $this->client->request('GET', '/admin/access?user=kim-ono&ability=content.post.publish')->filter('.access-result')->text());
+        self::assertStringNotContainsString($item, $this->client->request('GET', '/admin/access?user=kim-ono&ability=quire.settings.manage')->filter('.access-result')->text());
     }
 
     public function testCheckAccessShowsARuleOnlyAsADeveloperDetail(): void

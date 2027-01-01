@@ -39,6 +39,7 @@ use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Permission\Exception\MissingAbilityException;
 use Quire\Settings\Settings;
+use Quire\Translation\Labels;
 use Quire\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -81,6 +82,7 @@ final readonly class ContentChangesController
         private Settings $settings,
         private UrlGeneratorInterface $urls,
         private CsrfTokenManagerInterface $csrf,
+        private Labels $labels,
         private TranslatorInterface $translator,
         private Environment $twig,
         private ContentChecker $checker,
@@ -421,7 +423,7 @@ final readonly class ContentChangesController
         return new Response($this->twig->render('@quire_admin/content/changes.html.twig', [
             'rows' => SideBySide::rows($diff->bodyLines),
             'conversation' => $conversation,
-            'check_list' => array_values(array_filter(array_map(static fn (array $check): ?array => null === $check['level'] ? null : ['id' => $check['id'], 'label' => $check['label'], 'found' => $found[$check['id']] ?? []], $this->checker->checks($type->id)))),
+            'check_list' => array_values(array_filter(array_map(fn (array $check): ?array => null === $check['level'] ? null : ['id' => $check['id'], 'label' => $this->labels->owned($check['label'], $check['owner']), 'found' => $found[$check['id']] ?? []], $this->checker->checks($type->id)))),
             'to_check' => $toCheck,
             'live_at' => $item->publishedAt ?? $item->updatedAt,
             'type' => $type,
