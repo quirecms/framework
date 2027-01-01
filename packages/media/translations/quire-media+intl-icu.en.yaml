@@ -189,3 +189,4 @@ settings.group.quire-media: 'Media'
 "**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there."
 "See the trash": "See the trash"
 "extension.does": "Images and files, and the media library"
+"audit.detail.alt": "Description"

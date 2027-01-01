@@ -64,4 +64,30 @@ final class AuditTextsTest extends AdminTestCase
         ksort($named);
         self::assertSame(['Pages checked' => false, 'Reason' => false, 'run' => true], $named, 'Named in its own texts or as core\'s are, everyone sees it; named nowhere, it\'s a developer detail.');
     }
+
+    public function testAnExtensionsDetailsMeanWhatItSays(): void
+    {
+        $texts = self::getContainer()->get('translator')->getCatalogue('en');
+        $texts->set('audit.quire-privacy.policy_signed', 'Signed {document} with {ability}', 'quire-privacy+intl-icu');
+        $log = $this->service(AuditLog::class);
+        $entries = $this->service(AuditEntries::class);
+
+        // Names core's entries use too, for a person, an item and a role
+        foreach (['quire-privacy.policy_signed', 'acme-gone.policy_signed'] as $action) {
+            foreach (['user', 'content', 'role'] as $subjectType) {
+                $entry = $log->record($action, $subjectType, 'kim', 'Kim', ['document' => 'Contract.pdf', 'ability' => 'ink', 'granted' => 5, 'added' => ['vip'], 'changed' => ['terms'], 'roles' => 'two']);
+                self::assertNotNull($entry);
+                $shown = array_column($entries->present([$entry], 'UTC')[0]['details'], 'value', 'name');
+
+                self::assertSame('5', $shown['granted'] ?? null, $action);
+                self::assertSame('vip', $shown['added'] ?? null, $action);
+                self::assertSame('terms', $shown['changed'] ?? null, $action);
+                self::assertSame('ink', $shown['ability'] ?? null, $action);
+
+                if (str_starts_with($action, 'quire-')) {
+                    self::assertSame('Signed Contract.pdf with ink', $entries->summary($entry));
+                }
+            }
+        }
+    }
 }

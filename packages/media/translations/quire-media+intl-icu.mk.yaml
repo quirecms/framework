@@ -188,3 +188,4 @@ settings.group.quire-media: 'Медиуми'
 "**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# датотека} other {# датотеки}}** во корпата. Секоја се брише трајно {days, plural, one {# ден} other {# дена}} откако е ставена таму."
 "See the trash": "Види ја корпата"
 "extension.does": "Слики и датотеки, и библиотеката со медиуми"
+"audit.detail.alt": "Опис"

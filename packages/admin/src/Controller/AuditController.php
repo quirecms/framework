@@ -350,15 +350,19 @@ final readonly class AuditController
 
         $actions = [];
 
-        foreach ($this->translator->getCatalogue()->all('quire-admin+intl-icu') + $this->translator->getCatalogue()->all('quire-admin') as $key => $message) {
+        $texts = $this->translator->getCatalogue()->all('quire-admin+intl-icu') + $this->translator->getCatalogue()->all('quire-admin');
+
+        foreach ($texts as $key => $message) {
             $key = (string) $key;
 
             if (str_starts_with($key, 'audit.') && 1 !== preg_match('/^audit\.(area|origin|via|detail|fold)\./', $key) && \is_string($message) && false !== mb_stripos($message, $words)) {
-                $actions[] = substr($key, 6);
+                // The same action, worded without a name or for one person
+                $action = (string) preg_replace('/\.(?:unnamed|personal|given|taken)$/', '', $key);
+                $actions[] = substr(isset($texts[$action]) ? $action : $key, 6);
             }
         }
 
-        return $actions;
+        return array_values(array_unique($actions));
     }
 
     /**
@@ -426,8 +430,8 @@ final readonly class AuditController
         $narrowed = [];
 
         if ('' !== $state['subject']) {
-            $label = array_find($presented, static fn (array $item): bool => $item['entry']->subjectId === $state['subject'])['entry']->subjectLabel ?? $state['subject'];
-            $narrowed[] = ['label' => $this->translator->trans('About {name}', ['name' => $label], 'quire-admin'), 'remove_url' => $url(['subject' => null, 'subject_type' => null])];
+            $name = array_find($presented, static fn (array $item): bool => $item['entry']->subjectId === $state['subject'])['subject'] ?? '';
+            $narrowed[] = ['label' => '' === $name ? $this->translator->trans('Only entries about one thing', [], 'quire-admin') : $this->translator->trans('About {name}', ['name' => $name], 'quire-admin'), 'remove_url' => $url(['subject' => null, 'subject_type' => null])];
         }
 
         if ('' !== $state['correlation']) {

@@ -35,6 +35,18 @@ final class AdminTest extends AdminTestCase
         $this->connection()->executeStatement('DELETE FROM quire.audit_entry');
     }
 
+    public function testASettingThatIsSecretNowShowsNoOldValueInTheActivity(): void
+    {
+        $this->showDeveloperDetails($this->signIn('admin'));
+        // Recorded before its extension declared it secret
+        $this->service(AuditLog::class)->record('setting.changed', 'setting', 'quire-fixture-recipes.api_key', 'Nutrition API key', ['from' => '', 'to' => 'hunter2'], command: 'bin/console quire:setting:set quire-fixture-recipes.api_key hunter2');
+        $this->connection()->executeStatement('UPDATE quire.audit_entry SET correlation_id = gen_random_uuid()');
+
+        $crawler = $this->client->request('GET', '/admin/audit?area=setting.&who=everything');
+        self::assertStringContainsString('hidden', $crawler->filter('.activity-card__change')->first()->text());
+        self::assertStringNotContainsString('hunter2', $crawler->filter('main')->text());
+    }
+
     public function testAnExtensionWithoutAdminCodeGetsCompleteAdminScreens(): void
     {
         self::assertSame([], $this->adminCodeIn(TestInstallation::projectDir().'/tests/Fixtures/extensions/recipes'), 'The extension has no admin code.');

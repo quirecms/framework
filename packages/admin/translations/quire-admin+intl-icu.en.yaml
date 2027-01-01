@@ -468,8 +468,8 @@
 'audit.detail.roles': 'Roles'
 'audit.detail.added': 'Added'
 'audit.detail.removed': 'Removed'
-'audit.detail.granted': 'Granted'
-'audit.detail.revoked': 'Revoked'
+'audit.detail.granted': 'Given'
+'audit.detail.revoked': 'Taken away'
 'audit.detail.reassigned_to': 'Content given to'
 'audit.detail.value': 'Value'
 'audit.content.created': 'Created “{subject}”'
@@ -1149,7 +1149,6 @@
 "personal_data.verified.email_link": "Confirmed through the link in the email"
 "personal_data.verified.none": "Not yet"
 "personal_data.verified.operator": "By the operator, on the command line"
-"{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# row} other {# rows}}"
 "An extension keeps these up to date, so they can't be changed here.": "An extension keeps these up to date, so they can't be changed here."
 "Other versions": "Other versions"
 "This one": "This one"
@@ -1597,3 +1596,23 @@
 "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it."
 "activity.filters.apply": "Apply"
 "statement.off": "Off"
+"{part}: {count, plural, =0 {nothing found} one {# entry} other {# entries}}": "{part}: {count, plural, =0 {nothing found} one {# entry} other {# entries}}"
+"{count, plural, one {# permission this site no longer has} other {# permissions this site no longer has}}": "{count, plural, one {# permission this site no longer has} other {# permissions this site no longer has}}"
+"{count, plural, one {# role this site no longer has} other {# roles this site no longer has}}": "{count, plural, one {# role this site no longer has} other {# roles this site no longer has}}"
+"{count, plural, one {# field this site no longer has} other {# fields this site no longer has}}": "{count, plural, one {# field this site no longer has} other {# fields this site no longer has}}"
+"Other details": "Other details"
+"Only entries about one thing": "Only entries about one thing"
+"Something from an extension this site no longer has": "Something from an extension this site no longer has"
+"audit.detail.copy_of": "Copy of"
+"audit.role.strict_granted.unnamed": "Gave {subject} a protected permission this site no longer has"
+"audit.role.strict_revoked.unnamed": "Took a protected permission this site no longer has from {subject}"
+"audit.role.strict_granted.personal": "Set up “{ability}” to be given person by person"
+"audit.role.strict_revoked.personal": "Took “{ability}” from whoever still had it personally"
+"audit.setting.changed.unnamed": "Changed a setting this site no longer has"
+"audit.schema.purge.unnamed": "Deleted what a retired field held"
+"audit.navigation.published.unnamed": "Published a menu"
+"audit.extension.enabled.unnamed": "Switched on an extension this site no longer has"
+"audit.extension.disabled.unnamed": "Switched off an extension this site no longer has"
+"audit.extension.purged.unnamed": "Switched off an extension this site no longer has, and deleted its data"
+"audit.user.strict_roles_changed.given": "Gave {subject} “{ability}”"
+"audit.user.strict_roles_changed.taken": "Took “{ability}” from {subject}"
