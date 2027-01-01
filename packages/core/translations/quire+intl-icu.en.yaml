@@ -341,3 +341,6 @@
 "from address": "from address"
 "activity": "activity"
 "audit log": "audit log"
+"Emails not sent yet": "Emails not sent yet"
+"The account is kept until an admin deletes it under People, where its content is given to someone else or left without an author.": "The account is kept until an admin deletes it under People, where its content is given to someone else or left without an author."
+"Account": "Account"

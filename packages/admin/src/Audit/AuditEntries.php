@@ -8,12 +8,15 @@ use Quire\Admin\Site\SettingHomes;
 use Quire\Audit\AuditEntry;
 use Quire\Audit\Origin;
 use Quire\Clock\Instant;
+use Quire\Content\Action\ContentAccess;
 use Quire\Content\Content;
 use Quire\Content\ContentRepository;
 use Quire\Content\Type\ContentTypeRegistry;
 use Quire\Extension\InstalledExtensions;
 use Quire\Permission\Permissions;
+use Quire\Permission\StrictGrants;
 use Quire\Settings\SettingsSchema;
+use Quire\Theme\Themes;
 use Quire\Translation\Labels;
 use Quire\User\User;
 use Quire\User\UserRepository;
@@ -52,16 +55,21 @@ final class AuditEntries implements ResetInterface
         private readonly Labels $labels,
         private readonly SettingHomes $homes,
         private readonly ContentTypeRegistry $types,
+        private readonly DetailValues $values,
+        private readonly ContentAccess $access,
+        private readonly StrictGrants $grants,
+        private readonly Themes $themes,
     ) {
     }
 
     /**
-     * "undescribed" is the action's name when no text describes it, "technical" is for a detail nothing names: a
-     * page shows both only with "Developer details".
+     * "undescribed" is the action's name when no text describes it, "technical" is for a detail nothing names or
+     * says in words, and "raw" is what was recorded when "value" says it otherwise: a page shows these only with
+     * "Developer details".
      *
      * @param iterable<AuditEntry> $entries
      *
-     * @return list<array{entry: AuditEntry, summary: string, undescribed: ?string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, details: list<array{name: string, label: string, value: string, technical: bool}>}>
+     * @return list<array{entry: AuditEntry, summary: string, undescribed: ?string, subject: string, subject_url: ?string, actor: string, actor_url: ?string, via: string, command: ?string, details: list<array{name: string, label: string, value: string, raw: ?string, technical: bool}>}>
      */
     public function present(iterable $entries, string $timezone): array
     {
@@ -79,6 +87,8 @@ final class AuditEntries implements ResetInterface
                 'actor' => $entry->actorName ?? $this->translator->trans('audit.origin.'.$entry->origin->value, [], 'quire-admin'),
                 'actor_url' => null !== $entry->actorId && $this->user($entry->actorId) instanceof User ? $this->urls->generate('quire_admin_user', ['id' => $entry->actorId]) : null,
                 'via' => $this->via($entry),
+                // It has the value in it
+                'command' => $this->values->isSecret($entry) ? null : $entry->command,
                 'details' => $this->details($entry, $timezone),
             ];
         }
@@ -98,7 +108,10 @@ final class AuditEntries implements ResetInterface
         }
 
         // "failed" is recorded only when it did, and a text that asks for a missing detail shows its name instead
-        $parameters = ['subject' => $this->subjectName($entry), 'failed' => 'false'];
+        $subject = $this->knownName($entry);
+        $parameters = ['subject' => $subject ?? $entry->subjectLabel ?? '', 'failed' => 'false'];
+        // Recorded with its ID for a name; an entry without any says nothing about one
+        $nameless = null === $subject && null !== $entry->subjectLabel;
 
         foreach ($entry->details as $name => $value) {
             $parameters[$name] = match (true) {
@@ -107,9 +120,66 @@ final class AuditEntries implements ResetInterface
             };
         }
 
-        $domain = $this->domain($entry);
+        // The details a sentence names; those it's worded by, e.g. "transition", stay as they were recorded
+        foreach ($this->values->isCore($entry) ? ['ability' => $this->values->ability(...), 'document' => $this->documentName(...)] : [] as $name => $named) {
+            if (\is_string($entry->details[$name] ?? null)) {
+                $known = $named($entry->details[$name]);
+                $parameters[$name] = $known ?? '';
+                $nameless = $nameless || null === $known;
+            }
+        }
 
-        return $this->translator->trans('audit.'.$entry->action, $parameters, $domain);
+        $domain = $this->domain($entry);
+        $said = null;
+
+        // The role one person gets a permission through has the permission's own name
+        if ('role' === $entry->subjectType && null !== $entry->subjectId && \is_string($entry->details['ability'] ?? null) && $entry->details['ability'] === $this->grants->abilityFor($entry->subjectId)) {
+            $said = $this->worded('audit.'.$entry->action.'.personal', $parameters, $domain);
+        }
+
+        $own = $this->ownPermission($entry);
+
+        if (null !== $own) {
+            $said = $this->worded('audit.'.$entry->action.'.'.$own['how'], ['ability' => $own['name']] + $parameters, $domain);
+        }
+
+        // Something it's about is gone: the sentence without its name, where there is one
+        if ($nameless) {
+            $said ??= $this->worded('audit.'.$entry->action.'.unnamed', $parameters, $domain);
+        }
+
+        return $said ?? $this->translator->trans('audit.'.$entry->action, $parameters, $domain);
+    }
+
+    /**
+     * The one protected permission the entry gives a person, or takes from them, on their own: through the role
+     * that's there for it, and with nothing else. Null for any other entry.
+     *
+     * @return array{how: 'given'|'taken', name: string}|null
+     */
+    private function ownPermission(AuditEntry $entry): ?array
+    {
+        $added = (array) ($entry->details['added'] ?? []);
+        $removed = (array) ($entry->details['removed'] ?? []);
+        $role = [...$added, ...$removed][0] ?? null;
+
+        if ('user.strict_roles_changed' !== $entry->action || 1 !== \count($added) + \count($removed) || !\is_string($role)) {
+            return null;
+        }
+
+        $ability = $this->grants->abilityFor($role);
+        $name = null === $ability ? null : $this->values->ability($ability);
+
+        return null === $name ? null : ['how' => [] === $added ? 'taken' : 'given', 'name' => $name];
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function worded(string $key, array $parameters, string $domain): ?string
+    {
+        // Without the parameters first: see isDescribed()
+        return $key === $this->translator->trans($key, [], $domain) ? null : $this->translator->trans($key, $parameters, $domain);
     }
 
     /**
@@ -174,18 +244,37 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
-     * What the entry is about, as people read it: a setting or role that still exists by its name in the
-     * page's language, anything else by the name it had when the entry was recorded.
+     * What the entry is about, as people read it: what still exists by its name in the page's language,
+     * anything else by the name it had when the entry was recorded.
      */
     public function subjectName(AuditEntry $entry): string
     {
-        $id = $entry->subjectId;
+        return $this->knownName($entry) ?? $entry->subjectLabel ?? '';
+    }
 
-        return match (true) {
-            'setting' === $entry->subjectType && null !== $id && $this->settings->has($id) => $this->labels->setting($this->settings->get($id)),
-            'role' === $entry->subjectType && null !== $id && $this->permissions->hasRole($id) => $this->labels->role($id),
-            default => $entry->subjectLabel ?? $id ?? '',
+    /**
+     * Its name, or null when only its ID is known.
+     */
+    private function knownName(AuditEntry $entry): ?string
+    {
+        $id = $entry->subjectId;
+        $now = null === $id ? null : match ($entry->subjectType) {
+            'setting' => $this->settings->has($id) ? $this->labels->setting($this->settings->get($id)) : null,
+            'role' => $this->values->role($id),
+            'extension', 'theme' => ($this->installed->extensionsAndThemes()[$id] ?? null)?->title,
+            'menu' => ($this->themes->menus()[$id] ?? null)?->label,
+            default => null,
         };
+
+        return $now ?? ($entry->subjectLabel === $id ? null : $entry->subjectLabel);
+    }
+
+    /**
+     * A content type made in the admin, as the site calls it.
+     */
+    private function documentName(string $type): ?string
+    {
+        return $this->types->has($type) ? $this->labels->type($this->types->get($type)) : null;
     }
 
     /**
@@ -230,16 +319,17 @@ final class AuditEntries implements ResetInterface
     }
 
     /**
-     * @return list<array{name: string, label: string, value: string, technical: bool}>
+     * @return list<array{name: string, label: string, value: string, raw: ?string, technical: bool}>
      */
     private function details(AuditEntry $entry, string $timezone): array
     {
         $details = [];
 
         if (true === ($entry->details['sensitive'] ?? null)) {
-            $details[] = ['name' => 'value', 'label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'technical' => false];
+            $details[] = ['name' => 'value', 'label' => $this->translator->trans('audit.detail.value', [], 'quire-admin'), 'value' => $this->translator->trans('Not recorded: the setting is sensitive.', [], 'quire-admin'), 'raw' => null, 'technical' => false];
         }
 
+        $own = null !== $this->ownPermission($entry);
         $domain = $this->domain($entry);
         $order = array_flip(self::DETAIL_ORDER);
         $names = array_keys($entry->details);
@@ -252,21 +342,53 @@ final class AuditEntries implements ResetInterface
                 continue;
             }
 
+            $from = 'content.duplicated' === $entry->action && 'from' === $name;
             // An extension's details are named in its own texts, or as core's are
-            $key = 'audit.detail.'.$name;
+            $key = 'audit.detail.'.($from ? 'copy_of' : $name);
             $label = $this->translator->trans($key, [], $domain);
             $label = $label === $key ? $this->translator->trans($key, [], 'quire-admin') : $label;
+            $raw = $this->value($value);
+            $said = match (true) {
+                $from => $this->originalTitle($value),
+                'at' === $name && \is_string($value) => $this->time($value, $timezone),
+                default => $this->values->said($entry, $name, $value),
+            };
+            // What the sentence names already isn't said twice
+            $named = 'ability' === $name && 'role' === $entry->subjectType && $this->values->isCore($entry) || $own && \in_array($name, ['added', 'removed', 'abilities'], true);
+            $technical = $label === $key || null === $said || $named;
             $details[] = [
                 'name' => $name,
-                'label' => $label === $key ? $name : $label,
-                'value' => 'at' === $name && \is_string($value) ? $this->time($value, $timezone) : $this->value($value),
-                'technical' => $label === $key,
+                'label' => $technical ? $name : $label,
+                'value' => $technical ? $raw : $said,
+                'raw' => $technical || $said === $raw || $this->values->isSecret($entry) ? null : $raw,
+                'technical' => $technical,
             ];
+        }
+
+        // A change is said with both sides, or with what it is now; what it was says nothing alone
+        $unsaid = array_column($details, 'technical', 'name');
+
+        if ($unsaid['to'] ?? false) {
+            $details = array_map(static fn (array $detail): array => 'from' === $detail['name'] ? ['technical' => true] + $detail : $detail, $details);
         }
 
         return $details;
     }
 
+    /**
+     * The title of what an item was made from, for who may open it: the log itself asks no more than the
+     * right to read it.
+     */
+    private function originalTitle(mixed $id): ?string
+    {
+        $item = \is_string($id) ? $this->item($id) : null;
+
+        return $item instanceof Content && $this->types->has($item->type) && $this->access->mayEdit($item) ? $item->title : null;
+    }
+
+    /**
+     * As it was recorded.
+     */
     private function value(mixed $value): string
     {
         return \is_array($value) && array_is_list($value) && [] === array_filter($value, static fn (mixed $item): bool => !\is_scalar($item))
@@ -298,7 +420,7 @@ final class AuditEntries implements ResetInterface
     private function load(array $entries): void
     {
         $users = array_filter([...array_map(static fn (AuditEntry $entry): ?string => $entry->actorId, $entries), ...array_map(static fn (AuditEntry $entry): ?string => 'user' === $entry->subjectType ? $entry->subjectId : null, $entries)], \is_string(...));
-        $items = array_filter(array_map(static fn (AuditEntry $entry): ?string => 'content' === $entry->subjectType ? $entry->subjectId : null, $entries), \is_string(...));
+        $items = array_filter([...array_map(static fn (AuditEntry $entry): ?string => 'content' === $entry->subjectType ? $entry->subjectId : null, $entries), ...array_map(static fn (AuditEntry $entry): mixed => 'content.duplicated' === $entry->action ? $entry->details['from'] ?? null : null, $entries)], \is_string(...));
         $missing = array_values(array_diff(array_unique($users), array_keys($this->users)));
         $found = $this->userRepository->findMany($missing);
 

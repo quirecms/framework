@@ -466,7 +466,7 @@
 'audit.detail.roles': 'Rollen'
 'audit.detail.added': 'Hinzugefügt'
 'audit.detail.removed': 'Entfernt'
-'audit.detail.granted': 'Erteilt'
+'audit.detail.granted': 'Gegeben'
 'audit.detail.revoked': 'Entzogen'
 'audit.detail.reassigned_to': 'Inhalte gingen an'
 'audit.detail.value': 'Wert'
@@ -1147,7 +1147,6 @@
 "personal_data.verified.email_link": "Über den Link in der E-Mail bestätigt"
 "personal_data.verified.none": "Noch nicht"
 "personal_data.verified.operator": "Vom Betreiber in der Kommandozeile"
-"{part}: {count, plural, one {# row} other {# rows}}": "{part}: {count, plural, one {# Zeile} other {# Zeilen}}"
 "An extension keeps these up to date, so they can't be changed here.": "Eine Erweiterung hält diese aktuell, daher können sie hier nicht geändert werden."
 "Other versions": "Andere Versionen"
 "This one": "Diese"
@@ -1595,3 +1594,23 @@
 "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "Das löscht die Daten von {title} endgültig: Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest."
 "activity.filters.apply": "Anwenden"
 "statement.off": "Aus"
+"{part}: {count, plural, =0 {nothing found} one {# entry} other {# entries}}": "{part}: {count, plural, =0 {nichts gefunden} one {# Eintrag} other {# Einträge}}"
+"{count, plural, one {# permission this site no longer has} other {# permissions this site no longer has}}": "{count, plural, one {# Recht, das es auf dieser Website nicht mehr gibt} other {# Rechte, die es auf dieser Website nicht mehr gibt}}"
+"{count, plural, one {# role this site no longer has} other {# roles this site no longer has}}": "{count, plural, one {# Rolle, die es auf dieser Website nicht mehr gibt} other {# Rollen, die es auf dieser Website nicht mehr gibt}}"
+"{count, plural, one {# field this site no longer has} other {# fields this site no longer has}}": "{count, plural, one {# Feld, das es auf dieser Website nicht mehr gibt} other {# Felder, die es auf dieser Website nicht mehr gibt}}"
+"Other details": "Weitere Angaben"
+"Only entries about one thing": "Nur Einträge zu einer Sache"
+"Something from an extension this site no longer has": "Etwas aus einer Erweiterung, die es auf dieser Website nicht mehr gibt"
+"audit.detail.copy_of": "Kopie von"
+"audit.role.strict_granted.unnamed": "{subject} ein geschütztes Recht gegeben, das es auf dieser Website nicht mehr gibt"
+"audit.role.strict_revoked.unnamed": "{subject} ein geschütztes Recht entzogen, das es auf dieser Website nicht mehr gibt"
+"audit.role.strict_granted.personal": "„{ability}“ zum Vergeben an einzelne Personen eingerichtet"
+"audit.role.strict_revoked.personal": "„{ability}“ allen entzogen, die es noch persönlich hatten"
+"audit.setting.changed.unnamed": "Eine Einstellung geändert, die es auf dieser Website nicht mehr gibt"
+"audit.schema.purge.unnamed": "Inhalte eines stillgelegten Feldes gelöscht"
+"audit.navigation.published.unnamed": "Ein Menü veröffentlicht"
+"audit.extension.enabled.unnamed": "Eine Erweiterung eingeschaltet, die es auf dieser Website nicht mehr gibt"
+"audit.extension.disabled.unnamed": "Eine Erweiterung ausgeschaltet, die es auf dieser Website nicht mehr gibt"
+"audit.extension.purged.unnamed": "Eine Erweiterung ausgeschaltet, die es auf dieser Website nicht mehr gibt, und ihre Daten gelöscht"
+"audit.user.strict_roles_changed.given": "{subject} das Recht „{ability}“ gegeben"
+"audit.user.strict_roles_changed.taken": "{subject} das Recht „{ability}“ entzogen"

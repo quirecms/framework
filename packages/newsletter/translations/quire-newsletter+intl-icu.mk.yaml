@@ -104,3 +104,4 @@ settings.group.quire-newsletter: 'Билтен'
 "audit.quire-newsletter.subscribers_exported": "Ги извезе претплатниците на билтенот"
 "audit.quire-newsletter.issue_sent": "Го испрати „{subject}“ до {recipients, plural, one {# претплатник} other {# претплатници}}"
 "extension.does": "Листа за е-пошта на која посетителите се пријавуваат од сајтот"
+"Newsletter subscription": "Претплата на билтенот"

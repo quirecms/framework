@@ -172,11 +172,11 @@
                 {% set from = details|find(detail => detail.name == 'from') %}
                 {% set to = details|find(detail => detail.name == 'to') %}
                 {% if from and to %}
-                    <p class="activity-card__change"><span class="q-sr">{{ from.label }}: </span>{{ from.value }} <span aria-hidden="true">→</span><span class="q-sr">, {{ to.label }}:</span> {{ to.value }}</p>
+                    <p class="activity-card__change"><span class="q-sr">{{ from.label }}: </span>{{ from.value }} <span aria-hidden="true">→</span><span class="q-sr">, {{ to.label }}:</span> {{ to.value }}{% if from.raw is not null or to.raw is not null %} {{ quire_admin_technical((from.raw ?? from.value) ~ ' → ' ~ (to.raw ?? to.value)) }}{% endif %}</p>
                     {% set details = details|filter(detail => detail.name not in ['from', 'to']) %}
                 {% endif %}
                 {% if details %}<dl class="activity-card__details">
-                    {% for detail in details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>{% endfor %}
+                    {% for detail in details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}{% if detail.raw %} {{ quire_admin_technical(detail.raw) }}{% endif %}</dd></div>{% endfor %}
                 </dl>{% endif %}
             {% endif %}
 
@@ -189,7 +189,7 @@
                         {% if state.correlation != entry.correlationId %}<a href="{{ path('quire_admin_audit', {correlation: entry.correlationId}) }}">{{ 'Done together'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ first.summary }})</span></a>{% endif %}
                     {% endif %}
                 </p>
-                {% set commands = card.run ? [] : card.items|map(item => item.entry.command)|filter(command => command) %}
+                {% set commands = card.run ? [] : card.items|map(item => item.command)|filter(command => command) %}
                 {% if commands is not empty %}
                     {% include '@quire_admin/_command.html.twig' with {commands: commands|reverse, label: false} only %}
                 {% endif %}

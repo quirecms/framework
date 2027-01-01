@@ -1,6 +1,6 @@
 {#
-    One request for a person's data and its result. Variables: request (its row), parts (label, removed,
-    retained, reasons; for an erase), counts (per part), account (the account's ID while it waits for an
+    One request for a person's data and its result. Variables: request (its row), parts (id, label, exported,
+    removed, retained, reasons), account (the account's ID while it waits for an
     admin), downloadable (whether the export can be downloaded).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
@@ -40,7 +40,7 @@
             <tbody role="rowgroup">
                 {% for part in parts %}
                     <tr role="row">
-                        <td role="cell">{{ part.label }}</td>
+                        <td role="cell">{{ part.label }} {{ quire_admin_technical(part.id) }}</td>
                         <td role="cell"><span class="request-parts__label" aria-hidden="true">{{ 'Erased'|trans({}, 'quire-admin') }}</span> {{ part.removed|quire_admin_number }}</td>
                         <td role="cell"><span class="request-parts__label" aria-hidden="true">{{ 'Kept'|trans({}, 'quire-admin') }}</span> {{ part.retained|quire_admin_number }}</td>
                         <td role="cell">{{ part.reasons|join(' ') }}</td>
@@ -48,9 +48,9 @@
                 {% endfor %}
             </tbody>
         </table>
-    {% elseif request.kind == 'export' and counts is not empty %}
+    {% elseif request.kind == 'export' and parts is not empty %}
         <ul class="q-list">
-            {% for part, count in counts %}<li>{{ '{part}: {count, plural, one {# row} other {# rows}}'|trans({part: part, count: count.exported ?? 0}, 'quire-admin') }}</li>{% endfor %}
+            {% for part in parts %}<li>{{ '{part}: {count, plural, =0 {nothing found} one {# entry} other {# entries}}'|trans({part: part.label, count: part.exported}, 'quire-admin') }} {{ quire_admin_technical(part.id) }}</li>{% endfor %}
         </ul>
     {% endif %}
 

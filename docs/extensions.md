@@ -731,7 +731,7 @@ final readonly class OrderData implements PersonalDataExporterInterface, Persona
 - **Match with `lower(column) = $email->value`**, and give the column a `lower(email)` index, so a request doesn't scan the table.
 - **Pages:** keep each call to about 100 rows. Quire calls again until a page says it's done, and keeps its progress after each page, so a long request survives a restart. An eraser removes "the first rows of what's left" each time.
 - **The person's own data only:** never other people's names, addresses or details.
-- **Say why you keep anything**, in words for the person. With `needsAdmin: true`, the request stays open until an admin acts.
+- **Say why you keep anything**, in words for the person. The admin translates the label and the reasons with your extension's own texts. With `needsAdmin: true`, the request stays open until an admin acts.
 - Erase in a transaction per page. The interfaces are `@experimental`.
 
 #### Warnings in the site report

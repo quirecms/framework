@@ -155,20 +155,23 @@ final readonly class PersonalDataDelivery
     }
 
     /**
-     * Per part: its label, how many rows were erased and kept, and why.
+     * Per part: its ID, its label as it was saved, how many rows were exported, erased and kept, and why.
      *
      * @param array<mixed> $progress
      *
-     * @return list<array{label: string, removed: int, retained: int, reasons: list<string>}>
+     * @return list<array{id: string, label: string, exported: int, removed: int, retained: int, reasons: list<string>}>
      */
     public static function parts(array $progress): array
     {
         $parts = [];
+        $counts = PersonalDataRequests::counts($progress);
 
-        foreach ($progress as $state) {
+        foreach ($progress as $id => $state) {
             if (\is_array($state)) {
                 $parts[] = [
+                    'id' => (string) $id,
                     'label' => \is_string($state['label'] ?? null) ? $state['label'] : '',
+                    'exported' => $counts[$id]['exported'] ?? 0,
                     'removed' => \is_int($state['removed'] ?? null) ? $state['removed'] : 0,
                     'retained' => \is_int($state['retained'] ?? null) ? $state['retained'] : 0,
                     'reasons' => array_values(array_filter(\is_array($state['reasons'] ?? null) ? $state['reasons'] : [], is_string(...))),

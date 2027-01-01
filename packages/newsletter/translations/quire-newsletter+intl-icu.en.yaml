@@ -104,3 +104,4 @@ settings.group.quire-newsletter: 'Newsletter'
 "audit.quire-newsletter.subscribers_exported": "Exported the newsletter’s subscribers"
 "audit.quire-newsletter.issue_sent": "Sent “{subject}” to {recipients, plural, one {# subscriber} other {# subscribers}}"
 "extension.does": "A mailing list visitors join from the site"
+"Newsletter subscription": "Newsletter subscription"

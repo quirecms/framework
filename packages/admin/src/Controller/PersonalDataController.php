@@ -15,6 +15,7 @@ use Quire\PersonalData\Internal\PersonalDataDelivery;
 use Quire\PersonalData\Internal\PersonalDataRequests;
 use Quire\PersonalData\Job\RunPersonalDataRequest;
 use Quire\Storage\ObjectStore;
+use Quire\Translation\Labels;
 use Quire\User\CurrentUser;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -58,6 +59,7 @@ final readonly class PersonalDataController
         private CsrfTokenManagerInterface $csrf,
         private TranslatorInterface $translator,
         private Environment $twig,
+        private Labels $labels,
     ) {
     }
 
@@ -149,8 +151,7 @@ final readonly class PersonalDataController
                 null !== $email => 'Erase the data of {email}',
                 default => 'Erasure of a person\'s data',
             }, ['email' => $email ?? ''], 'quire-admin'),
-            'parts' => PersonalDataDelivery::parts($progress),
-            'counts' => PersonalDataRequests::counts($progress),
+            'parts' => array_map($this->part(...), PersonalDataDelivery::parts($progress)),
             'account' => $account,
             'downloadable' => \is_string($row['export_object_id']) && $this->store->find($row['export_object_id']) instanceof \Quire\Storage\StoredObject,
         ]));
@@ -221,6 +222,25 @@ final readonly class PersonalDataController
         }
 
         return [...$row, 'created_at' => self::at($row['created_at'])];
+    }
+
+    /**
+     * A part in the page's language: its name and reasons are saved in English, and translated by its owner,
+     * which its ID starts with ("quire-forms.submissions").
+     *
+     * @param array{id: string, label: string, exported: int, removed: int, retained: int, reasons: list<string>} $part
+     *
+     * @return array{id: string, label: string, exported: int, removed: int, retained: int, reasons: list<string>}
+     */
+    private function part(array $part): array
+    {
+        $owner = (string) strstr($part['id'], '.', true);
+
+        return [
+            ...$part,
+            'label' => '' === $part['label'] ? $this->translator->trans('Something from an extension this site no longer has', [], 'quire-admin') : $this->labels->owned($part['label'], $owner),
+            'reasons' => array_map(fn (string $reason): string => $this->labels->owned($reason, $owner), $part['reasons']),
+        ];
     }
 
     private static function at(mixed $value): \DateTimeImmutable

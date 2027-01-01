@@ -7,6 +7,7 @@ namespace Quire\Admin\Tests;
 use Quire\Permission\Permissions;
 use Quire\PersonalData\Internal\PersonalDataRequests;
 use Quire\Testing\AdminTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Personal data requests in the admin: a strict ability, so admins have it only when granted; a request
@@ -46,6 +47,7 @@ final class PersonalDataTest extends AdminTestCase
         self::assertSelectorTextContains('.q-facts', 'Asked in person on 3 May');
         self::assertSelectorTextSame('h1', 'Copy of a person\'s data', 'Whose isn\'t known any more.');
         self::assertSelectorTextContains('.request-next', 'Their data is ready');
+        self::assertEqualsCanonicalizing(['Account: 2 entries', 'Emails not sent yet: nothing found'], $crawler->filter('.request .q-list li')->each(static fn (Crawler $part): string => $part->text()), 'Its parts by name, without their IDs.');
         $download = $crawler->selectLink('Download the export')->link()->getUri();
 
         $this->confirmedAgo(null);
@@ -108,6 +110,12 @@ final class PersonalDataTest extends AdminTestCase
         self::assertSelectorTextContains('.q-facts', 'Waiting for an admin');
         self::assertSelectorTextContains('table', 'The account is kept until an admin deletes it');
         self::assertSame('/admin/users/'.$ada->id.'/delete', parse_url($crawler->selectLink('Delete the account')->link()->getUri(), \PHP_URL_PATH));
+
+        $this->client->submit($this->client->request('GET', '/admin/preferences')->filter('form.prefs')->form(['language' => 'de']));
+        $this->client->request('GET', $page);
+        self::assertSelectorTextContains('table', 'Konto');
+        self::assertSelectorTextContains('table', 'Das Konto bleibt, bis ein Admin es unter Personen löscht.', 'The name and the reason are saved in English.');
+        $this->client->submit($this->client->request('GET', '/admin/preferences')->filter('form.prefs')->form(['language' => 'en']));
 
         $this->client->submit($crawler->selectButton('Close the request')->form(['note' => 'Account deleted, posts given to Grace']));
         $this->client->followRedirect();

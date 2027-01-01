@@ -91,7 +91,7 @@ final readonly class AccountData implements PersonalDataExporterInterface, Perso
             return new ErasePage(
                 \is_int($removed) ? $removed : (int) $removed,
                 retained: 1,
-                reasons: ['The account is kept until an admin deletes it under Users, where its content is given to someone else or left without an author.'],
+                reasons: ['The account is kept until an admin deletes it under People, where its content is given to someone else or left without an author.'],
                 needsAdmin: true,
             );
         });
