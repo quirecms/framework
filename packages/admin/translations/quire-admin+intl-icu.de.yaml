@@ -1594,3 +1594,4 @@
 "It needs these extensions, which are switched on too:": "Sie braucht diese Erweiterungen, die ebenfalls eingeschaltet werden:"
 "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "Das löscht die Daten von {title} endgültig: Datenbanktabellen und Einstellungen. Sichere die Website vorher, falls du sie brauchen könntest."
 "activity.filters.apply": "Anwenden"
+"statement.off": "Aus"

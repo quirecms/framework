@@ -301,6 +301,26 @@ test('single keys show the shortcuts, until they are switched off', async ({ pag
     await expect(page.locator('body')).toHaveAttribute('data-shortcuts-single-value', 'true');
 });
 
+test('after a search or a choice in a menu, the focus is where it was', async ({ page }) => {
+    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    const role = page.locator('[data-people-filter="role"] summary');
+    await role.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-people-filter="role"] .content-filter__view').nth(1).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/role=/);
+    await expect(role).toBeFocused();
+
+    await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
+    const search = page.locator('main input[type="search"][name="q"]');
+    await search.fill('draw');
+    await search.press('Enter');
+    await page.waitForURL(/q=draw/);
+    await expect(search).toBeFocused();
+    await page.keyboard.type('s');
+    await expect(search).toHaveValue('draws');
+});
+
 test('menus and the intent bar close as they are expected to, and stay closed', async ({ page }) => {
     await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
 

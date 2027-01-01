@@ -155,6 +155,39 @@ test('a chosen filter is readable on a phone', async ({ page }) => {
     }
 });
 
+test('a role\'s abilities keep the name of their row on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/admin/roles/editor', { waitUntil: 'networkidle' });
+    const grid = page.locator('.q-scroll:has(> .ability-grid)');
+    const name = grid.locator('tbody th').first();
+    const before = (await name.boundingBox()).x;
+    expect(await grid.evaluate((element) => { element.scrollLeft = 120; return element.scrollLeft; })).toBeGreaterThan(0);
+    expect((await name.boundingBox()).x).toBeCloseTo(before, 0);
+});
+
+test('the names in the bar at the bottom don\'t touch on the narrowest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/admin', { waitUntil: 'networkidle' });
+    // As many as with the media library, which this site may not have
+    await page.locator('.q-rail__nav').evaluate((list) => {
+        while (list.children.length < 6) {
+            const item = list.children[1].cloneNode(true);
+            [...item.firstElementChild.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).textContent = 'Media';
+            list.children[1].after(item);
+        }
+    });
+    const gaps = await page.locator('.q-rail__item').evaluateAll((items) => {
+        const names = items.filter((item) => item.offsetParent !== null).map((item) => {
+            const range = document.createRange();
+            range.selectNodeContents([...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
+            return range.getBoundingClientRect();
+        });
+        return names.slice(1).map((name, i) => name.left - names[i].right);
+    });
+    expect(gaps.length).toBeGreaterThan(3);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3);
+});
+
 test('nothing on a touch screen asks for keys', async ({ page }) => {
     await page.goto('/admin/preferences', { waitUntil: 'networkidle' });
     await expect(page.locator('main').getByRole('switch', { name: 'Single-key shortcuts' })).toBeVisible();

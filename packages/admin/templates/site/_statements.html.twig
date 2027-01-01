@@ -4,7 +4,7 @@
 <ul class="site-now">
     {% for statement in statements %}
         <li class="site-now__item site-now__item--{{ statement.tone }}">
-            <span class="site-now__icon" aria-hidden="true">{% if statement.tone == 'locked' %}{{ ui.icon('lock') }}{% else %}{{ statement.tone == 'ok' ? '✓' : '!' }}{% endif %}</span>
+            <span class="site-now__icon" aria-hidden="true">{% if statement.tone == 'locked' %}{{ ui.icon('lock') }}{% else %}{{ {ok: '✓', off: '–'}[statement.tone] ?? '!' }}{% endif %}</span>
             <div>
                 <p class="site-now__text">{% if statement.tone != 'locked' %}<span class="q-sr">{{ ('statement.' ~ statement.tone)|trans({}, domain) }}: </span>{% endif %}{{ statement.text|quire_admin_marked }}{% if statement.tone == 'locked' %} <span class="q-tag q-tag--warn">{{ 'locked'|trans({}, domain) }}</span>{% endif %}</p>
                 {% if statement.detail %}<p class="q-meta">{{ statement.detail|quire_admin_marked }}</p>{% endif %}

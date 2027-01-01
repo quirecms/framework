@@ -20,7 +20,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class SiteStatements
 {
-    private const array ORDER = [SiteStatement::ATTENTION => 0, SiteStatement::LOCKED => 1, SiteStatement::OK => 2];
+    private const array ORDER = [SiteStatement::ATTENTION => 0, SiteStatement::LOCKED => 1, SiteStatement::OK => 2, SiteStatement::OFF => 2];
 
     /**
      * @param list<array{class: class-string<SiteStatementsInterface>, ability: ?string, overview: bool, owner: string}> $providers

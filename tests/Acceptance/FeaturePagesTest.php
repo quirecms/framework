@@ -83,7 +83,7 @@ final class FeaturePagesTest extends AdminTestCase
     public function testAnalyticsSaysWhetherVisitsAreCounted(): void
     {
         $this->signIn('admin');
-        self::assertSame(['Fine: Visits aren\'t counted: Google Analytics is off.'], $this->now($this->open('/admin/site/quire-analytics')));
+        self::assertSame(['Off: Visits aren\'t counted: Google Analytics is off.'], $this->now($this->open('/admin/site/quire-analytics')));
 
         $this->settings()->set(AnalyticsSettings::GA4_ID, 'G-ABC123DEF4');
         self::assertSame(['Needs attention: Nothing is counted here: this isn\'t the site\'s own address, or it\'s a test site.'], $this->now($this->open('/admin/site/quire-analytics')), 'Tests run outside production.');

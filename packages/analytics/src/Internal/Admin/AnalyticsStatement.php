@@ -27,7 +27,7 @@ final readonly class AnalyticsStatement implements SiteStatementsInterface
     public function statements(): iterable
     {
         [$tone, $text, $detail] = match (true) {
-            !$this->switch->enabled() => [SiteStatement::OK, 'Visits **aren\'t counted**: Google Analytics is off.', 'It\'s on once it has a measurement ID.'],
+            !$this->switch->enabled() => [SiteStatement::OFF, 'Visits **aren\'t counted**: Google Analytics is off.', 'It\'s on once it has a measurement ID.'],
             $this->test->isOn() => [SiteStatement::ATTENTION, '**Nothing is counted here**: this isn\'t the site\'s own address, or it\'s a test site.', 'On the site itself, Google Analytics counts visitors who allow it.'],
             default => [SiteStatement::OK, 'Google Analytics counts **visitors who allow it**.', null],
         };
