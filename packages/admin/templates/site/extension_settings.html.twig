@@ -1,9 +1,16 @@
 {#
-    The page the admin makes for the settings of an extension without a screen of its own. Variables:
+    A feature's page: what it does right now, a preview if it has one (the block "preview"), then its settings. The
+    admin makes it for an extension without a screen of its own; one with a preview extends it. Variables:
     extension (its ID), title.
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 
 {% block title %}{{ title }}{% endblock %}
 
-{% block content %}{{ quire_admin_settings_card(extension) }}{% endblock %}
+{% block content %}
+<div class="feature-page">
+    {{ quire_admin_right_now(extension) }}
+    {% block preview %}{% endblock %}
+    {{ quire_admin_settings_card(extension) }}
+</div>
+{% endblock %}

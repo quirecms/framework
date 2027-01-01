@@ -1,33 +1,72 @@
 {#
-    One submission, under the labels it was sent with. Variables: name, label, submission (id,
-    subject_email), received, rows (label, value, purpose, removed: when the value is removed), links (the
-    download links it mailed: sent, until, uses, max_uses).
+    One message, under the labels it was sent with. Variables: name, label, submission (id, subject_email), from (who
+    it's from, or null), received, rows (label, value, long: whether it's a long text, purpose, removed: when the value
+    is removed), beside (older, newer: IDs or null), links (the download links it mailed: sent, until, uses, max_uses).
 #}
 {% extends '@quire_admin/layout.html.twig' %}
 {% set domain = 'quire-forms' %}
 
-{% block title %}{{ 'Submission of {date}'|trans({date: received|quire_admin_date('d MMM y, HH:mm')}, domain) }}{% endblock %}
+{% block title %}{{ from ?? 'Submission of {date}'|trans({date: received|quire_admin_date('d MMM y, HH:mm')}, domain) }}{% endblock %}
+
+{% block page_head %}
+    <p class="forms-message-back"><a href="{{ path('quire_forms_admin_form', {name: name}) }}">{{ '← {form}'|trans({form: label}, domain) }}</a></p>
+    <header class="q-page-head forms-message-head">
+        <div>
+            <h1>{{ from ?? 'Submission of {date}'|trans({date: received|quire_admin_date('d MMM y, HH:mm')}, domain) }}</h1>
+            <p class="q-meta">{{ label }} · {{ received|quire_admin_when }}</p>
+        </div>
+        {% if beside.older or beside.newer %}
+            <nav class="q-page-head__actions" aria-label="{{ 'Other messages'|trans({}, domain) }}">
+                {% for way, text in {older: 'Older', newer: 'Newer'} %}
+                    {% if beside[way] %}
+                        <a class="q-btn q-btn--ghost" href="{{ path('quire_forms_admin_submission', {name: name, id: beside[way]}) }}" rel="{{ way == 'older' ? 'next' : 'prev' }}">{{ text|trans({}, domain) }}</a>
+                    {% else %}
+                        <span class="q-btn q-btn--ghost" aria-disabled="true">{{ text|trans({}, domain) }}</span>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        {% endif %}
+    </header>
+{% endblock %}
 
 {% block content %}
-    <p><a href="{{ path('quire_forms_admin_form', {name: name}) }}">{{ '← {form}'|trans({form: label}, domain) }}</a></p>
-    <section class="q-panel">
+<div class="forms-message">
+    <section class="q-card q-card--parts" aria-label="{{ 'Message'|trans({}, domain) }}">
         {% if rows is empty %}
-            <p>{{ 'Its values were removed.'|trans({}, domain) }}</p>
+            <div class="q-card__body"><p>{{ 'Its values were removed.'|trans({}, domain) }}</p></div>
         {% else %}
-        <dl class="forms-submission">
-            {% for row in rows %}
-                <div>
-                    <dt>{{ row.label }}</dt>
-                    <dd class="forms-submission__value">{{ row.value }}</dd>
-                    <dd class="q-help">{% if row.purpose %}{{ 'Asked for: {purpose}.'|trans({purpose: row.purpose}, domain) }} {% endif %}{{ 'Removed on {date}'|trans({date: row.removed|quire_admin_date('d MMM y')}, domain) }}</dd>
+            {% set facts = rows|filter(row => not row.long) %}
+            {% set texts = rows|filter(row => row.long) %}
+            {% if facts is not empty %}
+                <div class="q-card__body">
+                    <dl class="q-facts forms-message-facts">
+                        {% for row in facts %}<dt>{{ row.label }}</dt><dd>{{ row.value }}</dd>{% endfor %}
+                    </dl>
+                </div>
+            {% endif %}
+            {% for row in texts %}
+                <div class="q-card__body">
+                    <h2 class="forms-message-label">{{ row.label }}</h2>
+                    <p class="forms-message-text">{{ row.value }}</p>
                 </div>
             {% endfor %}
-        </dl>
+            <details class="q-fold forms-message-kept">
+                <summary>{{ 'How long each answer is kept'|trans({}, domain) }}</summary>
+                <ul>
+                    {% for row in rows %}
+                        <li><strong>{{ row.label }}</strong> {% if row.purpose %}{{ 'Asked for: {purpose}.'|trans({purpose: row.purpose}, domain) }} {% endif %}{{ 'Removed on {date}'|trans({date: row.removed|quire_admin_date('d MMM y')}, domain) }}</li>
+                    {% endfor %}
+                </ul>
+            </details>
         {% endif %}
+        <div class="q-card__foot">
+            {% if submission.subject_email %}<a class="q-btn" href="mailto:{{ submission.subject_email|url_encode }}">{{ 'Reply by email'|trans({}, domain) }}</a>{% endif %}
+            <a class="q-btn q-btn--text q-btn--danger forms-message-delete" href="{{ path('quire_forms_admin_delete', {name: name, id: submission.id}) }}">{{ 'Delete…'|trans({}, domain) }}</a>
+        </div>
     </section>
     {% if links is not empty %}
-        <section class="q-panel">
-            <h2>{{ 'Download links'|trans({}, domain) }}</h2>
+        <section class="q-card" aria-labelledby="links-heading">
+            <h2 id="links-heading" class="q-card__title">{{ 'Download links'|trans({}, domain) }}</h2>
             <ul>
                 {% for link in links %}
                     <li>{{ 'Sent {sent}, works until {until}: used {uses} of {max} times'|trans({sent: link.sent|quire_admin_date('d MMM y, HH:mm'), until: link.until|quire_admin_date('d MMM y, HH:mm'), uses: link.uses, max: link.max_uses}, domain) }}</li>
@@ -35,8 +74,5 @@
             </ul>
         </section>
     {% endif %}
-    <p class="q-actions">
-        {% if submission.subject_email %}<a class="q-btn" href="mailto:{{ submission.subject_email|url_encode }}">{{ 'Reply by email'|trans({}, domain) }}</a>{% endif %}
-        <a class="q-btn q-btn--text q-btn--danger q-actions__apart" href="{{ path('quire_forms_admin_delete', {name: name, id: submission.id}) }}">{{ 'Delete…'|trans({}, domain) }}</a>
-    </p>
+</div>
 {% endblock %}

@@ -153,18 +153,29 @@ final readonly class SubmissionsController
         $days = $this->retention->days($submission['definition']);
         // What the visitor was told each value is for: the version is the record of it
         $purposes = [];
+        // Which are long texts, and which says who it's from: a field named "name"
+        $types = [];
+        $sender = null;
 
         foreach (Retention::fields($submission['definition']) as $field) {
             $privacy = $field['privacy'] ?? null;
+            $types[$field['id']] = $field['type'] ?? null;
+            $sender = 'name' === ($field['name'] ?? null) ? $field['id'] : $sender;
             $purposes[$field['id']] = \is_array($privacy) && \is_string($privacy['purpose'] ?? null) && '' !== $privacy['purpose'] ? $privacy['purpose'] : null;
         }
 
+        $rows = array_map(static fn (array $row): array => [...$row, 'long' => 'text' === $types[$row['id']], 'removed' => $received->modify(\sprintf('+%d days', $days[$row['id']] ?? 0)), 'purpose' => $purposes[$row['id']] ?? null], SubmissionRows::of($submission['definition'], $submission['values']));
+        $sent = null === $sender ? '' : trim(array_find($rows, static fn (array $row): bool => $row['id'] === $sender)['value'] ?? '');
+
         return $this->render('submission', [
+            // Who it's from, as they wrote it; once that's removed, their address, and then only when it came
+            'from' => '' !== $sent ? mb_strimwidth((string) preg_replace('/\s+/u', ' ', $sent), 0, 80, '…') : $submission['subject_email'],
+            'beside' => $this->submissions->beside($name, $id),
             'name' => $name,
             'label' => $this->label($name),
             'submission' => $submission,
             'received' => $received,
-            'rows' => array_map(static fn (array $row): array => [...$row, 'removed' => $received->modify(\sprintf('+%d days', $days[$row['id']] ?? 0)), 'purpose' => $purposes[$row['id']] ?? null], SubmissionRows::of($submission['definition'], $submission['values'])),
+            'rows' => $rows,
             // A form that delivers a file: the links it mailed
             'links' => array_map(static fn (array $link): array => [...$link, 'sent' => Instant::parse($link['created_at']), 'until' => Instant::parse($link['expires_at'])], $this->links->of($id)),
         ]);

@@ -1,0 +1,19 @@
+{#
+    Search engines and sharing. Variables: extension (its ID), result (host, title, site, description: the homepage as
+    a search result).
+#}
+{% extends '@quire_admin/site/extension_settings.html.twig' %}
+
+{% block title %}{{ 'Search engines and sharing'|trans({}, 'quire-seo') }}{% endblock %}
+
+{% block preview %}
+    <section class="q-card feature-page__preview" aria-labelledby="result-heading">
+        <h2 id="result-heading" class="q-card__title">{{ 'How the homepage can look in a search result'|trans({}, 'quire-seo') }}</h2>
+        <div class="placement__search">
+            <p class="placement__breadcrumb">{{ result.host }}</p>
+            <p class="placement__search-title">{{ result.title }}{% if result.site and result.site != result.title %} | {{ result.site }}{% endif %}</p>
+            {% if result.description %}<p class="placement__description">{{ result.description }}</p>{% endif %}
+        </div>
+        {% if not result.description %}<p class="q-help">{{ 'The site has no description, so search engines choose a text from the page.'|trans({}, 'quire-seo') }}</p>{% endif %}
+    </section>
+{% endblock %}

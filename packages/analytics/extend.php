@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Quire\Admin\Extend\Admin;
 use Quire\Analytics\AnalyticsSettings;
+use Quire\Analytics\Internal\Admin\AnalyticsStatement;
 use Quire\Analytics\Internal\NotCounted;
 use Quire\Extend;
 use Quire\Privacy\Category;
@@ -19,6 +20,8 @@ return [
     new Extend\Services()
         ->autoload('Quire\\Analytics\\', __DIR__.'/src', exclude: [
             __DIR__.'/src/AnalyticsSettings.php',
+            // With the admin only
+            __DIR__.'/src/Internal/Admin',
         ]),
 
     new Privacy()
@@ -63,6 +66,7 @@ return [
 
     new Extend\Conditional()->whenExtensionEnabled('quire-admin', static fn (): array => [
         new Admin()
-            ->settingsPage('Analytics', order: 20),
+            ->settingsPage('Analytics', order: 20)
+            ->statements(AnalyticsStatement::class, ability: 'quire.settings.manage', overview: false),
     ]),
 ];

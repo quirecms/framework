@@ -47,6 +47,7 @@ Without an address there's no sitemap (it answers 404), `robots.txt` lets every 
   User-agent: GPTBot
   Disallow: /
   ```
+  The same page says what search engines may do right now, how many pages the sitemap has, and how many published items have no excerpt, and shows how the homepage can look in a search result.
 - **Any other name of the site**, e.g. a server's own name for it, or a copy for staging: `Disallow: /`, so search engines don't find the site twice.
 - **No address set:** every search engine may see everything, with no sitemap. Never `Disallow: /` there, so a site that didn't set its address doesn't drop out of search.
 

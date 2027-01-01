@@ -142,6 +142,13 @@ final readonly class PersonalDataController
 
         return new Response($this->twig->render('@quire_admin/personal_data/show.html.twig', [
             'request' => $row,
+            // What it is, naming whom it's about until the address is forgotten
+            'title' => $this->translator->trans(match (true) {
+                'export' === $row['kind'] && null !== $email => 'Copy the data of {email}',
+                'export' === $row['kind'] => 'Copy of a person\'s data',
+                null !== $email => 'Erase the data of {email}',
+                default => 'Erasure of a person\'s data',
+            }, ['email' => $email ?? ''], 'quire-admin'),
             'parts' => PersonalDataDelivery::parts($progress),
             'counts' => PersonalDataRequests::counts($progress),
             'account' => $account,

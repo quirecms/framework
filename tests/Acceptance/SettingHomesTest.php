@@ -50,7 +50,7 @@ final class SettingHomesTest extends AdminTestCase
         $with = $this->homes();
         self::assertSame(['/admin/newsletter'], $with['quire-newsletter.per_minute']);
         self::assertSame(['/admin/forms'], $with['quire-forms.notify_to']);
-        self::assertSame(['/admin/site/quire-seo'], $with['quire-seo.robots_rules']);
+        self::assertSame(['/admin/search-engines'], $with['quire-seo.robots_rules']);
         self::assertSame(['/admin/settings'], $with['theme.quire-theme-default.accent']);
     }
 
@@ -80,7 +80,7 @@ final class SettingHomesTest extends AdminTestCase
     {
         $this->signIn('admin');
         $page = $this->client->request('GET', '/admin/forms');
-        self::assertStringStartsWith('Settings for Forms', $page->filter('.settings-card h2')->text());
+        self::assertSame('Settings as a form (Forms)', $page->filter('.settings-card h2')->text());
 
         $this->client->submit($page->filter('#edit-setting-quire-forms-notify_to')->selectButton('Save')->form(['settings[quire-forms.notify_to]' => 'office@example.com']));
         self::assertResponseRedirects('/admin/forms', 303);
@@ -96,7 +96,7 @@ final class SettingHomesTest extends AdminTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('.settings-card'));
 
-        foreach (['/admin/site/quire-seo', '/admin/settings/quire-forms'] as $refused) {
+        foreach (['/admin/search-engines', '/admin/site/quire-media', '/admin/settings/quire-forms'] as $refused) {
             $this->client->request('GET', $refused);
             self::assertResponseStatusCodeSame(403, $refused);
         }
@@ -109,10 +109,10 @@ final class SettingHomesTest extends AdminTestCase
     public function testOnlyExtensionsThatAskForAPageHaveOne(): void
     {
         $this->signIn('admin');
-        self::assertSame('Search engines and sharing', $this->client->request('GET', '/admin/site/quire-seo')->filter('h1')->text());
+        self::assertSame('Media', $this->client->request('GET', '/admin/site/quire-media')->filter('h1')->text());
 
         // Its own screen, none asked for, and no such extension
-        foreach (['quire-forms', 'quire-fixture-hello', 'acme-nothing'] as $extension) {
+        foreach (['quire-forms', 'quire-seo', 'quire-fixture-hello', 'acme-nothing'] as $extension) {
             $this->client->request('GET', '/admin/site/'.$extension);
             self::assertResponseStatusCodeSame(404, $extension);
         }

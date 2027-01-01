@@ -4,7 +4,7 @@
 #}
 <section class="q-card settings-doc settings-card" aria-labelledby="settings-{{ id }}">
     <h2 id="settings-{{ id }}" class="q-card__title settings-card__title">
-        {{ 'Settings for {name}'|trans({name: name}, 'quire-admin') }}
+        {{ 'Settings'|trans({}, 'quire-admin') }}
         <a class="settings-doc__form-link q-meta" href="{{ path('quire_admin_settings', {group: sentences[0].group}) }}">{{ 'as a form'|trans({}, 'quire-admin') }}<span class="q-sr"> ({{ name }})</span></a>
     </h2>
     <div>{{ include('@quire_admin/site/_sentences.html.twig', {sentences: sentences, back: back}, with_context: false) }}</div>

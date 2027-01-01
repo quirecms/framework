@@ -184,3 +184,7 @@ settings.group.quire-media: 'Media'
 "Not saved. Check the connection.": "Not saved. Check the connection."
 "Not saved: you’re signed out, or the page is too old. Reload it, then try again.": "Not saved: you’re signed out, or the page is too old. Reload it, then try again."
 "To leave without saving, choose it again.": "To leave without saving, choose it again."
+"The library has **{count, plural, =0 {no files} one {# file} other {# files}}**.": "The library has **{count, plural, =0 {no files} one {# file} other {# files}}**."
+"Open the library": "Open the library"
+"**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there.": "**{count, plural, one {# file} other {# files}}** in the trash. Each is deleted for good {days, plural, one {# day} other {# days}} after it was put there."
+"See the trash": "See the trash"

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Quire\Admin\Extend\Admin;
 use Quire\Extend;
 use Quire\Seo\Internal\Admin\RobotsStatement;
+use Quire\Seo\Internal\Admin\SearchController;
+use Quire\Seo\Internal\Admin\SearchStatements;
 use Quire\Seo\Internal\Http\RobotsController;
 use Quire\Seo\Internal\Http\SitemapController;
 use Quire\Seo\SeoSettings;
@@ -30,8 +32,14 @@ return [
         ->define(SeoSettings::ROBOTS_RULES, 'string', '', label: 'Rules for search engines (robots.txt)', help: 'Empty: every search engine may see every page. Otherwise groups of "User-agent:" lines with "Allow:" and "Disallow:" rules, e.g. "User-agent: *" then "Disallow: /drafts/". The sitemap\'s line is added for you.', widget: 'textarea', synonyms: ['search engines', 'robots', 'noindex', 'sitemap', 'SEO', 'google', 'hide my site from google']),
 
     new Extend\Conditional()->whenExtensionEnabled('quire-admin', static fn (): array => [
+        new Extend\Routes(group: 'admin')
+            ->get('/search-engines', SearchController::ROUTE, SearchController::class),
+        new Extend\Views()
+            ->namespace('quire_seo', __DIR__.'/templates'),
         new Admin()
-            ->settingsPage('Search engines and sharing', order: 15, synonyms: ['SEO', 'sitemap', 'google'])
-            ->statements(RobotsStatement::class, ability: 'quire.settings.manage'),
+            ->menu('quire-seo.search', 'Search engines and sharing', SearchController::ROUTE, ability: SearchController::ABILITY, section: 'site', order: 15, synonyms: ['SEO', 'sitemap', 'google'])
+            ->settingsOn(SearchController::ROUTE)
+            ->statements(RobotsStatement::class, ability: SearchController::ABILITY)
+            ->statements(SearchStatements::class, ability: SearchController::ABILITY, overview: false),
     ]),
 ];

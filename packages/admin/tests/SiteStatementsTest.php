@@ -46,6 +46,11 @@ final class SiteStatementsTest extends AdminTestCase
         self::assertCount(2, $this->said([[OneStatement::class, 'quire.settings.manage']]));
     }
 
+    public function testOneForItsOwnPageIsntAskedForTheOverview(): void
+    {
+        self::assertSame(['Reviews wait.', 'Reviews are **open**.'], $this->said([[FailingStatement::class, null, false], [OneStatement::class, null]]), 'Not asked, so it can\'t fail either.');
+    }
+
     public function testOneThatFailsIsSaidAndLoggedAndTheOthersStay(): void
     {
         $logger = new class extends AbstractLogger {
@@ -124,14 +129,14 @@ final class SiteStatementsTest extends AdminTestCase
     }
 
     /**
-     * @param list<array{class-string<SiteStatementsInterface>, ?string}> $providers
+     * @param list<array{0: class-string<SiteStatementsInterface>, 1: ?string, 2?: bool}> $providers
      *
      * @return list<string>
      */
     private function said(array $providers, ?AbstractLogger $logger = null): array
     {
         $statements = new SiteStatements(
-            array_map(static fn (array $provider): array => ['class' => $provider[0], 'ability' => $provider[1], 'owner' => 'acme-reviews'], $providers),
+            array_map(static fn (array $provider): array => ['class' => $provider[0], 'ability' => $provider[1], 'overview' => $provider[2] ?? true, 'owner' => 'acme-reviews'], $providers),
             new ServiceLocator([OneStatement::class => static fn (): OneStatement => new OneStatement(), FailingStatement::class => static fn (): FailingStatement => new FailingStatement()]),
             $this->service(Security::class),
             $this->service(InstalledExtensions::class),

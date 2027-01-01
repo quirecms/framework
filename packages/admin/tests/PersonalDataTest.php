@@ -44,6 +44,8 @@ final class PersonalDataTest extends AdminTestCase
         self::assertSelectorTextContains('.q-facts', 'Done');
         self::assertSelectorTextContains('.q-facts', 'Forgotten: the request ended.');
         self::assertSelectorTextContains('.q-facts', 'Asked in person on 3 May');
+        self::assertSelectorTextSame('h1', 'Copy of a person\'s data', 'Whose isn\'t known any more.');
+        self::assertSelectorTextContains('.request-next', 'Their data is ready');
         $download = $crawler->selectLink('Download the export')->link()->getUri();
 
         $this->confirmedAgo(null);
@@ -101,6 +103,8 @@ final class PersonalDataTest extends AdminTestCase
         $this->runJobs();
 
         $crawler = $this->client->request('GET', $page);
+        self::assertSelectorTextSame('h1', 'Erase the data of ada@example.org');
+        self::assertSelectorTextContains('.request-next', 'Waiting for you');
         self::assertSelectorTextContains('.q-facts', 'Waiting for an admin');
         self::assertSelectorTextContains('table', 'The account is kept until an admin deletes it');
         self::assertSame('/admin/users/'.$ada->id.'/delete', parse_url($crawler->selectLink('Delete the account')->link()->getUri(), \PHP_URL_PATH));
@@ -110,6 +114,8 @@ final class PersonalDataTest extends AdminTestCase
 
         self::assertSelectorTextContains('.q-notice--success', 'The request is closed');
         self::assertSelectorTextContains('.q-facts', 'Closed');
+        self::assertSelectorTextSame('h1', 'Erasure of a person\'s data');
+        self::assertSelectorNotExists('.request-next', 'Nothing is left to do.');
         self::assertEquals(0, $this->connection()->fetchOne('SELECT count(*) FROM quire.personal_data_request WHERE email IS NOT NULL'));
     }
 

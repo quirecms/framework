@@ -5,21 +5,23 @@
 
 {% block content %}
 <div class="privacy-admin">
-    <section class="q-panel" aria-labelledby="privacy-what">
-        <h2 id="privacy-what">{{ 'What visitors see'|trans({}, domain) }}</h2>
-        {% if not shown %}
-            <p>{{ 'Visitors see no banner: no enabled extension or theme uses a service of another company that they must be asked about.'|trans({}, domain) }}</p>
-        {% else %}
-            <p>{{ 'Visitors see a banner that asks about: {services}.'|trans({services: groups|map(g => g.services|map(s => s.label ~ ' (' ~ (g.category.label|trans({}, domain)) ~ ')')|join(', '))|join(', ')}, domain) }}</p>
-            <p class="q-help">{{ (mode == 'single' ? 'With one kind of service, the banner asks about it by name; visitors accept or reject it.' : 'With several kinds of service, visitors accept all, reject all, or choose.')|trans({}, domain) }}</p>
-        {% endif %}
-        {% if test %}
-            <p class="q-notice q-notice--warning">{{ 'Test mode: here, nothing is sent to the services, even after visitors accept. It runs outside production and on other domains than the site\'s own, unless "Send outside production too" is on.'|trans({}, domain) }}</p>
-        {% endif %}
-        {% if shown and not privacy_page %}
-            <p class="q-notice q-notice--warning">{{ 'The site has services of other companies but no privacy notice linked: visitors must be able to read what happens with their data. Write one (a page, with [[privacy_services]] listing the services) and set it in the settings.'|trans({}, domain) }}</p>
-        {% endif %}
-    </section>
+    {{ quire_admin_right_now('quire-privacy') }}
+
+    {% if previews is not empty %}
+        <section class="q-panel" aria-labelledby="privacy-preview">
+            <h2 id="privacy-preview">{{ 'Preview, in the site\'s look'|trans({}, domain) }}</h2>
+            <div class="privacy-admin__previews">
+                <figure>
+                    <iframe class="privacy-admin__preview" sandbox="" srcdoc="{{ previews.banner }}" title="{{ 'The banner, on a first visit'|trans({}, domain) }}" loading="lazy"></iframe>
+                    <figcaption>{{ 'On a first visit'|trans({}, domain) }}</figcaption>
+                </figure>
+                <figure>
+                    <iframe class="privacy-admin__preview privacy-admin__preview--tall" sandbox="" srcdoc="{{ previews.dialog }}" title="{{ 'The cookie settings'|trans({}, domain) }}" loading="lazy"></iframe>
+                    <figcaption>{{ '“Cookie settings”'|trans({}, domain) }}</figcaption>
+                </figure>
+            </div>
+        </section>
+    {% endif %}
 
     {{ quire_admin_settings_card('quire-privacy') }}
 
@@ -63,22 +65,6 @@
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-        </section>
-    {% endif %}
-
-    {% if previews is not empty %}
-        <section class="q-panel" aria-labelledby="privacy-preview">
-            <h2 id="privacy-preview">{{ 'Preview, in the site\'s look'|trans({}, domain) }}</h2>
-            <div class="privacy-admin__previews">
-                <figure>
-                    <iframe class="privacy-admin__preview" sandbox="" srcdoc="{{ previews.banner }}" title="{{ 'The banner, on a first visit'|trans({}, domain) }}" loading="lazy"></iframe>
-                    <figcaption>{{ 'On a first visit'|trans({}, domain) }}</figcaption>
-                </figure>
-                <figure>
-                    <iframe class="privacy-admin__preview privacy-admin__preview--tall" sandbox="" srcdoc="{{ previews.dialog }}" title="{{ 'The cookie settings'|trans({}, domain) }}" loading="lazy"></iframe>
-                    <figcaption>{{ '“Cookie settings”'|trans({}, domain) }}</figcaption>
-                </figure>
             </div>
         </section>
     {% endif %}

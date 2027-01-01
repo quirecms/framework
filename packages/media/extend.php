@@ -14,6 +14,7 @@ use Quire\Media\Internal\Action\TrashFile;
 use Quire\Media\Internal\Admin\ChoicesController;
 use Quire\Media\Internal\Admin\FileWidget;
 use Quire\Media\Internal\Admin\LibraryController;
+use Quire\Media\Internal\Admin\LibraryStatements;
 use Quire\Media\Internal\Admin\ThumbnailController;
 use Quire\Media\Internal\Check\AltTextCheck;
 use Quire\Media\Internal\Console\AddCommand;
@@ -123,5 +124,6 @@ return [
     new Admin()
         ->menu('quire-media.library', 'Media', LibraryController::ROUTE, ability: BrowseRule::ABILITY, section: 'media', order: 10, synonyms: ['files', 'images', 'photos', 'PDFs', 'uploads', 'trash'])
         ->fieldWidget(FileField::NAME, FileWidget::class)
-        ->settingsPage('Media', order: 40),
+        ->settingsPage('Media', order: 40)
+        ->statements(LibraryStatements::class, ability: Library::ABILITY, overview: false),
 ];

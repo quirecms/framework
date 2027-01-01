@@ -16,3 +16,8 @@ settings.group.quire-analytics: 'Analyse'
 "2 years": "2 Jahre"
 "As set in Google Analytics: 2 or 14 months": "Wie in Google Analytics eingestellt: 2 oder 14 Monate"
 "Analytics": "Analyse"
+"Visits **aren't counted**: Google Analytics is off.": "Besuche **werden nicht gezählt**: Google Analytics ist aus."
+"It's on once it has a measurement ID.": "Es ist an, sobald es eine Mess-ID hat."
+"**Nothing is counted here**: this isn't the site's own address, or it's a test site.": "**Hier wird nichts gezählt**: Das ist nicht die eigene Adresse der Website, oder es ist eine Testseite."
+"On the site itself, Google Analytics counts visitors who allow it.": "Auf der Website selbst zählt Google Analytics Besucher, die es erlauben."
+"Google Analytics counts **visitors who allow it**.": "Google Analytics zählt **Besucher, die es erlauben**."

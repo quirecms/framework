@@ -13,6 +13,7 @@ use Quire\Admin\Preferences\AdminPreferences;
 use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Schema\SchemaProblems;
 use Quire\Admin\Site\SettingsForm;
+use Quire\Admin\Site\SiteStatements;
 use Quire\Content\Type\ContentTypeDefinition;
 use Quire\Extension\InstalledExtensions;
 use Quire\Permission\ViewAs;
@@ -49,6 +50,7 @@ final readonly class AdminExtension
         private SettingsForm $settings,
         private RequestStack $requests,
         private ViewAs $viewAs,
+        private SiteStatements $statements,
     ) {
     }
 
@@ -115,6 +117,18 @@ final readonly class AdminExtension
             fn (ContentTypeDefinition $type): array => ['label' => $this->labels->type($type), 'url' => $this->urls->generate('quire_admin_content_new', ['type' => $type->id])],
             array_filter($this->contentLists->listableTypes(), fn (ContentTypeDefinition $type): bool => $this->security->isGranted('content.'.$type->id.'.create')),
         ));
+    }
+
+    /**
+     * "Right now" on an extension's own page: what it says with {@see \Quire\Admin\Extend\Admin::statements()}, what
+     * needs attention first. Nothing when it says nothing.
+     */
+    #[AsTwigFunction(name: 'quire_admin_right_now', needsEnvironment: true)]
+    public function rightNow(Environment $twig, string $extension): Markup
+    {
+        $statements = $this->statements->of($extension, $this->requests->getMainRequest()?->getPathInfo() ?? '');
+
+        return new Markup([] === $statements ? '' : $twig->render('@quire_admin/site/_right_now.html.twig', ['statements' => $statements]), 'UTF-8');
     }
 
     /**

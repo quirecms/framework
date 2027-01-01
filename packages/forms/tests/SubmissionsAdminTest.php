@@ -59,12 +59,39 @@ final class SubmissionsAdminTest extends ExtensionTestCase
 
         $crawler = $this->client->request('GET', '/admin/forms/contact/'.$id);
         self::assertResponseIsSuccessful();
-        self::assertSame(['Full name', 'Your email'], $crawler->filter('.forms-submission dt')->each(static fn ($dt): string => $dt->text()));
-        self::assertStringContainsString('Removed on', $crawler->filter('.forms-submission')->text());
+        self::assertSame(['Full name', 'Your email'], $crawler->filter('.forms-message-facts dt')->each(static fn ($dt): string => $dt->text()));
+        self::assertStringContainsString('Removed on', $crawler->filter('.forms-message-kept')->text());
+        self::assertSame('Ada Lovelace', $crawler->filter('h1')->text(), 'Who it\'s from, on one line.');
         self::assertSame('mailto:ada%40example.test', $crawler->filter('a[href^="mailto:"]')->attr('href'));
 
         $this->client->request('GET', '/admin/forms/other/'.$id);
         self::assertResponseStatusCodeSame(404, 'Only under its own form.');
+    }
+
+    public function testAMessageShowsItsTextApartAndLeadsToTheOthers(): void
+    {
+        $first = $this->submit(['name' => 'Ada', 'topic' => 'Sales', 'message' => "Hello.\nIs Thursday possible?"]);
+        $second = $this->submit(['topic' => 'Support', 'message' => 'Second']);
+        $third = $this->submit(['name' => 'Cy', 'topic' => 'Support']);
+        // When they came decides, not the order they were written in
+        $this->connection()->executeStatement("UPDATE quire.forms_submission SET created_at = CASE id::text WHEN ? THEN now() - interval '3 days' WHEN ? THEN now() - interval '2 days' ELSE now() END", [$first, $second]);
+        $this->signIn('admin');
+
+        $page = $this->client->request('GET', '/admin/forms/contact/'.$first);
+        self::assertSame("Hello.\nIs Thursday possible?", $page->filter('.forms-message-text')->text(normalizeWhitespace: false));
+        self::assertSame(['Your name', 'Topic'], $page->filter('.forms-message-facts dt')->each(static fn ($dt): string => $dt->text()));
+        self::assertSame(['Newer'], $page->filter('.q-page-head__actions a')->each(static fn ($a): string => $a->text()), 'It\'s the oldest.');
+        self::assertCount(0, $page->filter('a[href^="mailto:"]'), 'No address to reply to.');
+
+        $page = $this->client->click($page->selectLink('Newer')->link());
+        self::assertStringEndsWith('/'.$second, $this->client->getRequest()->getPathInfo());
+        self::assertStringStartsWith('Submission of', $page->filter('h1')->text(), 'Neither a name nor an address.');
+        self::assertSame(['Older', 'Newer'], $page->filter('.q-page-head__actions a')->each(static fn ($a): string => $a->text()));
+
+        $page = $this->client->click($page->selectLink('Newer')->link());
+        self::assertSame('Cy', $page->filter('h1')->text());
+        self::assertSame(['Older'], $page->filter('.q-page-head__actions a')->each(static fn ($a): string => $a->text()));
+        self::assertStringEndsWith('/'.$third, $this->client->getRequest()->getPathInfo());
     }
 
     public function testTheExportIsAfterConfirmingAndRunsNothingInASpreadsheet(): void
