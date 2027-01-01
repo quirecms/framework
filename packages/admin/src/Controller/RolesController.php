@@ -378,7 +378,7 @@ final readonly class RolesController
             'ability_description' => '' === $ability ? null : $this->catalog->description($ability),
             'abilities' => $this->abilityChoices(),
             'explanation' => $explanation,
-            'reasons' => $explanation instanceof AccessExplanation ? $this->reasons->of($explanation) : [],
+            'reasons' => $explanation instanceof AccessExplanation ? $this->reasons->of($explanation, $ability) : [],
             'holders' => $holders,
         ]));
     }

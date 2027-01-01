@@ -165,28 +165,62 @@ test('a role\'s abilities keep the name of their row on a phone', async ({ page 
     expect((await name.boundingBox()).x).toBeCloseTo(before, 0);
 });
 
-test('the names in the bar at the bottom don\'t touch on the narrowest phone', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 844 });
-    await page.goto('/admin', { waitUntil: 'networkidle' });
-    // As many as with the media library, which this site may not have
-    await page.locator('.q-rail__nav').evaluate((list) => {
-        while (list.children.length < 6) {
-            const item = list.children[1].cloneNode(true);
-            [...item.firstElementChild.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).textContent = 'Media';
-            list.children[1].after(item);
+// The languages' own names for the menu's sections, as many as with the media library, which this site may not have
+const SECTIONS = {
+    en: ['Home', 'Content', 'Media', 'People', 'Activity', 'Site'],
+    de: ['Start', 'Inhalte', 'Medien', 'Personen', 'Aktivität', 'Website'],
+    mk: ['Почетна', 'Содржина', 'Медиуми', 'Луѓе', 'Активности', 'Сајт'],
+};
+
+for (const [language, names] of Object.entries(SECTIONS)) {
+    test(`the names in the bar at the bottom don't touch on phones: ${language}`, async ({ page }) => {
+        await page.goto('/admin', { waitUntil: 'networkidle' });
+        await page.locator('.q-rail__nav').evaluate((list, names) => {
+            while (list.children.length < names.length) {
+                list.children[1].after(list.children[1].cloneNode(true));
+            }
+            [...list.children].forEach((item, i) => {
+                if (names[i]) { item.querySelector('.q-rail__name').textContent = names[i]; } else { item.remove(); }
+            });
+        }, names);
+
+        for (const [width, text] of [430, 412, 390, 360, 320].flatMap((width) => ['', 'lg', 'xl'].map((text) => [width, text]))) {
+            await page.setViewportSize({ width, height: 844 });
+            // Each section as the current one: its name stands on a tint, and shows when others don't
+            const bars = await page.locator('.q-rail').evaluate((rail, text) => {
+                document.documentElement.dataset.text = text;
+                const items = [...rail.querySelectorAll('.q-rail__nav .q-rail__item')];
+                return items.map((current) => {
+                    items.forEach((item) => { if (item === current) { item.setAttribute('aria-current', 'page'); } else { item.removeAttribute('aria-current'); } });
+                    return {
+                        current: current.querySelector('.q-rail__name').textContent,
+                        fits: rail.scrollWidth <= rail.clientWidth,
+                        targets: [...rail.querySelectorAll('.q-rail__item')].map((item) => item.getBoundingClientRect()).map((box) => Math.min(box.width, box.height)),
+                        names: items.map((item) => {
+                            const name = item.querySelector('.q-rail__name');
+                            const range = document.createRange();
+                            range.selectNodeContents(name);
+                            const [box, around] = [range.getBoundingClientRect(), item.getBoundingClientRect()];
+                            return { text: name.textContent, left: box.left, right: box.right, inside: box.left >= around.left - 0.5 && box.right <= around.right + 0.5, seen: name.getBoundingClientRect().width > 1 };
+                        }).filter((name) => name.seen),
+                    };
+                });
+            }, text);
+            for (const bar of bars) {
+                const at = `${bar.current} at ${width}px ${text}`;
+                // The narrowest, and larger text, have room for the current section's name only; the others keep theirs for screen readers
+                expect(bar.names.map((name) => name.text), at).toEqual(width < 360 || text ? [bar.current] : names);
+                for (let i = 1; i < bar.names.length; i++) {
+                    expect(bar.names[i].left - bar.names[i - 1].right, `${bar.names[i - 1].text} and ${bar.names[i].text}, ${at}`).toBeGreaterThanOrEqual(3);
+                }
+                expect(bar.names.every((name) => name.inside), `each name in its item, ${at}`).toBe(true);
+                expect(bar.fits, at).toBe(true);
+                expect(Math.min(...bar.targets), at).toBeGreaterThanOrEqual(24);
+            }
+            await expect(page.locator('.q-rail').getByRole('link', { name: names[1], exact: true })).toBeVisible();
         }
     });
-    const gaps = await page.locator('.q-rail__item').evaluateAll((items) => {
-        const names = items.filter((item) => item.offsetParent !== null).map((item) => {
-            const range = document.createRange();
-            range.selectNodeContents([...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
-            return range.getBoundingClientRect();
-        });
-        return names.slice(1).map((name, i) => name.left - names[i].right);
-    });
-    expect(gaps.length).toBeGreaterThan(3);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3);
-});
+}
 
 test('nothing on a touch screen asks for keys', async ({ page }) => {
     await page.goto('/admin/preferences', { waitUntil: 'networkidle' });

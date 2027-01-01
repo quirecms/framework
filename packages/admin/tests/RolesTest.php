@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace Quire\Admin\Tests;
 
+use Quire\Admin\Permission\AccessReasons;
+use Quire\Extension\InstalledExtensions;
+use Quire\Permission\AccessCause;
+use Quire\Permission\AccessCauseKind;
+use Quire\Permission\AccessExplanation;
+use Quire\Permission\Internal\AccessLock;
 use Quire\Permission\Permissions;
+use Quire\Settings\Settings;
 use Quire\Testing\AdminTestCase;
+use Quire\Translation\Labels;
 use Quire\User\CreateUser;
 use Quire\User\UserRepository;
 use Quire\User\UserWriter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Roles in the admin: a page per role, a review before saving, roles of the site's own, and
@@ -177,7 +186,7 @@ final class RolesTest extends AdminTestCase
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=quire.settings.manage');
         self::assertSame('No Grace may not: Change the site\'s settings', $crawler->filter('.access-result h2')->text());
         self::assertSame(['Their role Editor doesn’t give it.'], $crawler->filter('.access-result li')->each(static fn (Crawler $li): string => $li->text()));
-        self::assertSame(['Admin 1 user'], $crawler->filter('.q-card')->last()->filter('.q-list li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertSame(['Admin 1 person'], $crawler->filter('.q-card')->last()->filter('.q-list li')->each(static fn (Crawler $li): string => $li->text()));
 
         $crawler = $this->client->request('GET', '/admin/access?user=grace&ability=content.post.publish');
         self::assertSame('Yes Grace may: Publish (Posts)', $crawler->filter('.access-result h2')->text());
@@ -185,6 +194,25 @@ final class RolesTest extends AdminTestCase
         $this->client->request('GET', '/admin/access?user=nobody&ability=content.post.publish');
         self::assertSelectorTextSame('.q-notice--error', 'Nobody with the username or email “nobody”.');
         self::assertSelectorNotExists('.access-result');
+    }
+
+    public function testOnlyCoresPermissionsOutsideContentAreNeverAboutAnItem(): void
+    {
+        $ability = ['label' => 'Answer reviews', 'group' => null, 'roles' => [], 'strict' => false];
+        $permissions = new Permissions($this->service(Settings::class), ['roles' => [], 'rules' => [], 'abilities' => [
+            'quire.settings.manage' => [...$ability, 'owner' => 'core'],
+            'content.post.publish' => [...$ability, 'owner' => 'core'],
+            'acme-reviews.answer' => [...$ability, 'owner' => 'acme-reviews'],
+        ]], $this->service(AccessLock::class));
+        $reasons = new AccessReasons($permissions, $this->service(InstalledExtensions::class), $this->service(Labels::class), $this->service(TranslatorInterface::class));
+        $explanation = new AccessExplanation(true, [], causes: [new AccessCause(AccessCauseKind::Personal), new AccessCause(AccessCauseKind::PerItem)]);
+        $said = static fn (string $ability): array => array_column($reasons->of($explanation, $ability), 'text');
+
+        self::assertSame(['It was given to them personally.'], $said('quire.settings.manage'));
+
+        foreach (['content.post.publish', 'acme-reviews.answer'] as $ability) {
+            self::assertSame(['It was given to them personally.', 'For a particular item, an extension may decide differently.'], $said($ability), $ability);
+        }
     }
 
     /**

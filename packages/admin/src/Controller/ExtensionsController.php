@@ -8,6 +8,7 @@ use Quire\Admin\Extend\Admin;
 use Quire\Admin\Navigation\AdminMenu;
 use Quire\Admin\Preferences\UnderTheHood;
 use Quire\Admin\Security\ConfirmGuard;
+use Quire\Admin\Site\AdminStaysOnException;
 use Quire\Admin\Site\Refusals;
 use Quire\Extension\Contributions;
 use Quire\Extension\Exception\DependencyException;
@@ -161,7 +162,7 @@ final readonly class ExtensionsController
 
         try {
             $plan = $this->plan($id, $action);
-        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException $e) {
+        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException|AdminStaysOnException $e) {
             return $this->confirmPage($manifest, $action, [], $this->refusals->extension($e, $id, $action), $e->getMessage());
         }
 
@@ -185,7 +186,7 @@ final readonly class ExtensionsController
             return $confirm;
         }
 
-        if ('purge' === $action && mb_strtolower($manifest->title) !== mb_strtolower(trim($request->request->getString('confirm')))) {
+        if ('purge' === $action && Admin::EXTENSION !== $id && mb_strtolower($manifest->title) !== mb_strtolower(trim($request->request->getString('confirm')))) {
             return $this->confirmPage($manifest, $action, $this->plan($id, $action), status: Response::HTTP_UNPROCESSABLE_ENTITY, error: $this->translator->trans('Type the extension’s name to confirm that its data is deleted.', [], 'quire-admin'));
         }
 
@@ -201,7 +202,7 @@ final readonly class ExtensionsController
             $plan = $this->plan($id, $action);
             $done = 'enable' === $action ? $this->switcher->enable([$id], $output) : $this->switcher->disable([$id], 'purge' === $action, $output);
             $session->getFlashBag()->add('success', $this->translator->trans('extensions.done.'.$action, ['names' => implode(', ', array_map(fn (string $done): string => $this->installed->all()[$done]->title ?? $done, $done))], 'quire-admin'));
-        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException|RebuildFailedException $e) {
+        } catch (UnknownExtensionException|DependencyException|ExtensionStateException|ExtensionRequiredBySiteException|AdminStaysOnException|RebuildFailedException $e) {
             $session->getFlashBag()->add('error', $this->refusals->extension($e, $id, $action, $plan).($this->hood->isOn() ? ' ('.$e->getMessage().')' : ''));
         }
 
@@ -213,9 +214,40 @@ final readonly class ExtensionsController
      */
     private function plan(string $id, string $action): array
     {
+        // Before what needs it: switching those off first wouldn't help
+        if ('enable' !== $action && Admin::EXTENSION === $id) {
+            throw $this->adminStaysOn();
+        }
+
         return 'enable' === $action
             ? array_map(static fn (ExtensionManifest $manifest): string => $manifest->id, $this->extensions->planEnable([$id]))
             : $this->extensions->planDisable([$id]);
+    }
+
+    private function adminStaysOn(): \RuntimeException
+    {
+        $readOnly = $this->extensions->readOnlyReason();
+
+        if (null !== $readOnly) {
+            return new ExtensionStateException($readOnly);
+        }
+
+        if (\in_array(Admin::EXTENSION, $this->extensions->requiredBySite(), true)) {
+            return new ExtensionRequiredBySiteException([Admin::EXTENSION]);
+        }
+
+        $ids = [Admin::EXTENSION];
+
+        // What needs it, and what needs that
+        for ($i = 0; $i < \count($ids); ++$i) {
+            foreach ($this->installed->all() as $manifest) {
+                if ($this->extensions->isEnabled($manifest->id) && \in_array($ids[$i], $manifest->requires, true) && !\in_array($manifest->id, $ids, true)) {
+                    $ids[] = $manifest->id;
+                }
+            }
+        }
+
+        return new AdminStaysOnException($ids, array_values(array_intersect($ids, $this->extensions->requiredBySite())));
     }
 
     /**

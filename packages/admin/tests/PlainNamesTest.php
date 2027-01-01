@@ -109,6 +109,11 @@ final class PlainNamesTest extends AdminTestCase
         self::assertEqualsCanonicalizing(['Set up “Personal data” to be given person by person', 'Gave Kim Ono “Personal data”'], array_map($entries->summary(...), $given));
         self::assertEqualsCanonicalizing(['Took “Personal data” from whoever still had it personally', 'Took “Personal data” from Kim Ono'], array_map($entries->summary(...), $taken));
 
+        $setUp = array_first(array_filter($given, static fn (AuditEntry $entry): bool => 'role.strict_granted' === $entry->action));
+        self::assertNotNull($setUp);
+        self::assertSame(0, $setUp->details['reaches']);
+        self::assertNotContains('reaches', array_column($entries->present([$setUp], 'UTC')[0]['details'], 'name'), 'Nobody has it yet: who gets it is the next entry.');
+
         foreach ($entries->present([...$given, ...$taken], 'UTC') as $shown) {
             self::assertSame([], array_values(array_diff(array_column(array_filter($shown['details'], static fn (array $detail): bool => !$detail['technical']), 'name'), ['reaches'])), 'Named once, in the sentence.');
         }

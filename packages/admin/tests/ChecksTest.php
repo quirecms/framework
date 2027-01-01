@@ -12,13 +12,31 @@ use Quire\Content\ContentWriter;
 use Quire\Content\Revision\PendingRevisionWriter;
 use Quire\Content\Status;
 use Quire\Testing\AdminTestCase;
+use Quire\Translation\Labels;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The content checks in the admin: shown while writing, and errors block publishing.
  */
 final class ChecksTest extends AdminTestCase
 {
+    public function testEveryChecksNameIsTranslated(): void
+    {
+        $translator = $this->service(TranslatorInterface::class);
+
+        foreach ($this->service(ContentChecker::class)->checks() as $check) {
+            // The site's and fixtures' checks are named as they like
+            if ('core' !== $check['owner'] && !str_starts_with($check['owner'], 'quire-') || str_starts_with($check['owner'], 'quire-fixture-')) {
+                continue;
+            }
+
+            foreach (['de', 'mk'] as $language) {
+                self::assertNotSame($check['label'], $translator->trans($check['label'], [], Labels::domainOf($check['owner']), $language), $check['id'].' in '.$language);
+            }
+        }
+    }
+
     public function testTheEditorShowsWhatTheChecksFind(): void
     {
         $this->signIn('editor');

@@ -263,32 +263,28 @@ final class SiteTest extends AdminTestCase
 
     public function testExtensionsAreEnabledAndDisabledAfterConfirming(): void
     {
-        [$state, $rebuilds] = $this->unpinExtensions(['quire-admin']);
+        [$state, $rebuilds] = $this->unpinExtensions(['quire-admin', 'quire-media']);
         $this->showDeveloperDetails($this->signIn('admin'));
 
         $crawler = $this->client->request('GET', '/admin/extensions');
-        self::assertStringContainsString('This admin', $crawler->filter('[data-extension="quire-admin"]')->text(), 'What it does, in its own words.');
         self::assertStringNotContainsString('Delete its data', $crawler->filter('main')->text(), 'Only after choosing to switch it off.');
 
-        self::assertCount(0, $crawler->filter('[data-extension="quire-admin"] a.q-btn'), 'Not from the page it would take away.');
-        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/disable');
-        self::assertSelectorTextSame('h1', 'Switch off “Admin”?');
-        self::assertStringContainsString('admin pages', $crawler->filter('main p:contains("This stops working")')->text(), 'What it adds.');
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-media/disable');
+        self::assertSelectorTextSame('h1', 'Switch off “Media”?');
         self::assertStringContainsString('Its data and settings are kept', $crawler->filter('main')->text());
-        self::assertSame('/admin/extensions/quire-admin/purge', $crawler->selectLink('Delete its data as well…')->attr('href'));
-        self::assertSelectorTextContains('.q-notice--warning', 'This turns off the admin interface');
+        self::assertSame('/admin/extensions/quire-media/purge', $crawler->selectLink('Delete its data as well…')->attr('href'));
 
         $this->client->submit($crawler->selectButton('Switch off')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Switched off: Admin.');
-        self::assertSame([], $state->enabledIds());
+        self::assertSelectorTextSame('.q-notice--success', 'Switched off: Media.');
+        self::assertSame(['quire-admin'], $state->enabledIds());
         self::assertSame([false], $rebuilds->calls);
 
-        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/enable');
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-media/enable');
         $this->client->submit($crawler->selectButton('Switch on')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Switched on: Admin.');
-        self::assertSame(['quire-admin'], $state->enabledIds());
+        self::assertSelectorTextSame('.q-notice--success', 'Switched on: Media.');
+        self::assertSame(['quire-admin', 'quire-media'], $state->enabledIds());
         self::assertSame([false, true], $rebuilds->calls, 'With migrations.');
     }
 
@@ -313,34 +309,83 @@ final class SiteTest extends AdminTestCase
         self::assertStringContainsString('The site requires "quire-admin"', $this->client->request('GET', '/admin/extensions/quire-admin/disable')->filter('.q-notice--error .q-technical')->text());
     }
 
+    public function testAdminCantBeSwitchedOffHere(): void
+    {
+        [$state, , $purges] = $this->unpinExtensions(['quire-admin', 'quire-media', 'quire-forms']);
+        $this->signIn('admin');
+        $crawler = $this->client->request('GET', '/admin/extensions');
+        $row = $crawler->filter('[data-extension="quire-admin"]');
+        self::assertStringContainsString('This admin', $row->text(), 'What it does, in its own words.');
+        self::assertCount(0, $row->filter('a.q-btn'), 'Not from the page it would take away.');
+
+        // Asked for anyway: not "switch off Media and Forms first", which wouldn't help
+        foreach (['disable', 'purge'] as $action) {
+            $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/'.$action);
+            self::assertSame('Admin is needed by the site, so it can’t be switched off here.', $crawler->filter('.q-notice--error')->text());
+            self::assertCount(0, $crawler->filter('main form'));
+        }
+
+        $token = (string) $this->client->request('GET', '/admin/settings')->filter('main input[name=_token]')->attr('value');
+
+        foreach (['disable', 'purge'] as $action) {
+            $this->client->request('POST', '/admin/extensions/quire-admin/'.$action, ['_token' => $token, 'confirm' => 'Admin']);
+            $this->client->followRedirect();
+            self::assertSelectorTextSame('.q-notice--error', 'Admin is needed by the site, so it can’t be switched off here.');
+        }
+
+        self::assertSame(['quire-admin', 'quire-media', 'quire-forms'], $state->enabledIds());
+        self::assertSame([], $purges->purged);
+    }
+
+    public function testWithDeveloperDetailsItSaysHowTheCommandLineSwitchesAdminOff(): void
+    {
+        $this->unpinExtensions(['quire-admin', 'quire-media', 'quire-forms']);
+        $this->showDeveloperDetails($this->signIn('admin'));
+        $detail = fn (string $action): string => $this->client->request('GET', '/admin/extensions/quire-admin/'.$action)->filter('.q-notice--error .q-technical')->text();
+
+        // With what needs it, or the command would refuse
+        $plan = $this->service(ExtensionManager::class)->planDisable(['quire-admin', 'quire-media', 'quire-forms']);
+        self::assertSame(1, preg_match('/^The admin doesn\'t switch itself off\. The command line can: "bin\/console quire:extension:disable ([a-z]+(?:[ -][a-z]+)*)"\.$/', $detail('disable'), $found));
+        self::assertEqualsCanonicalizing($plan, explode(' ', $found[1]));
+        self::assertSame($found[0], $detail('purge'), 'Without --purge: it would delete the data of what needs Admin too.');
+    }
+
+    public function testItSaysWhenTheSiteRequiresWhatNeedsAdmin(): void
+    {
+        $this->unpinExtensions(['quire-admin', 'quire-media'], requiredBySite: ['quire-media']);
+        $this->showDeveloperDetails($this->signIn('admin'));
+
+        self::assertStringEndsWith('The site requires "quire-media" ("extra.quire.requires" in its composer.json): remove it from that list first.', $this->client->request('GET', '/admin/extensions/quire-admin/disable')->filter('.q-notice--error .q-technical')->text());
+    }
+
     public function testPurgingTakesTheNameTyped(): void
     {
-        [$state, , $purges] = $this->unpinExtensions(['quire-admin']);
+        [$state, , $purges] = $this->unpinExtensions(['quire-seo']);
         $this->signIn('admin');
-        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/purge');
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-seo/purge');
 
         $crawler = $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'Forms']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextSame('#confirm-error', 'Type the extension’s name to confirm that its data is deleted.');
         self::assertSame([], $purges->purged);
 
-        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'admin ']));
+        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'search engines and sharing ']));
         $this->client->followRedirect();
-        self::assertSelectorTextSame('.q-notice--success', 'Switched off, and their data deleted: Admin.');
-        self::assertSame(['quire-admin'], $purges->purged);
+        self::assertSelectorTextSame('.q-notice--success', 'Switched off, and their data deleted: Search engines and sharing.');
+        self::assertSame(['quire-seo'], $purges->purged);
         self::assertSame([], $state->enabledIds());
     }
 
     public function testAFailedRebuildAfterDeletingTheDataSaysThatItsDeleted(): void
     {
-        [$state, , $purges] = $this->unpinExtensions(['quire-admin'], failing: true);
+        [$state, , $purges] = $this->unpinExtensions(['quire-seo'], failing: true);
         $this->signIn('admin');
-        $crawler = $this->client->request('GET', '/admin/extensions/quire-admin/purge');
-        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'Admin']));
+        $crawler = $this->client->request('GET', '/admin/extensions/quire-seo/purge');
+        $this->client->submit($crawler->selectButton('Switch off and delete the data')->form(['confirm' => 'Search engines and sharing']));
         $this->client->followRedirect();
 
-        self::assertSelectorTextSame('.q-notice--error', 'Admin is marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it. The data is already deleted.');
-        self::assertSame(['quire-admin'], $purges->purged);
+        self::assertSelectorTextSame('.q-notice--error', 'Search engines and sharing is marked as off, but the site couldn’t be rebuilt. Whoever runs the site needs to finish it. The data is already deleted.');
+        self::assertSame(['quire-seo'], $purges->purged);
         self::assertSame([], $state->enabledIds());
     }
 

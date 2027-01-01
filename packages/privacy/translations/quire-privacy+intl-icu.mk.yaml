@@ -35,7 +35,7 @@ This site would like to use services of other companies. Nothing of theirs runs 
 Accept all: Прифати ги сите
 Cookie settings: Поставки за колачиња
 "Choose what this site may use. You can change it at any time with “Cookie settings” at the bottom of every page.": "Изберете што смее да користи оваа страница. Можете да го смените секогаш преку „Поставки за колачиња“ на дното на секоја страница."
-Your browser asks sites not to track you, so everything below stays off.: Вашиот прелистувач бара страниците да не ве следат, па сè подолу останува исклучено.
+Your browser asks sites not to track you, so everything below stays off.: Вашиот прелистувач бара страниците да не ве следат, па сѐ подолу останува исклучено.
 Always on: Секогаш вклучени
 "consent.allow.statistics": "Дозволи аналитика"
 "consent.allow.statistics-own": "Дозволи мерење"
@@ -65,7 +65,7 @@ Banner: Банер
 "{value, plural, one {A visitor's choice is kept [for # month].} other {A visitor's choice is kept [for # months].}}": "{value, plural, one {Изборот на посетителот се чува [# месец].} other {Изборот на посетителот се чува [# месеци].}}"
 "{value, plural, one {Visitors who rejected are asked again [after # month].} other {Visitors who rejected are asked again [after # months].}}": "{value, plural, one {Посетителите што одбиле повторно се прашуваат [по # месец].} other {Посетителите што одбиле повторно се прашуваат [по # месеци].}}"
 "{value, plural, one {Proof of consent is kept [for # month].} other {Proof of consent is kept [for # months].}}": "{value, plural, one {Доказот за согласноста се чува [# месец].} other {Доказот за согласноста се чува [# месеци].}}"
-"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Доказите постари од # месец се бришат при следното дневно чистење и не можат да се вратат.} other {Доказите постари од # месеци се бришат при следното дневно чистење и не можат да се вратат.}} Доказот за избор што можеби сè уште важи се чува додека изборот не истече."
+"{value, plural, one {Proof older than # month is deleted at the next daily clean-up and can't be brought back.} other {Proof older than # months is deleted at the next daily clean-up and can't be brought back.}} Proof of a choice that may still apply is kept until the choice expires.": "{value, plural, one {Доказите постари од # месец се бришат при следното дневно чистење и не можат да се вратат.} other {Доказите постари од # месеци се бришат при следното дневно чистење и не можат да се вратат.}} Доказот за избор што можеби сѐ уште важи се чува додека изборот не истече."
 "Browsers that send “do not track” signals {value}.": "Прелистувачите што испраќаат сигнали „не следи“ {value}."
 "count as rejecting": "се сметаат за одбивање"
 "see the banner like others": "го гледаат банерот како и другите"
@@ -96,7 +96,7 @@ Send outside production too: Испраќај и надвор од продук�
 "Each choice is kept with what visitors were told, then removed; never before the choice itself expires. At most 60.": "Секој избор се чува заедно со она што им било кажано на посетителите, а потоа се брише; никогаш пред да истече самиот избор. Најмногу 60."
 "Privacy and cookies": "Приватност и колачиња"
 "With one kind of service, the banner asks about it by name; visitors accept or reject it.": "Со еден вид услуга, банерот прашува за неа по име; посетителите ја прифаќаат или одбиваат."
-"With several kinds of service, visitors accept all, reject all, or choose.": "Со повеќе видови услуги, посетителите прифаќаат сè, одбиваат сè или избираат."
+"With several kinds of service, visitors accept all, reject all, or choose.": "Со повеќе видови услуги, посетителите прифаќаат сѐ, одбиваат сѐ или избираат."
 "Necessary, and reaching other sites: check these": "Неопходни, а пристапуваат до други сајтови: проверете ги"
 "These services run without asking visitors, because their extension or theme says the site can't work without them. Yet they reach other sites. If one isn't truly needed, e.g. it tracks visitors, it must be asked about: tell its maker, or disable it.": "Овие услуги работат без да се прашаат посетителите, бидејќи нивното проширување или тема вели дека сајтот не може без нив. Сепак, тие пристапуваат до други сајтови. Ако некоја не е навистина потребна, на пр. ги следи посетителите, мора да се прашува за неа: кажете му на нејзиниот автор или исклучете ја."
 "Service": "Услуга"

@@ -61,6 +61,7 @@ final readonly class Refusals
             $e instanceof RebuildFailedException => $this->extensionRebuild($e, $names, $action),
             null !== $this->extensions->readOnlyReason() => $this->extensionsReadOnly(),
             $e instanceof ExtensionRequiredBySiteException => $this->say('{title} is needed by the site, so it can’t be switched off here.', ['title' => implode(', ', $this->names($e->ids))]),
+            $e instanceof AdminStaysOnException => $this->say('{title} is needed by the site, so it can’t be switched off here.', ['title' => $title]),
             $e instanceof DependencyException => $this->dependency($e, $title, $action),
             'purge' === $action && [] !== $plan => $this->purge($plan) ?? $this->general($title, $action),
             default => $this->general($title, $action),

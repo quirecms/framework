@@ -55,7 +55,7 @@
             {% else %}
                 <ul class="q-list">
                     {% for holder in holders %}
-                        <li><a href="{{ path('quire_admin_role', {role: holder.name}) }}">{{ holder.label }}</a> <span class="q-meta">{{ holder.users is null ? 'everyone'|trans({}, 'quire-admin') : '{count, plural, =0 {no users} one {# user} other {# users}}'|trans({count: holder.users}, 'quire-admin') }}</span></li>
+                        <li><a href="{{ path('quire_admin_role', {role: holder.name}) }}">{{ holder.label }}</a> <span class="q-meta">{{ holder.users is null ? 'everyone'|trans({}, 'quire-admin') : '{count, plural, =0 {nobody} one {# person} other {# people}}'|trans({count: holder.users}, 'quire-admin') }}</span></li>
                     {% endfor %}
                 </ul>
             {% endif %}
