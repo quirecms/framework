@@ -34,8 +34,10 @@ final readonly class AccessReasons
      */
     public function of(AccessExplanation $explanation, string $ability): array
     {
-        // Only what one may do with content is about an item: changing the site's settings isn't
-        $causes = array_filter($explanation->causes, static fn (AccessCause $cause): bool => AccessCauseKind::PerItem !== $cause->kind || str_starts_with($ability, 'content.'));
+        // Of core's permissions, only those for content are about an item: changing the site's settings isn't.
+        // An extension's may be about one of its own.
+        $perItem = str_starts_with($ability, 'content.') || ExtenderContext::CORE !== ($this->permissions->abilities()[$ability]['owner'] ?? null);
+        $causes = array_filter($explanation->causes, static fn (AccessCause $cause): bool => $perItem || AccessCauseKind::PerItem !== $cause->kind);
 
         return array_map(fn (AccessCause $cause): array => ['text' => $this->text($cause), 'rule' => $cause->rule], array_values($causes));
     }

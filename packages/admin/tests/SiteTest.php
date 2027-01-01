@@ -337,6 +337,27 @@ final class SiteTest extends AdminTestCase
         self::assertSame([], $purges->purged);
     }
 
+    public function testWithDeveloperDetailsItSaysHowTheCommandLineSwitchesAdminOff(): void
+    {
+        $this->unpinExtensions(['quire-admin', 'quire-media', 'quire-forms']);
+        $this->showDeveloperDetails($this->signIn('admin'));
+        $detail = fn (string $action): string => $this->client->request('GET', '/admin/extensions/quire-admin/'.$action)->filter('.q-notice--error .q-technical')->text();
+
+        // With what needs it, or the command would refuse
+        $plan = $this->service(ExtensionManager::class)->planDisable(['quire-admin', 'quire-media', 'quire-forms']);
+        self::assertSame(1, preg_match('/^The admin doesn\'t switch itself off\. The command line can: "bin\/console quire:extension:disable ([a-z]+(?:[ -][a-z]+)*)"\.$/', $detail('disable'), $found));
+        self::assertEqualsCanonicalizing($plan, explode(' ', $found[1]));
+        self::assertSame($found[0], $detail('purge'), 'Without --purge: it would delete the data of what needs Admin too.');
+    }
+
+    public function testItSaysWhenTheSiteRequiresWhatNeedsAdmin(): void
+    {
+        $this->unpinExtensions(['quire-admin', 'quire-media'], requiredBySite: ['quire-media']);
+        $this->showDeveloperDetails($this->signIn('admin'));
+
+        self::assertStringEndsWith('The site requires "quire-media" ("extra.quire.requires" in its composer.json): remove it from that list first.', $this->client->request('GET', '/admin/extensions/quire-admin/disable')->filter('.q-notice--error .q-technical')->text());
+    }
+
     public function testPurgingTakesTheNameTyped(): void
     {
         [$state, , $purges] = $this->unpinExtensions(['quire-seo']);
