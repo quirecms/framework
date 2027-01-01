@@ -286,13 +286,34 @@ application.register('content-list', class extends Controller {
 });
 
 // Choosing a list's filter loads the list anew: its menu opens again, on the value just chosen, so several are
-// chosen in one go. With one value at a time (no box to tick), the focus goes back to the menu's button.
+// chosen in one go. With one value at a time (no box to tick), the focus goes back to the menu's button. After a
+// search it goes back to the field, except on touch screens, where the keyboard would cover what was found.
 let filterChosen = null;
+let filterUsed = null;
+document.addEventListener('submit', ({ target }) => {
+    filterUsed = target.matches('main form') && target.querySelector('input[type="search"][name="q"]') && !matchMedia('(pointer: coarse)').matches ? { search: true } : null;
+}, true); // Before Turbo, which stops the event there
 document.addEventListener('click', (event) => {
+    // With a key held, the link opens elsewhere
+    const here = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     const option = event.target.closest?.('.content-filter .facet__option');
-    filterChosen = option && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+    filterChosen = option && here
         ? { filter: option.closest('.content-filter').dataset.filter, value: option.dataset.value }
         : null;
+    const view = event.target.closest?.('.content-filter .content-filter__view');
+    filterUsed = view && here ? { menu: [...document.querySelectorAll('.content-filter')].indexOf(view.closest('.content-filter')) } : null;
+});
+document.addEventListener('turbo:load', () => {
+    const used = filterUsed;
+    filterUsed = null;
+    const field = used?.search && document.querySelector('main form input[type="search"][name="q"]');
+
+    if (field) {
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(field.value.length, field.value.length);
+    } else if (used?.menu >= 0) {
+        document.querySelectorAll('.content-filter')[used.menu]?.querySelector('summary').focus({ preventScroll: true });
+    }
 });
 document.addEventListener('turbo:load', () => {
     const chosen = filterChosen;

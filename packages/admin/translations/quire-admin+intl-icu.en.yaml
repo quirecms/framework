@@ -1596,3 +1596,4 @@
 "It needs these extensions, which are switched on too:": "It needs these extensions, which are switched on too:"
 "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it."
 "activity.filters.apply": "Apply"
+"statement.off": "Off"

@@ -117,18 +117,26 @@ final readonly class ContentFacets
     }
 
     /**
+     * A language's name in the admin's language, e.g. "German" for "de".
+     */
+    public function localeLabel(string $locale): string
+    {
+        $name = \Locale::getDisplayName($locale, $this->translator->getLocale());
+
+        return \is_string($name) ? mb_strtoupper(mb_substr($name, 0, 1)).mb_substr($name, 1) : $locale;
+    }
+
+    /**
      * @param array<int|string, int> $counts
      *
      * @return array{label: string, options: list<Option>}
      */
     private function locales(array $counts): array
     {
-        $display = $this->translator->getLocale();
         $options = [];
 
         foreach ($counts as $locale => $count) {
-            $name = \Locale::getDisplayName((string) $locale, $display);
-            $options[] = ['value' => (string) $locale, 'label' => \is_string($name) ? mb_strtoupper(mb_substr($name, 0, 1)).mb_substr($name, 1) : (string) $locale, 'count' => $count, 'stage' => null];
+            $options[] = ['value' => (string) $locale, 'label' => $this->localeLabel((string) $locale), 'count' => $count, 'stage' => null];
         }
 
         return ['label' => $this->translator->trans('Language', [], 'quire-admin'), 'options' => $options];

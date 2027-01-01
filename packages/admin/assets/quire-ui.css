@@ -1031,7 +1031,11 @@
 
         .q-rail__brand, .q-rail__spacer, .q-rail__end { display: none; }
         .q-rail__item { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 0.1rem; font-size: var(--q-text-xs); }
-        .q-new { width: 3rem; height: 3rem; margin: 0; border-radius: 50%; font-size: 0; }
+        /* The narrowest phones: longer names take the room that short ones leave */
+        @media (max-width: 22.5rem) {
+            .q-rail__item { flex-basis: auto; }
+        }
+        .q-new { flex: none; width: 3rem; height: 3rem; margin: 0; border-radius: 50%; font-size: 0; }
         .q-new svg { width: 1.5rem; height: 1.5rem; }
         .q-menu__panel--side { left: 0; top: auto; bottom: calc(100% + var(--q-space-2)); }
         .q-topbar { padding: var(--q-space-2) var(--q-space-4); }

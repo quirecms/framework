@@ -159,6 +159,14 @@ final class ContentListTest extends AdminTestCase
         self::assertSame(Status::DRAFT, $this->service(ContentRepository::class)->get($draft->id)->status);
     }
 
+    public function testAChosenLanguageIsSaidByItsName(): void
+    {
+        $this->signIn('admin');
+        $chips = $this->client->request('GET', '/admin/content/post?f[locale][]=de&f[status][]=draft')->filter('.content-chips')->text();
+
+        self::assertStringContainsString('Language: German', $chips);
+    }
+
     public function testOnlyOnesOwnChangesFromAListAreUndoneThere(): void
     {
         $draft = $this->post('Draft');

@@ -417,6 +417,7 @@ final readonly class ContentListController
         $shown = match ($facet) {
             'status' => 'review' === $value ? $this->translator->trans('In review', [], 'quire-admin') : $this->lists->statusLabel($value),
             'checks' => 'any' === $value ? $this->translator->trans('Any problem', [], 'quire-admin') : $this->facets->checkLabel($value, $value),
+            'locale' => $this->facets->localeLabel($value),
             default => $value,
         };
 

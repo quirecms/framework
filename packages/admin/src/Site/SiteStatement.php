@@ -24,12 +24,15 @@ final readonly class SiteStatement
     /** A fact, as it should be */
     public const string OK = 'ok';
 
+    /** A fact: something isn't in use, which is neither right nor wrong */
+    public const string OFF = 'off';
+
     /**
-     * @param string                                 $key    Unique among the statements, e.g. "quire-seo.robots"
-     * @param self::ATTENTION|self::LOCKED|self::OK  $tone
-     * @param string                                 $text   A sentence, translated
-     * @param string|null                            $detail Why it matters, translated
-     * @param array{label: string, url: string}|null $action The one thing to do, translated
+     * @param string                                          $key    Unique among the statements, e.g. "quire-seo.robots"
+     * @param self::ATTENTION|self::LOCKED|self::OK|self::OFF $tone
+     * @param string                                          $text   A sentence, translated
+     * @param string|null                                     $detail Why it matters, translated
+     * @param array{label: string, url: string}|null          $action The one thing to do, translated
      */
     public function __construct(
         public string $key,

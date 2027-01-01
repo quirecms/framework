@@ -1592,3 +1592,4 @@
 "It needs these extensions, which are switched on too:": "Му требаат овие проширувања, кои исто така се вклучуваат:"
 "This deletes the data of {title} for good: its database tables and its settings. Back up the site first if you might need it.": "Ова трајно ги брише податоците на {title}: табелите во базата и поставките. Прво направете резервна копија на сајтот ако можеби ќе ви затребаат."
 "activity.filters.apply": "Примени"
+"statement.off": "Исклучено"

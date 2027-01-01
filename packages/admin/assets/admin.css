@@ -29,7 +29,7 @@
     .content-filter__panel { max-width: min(24rem, calc(100vw - 2rem)); max-height: min(24rem, 60vh); overflow-y: auto; }
     .content-filter__view { justify-content: space-between; }
     .content-filter__view[aria-current="page"] { background: var(--q-accent-soft); font-weight: 650; }
-    .facet__chosen { overflow: hidden; max-width: 12rem; text-overflow: ellipsis; }
+    .facet__chosen { overflow: hidden; max-width: 20rem; text-overflow: ellipsis; }
     .facet__colon { margin-left: calc(-1 * var(--q-space-1)); }
 
     .facet__options .facet__option { display: grid; grid-template-columns: auto auto 1fr auto; }
@@ -563,6 +563,9 @@
     .ability-grid th, .ability-grid td { text-align: center; }
     .ability-grid tbody th { text-align: start; }
     .ability-grid input { margin: 0; }
+    /* Scrolled sideways on a phone: what each row is about stays, and never covers the box that has the focus */
+    .ability-grid tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--q-surface); }
+    .q-scroll:has(> .ability-grid) { scroll-padding-inline-start: 9rem; }
     .ability__state { color: var(--q-warn); font-size: var(--q-text-sm); }
     .ability__state:empty { display: none; }
     .ability-grid .ability__state--changed { display: block; font-size: 0; }
@@ -1026,6 +1029,7 @@
     .site-now__icon { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--q-radius-round); background: var(--q-accent-soft); color: var(--q-accent-strong); font-weight: 700; }
     .site-now__icon svg { width: 1rem; height: 1rem; }
     .site-now__item--attention .site-now__icon { background: var(--q-warn-soft); color: var(--q-warn); }
+    .site-now__item--off .site-now__icon { background: var(--q-paper); color: var(--q-muted); }
     .site-now__item--locked .site-now__icon { background: var(--q-review-soft); color: var(--q-review); }
     /* A feature's own page: right now, a preview, its settings */
     .feature-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--q-space-5); }
