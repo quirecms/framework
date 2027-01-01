@@ -583,14 +583,6 @@ document.addEventListener('turbo:before-visit', async (event) => {
     }
 });
 
-// Turbo fetches a link's page ahead when the mouse rests on it: beside a text that's being written, that page
-// would show the text as it was
-document.addEventListener('turbo:before-prefetch', (event) => {
-    if (document.querySelector('.media-describe')) {
-        event.preventDefault();
-    }
-});
-
 // Forms, e.g. the search or a deletion: before Turbo sees them
 window.addEventListener('submit', async (event) => {
     const form = event.target;

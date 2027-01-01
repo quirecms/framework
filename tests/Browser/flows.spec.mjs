@@ -217,6 +217,21 @@ test('the keyboard alone: going places and selecting', async ({ page }) => {
     await expect(page.locator('[data-content-list-target="summary"]')).toHaveText('1 selected on this page.');
 });
 
+// What was just done is said once, on the next page that's asked for: that has to be the one that's opened
+test('resting the mouse on a link asks for nothing', async ({ page }) => {
+    const ahead = [];
+    page.on('request', (request) => { if ('x-sec-purpose' in request.headers()) { ahead.push(request.url()); } });
+    await page.goto('/admin/content/post', { waitUntil: 'networkidle' });
+
+    for (const link of [page.locator('.q-rail__nav a', { hasText: 'People' }), page.locator('.content-list__frame tbody a').first()]) {
+        await link.hover();
+        // Turbo waits 100 ms before it asks
+        await page.waitForTimeout(400);
+    }
+
+    expect(ahead).toEqual([]);
+});
+
 test('preferences change as they are chosen, and stay', async ({ page }) => {
     await page.goto('/admin', { waitUntil: 'networkidle' });
     const dialog = page.locator('#preferences');
